@@ -6054,7 +6054,9 @@ def _wa_more():
                 "; ".join(f"{k}={v}" for k, v in r.items() if v and not re.search(r"(?i):@", k))[:280])
     rows = _soc_all("cfma-aqzr", "RMIS release records (WDFW)", "west-wa-cfma", 30, "https://data.wa.gov/resource")
     if rows:
-        pd.DataFrame(rows).to_csv(os.path.join(NATIONAL, "wa_rmis_releases.csv.gz"), index=False)
+        p = os.path.join(NATIONAL, "wa_rmis_releases.csv.gz")
+        pd.DataFrame(rows).to_csv(p + ".part", index=False, compression="gzip")
+        os.replace(p + ".part", p)       # in its place, never into it: on the laptop the file is a read-only link (2026-12-29)
     for res, nm in (("dpqw-kc2b", "creel_summary_counts"), ("9q4e-xhag", "hatchery_adult_salmon_returns"), ("65me-p2av", "salmonid_population_indicators")):
         _soc_to_file(res, os.path.join(NATIONAL, f"wa_{nm}_all.csv.gz"))
 
