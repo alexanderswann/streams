@@ -23,7 +23,7 @@ import numpy as np, pandas as pd, shapely
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
-from waternames import long_name, same_water, short_name
+from waternames import same_water
 
 ALONG_M = 150           # of a creek its class's line must run along: more than the width of one crossing or joining it
 OWN_SHARE = 0.5         # of a reach's own line, for a class to be its own by the line alone ...
@@ -279,6 +279,7 @@ def own_class(t, gdf, key, buf, near, waters, line, size, klass, rank):
     river one from a creek that joins it (the West Branch Susquehanna, 5,179 sq mi, read Aughanbaugh Run's Class A). Two classes that both
     run along a reach: the one along more of it, the better of two alike. fill() then closes the gaps on a braided river, as for the others.
     t: attrs' rows that speak for their reach. size: the drainage of the stream each reach of gdf is a piece of, km2 (stream_size)."""
+    from waternames import long_name, short_name
     kind = t.Designation.map({d: klass(d) for d in t.Designation.unique()})
     on = kind.notna().to_numpy() & ~t["broad"].fillna(False).astype(bool).to_numpy()
     q = t[on].assign(_class=kind.to_numpy()[on])
