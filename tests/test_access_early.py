@@ -29,7 +29,7 @@ assert d.name.tolist() == ["Open Ramp", "Shut Ramp"] and d.status.isna().tolist(
 P._g = lambda url, bb, fields, where="1=1": g(BAA_Name=["A", "B"], Water_Access=["X"] * 2, Website=[None] * 2, Site_Status=["OPEN", "CLOSED"], Launch_Lane_No=[1, 1]) if "Boating" in url else \
     g(PFA_Name=["C", "D"], Water_Access=["X"] * 2, Site_Status=["NON-NCWRC", "Closed until further notice"], Fix_Pier_No=[1, 0], Float_Pier_No=[0, 0], Portable_Boat_Access_Type=[None] * 2, Website=[None] * 2)
 d = P.ncwrc(None)
-assert dict(zip(d.name, d.status.where(d.status.notna(), None))) == {"A": None, "B": "closed", "C": None, "D": "closed until further notice"}, d
+assert {n: v if isinstance(v, str) else None for n, v in zip(d.name, d.status)} == {"A": None, "B": "closed", "C": None, "D": "closed until further notice"}, d
 
 # ---- no route from a closed one ----
 crs = 32617
