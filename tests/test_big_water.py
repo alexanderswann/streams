@@ -82,6 +82,8 @@ assert ': quietBox(i, p, h); };' in js and 'warn.wade ? "" : R.mine && quietAt' 
 shell, calj = open(f"{HERE}/../scripts/map_shell.js").read(), open(f"{HERE}/../scripts/map_calendar.js").read()
 assert "Now, " not in shell + calj + js and "Now (" not in shell + calj + js and '? "Usual for " : ""}${hName(h)}' in calj
 assert 'o.band.className = head[1] ? "sh-now" : o.tone' in js and "parts.splice(top, 0, box.top);" in shell
+assert js.count('StreamsLoad.script("today_data.js")') == 1 and js.count("await numbers();") == 2
+assert '${high ? "–" : Math.round(R.rating) + "%"}</i>' in js, "the badge says what its number is"
 assert "GL = {keep: 30, wait: 5, again: 2}" in js and "if (looking) return looking;" in js and "GL.wait * 1000" in js
 assert js.count("waterWarn(R, p") == 3 and "waterWarn(rate(o.id), o.p)" in js
 assert js.count("Look before you wade.") >= 3 and "it runs below a dam, with no gauge." in js and "A side arm: we don't know how much of the water runs here." in js

@@ -308,6 +308,9 @@
   const lrAt = (T, c, a, x) => K().at(blend(T, c, a).lr, x), iceAt = (T, c, a, h) => blend(T, c, a).ice[h];
 
   // ---- the live readings ----
+  // today_data.js, once: the look at the gauges and the tap on "How is it today?" may both want it
+  let coming = null;
+  const numbers = () => window.TODAY ? Promise.resolve() : coming || (coming = StreamsLoad.script("today_data.js").finally(() => { coming = null; }));
   async function json(url, wait) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), wait || 20000);
     try { const r = await fetch(url, {signal: c.signal, credentials: "omit"}); if (!r.ok) throw new Error("answered " + r.status); return await r.json(); }
@@ -364,7 +367,7 @@
     // (a try that brought no gauges, or only kept ones, may be made again after two minutes; by itself never sooner than par.again)
     if (L && !force && L.S.day === day0() && Date.now() - tried < (flows(L.S) && !L.S.kept ? X.P.again : 2) * 60e3) return Promise.resolve(L);
     return busy = (async () => {
-      if (!window.TODAY) await StreamsLoad.script("today_data.js");
+      await numbers();
       unpack();
       tried = Date.now();
       let S = null;
@@ -588,7 +591,7 @@
     const it = pt ? `the ${pt[1] ? "lower" : "upper"} ${pt[0] >= 40 && pt[0] <= 60 ? "half" : "part"} of this stretch` : "this creek";
     // (what it rests on, where that is little: how many stations, readings and years; and what today would be if they mislead)
     const b = X.rs[R.i], at1 = b ? ` ${b[0] > 1 ? "Two stations" + (b[5] === 1 ? " that disagree" : "") : "One station"}: ${b[1]} readings, ${b[2]}${b[3] > b[2] ? ` to ${b[3]}` : ""}.` : "", A = whatIf(R);
-    const doubt = A && Math.abs(A.rating - R.rating) >= 20 ? `<div class="cdm">${b[5] > 1 ? "All on this one station" : "Not certain"}: if springs feed it ${R.kind === "spring" ? "only in part" : "fully"}, today would be ${Math.round(A.rating)}, not ${Math.round(R.rating)}.</div>` : "";
+    const doubt = A && Math.abs(A.rating - R.rating) >= 20 ? `<div class="cdm">${b[5] > 1 ? "All on this one station" : "Not certain"}: if springs feed it ${R.kind === "spring" ? "only in part" : "fully"}, today would be ${Math.round(A.rating)}%, not ${Math.round(R.rating)}%.</div>` : "";
     const T = "By its water temperature: cool in summer, mild in winter." + at1, rest = pt ? " We don't know about the rest." : "";
     const odd = v => v ? ` Of 100 such creeks measured here, ${v} ${v > 1 ? "were" : "was"} steady all the same, as spring creeks are.` : "";
     // (a fact beside the answer, not a part of it: springs near a creek don't always feed it much)
@@ -645,10 +648,10 @@
     // (the days ahead are worked out from the rain that is forecast: below a dam that says nothing)
     if (R.held && R.src !== "usual") rows.push(["Next", `<span class="cdm">Not known: the dam sets its water.</span>`]);
     else if (R.w && R.src !== "usual") rows.push(["Next", days().map(([k, n]) => { const F = rate(id, k), rn = F.w.r[F.j] || 0, c = cls(F); if (F.w.r[F.j] == null) return "";
-      return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)})${inch(rn) ? ` · ${inch(rn)} rain` : ""}${wade(F) ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
+      return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)}%)${inch(rn) ? ` · ${inch(rn)} rain` : ""}${wade(F) ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
     // (a gauge that stands here says today's flow: then only what is said for want of one goes)
     const warn = warnings(R, p), quiet = warn.wade ? "" : R.mine && quietAt(R.i, halfOf(R.day)) === 3 ? careLine(R.i, R) : quietBox(R.i, p, halfOf(R.day), V) || careLine(R.i, R), small = R.src === "near" && R.sq < 5;
-    return `<div class="td-h"><i class="${high ? "qn" : q}">${high ? "–" : Math.round(R.rating)}</i><div><b>${asof ? new Date(asof + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"}) : "Today"}: ${high ? `${high} water by the gauge on this ${water(p)}` : lab + (R.src === "usual" ? ", if its flow is about usual" : "")}</b>` +
+    return `<div class="td-h"><i class="${high ? "qn" : q}">${high ? "–" : Math.round(R.rating) + "%"}</i><div><b>${asof ? new Date(asof + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"}) : "Today"}: ${high ? `${high} water by the gauge on this ${water(p)}` : lab + (R.src === "usual" ? ", if its flow is about usual" : "")}</b>` +
       `${w.length && !high ? " · " + esc(w.join(", ")) : ""}<div class="cdm">${high ? (U => `Not scored for today: at its usual flow it would be ${CLS.find(c => U.rating >= c[0])[1]}, ${Math.round(U.rating)}%.`)(rate(id, 0, null, true)) : sumWords(p, R, stocked)}</div></div></div>` +
       (warn.length ? `<div class="td-warn">${warn.map(x => `<div>${esc(x)}</div>`).join("")}</div>` : "") + quiet +
       `<table class="td-t">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>` +
@@ -671,7 +674,7 @@
     if (asof || navigator.onLine === false || Date.now() - missed < GL.again * 60e3) return Promise.resolve(false);
     return looking = (async () => {
       try {
-        if (!window.TODAY) await StreamsLoad.script("today_data.js");
+        await numbers();
         unpack();
         let S = null;
         try { S = JSON.parse(localStorage.getItem(GKEY()) || "null"); } catch (e) { /* private */ }
@@ -764,7 +767,7 @@
     const st = document.createElement("style");
     st.id = "td-style";
     st.textContent = ".td-ask button{font:inherit;font-size:13px;width:100%;text-align:left;border:1px solid #c9ced6;border-radius:8px;background:#fff;color:#1864ab;font-weight:600;padding:9px 11px;margin:6px 0 2px;cursor:pointer}" +
-      ".td-box{line-height:1.4}.td-h{display:flex;gap:10px;align-items:center}.td-h>i{flex:none;width:38px;height:38px;border-radius:9px;color:#fff;font:700 17px/38px system-ui,-apple-system,sans-serif;text-align:center}" +
+      ".td-box{line-height:1.4}.td-h{display:flex;gap:10px;align-items:center}.td-h>i{flex:none;width:42px;height:38px;border-radius:9px;color:#fff;font:700 15px/38px system-ui,-apple-system,sans-serif;text-align:center}" +
       ".td-h>i.q0{color:#123}.td-h>i.qn{background:#868e96}.td-t{border-collapse:collapse;margin:6px 0 2px;width:100%}.td-t td{padding:4px 0;vertical-align:top;border-top:1px solid #e3e7ec;white-space:normal}.td-t td:first-child{color:#6b7280;width:62px;padding-right:8px}" +
       ".td-src{display:inline-block;font-size:11px;border-radius:9px;padding:0 7px;line-height:17px;margin-top:2px}.td-src.m{background:#d3f9d8;color:#1b5e2a}.td-src.e{background:#fff3bf;color:#6b4e00}.td-src.u{background:#e9ecef;color:#495057}" +
       ".td-warn{margin:7px 0 2px;padding:7px 9px;border-radius:7px;background:#ffe3e3;color:#8f1d1d;font-weight:600}.td-quiet{margin:7px 0 4px;padding:1px 0 1px 9px;border-left:3px solid #adb5bd;color:#495057}.td-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px}.td-f{font-size:11px;margin-top:3px}.td-load{padding:4px 0;color:#495057}";
