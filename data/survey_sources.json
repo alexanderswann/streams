@@ -612,7 +612,7 @@
   "type": "csv",
   "layer_url": null,
   "where": null,
-  "file_url": "https://pasta.lternet.edu/package/data/eml/edi/2245/2/fae36f9ae83746facda7de657a90282b?key=vqSpNwnbe91Bi8trB5RY25CoPD4",
+  "file_url": "https://pasta.lternet.edu/package/data/eml/edi/2245/2/fae36f9ae83746facda7de657a90282b",
   "member": null,
   "sheet": null,
   "encoding": "utf-8",
@@ -646,7 +646,96 @@
   ],
   "records_in_maps": 39,
   "tested": "downloaded (4.8 KB): 39 pool-visit rows 2025-04-30.., total_chn/total_omy counts, xcoord/ycoord WGS84; bycatch column free text",
-  "note": "water name fixed: Yuba River (Long Bar)"
+  "note": "water name fixed: Yuba River (Long Bar)",
+  "needs_user": "EDI's address answers 401 (the key in the state's links is dead, 2026-12-29) and its page asks for a human check first: the user downloads https://portal.edirepository.org/nis/mapbrowse?packageid=edi.2245.2 into ~/fishing-inbox/user-fetched/<state>/long_bar_stranding_yuba/",
+  "kept": true
+ },
+ {
+  "key": "hallwood_snorkel_yuba",
+  "rows": [],
+  "agency": "Cramer Fish Sciences / YWA",
+  "title": "Hallwood side channel and floodplain snorkel surveys, Yuba River 2014-2025 (edi.1223.4)",
+  "url": "https://portal.edirepository.org/nis/mapbrowse?packageid=edi.1223.4",
+  "licence": "CC0 1.0 (public domain)",
+  "type": "csv",
+  "layer_url": null,
+  "where": null,
+  "file_url": "https://portal.edirepository.org/nis/mapbrowse?packageid=edi.1223.4",
+  "member": null,
+  "sheet": null,
+  "encoding": "utf-8",
+  "species_field": "common_name",
+  "species_columns": null,
+  "species_codes": null,
+  "count_field": "count",
+  "zero_means_absent": false,
+  "sample_fields": [
+   "date",
+   "transect_id"
+  ],
+  "date_field": "date",
+  "year_field": "year",
+  "water_field": null,
+  "lat_field": "coord_trans_start_y",
+  "lon_field": "coord_trans_start_x",
+  "geometry": false,
+  "lake_field": null,
+  "lake_value": null,
+  "all_lake": false,
+  "full_community": false,
+  "extent": [
+   -121.4931,
+   39.1865,
+   -121.4423,
+   39.2094
+  ],
+  "needs_user": "EDI's address answers 401 (the key in the state's links is dead, 2026-12-29) and its page asks for a human check first: the user downloads https://portal.edirepository.org/nis/mapbrowse?packageid=edi.1223.4 into ~/fishing-inbox/user-fetched/<state>/hallwood_snorkel_yuba/",
+  "note": "2,247 rows; the columns are read from the package's description, the file itself has not been seen; the observation's own x and y are named the wrong way round there, so the transect's start is the place"
+ },
+ {
+  "key": "hallwood_stranding_yuba",
+  "rows": [],
+  "agency": "Cramer Fish Sciences / YWA",
+  "title": "Hallwood juvenile salmonid stranding surveys, Yuba River 2022-2026 (edi.2378.2)",
+  "url": "https://portal.edirepository.org/nis/mapbrowse?packageid=edi.2378.2",
+  "licence": "CC0 1.0 (public domain)",
+  "type": "csv",
+  "layer_url": null,
+  "where": null,
+  "file_url": "https://portal.edirepository.org/nis/mapbrowse?packageid=edi.2378.2",
+  "member": null,
+  "sheet": null,
+  "encoding": "utf-8",
+  "species_field": null,
+  "species_columns": {
+   "total_chn": "chinook salmon",
+   "total_omy": "rainbow trout / steelhead (O. mykiss)"
+  },
+  "species_codes": null,
+  "count_field": null,
+  "zero_means_absent": true,
+  "sample_fields": [
+   "date",
+   "pool_id"
+  ],
+  "date_field": "date",
+  "year_field": "year",
+  "water_field": null,
+  "lat_field": "y",
+  "lon_field": "x",
+  "geometry": false,
+  "lake_field": null,
+  "lake_value": null,
+  "all_lake": false,
+  "full_community": false,
+  "extent": [
+   -121.4931,
+   39.1865,
+   -121.4423,
+   39.2094
+  ],
+  "needs_user": "EDI's address answers 401 (the key in the state's links is dead, 2026-12-29) and its page asks for a human check first: the user downloads https://portal.edirepository.org/nis/mapbrowse?packageid=edi.2378.2 into ~/fishing-inbox/user-fetched/<state>/hallwood_stranding_yuba/",
+  "note": "115 pool visits; the columns are read from the package's description, the file itself has not been seen"
  },
  {
   "key": "feather_chinook_redds_edi1802",
@@ -660,7 +749,7 @@
   "type": "csv",
   "layer_url": null,
   "where": null,
-  "file_url": "https://pasta.lternet.edu/package/data/eml/edi/1802/4/03edbf53b61e20e0ac95ffe2cd3dce68?key=vqSpNwnbe91Bi8trB5RY25CoPD4",
+  "file_url": "https://pasta.lternet.edu/package/data/eml/edi/1802/4/03edbf53b61e20e0ac95ffe2cd3dce68",
   "member": null,
   "sheet": null,
   "encoding": "utf-8",
@@ -693,7 +782,9 @@
   ],
   "records_in_maps": 37905,
   "tested": "downloaded 3.9 MB: redd_observation_w_zeros.csv 37,905 rows 2014-2023, columns date,location,number_redds,number_salmon,longitude,latitude; the same package family also holds snorkel (fish_observations.csv, all species) and microhabitat tables joined in pdf/dwr_feather_*.csv",
-  "note": "url of the resource ends in the file hash shown; verify with package_show"
+  "note": "url of the resource ends in the file hash shown; verify with package_show",
+  "needs_user": "EDI's address answers 401 (the key in the state's links is dead, 2026-12-29) and its page asks for a human check first: the user downloads https://portal.edirepository.org/nis/mapbrowse?packageid=edi.1802.5 into ~/fishing-inbox/user-fetched/<state>/feather_chinook_redds_edi1802/",
+  "kept": true
  },
  {
   "key": "sacramento_shallow_redds",
@@ -707,7 +798,7 @@
   "type": "csv",
   "layer_url": null,
   "where": null,
-  "file_url": "https://pasta.lternet.edu/package/data/eml/edi/2109/1/38cd05a4b87cad9c8144ae63c7f3692c?key=vqSpNwnbe91Bi8trB5RY25CoPD4",
+  "file_url": "https://pasta.lternet.edu/package/data/eml/edi/2109/1/38cd05a4b87cad9c8144ae63c7f3692c",
   "member": null,
   "sheet": null,
   "encoding": "utf-8-sig",
@@ -741,7 +832,9 @@
   ],
   "records_in_maps": 17892,
   "tested": "downloaded 1.7 MB: ShallowRedds_Data.csv 17,892 redd rows 2010-2026 (Latitude/Longitude blank on about 4%), RACE code; one row = one redd",
-  "note": "Chinook redds only"
+  "note": "Chinook redds only",
+  "needs_user": "EDI's address answers 401 (the key in the state's links is dead, 2026-12-29) and its page asks for a human check first: the user downloads https://portal.edirepository.org/nis/mapbrowse?packageid=edi.2109.1 into ~/fishing-inbox/user-fetched/<state>/sacramento_shallow_redds/",
+  "kept": true
  },
  {
   "rows": [

@@ -372,7 +372,9 @@ def _rows(s, bounds):
     if s.get("needs_user"):       # only from the user's file (a CSV, zip or spreadsheet; an ArcGIS layer isn't one)
         ext = {"csv": ".csv", "zip_csv": ".zip", "xlsx": ".xlsx", "shapefile": ".zip", "zip_gdb": ".zip"}.get(s["type"])
         f = user_file(s["key"], ext) if ext else None
-        if not f:
+        if not f and ext and s.get("kept"):     # its address was open once and closed later: our last good copy of then
+            f = f"{NATIONAL}/survey_files/{s['key']}{ext}"
+        if not f or not os.path.exists(f):
             return None
         s = dict({k: v for k, v in s.items() if k != "needs_user"}, _local=f)
     if s.get("habitat_only") or s.get("metrics_only") or s.get("station_only") or s.get("sites_only") \

@@ -13,6 +13,8 @@ cdfw_shrc_card_data,no,,,"anglers' steelhead cards by river: no place, fish back
 ceden_tissue_fish,find,California State Water Board,fish tissue sample,
 cdfw_hatchery_trap_counts,no,,,fish back at a hatchery
 long_bar_stranding_yuba,find,Yuba Water Agency,stranded-fish survey,
+hallwood_stranding_yuba,find,Yuba Water Agency,stranded-fish survey,
+hallwood_snorkel_yuba,find,Yuba Water Agency,snorkel survey,
 feather_chinook_redds_edi1802,no,,,salmon back from the sea to spawn
 sacramento_shallow_redds,no,,,salmon back from the sea to spawn
 dart_adult_daily,no,,,fish passing a dam on their way from the sea
