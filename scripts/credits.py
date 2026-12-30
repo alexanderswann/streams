@@ -418,9 +418,14 @@ SOURCES = [
     S("owrd_misc_flows", "flow", "Surface Water Miscellaneous Measurements", "Oregon Water Resources Department",
       "https://gis.wrd.state.or.us/server/rest/services/dynamic/Surface_Water_Misc_Measurements_WGS84/FeatureServer",
       "OWRD's spot discharge measurements on streams and ditches, with date and flow.",
-      "The usual late-summer low flow on the cards of the creeks measured and of those around them; no class or score "
-      "changes from it.",
+      "The usual late-summer low flow on the cards of the creeks measured; no class or score changes from it.",
       ["st:OR"], NONE_STATED, None, "Oregon Water Resources Department", hosts=()),
+    S("spring_flows", "flow", "Springs with a flow on record", "Virginia DEQ, West Virginia DEP, Pennsylvania DCNR, Wyoming State "
+      "Engineer's Office, California Geological Survey, U.S. Geological Survey", "https://www.waterqualitydata.us/",
+      "Springs with the flow measured at them, listed for them, or allowed by a water right.",
+      "Which creeks count as spring-fed where a card's late-summer low flow is estimated; no class or score changes from it.",
+      ["st:VA", "st:WV", "st:PA", "st:WY", "st:CA", "st:OR", "st:TN", "st:NC", "st:GA"], NONE_STATED, None,
+      "Virginia DEQ, West Virginia DEP, Pennsylvania DCNR, Wyoming State Engineer's Office, California Geological Survey, USGS", hosts=()),
     S("blm_or_discharge", "flow", "BLM Oregon water quality and quantity: stream discharge sample points",
       "Bureau of Land Management, Oregon State Office",
       "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_OR_Water_Quality_and_Quantity_Stream_Discharge_Sample_Publication_Point_Hub/FeatureServer",

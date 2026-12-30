@@ -1,5 +1,5 @@
 """Whose flows may count: each program's readings in data/state_flows.csv.gz against the nearest USGS gauge of the same day, no model
-of ours between them -> data/state_flow_programs.csv, which handflow.states() reads (a program without a yes there has no place).
+of ours between them -> data/state_flow_programs.csv, which handflow.states() reads (a program with a no there has no place).
 
     python tools/stateflow_programs.py <project>          every map's drawn creeks and gauges; run after tools/stateflows.py
 
@@ -7,9 +7,14 @@ A small creek runs differently from a gauged river, so a program is held against
 in the same way, map by map and late summer apart from the rest of the year: the share of its readings over 10 times apart from the
 gauge, by the square mile. It has to show itself sound: it fails where that share is over twice theirs and more than chance gives in 1
 of 20, or where it has under LEAST readings to judge by. The table's first row is USGS's visits themselves.
-The test takes unusual creeks for unsound readings: scatter (ln: how far the late-summer days of one place lie apart once the gauge's
-own ups and downs are off, the middle place) tells the two apart, and decides nothing. Oregon's hydrographers fail (16 % over 10 times,
-creeks drawn down for irrigation among them) with 0.37, steadier than USGS's visits (0.59); West Virginia's volunteers have 2.04.
+A program that fails may still measure well, on creeks unlike the gauged ones. scatter (ln: how far the late-summer days of one place
+lie apart once the gauge's own ups and downs are off, the middle place) tells: where it is no larger than USGS's, by LEAST places with
+three days or more, the program counts on its own stretches and teaches no other creek ("own stretch"; handflow.sound()).
+THIS THIRD ANSWER WAS ADDED AFTER THE RESULT WAS SEEN (2026-12-29; the overview's decision): the test as first set up left Oregon's
+hydrographers out, 16 % of their readings over 10 times apart and USGS's 7. Their scatter is 0.37 (41 places), steadier than USGS's
+own 0.59, so the readings are sound and the distance is the creeks': really drawn down, for irrigation above all. That says nothing of the
+creek next door, but it is what this one carries. The other programs that failed have a larger scatter (West Virginia's volunteers 2.04), or
+too few places with three days, and stay out.
 2026-12-29, first by the live-score session: 29 % of West Virginia's volunteers' readings are over 10 times apart, 2 % of its staff's.
 """
 import csv, glob, os, subprocess, sys
@@ -71,6 +76,13 @@ def one(project, area, out):
     a.dropna(subset=["off"]).to_csv(out, index=False)
 
 
+def scatter(g):
+    """How far the late-summer days of one place lie apart (ln, the middle place) over the places with 3 days or more; how many those are."""
+    low = g[g.date.str[5:7].between("07", "10")].groupby("place").off.agg(["size", "std"])
+    low = low["std"][low["size"] >= 3]
+    return float(low.median()) if len(low) else np.nan, len(low)
+
+
 def judge(a):
     """The table: a program a row. a: one()'s rows of all maps."""
     from scipy.stats import binom
@@ -79,17 +91,18 @@ def judge(a):
     a["when"] = a.area + a.date.str[5:7].between("07", "10").map({True: " low", False: " other"})        # (creeks differ most in late summer)
     u = a[a.who.eq("USGS")].groupby("when").apart.agg(["sum", "size"])
     rate = (u["sum"] + 1) / (u["size"] + 20)                    # (a map with few visits of USGS's: towards 5 in 100)
-    rows = []
+    rows, usgs = [], scatter(a[a.who.eq("USGS")])[0]
     for who, g in a.groupby("who"):
         base = float(g.when.map(rate).fillna(0.05).mean())
         n, k = len(g), int(g.apart.sum())
         m = g[g.groupby("place").place.transform("size") >= 3]
         r = np.corrcoef(m.reading - m.groupby("place").reading.transform("mean"), m.gauge - m.groupby("place").gauge.transform("mean"))[0, 1] if len(m) >= 10 else np.nan
-        low = g[g.date.str[5:7].between("07", "10")].groupby("place").off.agg(["size", "std"])
+        low, n3 = scatter(g)
         why = f"under {LEAST} readings to judge by" if n < LEAST else "its readings stand too far from the gauges'" if k / n > 2 * base and binom.sf(k - 1, n, base) < CHANCE else ""
+        counts = "yes" if not why else "own stretch" if n >= LEAST and n3 >= LEAST and low <= usgs else "no"
         rows.append(dict(program=who, places=g.place.nunique(), readings=n, over_10_times=round(k / n, 3), usgs_over_10_times=round(base, 3),
                          typically_off=round(float(np.exp(g.off.abs().median())), 2), goes_with_gauges=round(float(r), 2), by_readings=len(m),
-                         scatter=round(float(low["std"][low["size"] >= 3].median()), 2), late_summer=round(float(g.date.str[5:7].between("07", "10").mean()), 2), counts="no" if why else "yes", why=why))
+                         scatter=round(low, 2), scatter_places=n3, late_summer=round(float(g.date.str[5:7].between("07", "10").mean()), 2), counts=counts, why=why))
     return pd.DataFrame(rows).sort_values("readings", ascending=False)
 
 

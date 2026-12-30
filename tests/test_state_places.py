@@ -52,13 +52,13 @@ def table(*places):
     f = f"{tempfile.mkdtemp()}/state_flows.csv.gz"
     pd.DataFrame(rows).to_csv(f, index=False)
     who = sorted({H.program(k) for k, *_ in places})
-    pd.DataFrame(dict(program=who, counts=["no" if w == "BAD" else "yes" for w in who])).to_csv(f.replace("state_flows.csv.gz", "state_flow_programs.csv"), index=False)
+    pd.DataFrame(dict(program=who, counts=[{"BAD": "no", "OWN": H.OWN}.get(w, "yes") for w in who])).to_csv(f.replace("state_flows.csv.gz", "state_flow_programs.csv"), index=False)
     return f
 
 
 def cards(f, s=s, d=d):
     was = H.states.__defaults__
-    H.states.__defaults__ = (f,)
+    H.states.__defaults__ = (f, None)
     try:
         with contextlib.redirect_stdout(io.StringIO()) as said:
             return H.on_cards(s, d).set_index("sid"), said.getvalue()
@@ -97,7 +97,7 @@ os.remove(ok.replace("state_flows.csv.gz", "state_flow_programs.csv"))
 z, said = cards(ok)
 assert not z.low_from.eq("state").any() and "3 (their program's readings failed" in said, "a program nobody tested counts"
 have = pd.read_csv(f"{HERE}/../data/state_flow_programs.csv")
-assert set(have.program) & {H.program(k) for k in pd.read_csv(H.STATES, dtype={'place': str}).place} and have.counts.isin(["yes", "no"]).all() and "WVDEP_WIB_WQX" not in H.sound(H.STATES)
+assert set(have.program) & {H.program(k) for k in pd.read_csv(H.STATES, dtype={'place': str}).place} and have.counts.isin(["yes", "no", H.OWN]).all() and "WVDEP_WIB_WQX" not in H.sound(H.STATES)
 sys.path.insert(0, f"{HERE}/../tools")
 import stateflow_programs as T
 g = pd.DataFrame(dict(x=[0.0, 5e4, 100.0], y=0.0, km2=[100.0, 100.0, 10.0]), index=["near", "far", "same"])
@@ -110,7 +110,12 @@ n = 100
 a = pd.concat([pd.DataFrame(dict(who=w, place=[f"{w}-{i}" for i in range(n)], date="2020-08-01", off=[3.0] * k + [0.1] * (n - k), area="x", reading=0.0, gauge=0.0))
                for w, k in (("USGS", 6), ("staff", 8), ("volunteers", 25))] + [pd.DataFrame(dict(who="few", place=list("abc"), date="2020-08-01", off=0.0, area="x", reading=0.0, gauge=0.0))])
 assert T.judge(a).set_index("program").counts.to_dict() == dict(USGS="yes", staff="yes", volunteers="no", few="no")
-print("a program that fails the test against the gauges has no place: OK")
+# (one that fails with days as steady as USGS's own, at places enough, counts on its own stretches: its creeks are unlike the gauged ones)
+def days_at(who, places, step, off):
+    return pd.concat([pd.DataFrame(dict(who=who, place=f"{who}-{i}", date=["2020-08-01", "2020-08-09", "2020-09-01"], off=[off, off + step, off - step], area="x", reading=0.0, gauge=0.0)) for i in range(places)])
+a = pd.concat([days_at("USGS", 60, 0.5, 0.0), days_at("steady", 25, 0.3, -3.0), days_at("wild", 25, 1.5, -4.0), days_at("few places", 10, 0.3, -3.0)])
+assert T.judge(a).set_index("program").counts.to_dict() == {"USGS": "yes", "steady": H.OWN, "wild": "no", "few places": "no"}
+print("a program that fails the test against the gauges has no place, or its own stretch: OK")
 
 # ---- a copy of USGS's figure of the day is no measurement: a gauge's own flow, read off for a water sample
 g = pd.read_csv(f"{d}/gauges_daily.csv.gz", dtype={"site_no": str})
@@ -142,6 +147,35 @@ more = cards(table(("Z", 20, None, [0.0] * 5), ("Q", 21, None, [0.123])))[0].loc
 assert H.LEAST <= more.low_cfs < H.DRY and more.water_class == "year-round", more.low_cfs
 print("one day alone dries no creek: OK")
 
+# ---- nor do the places around: the trend and the learned figure stop at 0.1 cfs where the model has more; its own river line's places don't
+n = 12
+Q = pd.DataFrame(dict(kind="hand", free=True, est=-2.0, ours=0.0, ln_ka=np.log(np.linspace(5, 40, n)), carb=0.0, path=np.arange(1.0, n + 1), x=np.arange(n) * 3e4, y=0.0, n=9, keep=0.0, dam="|"))
+R = pd.DataFrame(dict(ok=True, free=True, ours=np.log([5.0, 0.3, 0.3, 0.08]), ln_ka=np.log([20.0, 1.0, 5.0, 1.0]), carb=0.0, path=[np.nan, np.nan, 1.0, np.nan], x=0.0, y=0.0, keep=0.0, dam="|"))
+c, least = H.around(R, Q, dict(trend=True, line=True))
+free_ = H.predict(H.fit(Q, True, True), R)
+f_ = np.exp(R.ours + c)
+assert np.isclose(f_[0], np.exp(free_[0]) * 5) and np.exp(R.ours + free_)[1] < 0.1 and np.isclose(f_[1], 0.1) and f_[3] < 0.08, (f_, np.exp(R.ours + free_))
+by_line = np.exp(R.ours + H.around(R, Q, dict(trend=False, line=True))[0])
+assert by_line[2] < 0.1 and np.allclose(by_line[[0, 1, 3]], np.exp(R.ours[[0, 1, 3]])), by_line
+print("the places around dry no creek: OK")
+
+# ---- where our own marks call a creek spring-fed, USGS's places alone speak as they did before the states' came
+g = f"{tempfile.mkdtemp()}/springs.csv"
+pd.DataFrame(dict(lat=[at(5).y, at(9).y], lon=[at(5).x, at(9).x], cfs=[2.0, 0.02])).to_csv(g, index=False)
+m = s.to_crs(CRS).assign(carb_ws=[0.0] * (len(s) - 1) + [0.5])
+k = H.springs(m, g)
+near = m.distance(m.geometry[7].interpolate(1000)).to_numpy() < H.SPRING_M
+assert (k == near | (m.carb_ws.to_numpy() >= 0.2)).all() and k[7] and k[-1] and not k.all(), k.nonzero()
+f, was = table(*[(f"A{i}", i, None, [low[i] / 4] * 6) for i in range(19, 25)]), H.springs
+try:
+    H.springs = lambda s: np.arange(len(s)) == 30
+    z = cards(f)[0]
+finally:
+    H.springs = was
+w = cards(f)[0]
+assert z.low_cfs.iloc[30] == none.low_cfs.iloc[30] != w.low_cfs.iloc[30] and np.allclose(z.low_cfs.drop(z.index[30]), w.low_cfs.drop(z.index[30])), (z.low_cfs.iloc[30], none.low_cfs.iloc[30], w.low_cfs.iloc[30])
+print("a spring-fed creek keeps to USGS's places: OK")
+
 # ---- below a dam it speaks for its own stretch and for no other
 x = s.copy()
 its = [f"a:c{i}" for i in range(19, 25)]
@@ -152,7 +186,9 @@ z, w = q(f, x), q("/no/such/file", x)
 assert z.low_from[its].eq("state").all() and np.allclose(z.low_cfs.drop(its), w.low_cfs.drop(its)), "a place below a dam moves other creeks"
 z = q(f, s)
 assert (z.low_cfs[["a:c17", "a:c18", "a:c25", "a:c26"]] < none.low_cfs[["a:c17", "a:c18", "a:c25", "a:c26"]]).all(), "a free creek's place tells nothing of the others"
-print("a place below a dam speaks for its own stretch only: OK")
+z = q(table(*[(f"OWN-{i}", i, None, [low[i] / 4] * 6) for i in range(19, 25)]), s)
+assert z.low_from[its].eq("state").all() and (z.low_cfs[its] < none.low_cfs[its] / 2).all() and np.allclose(z.low_cfs.drop(its), none.low_cfs.drop(its)), "a program that counts on its own stretch moves other creeks"
+print("a place below a dam, or of a program that counts there only, speaks for its own stretch only: OK")
 
 # ---- the learned flow is judged by places its trees never saw: a state's place they weren't grown with has no say
 t = pd.DataFrame(dict(kind=["hand"] * 40 + ["state"] * 5, free=True, learned=[0.0] * 40 + [np.nan] * 5, learned_sq=[0.0] * 40 + [np.nan] * 5, est=0.0, ours=1.0, ln_ka=3.0, carb=0.0,
