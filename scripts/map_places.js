@@ -42,8 +42,13 @@
   // each in the agency's own terms; a creek without one says nothing (that isn't "none needed")
   function permits(p, D) {
     const said = String(p.pm ?? "").split(",").filter(Boolean).map(i => (lbl(D).permits || [])[+i]).filter(Boolean);
-    return said.length ? `<div class="sh-permit"><b>Permit or pass</b>` + said.map(([t, s, u, d]) => `<div>${esc(t)}${/[.!?]$/.test(t) ? "" : "."} ` +
+    return said.length ? `<div class="sh-permit"><b>Permit or pass</b>` + said.map(([t, s, u, d]) => `<div>${brief(t)} ` +
       `<a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(s)}">${esc(String(s).split(",")[0])}${d ? `, read ${esc(day(d))}` : ""} ↗</a></div>`).join("") + `</div>` : "";
+  }
+  // the first sentence, and what follows it (who needs none, and where) a tap away: a card has little room
+  function brief(t) {
+    const m = t.length > 140 ? /^(.{30,}?\.) (?=[A-Z])/.exec(t) : null, end = x => esc(x) + (/[.!?]$/.test(x) ? "" : ".");
+    return m ? `${esc(m[1])} <details><summary>Exceptions</summary>${end(t.slice(m[0].length))}</details>` : end(t);
   }
   const day = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d); return m ? `${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+m[2] - 1]} ${+m[3]}, ${m[1]}` : d; };
   // nobody may go in today: no directions there

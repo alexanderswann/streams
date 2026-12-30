@@ -95,6 +95,9 @@ else:
     a = json.loads(r.stdout)
     assert a[0] == a[3] == a[5] == "" and a[1] == a[4], "without a row nothing is said"
     assert "Permit or pass" in a[1] and "A permit is needed. <a href=\"https://example.org/p\"" in a[1] and "Fernland Forestry, read Dec 30, 2026 ↗" in a[1], a[1]
+    long = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js.split("const D")[0] + "JSON.stringify(" + json.dumps([[r["words"], r["src"], r["url"], r["read"]] for r in per]) + ".map(r => window.placeSay.permits({pm: 0}, {lbl: {permits: [r]}})))"], capture_output=True, text=True, check=True).stdout)
+    vis = [re.sub(r"<[^>]+>", "", re.sub(r"<details>.*?</details>", "", x)) for x in long]
+    assert all(len(v) < 230 for v in vis) and "<summary>Exceptions</summary>Children under 16" in "".join(long), "a phone's card has little room: " + max(vis, key=len)
     assert "An &lt;entrance&gt; pass. <a" in a[2] and a[2].count("<div>") == 2 and "Fernland Parks ↗" in a[2], a[2]
 assert 'placeSay.permits(p, O.D)' in open(f"{ROOT}/scripts/map_shell.js").read()
 print(f"test_permits: ok ({len(per)} rows)")

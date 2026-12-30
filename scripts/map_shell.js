@@ -165,7 +165,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .sh-card .sh-know{margin-top:10px;font-size:14px;line-height:1.4;color:#343a40}.sh-card .sh-know.good b{color:#2b8a3e}
 .sh-card .sh-care{margin-top:6px;padding:6px 10px;border-radius:8px;background:#fff6e5;color:#8a4600;font-size:13px;line-height:1.35}
 .sh-card .sh-permit{margin-top:8px;padding-left:10px;border-left:3px solid #ced4da;color:#343a40;font-size:13px;line-height:1.35}
-.sh-card .sh-permit div+div{margin-top:4px}.sh-card .sh-permit a{color:#495057;white-space:nowrap}
+.sh-card .sh-permit div+div{margin-top:4px}.sh-card .sh-permit details{display:inline}.sh-card .sh-permit summary{display:inline;color:#1864ab;cursor:pointer;list-style:none}
+.sh-card .sh-permit summary::-webkit-details-marker{display:none}.sh-card .sh-permit summary::after{content:" ▾"}.sh-card .sh-permit details[open] summary{display:block}.sh-card .sh-permit a{display:inline-block}.sh-card .sh-permit a{color:#495057;white-space:nowrap}
 .sh-card .sh-now{border-radius:10px;padding:7px 10px;margin-top:10px;background:#f1f3f5}
 .sh-card .sh-now.good{background:#ebf6ec}.sh-card .sh-now.good b{color:#2b8a3e}
 .sh-card .sh-now.fair{background:#fff6e5}.sh-card .sh-now.fair b{color:#b35c00}
