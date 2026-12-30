@@ -538,7 +538,7 @@ def bigger_kinds(reg, P=("brown", "rainbow", "cutthroat")):
     return [k for k in ("brown", "rainbow") + (("cutthroat",) if reg == "Rockies" else ()) if k in P]
 
 
-BIG = {"allowance": [1.3, 20.0], "heat": [[66, 68, 70, 72, 74, 78], [1, 0.9, 0.8, 0.65, 0.45, 0.1]], "most": [[0, 0.1, 0.66, 2 / 3, 0.8, 0.9], [0, 8, 40, 70, 86, 100]]}
+BIG = {"allowance": [1.3, 20.0], "heat": [[66, 68, 70, 72, 74, 78], [1, 0.9, 0.8, 0.65, 0.45, 0.1]], "most": [[0, 0.1, 0.66, 2 / 3, 0.8, 0.9], [0, 5, 25, 70, 86, 100]], "least": 20}
 
 
 def bigger_chance(r, P, reg, model, own, area=None):
@@ -600,7 +600,9 @@ def summer(r, area=None):
 def bigger_score(r, P, reg="East", model=None, own=None, words=None, sizes_=None, area=None, ribbons=None):
     """The score 0-100 for bigger trout on the reaches r: how surely browns or rainbows live there sets the most it can be, and how big they run takes
     it from there. P: {kind: chances}; own: which reaches have a survey or a list of their own; words: {kind: the words shown}; sizes_: measured().
-      the most   "very likely" 100; "likely" (2 surveys of 3 or more find them) 70 to 100; "possible" and "not known" 40 at most (59 or 34 order the creeks no better); "unlikely" 8
+      the most   "very likely" 100; "likely" (2 surveys of 3 or more find them) 76 to 100; "possible" and "not known" 25 at most; "unlikely" 5
+      the least  where they are likely the size works above 20, so that a creek where they are only possible never stands above one where they are
+                 likely, unless that one's water is too warm, too steep or too dry (the next line but one)
       size       of 100 creeks where they were measured, on how many they run smaller (the model file's "sizes"): 9 in 80, 12 in 98
       less       where the summer water is above 66 °F: a survey finds 50 of them on a stretch below 68 and 5 above (half at 74 °F, as in the
                  fish score; below a dam that releases cold water, not at all), on a steep creek, by the water's own terms (_water), and by Wyoming's
@@ -621,7 +623,8 @@ def bigger_score(r, P, reg="East", model=None, own=None, words=None, sizes_=None
     size_ = np.interp(inch, *(m.get("sizes") or [[5.5, 6.1, 6.6, 7.3, 8.6, 9.7, 10.5, 12, 15], [0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.985, 1]]))
     if ribbons is not None and any(ribbons):
         size_ = size_ * np.array([0.4 + 0.6 * RIBBON_GOOD[x] if x in RIBBON_GOOD else 0.85 for x in ribbons])
-    return np.where(np.isfinite(q), most * size_ * _ip(F, *BIG["heat"]) * _ip(g, [0, 4, 10], [1, 1, 0.7]) * _water(r), np.nan)
+    least = np.where(q >= 2 / 3, BIG["least"], 0)
+    return np.where(np.isfinite(q), (least + (1 - least / 100) * most * size_) * _ip(F, *BIG["heat"]) * _ip(g, [0, 4, 10], [1, 1, 0.7]) * _water(r), np.nan)
 
 
 def scaled(x, how):
