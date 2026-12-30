@@ -162,6 +162,7 @@ for c in ("native", "bigger"):
 
 # ---- a row for the page's list ----
 assert K.short("b;v;n;5.9;5.6;6.3;6.9;99;s2016:93|n;p;w;;;;;80;s2001|r;p;;;;;;80;a:3|c;u|s;;s;10.2;8.7;12.0;;93;f2026;Oct 1") == "bvn12 nPw rp- s-s20", K.short("b;v;n;5.9")
+assert K.short("n;p;w;15.0;10;20;;87;s1994,m2021:6|b;p;;7.0;;;;1;lk:EBTJV") == "nMw30 bp-14"
 assert K.short("") == "" and K.short(None) == ""
 
 # ---- the states' samples of 2001 to 2012: the catchment's largest creek alone, no kind another survey of those years tells of, never "none" ----

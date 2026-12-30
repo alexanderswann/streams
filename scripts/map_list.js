@@ -111,11 +111,12 @@ window.creekList = (function () {
     const n = all.length, top = keep ? rowsEl.scrollTop : 0;
     rowsEl.innerHTML = all.slice(0, shown).map((x, i) => `<button type="button" class="cl-r${x.r.id === sel ? " on" : ""}" data-i="${i}">` +
         `<span class="cl-pin">${i + 1}</span><span class="cl-t"><b>${esc(x.c.e[1])}${x.c.twin && drainage(x.c.e) ? `<i>${esc(drainage(x.c.e))}</i>` : ""}</b>` +
-        `${x.r.t && kinds() ? `<small class="cl-w">${esc(troutKinds.line(x.r.t, score()))}</small>` : ""}<small>${facts(x)}</small></span>${x.z ? `<span class="cl-z${sort === "size" ? " on" : ""}">${size(x.z)}</span>` : ""}<span class="cl-s" style="background:${o.col(x.s)}" aria-label="score ${x.s}">${x.s}</span></button>`).join("") +
+        `${x.r.t && kinds() ? `<small class="cl-w">${esc(troutKinds.line(x.r.t, score()))}${x.z ? ` · <b class="cl-z">${size(x.z)}</b>` : ""}</small>` : ""}<small>${facts(x)}</small></span><span class="cl-s" style="background:${o.col(x.s)}" aria-label="score ${x.s}">${x.s}</span></button>`).join("") +
       (n > shown ? `<button type="button" class="cl-more">Show ${Math.min(PAGE, n - shown)} more</button>` : "") +
       (C ? `<div class="cl-foot">${n ? "" : `No named creek in view${window.streamFilter && streamFilter.on() ? " passes the filters" : ""}. Zoom out${window.streamFilter && streamFilter.on() ? ", or take a filter off" : ""}.<br>`}` +
         `${live ? `<b>Scores are for ${troutToday.day() ? "that day" : "today"}</b>, from the live gauges and weather${window.streamFilter && streamFilter.score() ? ". The stocking season isn't counted here" : ""}.<br>` : ""}Unnamed creeks and creeks scoring under ${LEAST} aren't listed. Drive times are from ${esc(o.from)}.</div>` : "");
     rowsEl.scrollTop = top;
+    box.classList.toggle("cl-size", sort === "size");
     choices();
     moved();
     place();
@@ -281,7 +282,7 @@ window.creekList = (function () {
 .cl-k{flex:none;padding:0 14px 8px}.cl-k[hidden]{display:none}.cl-k div{display:flex;gap:5px}.cl-k p{margin:7px 0 0;font-size:13px;color:#495057}
 .cl-k button{flex:1 1 auto;min-width:0;min-height:40px;padding:0 4px;border:1px solid #b6c1ca;border-radius:9px;background:#fff;color:#1d2329;font:14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .cl-k button.on{background:#1864ab;border-color:#1864ab;color:#fff;font-weight:600}
-.cl-t small.cl-w{display:block;color:#1d2329}.cl-z{flex:none;font-size:13px;color:#495057;white-space:nowrap}.cl-z.on{font-weight:700;font-size:15px;color:#1d2329}
+.cl-t small.cl-w{display:block;color:#1d2329}.cl-t b.cl-z{display:inline;font-size:inherit;font-weight:400}.cl-size .cl-t b.cl-z{font-weight:700}
 .cl-more{display:block;width:calc(100% - 28px);margin:10px 14px 4px;min-height:44px;border:1px solid #d0d5db;border-radius:22px;background:#fff;color:#1864ab;font:600 14px system-ui,sans-serif;cursor:pointer}
 .cl-foot{padding:10px 14px 14px;color:#6c757d;font-size:12.5px}
 .cl-m{border:0;background:none;padding:6px 6px 2px;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}

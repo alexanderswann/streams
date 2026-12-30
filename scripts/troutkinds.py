@@ -755,13 +755,13 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
 
 def short(tk):
     """A reach's rows (for_map's tk) for the page's creek list, a word a kind: its letter, how likely (v, l; p possible, P possible with a record of
-    its own), wild (n native, w wild, u wild or stocked, - not known; s stocked) and its size in half inches where it is known: "bvn12 nPw s-s20".
+    its own, M one measured there), wild (n native, w wild, u wild or stocked, - not known; s stocked) and its size in half inches where it is known: "bvn12 nPw s-s20".
     Unlikely and unknown kinds are left out."""
     out = []
     for t in (tk or "").split("|"):
         f = (t + ";" * 9).split(";")
         if f[0] == "s" or f[1] in ("v", "l", "p"):
-            w = "-" if f[0] == "s" else "P" if f[1] == "p" and re.search(r"(?:^|,)(?:s\d|j\b|m\d|l[wnt]:)", f[8]) else f[1]
+            w = "-" if f[0] == "s" else f[1] if f[1] != "p" else "M" if re.search(r"(?:^|,)m\d", f[8]) else "P" if re.search(r"(?:^|,)(?:s\d|j\b|l[wnt]:)", f[8]) else "p"
             out.append(f[0] + w + (f[2] or "-") + (str(round(float(f[3]) * 2)) if f[3] else ""))
     return " ".join(out)
 

@@ -104,13 +104,13 @@ window.troutKinds = (function () {
   // ---- for the creek list (map_list.js) ----
   // t: a stretch's kinds in short (troutkinds.short): "bvn12 nPw s-s20"; k: the score chosen. of: which kinds that score is about
   const about_ = {n: r => "bcd".includes(r.k), g: r => "nr".includes(r.k), s: r => r.k === "s"};
-  const short = t => (t || "").split(" ").filter(Boolean).map(q => ({k: q[0], w: q[1] === "P" ? "p" : q[1], o: q[2], s: (+q.slice(3) || 0) / 2, ev: q[1] === "P" ? ["P"] : [], x: ""}));
+  const short = t => (t || "").split(" ").filter(Boolean).map(q => ({k: q[0], w: "PM".includes(q[1]) ? "p" : q[1], o: q[2], s: (+q.slice(3) || 0) / 2, ev: "PM".includes(q[1]) ? ["P"] : [], m: q[1] === "M", x: ""}));
   function line(t, k) {
     const b = brief(short(t), k === "n" ? "bcd" : k === "g" ? "nr" : ""), m = k === "s" && /^(.*); stocked too$/.exec(b);
     return m ? `Stocked; ${m[1][0].toLowerCase() + m[1].slice(1)} too` : b;                 // (Stocked asked for: that first)
   }
-  // the size a creek sorts by: the biggest of its kinds asked for that are likely there, or on record
-  const inches = (t, k) => Math.max(0, ...short(t).filter(r => (!about_[k] || about_[k](r)) && (r.w === "v" || r.w === "l" || r.k === "s" && k === "s" || r.ev.length)).map(r => r.s)) || null;
+  // the size a creek sorts by: the biggest of its kinds asked for that are likely there, or were measured there
+  const inches = (t, k) => Math.max(0, ...short(t).filter(r => (!about_[k] || about_[k](r)) && (r.w === "v" || r.w === "l" || r.k === "s" && k === "s" || r.m)).map(r => r.s)) || null;
   // whether a stretch belongs in the list for the score chosen: one of its kinds is possible there at least
   const fits = (t, k) => !(k === "n" || k === "g") || short(t).some(about_[k]);
   const choose = k => { streamFilter.setScore(k); o.restyle(); };
