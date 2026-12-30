@@ -1699,6 +1699,12 @@ def attrs(gdf, key, buf, region=None):
         # wild brook trout water, by the designations that say which trout live there (brookpatches.brook_lists), whichever is the
         # label above; brook_among: the one that names brook trout where they do not make it that (the card's words alone)
         out["brook_water" + ed_], out["brook_among" + ed_] = brookpatches.brook_lists(t_, out[key], size_, shared_)
+    # the state's class of trout water that is the reach's own (classscope.own_class: a key of troutdata.CLASSES), and the drainage of the stream it
+    # is a piece of (stream_size): scoring.RIVER_SCORE's, which no map reads while that is "off"
+    if key == "sid":
+        out["trout_class"] = out[key].map(classscope.own_class(t, gdf, key, buf, NAME_NEAR_M, fishw, creek_lines(gdf), size_.to_numpy(float),
+                                                              troutdata.trout_class, lambda c_: troutdata.CLASSES[c_][0]))
+        out["stream_km2"] = size_.round(2).to_numpy()
     # ... and the state's own list of wild brook trout water under or beside a patch, where there is one
     out["brook_list"] = out[key].map(t[t.wild_brook.astype(bool) & ~t.label.map(brookpatches.is_patch).astype(bool)].groupby(key).label.first())
     # the state water class covering most of the reach (no score reads it)

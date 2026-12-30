@@ -18,6 +18,7 @@ per-area maps. It needs a connection for the base map and the map library, as th
 """
 import base64, gzip, json, os, datetime as dt
 from config import AREAS, ROOT, worked_out
+import pages         # map_score.js as the pages carry it (score_js)
 
 OUT = f"{ROOT}/output"
 SITE = "https://alexanderswann.github.io/streams/"    # the website (publish_site.sh; 15_preview.py's SITE)
@@ -370,7 +371,7 @@ sync();
 """
 _page_file = lambda f_: open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f_)).read()
 html = HTML.replace("__PHONE_CSS__", _page_file("map_phone.css")).replace("__PHONE_JS__", _page_file("map_phone.js"))
-html = html.replace("__SCORE_JS__", _page_file("map_score.js"))      # the fish score's breakdown in the popups
+html = html.replace("__SCORE_JS__", pages.score_js())      # the fish score's breakdown in the popups
 html = html.replace("__SPECS_JS__", _page_file("map_specs.js"))      # the specs line in the popups (no "Similar streams")
 html = html.replace("__LAYER_ORDER_JS__", _page_file("layer_order.js")).replace("__SITE__", SITE)   # the switches' order
 # the Copernicus credit (flowlib.SENTINEL_CREDIT) where an area in the file has the late_summer_green source
