@@ -72,7 +72,7 @@ def _around(ask, off, n, url, most=5):
     return feats, at
 
 
-def esri(url, bbox, fields, where="1=1", file_as=None, pause=0, may_empty=False):
+def esri(url, bbox, fields, where="1=1", file_as=None, pause=0, may_empty=False, ua=None):
     """All features of an ArcGIS layer in a lon/lat box (EPSG:4326 out), paging through the server's record limit.
     A layer that can't be read is its last good copy (netfetch.py: a dated NOTE); one never read stops the step.
     The copy is kept under the box asked for. A box that moves with the data (05d_lakes.py asks PAD-US over the lakes'
@@ -86,7 +86,7 @@ def esri(url, bbox, fields, where="1=1", file_as=None, pause=0, may_empty=False)
         feats, off, page, short = [], 0, 1000, False
 
         def ask(at, n):
-            r = netfetch.get(f"{url}/query", headers=UA, timeout=300, params=dict(
+            r = netfetch.get(f"{url}/query", headers=ua or UA, timeout=300, params=dict(
                 where=where, geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
                 spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson",
                 resultOffset=at, resultRecordCount=n))

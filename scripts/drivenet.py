@@ -9,7 +9,7 @@ roadrules.py): whether cars may use it in mid-July, its maintenance level, its s
   forest roads       a track, or a road only the Forest Service has, that it keeps up for passenger cars (level 3 to 5), nothing says is closed and no
                      mapper found rough: driven at FOREST_KMH. One that meets no other driven road is not; one only the Forest Service has is joined to
                      the road it starts from (JOIN_M). Level 2 roads stay out: high clearance is advised there
-  whose road is it   an unnamed service road without a number, on land no public list has, is a driveway, a farm's or a timber company's road: where
+  whose road is it   a road a state's list calls private (roadlists.py), and an unnamed service road without a number, on land no public list has, is a driveway, a farm's or a timber company's road: where
                      OpenStreetMap's mappers wrote down who may use one, 92 % of them in the Oregon Cascades and 82 % in northeastern Connecticut are closed
                      to visitors (of those marked driveways 98 % and 94 %; 2026-12-30). No way in starts there (`doubt`): the drive ends at the last public
                      road, unless the road leads to a public parking lot, a trailhead or an official access site, or its tags open it
@@ -26,7 +26,7 @@ GOOD = {"paved", "graded"}
 JOIN_M = 60.0          # a Forest Service road's end is this near the road it starts from: 02e cuts it 130 ft from the way, and draws it on by as much
 LOT_M = 60.0           # a public lot or an access site this near a service road is what the road leads to
 OPEN_ACCESS = OPEN_TAGS | {"public", "destination"}
-FACTS = ["osm_id", "name", "highway", "cls", "car", "why", "fs_id", "fs_level", "open_dates", "access_conditional", "seasonal", "say", "source", "drawn"]
+FACTS = ["osm_id", "name", "highway", "cls", "car", "why", "fs_id", "fs_level", "open_dates", "access_conditional", "seasonal", "say", "source", "drawn", "whose", "list"]
 
 
 def known(shared):
@@ -199,6 +199,14 @@ def doubtful(roads, land, lots):
     return svc
 
 
+def private(roads):
+    """The roads a state's list calls private (roadlists.py), whatever their name, but not a through road (OpenStreetMap's tertiary and up), one the Forest
+    Service has a record of, or one whose tags open it."""
+    if "whose" not in roads:
+        return np.zeros(len(roads), bool)
+    return (roads.whose.eq("private") & ~roads.highway.fillna("").str.fullmatch(closedwaters.PUBLIC_ROAD) & roads.fs_id.isna() & ~roads.access.isin(OPEN_ACCESS)).to_numpy(bool)
+
+
 # ---- the network ----
 def build(roads, shared, crs, box=None, lots=(), quiet=False):
     """(open, shut): the roads a car uses in mid-July and the ones it doesn't, of `roads` (osm_roads.gpkg's rows: highway, name, access, motor_vehicle) and
@@ -214,19 +222,20 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False):
                      else pd.Series([None] * n, index=roads.index, dtype=object))
     car, lv = got("car"), pd.to_numeric(got("fs_level"), errors="coerce")
     tag = roads.access.isin(SHUT_TAGS) | roads.motor_vehicle.isin(SHUT_TAGS)
-    r = gpd.GeoDataFrame(dict(name=roads["name"], highway=roads.highway, access=roads.access, fs_id=got("fs_id"), say=got("say"), cls=got("cls"), lv=lv, added=False),
+    r = gpd.GeoDataFrame(dict(name=roads["name"], highway=roads.highway, access=roads.access, fs_id=got("fs_id"), say=got("say"), cls=got("cls"), lv=lv, whose=got("whose"), added=False),
                          geometry=roads.geometry.values, crs=roads.crs)
     track = roads.highway.eq("track")
-    good = track & car.eq("yes") & lv.ge(3) & r.cls.isin(GOOD) & ~tag
+    good = track & car.eq("yes") & (lv.ge(3) | r.whose.eq("public")) & r.cls.isin(GOOD) & ~tag
     r.loc[good, "added"] = True
     go = (~track | good) & ~tag & car.ne("no")
     why = pd.Series(np.where(car.eq("no"), got("why"), None), index=roads.index, dtype=object)
     out = r[~go & (~track | car.eq("no"))].assign(why=why, ride=(car.eq("no") & ~roads.access.eq("private")))
     r = r[go]
     if f is not None:                    # what only the Forest Service has
-        o = f[f.source.ne("OSM") & f.car.eq("yes") & pd.to_numeric(f.fs_level, errors="coerce").ge(3) & f.cls.isin(GOOD)]
+        open_to_all = f.whose.eq("public") if "whose" in f else False
+        o = f[f.source.ne("OSM") & f.car.eq("yes") & (pd.to_numeric(f.fs_level, errors="coerce").ge(3) | open_to_all) & f.cls.isin(GOOD)]
         if len(o):
-            o = gpd.GeoDataFrame(dict(name=o["name"], highway="track", access=None, fs_id=o.fs_id, say=o.say, cls=o.cls, lv=pd.to_numeric(o.fs_level), added=True, only=True),
+            o = gpd.GeoDataFrame(dict(name=o["name"], highway="track", access=None, fs_id=o.fs_id, say=o.say, cls=o.cls, lv=pd.to_numeric(o.fs_level), whose=o.get("whose"), added=True, only=True),
                                  geometry=o.geometry.values, crs=roads.crs)
             r = pd.concat([r.assign(only=False), o], ignore_index=True)
     r = r[r.geom_type.eq("LineString")].reset_index(drop=True)
@@ -245,9 +254,9 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False):
         loose = r.added.to_numpy(bool) & ~np.isin(p, np.unique(p[~r.added.to_numpy(bool)]))
         out = pd.concat([out, r[loose].assign(why="a forest road that meets no road a car can use", ride=True)], ignore_index=True)
         r = r[~loose].reset_index(drop=True)
-    r["kmh"] = np.where(r.added, r.lv.map(FOREST_KMH).astype(float), np.nan)
+    r["kmh"] = np.where(r.added, r.lv.map(FOREST_KMH).fillna(FOREST_KMH[3]).astype(float), np.nan)
     r["rough"] = r.cls.isin(["high_clearance", "4wd"])
-    r["doubt"] = doubtful(r, public_land(f"{shared}/netcache"), lots)
+    r["doubt"] = doubtful(r, public_land(f"{shared}/netcache"), lots) | private(r)
     if not quiet:
         mi = lambda d: f"{d.length.sum() / 1609.344:,.0f} mi"
         k = out[out.why.notna()]

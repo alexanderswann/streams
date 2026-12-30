@@ -58,6 +58,8 @@ local, shut_roads = drivenet.build(local, SHARED, CRS, lots=_lots)
 roads = gpd.GeoDataFrame(pd.concat([major[["highway", "name", "geometry"]], local], ignore_index=True), crs=CRS)
 roads["rough"], roads["doubt"] = roads.rough.fillna(False).astype(bool), roads.doubt.fillna(False).astype(bool)
 says = [s for s in dict.fromkeys(roads.say) if isinstance(s, str)]          # the seasons of the roads, in words
+names = [s for s in dict.fromkeys(roads.name) if isinstance(s, str)]        # ... and their names
+roads["name_i"] = roads.name.map({s: i + 1 for i, s in enumerate(names)}).fillna(0).astype(int)
 roads["say_i"] = roads.say.map({s: i + 1 for i, s in enumerate(says)}).fillna(0).astype(int)
 notes, note_lines, note_roads = [], [], []    # today's closures the times don't count (07_road_closures.py): words,
                                                 # line, the feed's name for the road
@@ -98,8 +100,8 @@ for j, nd in enumerate(_named):
 
 # graph: every vertex is a node (shared coordinates join ways); edge weight = minutes
 xs, ys, a_idx, b_idx, mins, dist = [], [], [], [], [], []
-coords, masks, saids, roughs = [], [], [], []
-for geom, cls, js, own_kmh, doubt, say_i, rough in zip(roads.geometry, roads.highway, along, roads.kmh, roads.doubt, roads.say_i, roads.rough):
+coords, masks, saids, roughs, called = [], [], [], [], []
+for geom, cls, js, own_kmh, doubt, say_i, rough, name_i in zip(roads.geometry, roads.highway, along, roads.kmh, roads.doubt, roads.say_i, roads.rough, roads.name_i):
     c = np.round(np.asarray(geom.coords)[:, :2], 1)
     if len(c) < 2:
         continue
@@ -112,7 +114,7 @@ for geom, cls, js, own_kmh, doubt, say_i, rough in zip(roads.geometry, roads.hig
         mid = (c[:-1] + c[1:]) / 2
         mk[shapely.contains_xy(nbuf[j], mid[:, 0], mid[:, 1])] |= np.int64(1) << j
     masks.append(mk)
-    saids.append(np.full(len(c) - 1, say_i, np.int32)); roughs.append(np.full(len(c) - 1, rough))
+    saids.append(np.full(len(c) - 1, say_i, np.int32)); roughs.append(np.full(len(c) - 1, rough)); called.append(np.full(len(c) - 1, name_i, np.int32))
     mins.append(seg / 1000 / v * 60)
     dist.append(seg)
 allc = np.vstack(coords)
@@ -122,26 +124,26 @@ pos = 0
 for c in coords:
     n = len(c)
     a_idx.append(inv[pos:pos + n - 1]); b_idx.append(inv[pos + 1:pos + n]); pos += n
-a, b, w, d, em, si, ro = map(np.concatenate, (a_idx, b_idx, mins, dist, masks, saids, roughs))
-del masks, saids, roughs
+a, b, w, d, em, si, ro, ni = map(np.concatenate, (a_idx, b_idx, mins, dist, masks, saids, roughs, called))
+del masks, saids, roughs, called
 # One edge per pair of nodes. Every motorway-to-secondary road inside a study box is in the regional file and in that
 # range's own file, and a road crossing between two boxes is in both of theirs. The sparse matrices below add up
 # repeated entries, so those segments counted twice: drive times and distances came out 1.2-1.7x too long. Keep the
 # fastest copy of each segment.
 ea, eb = np.minimum(a, b), np.maximum(a, b)
 order = np.lexsort((w, eb, ea))
-ea, eb, w, d, em, si, ro = ea[order], eb[order], w[order], d[order], em[order], si[order], ro[order]
+ea, eb, w, d, em, si, ro, ni = ea[order], eb[order], w[order], d[order], em[order], si[order], ro[order], ni[order]
 new = np.r_[True, (ea[1:] != ea[:-1]) | (eb[1:] != eb[:-1])]
 # ... and what is known of it whichever copy says it: the regional file has neither a road's season nor that it is closed to cars
-si, ro = np.maximum.reduceat(si, np.flatnonzero(new))[np.cumsum(new) - 1], np.logical_or.reduceat(ro, np.flatnonzero(new))[np.cumsum(new) - 1]
+si, ni, ro = np.maximum.reduceat(si, np.flatnonzero(new))[np.cumsum(new) - 1], np.maximum.reduceat(ni, np.flatnonzero(new))[np.cumsum(new) - 1], np.logical_or.reduceat(ro, np.flatnonzero(new))[np.cumsum(new) - 1]
 once = new & (ea != eb)
 print(f"road segments {int(once.sum()):,} ({int((~once).sum()):,} repeats of a segment from another file dropped)")
-a, b, w, d, em, si, ro = ea[once], eb[once], w[once], d[once], em[once], si[once], ro[once]
+a, b, w, d, em, si, ro, ni = ea[once], eb[once], w[once], d[once], em[once], si[once], ro[once], ni[once]
 shut_keys = drivenet.segments(shut_roads.geometry.values)[1]
 open_ = ~np.isin(drivenet.pair_keys(uniq[a], uniq[b]), shut_keys)
 if (~open_).any():
     print(f"{int((~open_).sum()):,} segments of the regional file's roads left out, {d[~open_].sum() / 1609.344:.1f} mi: closed to cars")
-    a, b, w, d, em, si, ro = a[open_], b[open_], w[open_], d[open_], em[open_], si[open_], ro[open_]
+    a, b, w, d, em, si, ro, ni = a[open_], b[open_], w[open_], d[open_], em[open_], si[open_], ro[open_], ni[open_]
 M = len(uniq)
 tree = cKDTree(uniq)
 home = gpd.GeoSeries([Point(HOME["lon"], HOME["lat"])], crs=4326).to_crs(CRS).iloc[0]
@@ -183,7 +185,7 @@ for _ in range(4):
         break
     ng = np.array(ng)
     a, b, w, d = np.r_[a, na], np.r_[b, nb], np.r_[w, ng / 1000 / GAP_KMH * 60], np.r_[d, ng]
-    em, si, ro = np.r_[em, np.zeros(len(na), np.int64)], np.r_[si, np.zeros(len(na), np.int32)], np.r_[ro, np.zeros(len(na), bool)]
+    em, si, ro, ni = np.r_[em, np.zeros(len(na), np.int64)], np.r_[si, np.zeros(len(na), np.int32)], np.r_[ro, np.zeros(len(na), bool)], np.r_[ni, np.zeros(len(na), np.int32)]
     A, D, t_min, pred = solve(a, b, w, d)
     print(f"joined {len(na)} road islands with trailheads across gaps of {ng.min():.0f}-{ng.max():.0f} m")
 
@@ -199,7 +201,7 @@ def leg(v):
     out = np.zeros(M)
     out[has] = np.asarray(X[pred[has], has]).ravel()
     return out
-leg_say, leg_rough = leg(si).astype(int), leg(np.where(ro, d, 0.0)) / 1609.344
+leg_say, leg_name, leg_rough = leg(si).astype(int), leg(ni).astype(int), leg(np.where(ro, d, 0.0)) / 1609.344
 km, rough_mi, said_at = drivenet.down(t_min, pred, leg_km, leg_rough, leg_say)
 on_the_way = lambda j: drivenet.on_the_way(j, pred, leg_say, said_at, says, rough_mi[j] if rough_mi[j] >= ROUGH_MI else 0)
 
@@ -239,6 +241,15 @@ for r in REGIONS:
     for j in np.unique(node[use]):
         while j >= 0 and not driven[j]:
             driven[j], j = True, pred[j]
+    # "park at" the road the drive ends on, not the nearest one with a name: two miles of Tate City Road's starts read "park at Rhododendron Circle". Where
+    # that road has none, accesssites.starts says "by an unnamed road near ..."
+    if "site" in th:
+        ends = np.array([names[k - 1] if k else None for k in leg_name[node]], object)
+        other = use & ~th.site.fillna(False).to_numpy(bool) & (pred[node] >= 0)
+        named_now = th.road.to_numpy(object)
+        n_name = int((other & (pd.Series(ends).fillna("").to_numpy() != pd.Series(named_now).fillna("").to_numpy())).sum())
+        th["road"] = pd.Series(np.where(other, ends, named_now), index=th.index, dtype=object)
+        print(f"{REGIONS[r]['label']}: {n_name:,} starts named after the road their drive ends on ({int((other & pd.isna(ends)).sum()):,} on a road without a name)")
     th["drive_min"] = np.where(use, np.round(t_min[node] + gap / 1000 / GAP_KMH * 60), np.nan)
     th["drive_km"] = np.where(use, np.round(km[node] + gap / 1000, 1), np.nan)
     th["drive_approx"] = far | (use & bridged[node])

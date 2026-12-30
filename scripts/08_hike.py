@@ -569,11 +569,14 @@ th = gpd.GeoDataFrame(th, geometry=gpd.points_from_xy(th.x, th.y), crs=CRS)
 named = drivable[drivable.name.notna() & ~drivable.highway.isin(["motorway", "motorway_link"])]
 th["road"] = gpd.sjoin_nearest(th[["geometry"]], named[["name", "geometry"]], how="left",
                                max_distance=300).groupby(level=0).first().name
+# (09_drive.py names it after the road its drive ends on, where that is another; a start at a site keeps the site's name)
+th["site"] = False
 # a start at an official access site (02e_access.py) is named after it, with its type where the name doesn't say it
 if len(acc_pts):
     _a = acc_pts.assign(label=[n if re.search(r"(?i)ramp|launch|access|parking|pier|landing|marina", str(n)) else f"{n} ({t})"
                                for n, t in zip(acc_pts["name"].fillna(acc_pts.atype), acc_pts.atype)])
     _j = gpd.sjoin_nearest(th[["geometry"]], _a[["label", "geometry"]], how="left", max_distance=150).groupby(level=0).first()
+    th["site"] = _j.label.notna().to_numpy(bool)
     th["road"] = _j.label.where(_j.label.notna(), th["road"])
 ts = ts.merge(both[["th_x", "th_y", "th_id"]].drop_duplicates(["th_x", "th_y"]), on=["th_x", "th_y"])
 td = td.merge(both[["th_x", "th_y", "th_id"]].drop_duplicates(["th_x", "th_y"]), on=["th_x", "th_y"])

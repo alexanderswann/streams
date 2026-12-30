@@ -1,0 +1,51 @@
+"""What the states' and agencies' road lists say (roadlists.py), and what it does to a road: Vermont's classes, Oregon's owners, Pennsylvania's game land and
+state park roads. Made-up records, no network. Run: .venv/bin/python tests/test_road_lists.py"""
+import datetime as dt, os, sys
+import geopandas as gpd, numpy as np, pandas as pd
+from shapely.geometry import LineString
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+import roadlists as L, roadrules as R
+
+line = lambda *c: LineString([(500000 + x, 4900000 + y) for x, y in c])
+say = lambda f, **r: {k: v for k, v in f(r).items() if k != "why"}
+assert say(L.vermont, AOTCLASS=3, SURFACETYPE=2) == dict(car="yes", whose="public") and say(L.vermont, AOTCLASS=3, SURFACETYPE=5) == {}
+assert say(L.vermont, AOTCLASS=4, SURFACETYPE=5) == dict(car="yes", cls="high_clearance") and say(L.vermont, AOTCLASS=4, SURFACETYPE=6) == dict(car=None, cls="4wd")
+assert say(L.vermont, AOTCLASS=7) == say(L.vermont, AOTCLASS=96) == dict(car="no") and say(L.vermont, AOTCLASS=8) == say(L.vermont, AOTCLASS=97) == dict(whose="private")
+assert say(L.vermont, AOTCLASS=99) == say(L.vermont, AOTCLASS=None) == {} and say(L.vermont, AOTCLASS=30, SURFACETYPE=1, ROADCLOSED="Closed") == dict(car="no")
+assert say(L.oregon, Ownership="PI", Status="O") == say(L.oregon, Ownership="Port Blakely", Status=None) == dict(whose="private")
+assert "Port Blakely" in L.oregon(dict(Ownership="Port Blakely"))["why"] and L.oregon(dict(Ownership="PI"))["why"].endswith("road map")
+assert say(L.oregon, Ownership="USFS", Status="B") == dict(car="no") and say(L.oregon, Ownership="CNTY", Status="O") == say(L.oregon, Ownership=None, Status="Unknown") == {}
+ms = lambda *d: dt.datetime(*d, tzinfo=dt.timezone.utc).timestamp() * 1000
+assert say(L.game_lands, road_classification="II - Seasonal Road", date_opened_fall=ms(2026, 9, 19, 4), date_closed_fall=ms(2027, 2, 6, 5), recreation_bicycle="Yes") == dict(car=None, dates="cars 09/19-02/06", bike=True)
+assert say(L.game_lands, road_classification="II - Seasonal Road") == dict(car="no", dates=None, bike=None) and say(L.game_lands, road_classification="III - Admin Road", recreation_bicycle="No") == dict(car="no", bike=False)
+assert say(L.game_lands, road_classification="I - Public Road") == dict(car="yes", whose="public") and say(L.game_lands, road_classification="I - Public Road", road_exists="Proposed") == {}
+assert say(L.state_parks, Automobile="Prohibited") == say(L.state_parks, Automobile="Permitted", Status="Closed (Temp)") == dict(car="no") and say(L.state_parks, Automobile="Permitted") == dict(car="yes", whose="public")
+assert say(L.state_parks, Automobile="Permitted", Archived="Yes") == {} and say(L.state_parks, Automobile="Unknown") == {}
+
+# read: a list that can't be read is told and left out; the others are read; a state without a list asks nobody
+def esri(url, bb, fields, **k):
+    assert k["ua"]["User-Agent"] == "stream-map-research/0.1 (automated reader; academic)"
+    if "PGC" in url:
+        raise RuntimeError("no answer")
+    return gpd.GeoDataFrame(dict(OBJECTID=[1, 2], Name=["Lake Rd", None], Automobile=["Permitted", "Prohibited"]), geometry=[LineString([(-77, 41), (-77.01, 41)])] * 2, crs=4326)
+told = []
+d = L.read(("PA",), [(-78, 40, -76, 42)], 32618, esri, told.append)
+assert len(told) == 1 and "Game Commission" in told[0] and d.car.tolist() == ["yes", "no"] and d["list"].unique().tolist() == ["PA state parks"] and L.read(("ID",), [()], 32618, esri, told.append) is None
+
+# on the roads: a class 4 road cut at every crossing counts as one, a private road's record closes no street of another name
+spec = L.LISTS[0]
+rec = lambda g, k, n=None, s=5: dict(OBJECTID=1, AOTCLASS=k, SURFACETYPE=s, ROADCLOSED=None, RDFLNAME=n, PRIMARYNAME=None, RTNAME=None, geometry=g)
+lists = L.rows(spec, gpd.GeoDataFrame([*(rec(line((400 * i, 3), (400 * i + 400, 3)), 4) for i in range(4)), rec(line((0, 2000), (900, 2000)), 96), rec(line((0, 4000), (900, 4000)), 8, "Elm Lane"),
+                                       rec(line((0, 6000), (900, 6000)), 8, "Camp Road"), rec(line((0, 8000), (900, 8000)), 3, "Town Road", 2)], crs=32618))
+road = lambda g, hw, n=None: dict(name=n, ref=None, highway=hw, fs_id=None, source="OSM", geometry=g)
+rd = gpd.GeoDataFrame([road(line((0, 0), (1600, 0)), "track"), road(line((0, 2000), (900, 2000)), "track"), road(line((0, 4000), (900, 4000)), "residential", "Oak Street"),
+                       road(line((0, 6000), (900, 6000)), "unclassified", "Camp Road"), road(line((0, 8000), (900, 8000)), "track", "Town Road"), road(line((0, 9000), (900, 9000)), "track")], crs=32618)
+j = L.join(rd, lists, R.marks)
+assert j.cls.tolist() == ["high_clearance", None, None, None, None, None] and j.car.tolist() == ["yes", "no", None, None, "yes", None] and j.whose.tolist() == [None, None, None, "private", "public", None], j
+for c in ("car", "whose", "cls"):
+    rd[f"li_{c}"] = j[c]
+cls, car = R.classes(rd)
+assert cls.tolist()[:2] == ["high_clearance", "bike"] and car.tolist()[:2] == ["yes", "no"] and car[4] == "yes" and car[5] == "" and cls[3] == "paved", (cls.tolist(), car.tolist())
+assert R.classes(rd.assign(motor_vehicle="yes"))[1][1] == "yes"            # OpenStreetMap's mappers say cars may
+assert L.join(rd, None, R.marks).notna().sum().sum() == 0
+print("test_road_lists: OK")
