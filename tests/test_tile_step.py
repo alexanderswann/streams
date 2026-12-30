@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory() as t:
 
     # ---- the publish gate ----
     g = f"{t}/gate"
-    put(f"{g}/output/aa/index.js"); put(f"{g}/output/aa/profiles_index.js")
+    put(f"{g}/output/aa/index.js"); put(f"{g}/output/aa/profiles_index.js"); put(f"{g}/output/aa/public_core.js")
     of = lambda f: [os.stat(f"{g}/output/aa/{f}").st_mtime_ns, os.stat(f"{g}/output/aa/{f}").st_size]
     rec = lambda step, at, wrote=(), **k: {"step": step, "box": "all", "started": at, "ended": at + 1, "started_at": str(at), "status": "ended", "commit": "c", "code": {}, "uncommitted": [],
                                            "edited_during": [], "changed_data": True, "wrote": {f: of(f) for f in wrote}, **k}
@@ -109,6 +109,10 @@ with tempfile.TemporaryDirectory() as t:
 
     score, profiles, ours = rec("05_score", 10), rec("12_profiles", 30, ["profiles_index.js"]), rec("06t_tiles", 50, ["index.js"])
     assert gate(score, rec("06_map", 20), profiles, ours) == []                      # clean; the profiles are not out of date by it
+    public = lambda at: rec("11h_public", at, ["public_core.js"])
+    again = gate(score, rec("06_map", 20), public(30), ours)                         # its lines carry the scores of before
+    assert len(again) == 1 and "aa/public_core.js: 06t_tiles changed data after 11h_public started: rebuild from 11h_public" in again[0], again
+    assert gate(score, rec("06_map", 20), public(60), ours) == []
     late = gate(rec("05_score", 40), rec("06_map", 20), ours)
     assert len(late) == 1 and "05_score changed data after 06_map started" in late[0], late      # older than the scores, though written after them
     assert any("06_map ran on uncommitted code: scripts/x.py" in x for x in gate(score, rec("06_map", 20, uncommitted=["scripts/x.py"]), ours))

@@ -12,7 +12,7 @@ What it adds:
 All are worked out by the functions 06_map.py calls. The kinds need the reach table, which knows a reach by its id, and the drawn data has none: each
 drawn stretch takes the row of a line within NEAR_M of its middle with the same drainage, slope, height and fish score. More than MOST without such a
 row, and nothing is written. A file it needs that isn't there is named before anything is worked out. Its line goes into the map folder's
-build_stamp.json once it writes; --check, and a run that stops before that, leave the stamp alone."""
+build_stamp.json once it writes (11h_public, on a map that has it, must run after this one: its lines carry the same scores); --check, and a run that stops before that, leave the stamp alone."""
 import json, os, re, sys, time
 import geopandas as gpd, numpy as np, pandas as pd, shapely
 

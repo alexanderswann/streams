@@ -43,7 +43,7 @@ output/<area>/<file> it was packed from, and that file is checked. Its two whole
 nothing changes but the two giving way to that file, made from the live site's own two, is as it was published: passed
 with a note.
 A step in REWRITES writes another step's files again on a finished map (06t_tiles: 06_map's). Its files are judged by both runs: each must be
-clean, and nothing may have changed before the other step since that one drew the map.
+clean, and nothing may have changed before the other step since that one drew the map; the steps in READ_AGAIN must have run after it.
 docs/index.html, docs/overview.pmtiles and docs/credits.html (13_overview.py, run by the publish itself) need 13_overview's code committed,
 and the web app's files (docs/sw.js, offline.js, manifest.webmanifest, lib/, icons/ and the offline.json lists, from
 weblib.py at the publish) need scripts/web/ and weblib.py committed; lib/ and icons/ are not areas.
@@ -67,7 +67,8 @@ PUBLISHED = {"map3d_data.js": "06_map", "stream_map.html": "06p_pages", "stream_
              "map.pmtiles": "06_map", "detail.pmtiles": "06_map",          # tiles.py, at the end of 06_map.py
              "map3d_core.js": "06_map", "index.js": "06_map", "land.pmtiles": "06_map", "land_core.js": "06_map",
              "relief.pmtiles": "06_map", "names.js": "06_map", "today_data.js": "06p_pages", "facts.js": "12b_facts"}       # publish_site.sh's map files: the step
-REWRITES = {"06t_tiles": "06_map"}      # a step run by hand, in no driver: the step whose files it writes again. Nothing after 06_map reads what it changes
+REWRITES = {"06t_tiles": "06_map"}      # a step run by hand, in no driver: the step whose files it writes again
+READ_AGAIN = {"06t_tiles": {"11h_public"}}      # the steps after that one that read what it changes, and so must run after it
 PROFILE_PART = re.compile(r"^profiles_[a-z0-9_]+\.js$")   # 12_profiles.py's per-range files (profilefiles.py)
 
 
@@ -422,7 +423,7 @@ def gate(paths):
             i = rank.get(step)
             if i is None:
                 return []
-            return [s for s, t in latest_change.items() if rank.get(s, 999) < i and t > since]
+            return [s for s, t in latest_change.items() if t > since and (step in READ_AGAIN[s] if s in READ_AGAIN else rank.get(s, 999) < i)]
 
         # every map file of the area: changed ones need a clean recorded run; all must be newer than their inputs
         published = [f for f in (os.path.relpath(q, out) for q in glob.glob(f"{out}/*") + glob.glob(f"{out}/*/*"))
@@ -456,8 +457,9 @@ def gate(paths):
             since = rec["started"] if rec else st.st_mtime
             late = stale(writer, since)
             if late:
-                refuse.append(f"{area}/{f}: {', '.join(sorted(late, key=rank.get))} changed data after {writer} "
-                              f"{'started' if rec else 'wrote it'}: rebuild from {min(late, key=rank.get)}")
+                late.sort(key=lambda s: rank.get(s, 999))
+                refuse.append(f"{area}/{f}: {', '.join(late)} changed data after {writer} "
+                              f"{'started' if rec else 'wrote it'}: rebuild from {writer if late[0] in READ_AGAIN else late[0]}")
         # one step, one code state across the boxes
         per_step = {}
         for r in runs.values():
