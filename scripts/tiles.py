@@ -121,6 +121,12 @@ def load_js(path):
     return None
 
 
+def land_letter(p):
+    """Whose land a reach's banks are, in a letter, for the page's public access filter (map_filter.js): creekfacts.py's "la" without
+    its share (o public, h part public, p private, r limited), c where the land is closed to the public. None: no land record."""
+    return "c" if p.get("shut") is not None else (p.get("la") or "")[:1] or None
+
+
 def stream_minzoom(p):
     """The zoom a reach is first drawn from (MapLibre zooms, 512 px tiles): every reach from 10; before that by drainage
     (km2) and fish score (or stocked score, the better), sized so a phone's view holds at most about 7,000 reaches at the Lexington map's density
@@ -136,7 +142,7 @@ def stream_minzoom(p):
     return z
 
 
-IDX = ["fs", "ss", "ns", "bs", "a", "q", "sp", "ssp", "spn", "gr", "le", "o", "dm"]
+IDX = ["fs", "ss", "ns", "bs", "a", "q", "sp", "ssp", "spn", "gr", "le", "o", "dm", "ld"]
 
 
 def miles(g):
@@ -410,6 +416,9 @@ def build(src, out=None, D=None, R=None):
         tp = {k: p[k] for k in TILE_KEYS if k in p and p[k] is not None and p[k] != ""}
         tp["cd"] = mix(p["c"], 0.22) if o == 1 else mix(p["c"], 0.1) if o == 2 else p["c"]
         tp["lc"] = dark(p["c"], 0.25)
+        ld = land_letter(p)
+        if ld:
+            tp["ld"] = ld
         for k, m in SCALE.items():
             if k in tp:
                 tp[k] = int(round(tp[k] * m))
@@ -418,7 +427,7 @@ def build(src, out=None, D=None, R=None):
         if i < n0:                                   # map_filter.js / map_specs.js count miles on the reaches outside lakes
             cols["mi"].append(round(miles(f["geometry"]), 4))
             for k in IDX:
-                cols[k].append(p.get(k))
+                cols[k].append(ld if k == "ld" else p.get(k))
         if cal:
             c = troutcal.calendar(p, cal)
             if c:
@@ -520,6 +529,7 @@ def build(src, out=None, D=None, R=None):
            # the kinds (subspecies, runs: 06_map.py "ssp") some reach names, by their ids (map_filter.js's kinds row)
            "kinds": sorted({re.sub(r"\d", "", t).lower() for f in feats
                             for t in (f["properties"].get("ssp") or "").split(",") if t}),
+           "access": sorted({land_letter(f["properties"]) for f in feats} - {None}),      # (the public access filter: only where some reach has one)
            "flow": any(f["properties"].get("q") is not None for f in feats),
            "drive": max((f["properties"].get("dm") or 0 for f in feats), default=0)}      # the longest drive (0: none known)
     for k in TILED:

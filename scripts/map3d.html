@@ -1263,6 +1263,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       const panel = document.getElementById("layers"), note = document.createElement("div");
       panel.querySelector(".ph").after(note);
       streamFilter.init({features: IDX, section: panel.querySelector(".pb"), lakeSpecies: D.lake_species,
+        access: D.tiles.classes.access, openList: window.publicLoad ? () => Promise.all([publicLoad(), StreamsTiles.index()]).then(([, F]) => publicOpen(F.length).map(i => { F[i].properties.lo = 1; return i; })) : null,
         drive: D.tiles.classes.drive, from: String((D.home || {}).label || "").replace(/^\d{5}\s+|\s*\(.*$/g, ""),
         note, open: () => { if (panel.classList.contains("min")) panel.querySelector(".tg").click(); },
         rest: () => !!rest, apply: () => lakeFilter(lakesShown)});

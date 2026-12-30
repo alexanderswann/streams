@@ -179,6 +179,12 @@
     if (k.includes("c")) return k.length > 1 ? "part is closed" : "closed";
     return k.includes("o") ? "listed as public" : k.includes("p") ? "open with limits" : "not sure: ask first";
   };
+  // the reaches the state lists as open, for the public access filter (map_filter.js): all of it, or with a permit, a fee or for some
+  // people; none it lists a closed part on
+  window.publicOpen = n0 => !P || P.n0 !== n0 ? [] : Object.keys(P.r).filter(id => {
+    const k = (P.r[id][6] || []).map(([i]) => P.w[i].c);
+    return !k.includes("c") && (k.includes("o") || k.includes("p"));
+  }).map(Number);
   // the points' tip and card words, as the map's other parking and access points have them
   window.publicPoint = p => `<b>${esc(p.n)}</b><div class="dw">${esc(p.t)}${p.w ? " · " + esc(p.w) : ""}${p.f ? ` · ${p.f} ft from the water` : ""}</div>` +
     [p.p && p.t !== "Parking" ? "Parking" : "", p.no ? esc(p.no.replace(/^./, c => c.toUpperCase())) : "", p.l ? "On public land: " + esc(p.l) : "",
