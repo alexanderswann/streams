@@ -6,13 +6,17 @@ map_land.js draws it from land_data.js, which a page loads the first time the la
 Four classes, from PAD-US's own fields (no list of places):
   public    owned by a federal, state or local government or a public district (PAD-US Own_Type FED, STAT, LOC, DIST,
             JNT); where PAD-US doesn't record the owner, by its manager's type (the Corps of Engineers' lakes in
-            Georgia are Own_Type UNK). Military land (PAD-US's Department of Defense boundaries) too
+            Georgia are Own_Type UNK)
   open      private conservation or open land: owned by a non-profit or land trust (NGO), or private land PAD-US records
             as open to the public (Pub_Access OA, or RA: by permit, registration or set hours), easements that give
             the public access among them
   tribal    reservations and tribal land (PAD-US's tribal boundaries and holdings): the tribe's rules apply
   private   everything else: private land under a conservation easement without public access, private holdings PAD-US
-            records closed or with access unknown, and all land PAD-US doesn't list
+            records closed or with access unknown, land filed under a local government whose owner is a club, an
+            association or a firm by its own name, and all land PAD-US doesn't list. Military land too (x: 1 on the
+            piece; landwords.military()): drawn as private land is, in grey, and worded as closed unless the base says
+            otherwise. It was "public" until 2026-12-30, and the California rule below said "Open to the public" of
+            Beale Air Force Base, which PAD-US itself records as closed
 Where PAD-US's holdings overlap (two sources' copies of one park, an easement on a land trust's own land), a piece goes
 to the most public owner, then to a holding whose manager is named, then to the smaller holding.
 
@@ -22,7 +26,11 @@ and "⚠ No Public Access" read, are cut into the pieces, and a piece inside one
 can't disagree, whatever rule 11_context.py applies to them. On a lake the access is left to the lake's own popup
 (05d_lakes.py has a rule of its own). Elsewhere PAD-US's Pub_Access: open (OA); open on foot,
 with rules on use (RA that 11_context.py doesn't flag: a licence, a pass, seasons or zones); not recorded (UK). In
-California the flags come from CPAD, whose unflagged land is open.
+California the flags come from CPAD, a newer copy of the records PAD-US has there.
+Every official record over a piece is heard (landwords.careful(), 2026-12-30): an agency's own layer that says its land is
+open or closed speaks where PAD-US says nothing, and where two say different things the more careful one is said and both
+are named. A holding most of which is closed is closed in its slivers too. Tribal land says the tribe's rules, never "open".
+Each piece names its own source and day (the table "t"), not the map's list of them.
 
 Names (the user, 2026-11-25: "i want names of owners, clearly private land, clearly public land"): every name PAD-US
 gives is shown, easements and private holdings included: the holding's own name, its owner's and manager's, an
@@ -45,20 +53,25 @@ neighbours keep one shared edge) and the tables of names, contacts, counties and
 old file first, so one that fails leaves the map without the layer, never with an old one (build_stamp.py's publish
 gate: 11c_land is a step the drivers go on without).
 """
-import os, re, csv, json, datetime as dt, numpy as np, pandas as pd, geopandas as gpd, shapely, pyogrio
+import os, re, csv, glob, json, datetime as dt, numpy as np, pandas as pd, geopandas as gpd, shapely, pyogrio
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, MAP_OUT, SHARED_DERIVED, NATIONAL, has
-import areaclip, netfetch, landsrc
+import areaclip, netfetch, landsrc, landwords
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PADUS = "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0"
+CPAD = "https://gis.cnra.ca.gov/arcgis/rest/services/Boundaries/CPAD_AccessType/MapServer/0"
 COUNTIES = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1"
 FIELDS = ("FeatClass,Own_Type,Own_Name,Loc_Own,Mang_Type,Mang_Name,Loc_Mang,Des_Tp,Unit_Nm,State_Nm,Pub_Access,"
           "EsmtHldr,EHoldTyp")
-UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
+UA = {"User-Agent": "stream-map-research/0.1 (automated reader; academic)"}
 GRID_M = 1.0          # every outline is snapped to a 1 m grid before the pieces are cut: two sources' shared edges agree
 SIMPLIFY_M = 12       # the pieces are simplified together by this much: 2-3 screen pixels at zoom 15
 MIN_PIECE_M2 = 400    # a piece smaller than this after simplifying isn't drawn (a sliver between two sources' edges)
+BESIDE_M = 400        # the ground this near a drawn creek that runs on past the map's outline is the layer's too
+MOST = 0.5            # a holding closed on this much of its land is closed on the rest of it (slivers between two outlines)
+SLIVER_M, SLIVER_M2 = 18, 40_000
+NEAR_UNIT_M = 200     # pieces of one name and owner this near each other are one holding
 LABEL_M2 = 150_000    # a named part this big gets its name written in it (about 25 screen pixels across at zoom 13)
 OUT = f"{MAP_OUT}/land_data.js"
 if not os.environ.get("LAND_WHO") and os.path.exists(OUT):
@@ -74,11 +87,14 @@ AGENCY = {"USFS": "USDA Forest Service", "NPS": "National Park Service", "FWS": 
           "BLM": "Bureau of Land Management", "USACE": "U.S. Army Corps of Engineers", "USBR": "Bureau of Reclamation",
           "TVA": "Tennessee Valley Authority", "DOD": "Department of Defense", "DOE": "Department of Energy",
           "NRCS": "Natural Resources Conservation Service", "NOAA": "NOAA", "BOEM": "Bureau of Ocean Energy Management",
-          "ARS": "Agricultural Research Service", "BIA": "Bureau of Indian Affairs", "OTHF": "a federal agency",
+          "ARS": "Agricultural Research Service", "BIA": "Bureau of Indian Affairs",
           "SDC": "conservation department", "SDNR": "natural resources department", "SDOL": "lands department",
           "SFW": "fish and wildlife agency", "SPR": "state parks", "SLB": "state land board", "CNTY": "a county",
-          "CITY": "a city or town", "UNKL": "a local government", "REG": "a regional agency", "RWD": "a water district",
-          "NGO": "a non-profit", "TRIB": "a tribe", "JNT": "joint owners"}
+          }
+# an owner whose name no source gives: what kind it is, said as that and never written on the map as a name
+KIND_ONLY = {"CNTY": "A county", "CITY": "A city or town", "UNKL": "A local government", "REG": "A regional agency",
+             "RWD": "A water district", "NGO": "A non-profit", "JNT": "Joint owners", "LOC": "A local government",
+             "DIST": "A public district", "OTHF": "A federal agency"}
 # PAD-US 4 designation types (Des_Tp)
 DESIG = {"NF": "National Forest", "NP": "National Park", "NM": "National Monument or Landmark",
          "NRA": "National Recreation Area", "NWR": "National Wildlife Refuge", "NT": "National Scenic or Historic Trail",
@@ -125,7 +141,7 @@ GENERIC = re.compile(r"(?i)^(|unknown.*|unk|unkl|unspecified|other.*|none|n/?a|p
 
 def named(x):
     x = re.sub(r"\s+", " ", str(x if isinstance(x, str) else "")).strip()
-    return "" if GENERIC.match(x) else x
+    return "" if GENERIC.match(x) or landwords.NO_ONE.match(x) else x
 
 
 def org_name(x, ngo=False):
@@ -200,17 +216,47 @@ def polys(geoms):
 # ---- counties, for the private land's parcel viewer, and for the states the map lies in (land_sources.csv) ----
 cty = arcgis(COUNTIES, "GEOID,NAME,STATE", "TIGERweb counties")
 if len(cty):
+    # the creeks go on past the map's outline by up to half a reach (areaclip.py keeps them by their middle points): the ground beside
+    # them there is the layer's too, inside the counties and states the map has, and where the sources were asked (2026-12-30)
+    _cg = shapely.make_valid(shapely.force_2d(cty.geometry.values))
+    _own = shapely.union_all(_cg[shapely.intersects(_cg, area)])
+    _st1 = areaclip.state_outline()
+    _run = [gpd.read_file(p_, columns=[]).to_crs(CRS).geometry.values for p_ in sorted(glob.glob(f"{MAP_OUT}/*/streams_scored.gpkg"))]
+    _run = np.concatenate(_run) if _run else np.asarray([], dtype=object)
+    _run = shapely.difference(_run[~shapely.covered_by(_run, area)], area)
+    _run = _run[shapely.length(_run) > 30]
+    if len(_run):
+        asked = gpd.GeoSeries([box(W, S, E, N).segmentize(0.02)], crs=4326).to_crs(CRS).iloc[0].buffer(-50)
+        _more = shapely.intersection(shapely.intersection(shapely.union_all(shapely.buffer(_run, BESIDE_M)), _own), asked)
+        _more = _more if _st1 is None else shapely.intersection(_more, _st1)
+        _was, area = area.area, shapely.set_precision(shapely.union(area, _more), GRID_M)
+        shapely.prepare(area)
+        print(f"creeks run {shapely.length(_run).sum() / 1609.34:,.1f} mi past the outline: {(area.area - _was) / 2.59e6:,.1f} sq mi of ground beside them added")
     cty["geometry"] = polys(cty.geometry.values)
     cty = cty[cty.area > 1].reset_index(drop=True)
 
 # ---- PAD-US: fee holdings, easements, tribal and military boundaries ----
+def day(what, stated=""):
+    """The day of a source as a card says it: its publisher's own, or else the day it was read (a last good copy's own day)."""
+    m = re.fullmatch(r"(20\d\d)(0[1-9]|1[0-2])", stated)          # "202612", as WeConservePA writes it
+    stated = f"{dt.date(int(m[1]), int(m[2]), 1):%b %Y}" if m else stated
+    d = netfetch.stale(what) or dt.date.today()
+    return f"as of {stated}" if stated else f"read {d:%b} {d.day}, {d.year}"
+
+
+PADNAME = "PAD-US 4.1"
+SRCS = {PADNAME: [f"{PADNAME} (USGS)", ""]}          # every source's name and day, by its key: what a piece's s points to
 pad = arcgis(PADUS, FIELDS, "PAD-US land")
+SRCS[PADNAME][1] = day("PAD-US land")
 # the agencies' own fishing and wildlife lands, MAPLand access easements and the states' walk-in and access leases
 # (accessareas.py, 2026-12-10), in PAD-US's fields: overlaps with PAD-US are settled by the ranking below
 import accesspoints, accessareas
 _extra = accessareas.holdings(set(accesspoints.area_states()), arcgis)
+pad["src"], pad["says"], pad["deal"], pad["right"] = PADNAME, 0, None, None
 if _extra is not None and len(_extra):
     pad = pd.concat([pad, _extra.to_crs(CRS)], ignore_index=True)
+    for k_ in _extra.src.unique():
+        SRCS[k_] = [k_, day(k_)]
 for c in FIELDS.split(","):
     if c not in pad:
         pad[c] = None
@@ -218,8 +264,33 @@ pad["extra"] = ""
 # land_sources.csv: state agencies' own boundary layers, for the states this map's counties lie in, as PAD-US holdings
 _states = {STATES.get(str(c)) for c in cty.STATE} if len(cty) else set()
 EXTRA = landsrc.applicable(landsrc.sources(), _states)
+
+
+def told(xp):
+    """Which of a state layer's holdings PAD-US has already: one record of the same kind over nearly all of it that says the same of access.
+    (PAD-US took them from the same layer some years ago: a second outline a yard off cuts a thousand slivers and tells nobody anything.)"""
+    have = pad[pad.src.eq(PADNAME) & pad.FeatClass.isin(["Fee", "Easement"])]
+    g, p = np.asarray(xp.geometry.values, dtype=object), np.asarray(have.geometry.values, dtype=object)
+    out = np.zeros(len(g), bool)
+    if not len(p) or not len(g):
+        return out
+    xi, pi = shapely.STRtree(p).query(g, predicate="intersects")
+    word = lambda s: s.where(s.isin(["OA", "RA", "XA"]), "").values
+    same = (xp.FeatClass.values[xi] == have.FeatClass.values[pi]) & ((word(xp.Pub_Access)[xi] == word(have.Pub_Access)[pi]) | (word(xp.Pub_Access)[xi] == ""))
+    xi, pi = xi[same], pi[same]
+    if len(xi):
+        (ux, ix), (up, ip) = np.unique(xi, return_inverse=True), np.unique(pi, return_inverse=True)
+        a, b = polys(g[ux]), polys(p[up])            # (valid, on one grid, and cut to the map)
+        out[xi[shapely.area(shapely.intersection(a[ix], b[ip], grid_size=GRID_M)) >= 0.95 * np.maximum(shapely.area(a[ix]), 1)]] = True
+    return out
+
+
 for xs in EXTRA:
-    xg = arcgis(xs["url"], ",".join(landsrc.fields_of(xs)), xs["name"], xs["where"] or "1=1")
+    try:
+        xg = arcgis(xs["url"], ",".join(landsrc.fields_of(xs)), xs["name"], xs["where"] or "1=1")
+    except Exception as ex:          # noqa: BLE001 (never read before, and its server is out: the map keeps its other land, as with accessareas.py's)
+        netfetch.note(f"land source unavailable: {xs['name']} ({netfetch.reason(ex)})")
+        continue
     if not len(xg):
         netfetch.note(f"{xs['name']} ({xs['publisher']}): no holdings read on this map")
         continue
@@ -228,13 +299,34 @@ for xs in EXTRA:
     for c in FIELDS.split(","):
         if c not in xp:
             xp[c] = None
-    xp["extra"] = xs["key"]
+    xp["extra"], xp["src"], xp["deal"], xp["right"] = xs["key"], xs["key"], None, None
+    xp["says"] = xp.Pub_Access.isin(["OA", "RA", "XA"]).astype(int)       # its own access field speaks for it
+    SRCS[xs["key"]] = [f"{xs['name']} ({xs['publisher']})", day(xs["name"], xs["as_of"] if re.search(r"\d{4}", xs["as_of"] or "") else "")]
+    xp["geometry"] = shapely.make_valid(shapely.force_2d(xp.geometry.values))
+    _had = told(xp)
+    xp = xp[~_had]
     pad = pd.concat([pad, xp[list(pad.columns)]], ignore_index=True)
-    print(f"{xs['key']}: {len(xp):,} holdings in the boxes")
+    print(f"{xs['key']}: {len(_had):,} holdings in the boxes, {int(_had.sum()):,} of them in PAD-US already")
 pad = pad[pad.FeatClass.isin(["Fee", "Easement"]) | (pad.FeatClass.eq("Proclamation") & (
     pad.Own_Type.eq("TRIB") | pad.Mang_Type.eq("TRIB") | pad.Mang_Name.eq("DOD")))].reset_index(drop=True)
 pad["geometry"] = polys(pad.geometry.values)
 pad = pad[pad.area > 1].reset_index(drop=True)
+# a right on the land filed as the land itself, by its own name (32 sq mi of North Carolina's conservation agreements were "public land"):
+# an easement, held by the recorded owner; who owns the land it doesn't say
+_right = pad.FeatClass.eq("Fee") & pad.Own_Type.ne("PVT") & pad.Unit_Nm.fillna("").str.contains(landwords.RIGHT_ON)
+if _right.any():
+    print(f"land rules: {int(_right.sum()):,} records of an easement or agreement filed as owned land")
+    pad.loc[_right, "EsmtHldr"] = pad.loc[_right, "Loc_Own"]
+    pad.loc[_right, "EHoldTyp"] = pad.loc[_right, "Mang_Type"] = pad.loc[_right, "Own_Type"]
+    pad.loc[_right, "Mang_Name"] = pad.loc[_right, "Own_Name"]
+    pad.loc[_right, ["FeatClass", "Own_Type", "Own_Name", "Loc_Own"]] = ["Easement", "UNK", None, None]
+    pad.loc[_right, "Des_Tp"] = np.where(pad.loc[_right, "Unit_Nm"].str.contains(r"(?i)conserv|preserv|deed", regex=True), "CONE", "OTHE")
+# and an easement is nobody's public land for its owner type: PAD-US puts the holder's there ("JNT", "STAT") on the farms of whole counties
+_typed = pad.FeatClass.eq("Easement") & pad.Own_Type.isin([*PUBLIC, "NGO"]) & ~np.array([landwords.owns_under(*(
+    x if isinstance(x, str) else None for x in r)) for r in zip(pad.Own_Type, pad.Loc_Own, pad.EsmtHldr, pad.EHoldTyp, pad.Des_Tp)], bool)
+if _typed.any():
+    print(f"land rules: {int(_typed.sum()):,} easements whose owner type is only their holder's: on private land")
+    pad.loc[_typed, ["Own_Type", "Own_Name", "Loc_Own"]] = ["UNK", None, None]
 FC = pad.FeatClass.values
 fee, ease, procl = FC == "Fee", FC == "Easement", FC == "Proclamation"
 own = pad.Own_Type.fillna("UNK").values
@@ -243,26 +335,57 @@ mng = pad.Mang_Type.fillna("UNK").values
 # there the manager is the holder, and the owner of the land is someone else)
 typ = np.where(~ease & np.isin(own, ["UNK", "DESG"]), mng, own)
 tribal = (typ == "TRIB") | (procl & ((own == "TRIB") | (mng == "TRIB")))
-cls = np.select([tribal, procl | np.isin(typ, list(PUBLIC)), typ == "NGO", pad.Pub_Access.isin(["OA", "RA"]).values],
-                ["tribal", "public", "open", "open"], "private")
+# the names the rules read (landwords.py): military land, and land filed as a local government's that is a club's or a firm's by name
+_s = lambda c: [x if isinstance(x, str) else None for x in pad[c]]
+units = [landwords.unit_name(x) for x in _s("Unit_Nm")]
+military = np.array([landwords.military(*x) for x in zip(FC, *map(_s, ("Own_Name", "Mang_Name", "Loc_Own", "Loc_Mang", "Des_Tp")))], bool) & ~tribal
+firm = np.array([landwords.not_public(x) for x in _s("Loc_Own")], bool) & np.isin(typ, list(PUBLIC)) & ~ease & ~procl
+_club = np.array([landwords.club(u) or bool(landwords.CLUB.search(o or "")) for (u, _), o in zip(units, _s("Loc_Own"))], bool) & ~ease & ~procl
+_golf = np.array([landwords.golf(u) for u, _ in units], bool) & ~ease & ~procl
+members = ~military & ~tribal & (firm | _club | (_golf & ~np.isin(typ, list(PUBLIC))))
+typ = np.where(members & ~np.isin(own, ["FED", "STAT"]), "PVT", typ)
+hunters = pad.deal.notna().values & pad.Pub_Access.eq("H").values           # open to hunters by agreement, and nothing said of others
+cls = np.select([military, tribal, (typ == "PVT") & members, procl | np.isin(typ, list(PUBLIC)), typ == "NGO",
+                 pad.Pub_Access.isin(["OA", "RA"]).values], ["private", "tribal", "private", "public", "open", "open"], "private")
+# what each says of its access before the others are heard (landwords.py's codes)
+acc = np.where(pad.Pub_Access.isin(["OA", "RA", "XA"]), pad.Pub_Access, "UK").astype(object)
+acc = np.select([military, tribal, members, hunters, _golf & np.isin(acc, ["OA", "RA", "UK"])], ["M", "T", "C", "H", "G"], acc)
+for w_, n_ in (("military", military), ("a club's, an association's or a firm's by name", members), ("golf courses", acc == "G")):
+    if n_.any():
+        print(f"land rules: {int(n_.sum()):,} holdings {w_}")
 # overlapping holdings: the most public first (a public body's land, a tribe's, a land trust's, then private land open
 # to the public; fee holdings before easements), then one whose manager is named, then the smaller
 known = np.array([bool(named(a)) or b not in ("UNK", "") for a, b in zip(pad.Loc_Mang, pad.Mang_Name.fillna(""))])
-rank = ((np.select([cls == "public", cls == "tribal", typ == "NGO", cls == "open"], [0, 1, 2, 3], 4) * 3
+# military land goes before any other record of the same ground, a federal or a state park's too: the more careful word (2026-12-30)
+rank = ((np.select([military, (cls == "public") | (members & np.isin(own, list(PUBLIC))), cls == "tribal", typ == "NGO", cls == "open"], [-1, 0, 1, 2, 3], 4) * 3
          + np.where(fee, 0, np.where(ease, 1, 2))) * 2 + ~known) * 1e12 + pad.area.values
 rank = rank + np.where(pad.extra.values != "", 5e11, 0)       # a land_sources.csv holding yields to PAD-US's of its kind
-pad["cls"], pad["typ"] = cls, typ
+pad["cls"], pad["typ"], pad["acc"] = cls, typ, acc
 print(f"PAD-US 4.1: {len(pad):,} holdings in the boxes:", pad.groupby(["FeatClass", "cls"]).size().to_dict())
 
-# ---- 11_context.py's restricted and closed holdings: the reaches' access flags ----
+# ---- 11_context.py's restricted and closed holdings: the reaches' access flags. CPAD's are read whole here:
+# 11_context.py's file leaves out the ones under 2,000 m2, and 283 closed or restricted holdings of water districts and the like in
+# and around Los Angeles said "Open to the public" for it ----
 fp = f"{MAP_OUT}/context/cpad_restricted.gpkg"
-if os.path.exists(fp):
+cpad = None
+if has("cpad"):
+    try:
+        cpad = arcgis(CPAD, "ACCESS_TYP,UNIT_NAME,MNG_AGNCY", "CPAD", "ACCESS_TYP <> 'Open Access'")
+    except Exception as e:      # noqa: BLE001 (no network and no copy)
+        netfetch.note(f"CPAD's holdings by access not read ({netfetch.reason(e)}): the flags of 11_context.py's file, without the small ones")
+if cpad is not None and len(cpad):
+    flags = cpad[["ACCESS_TYP", "UNIT_NAME", "geometry"]].reset_index(drop=True)
+elif os.path.exists(fp):
     flags = gpd.read_file(fp).to_crs(CRS)
 else:
     netfetch.note("no context/cpad_restricted.gpkg (11_context.py not run): the land layer shows no access flags")
     flags = gpd.GeoDataFrame({"ACCESS_TYP": [], "UNIT_NAME": []}, geometry=[], crs=CRS)
 flags["geometry"] = polys(flags.geometry.values)
 flags = flags[flags.area > 1].reset_index(drop=True)
+# CPAD's "Unknown Access" is no warning: it says that nobody recorded it (a flag until 2026-12-30)
+unknown = flags.ACCESS_TYP.eq("Unknown Access").values
+FLAGSRC = "CPAD" if has("cpad") else PADNAME
+SRCS.setdefault(FLAGSRC, ["California Protected Areas Database (GreenInfo Network)", day("CPAD")])
 
 # ---- water: the map's lakes (05d_lakes.py) and NHD's river areas. Water no holding covers is no one's private land:
 # it isn't drawn (the Lakes layer draws the lakes). A lake inside a holding keeps the holding's words but makes no
@@ -303,20 +426,24 @@ S_ = []
 
 
 def body(kind, code, loc, st, county):
-    """The words for an owner, manager or holder: its own name where PAD-US gives one, else what its code says."""
-    if kind == "FED":
-        return AGENCY.get(code, "a federal agency")
+    """The name of an owner, manager or holder: its own where PAD-US gives one, else what its code names (a federal agency, the state,
+    this county); '' where no source names it (KIND_ONLY then says what kind of owner it is)."""
+    if kind == "FED" and code in AGENCY:
+        return AGENCY[code]
     n = org_name(loc, ngo=kind == "NGO")
     if n:
-        return n
+        n = landwords.owner_name(n, st)
+        return CANON.get((kind, st, n.lower()), n)
     if kind == "STAT":
         return f"State of {STATE_NAMES.get(st, st)}" + (f" ({AGENCY[code]})" if code in AGENCY else "")
     if kind == "LOC" and code == "CNTY" and county:
         return county
-    if kind == "TRIB":
-        return ""                      # "Tribal land" says it; the unit names the reservation
-    return AGENCY.get(code) or {"LOC": "a local government", "DIST": "a public district", "JNT": "joint owners",
-                                "NGO": "a non-profit"}.get(kind, "")
+    return ""
+
+
+def kind_of(kind, code):
+    """What kind of owner it is, where no source names it: "A city or town"."""
+    return "" if kind == "TRIB" else KIND_ONLY.get(code) or KIND_ONLY.get(kind) or ("A federal agency" if kind == "FED" else "")
 
 
 def read_csv(name, key):
@@ -329,6 +456,10 @@ def read_csv(name, key):
 
 
 # contacts: the organizations' own pages, matched by organization on "kind|code|state|name|unit" (body() above)
+# what the agencies' and owners' own pages say of their land ("a State Forest Use Permit is needed from age 16"): data/access_rules.csv's rows
+# with a `land`, matched on "name @ owner" as accesssites.on_land() does, said on the land's card with the page and the day it was read
+import accesswords
+RULES, RULED = [(re.compile(r["land"]), (r["words"], r["src"], r["url"], r["read"])) for r in accesswords.table() if r.get("land")], {}
 CONTACTS = [(re.compile(r["match"], re.I), r) for r in read_csv("land_contacts.csv", "match")]
 VIEWERS = {r["geoid"]: r for r in read_csv("county_viewers.csv", "geoid")}
 ORGS, CTY, FLAGS, missing = {}, {}, {}, {}
@@ -362,6 +493,22 @@ def flag_ix(g, own_name=""):
     return FLAGS.setdefault(key, len(FLAGS))
 
 
+# one state agency, one name: the spellings land_contacts.csv holds to be one agency ("CT Department of Environmental Protection", "State of
+# Connecticut - DEEP") take the name the agency's own layer gives it, else the one most of the holdings have
+CANON, _sp = {}, {}
+_stof = [x if isinstance(x, str) else "" for x in pad.State_Nm]
+for t_, c_, l_, st_, src_ in [*zip(own, pad.Own_Name, pad.Loc_Own, _stof, pad.src), *zip(mng, pad.Mang_Name, pad.Loc_Mang, _stof, pad.src)]:
+    if t_ == "STAT" and org_name(l_):
+        n_ = landwords.owner_name(org_name(l_), st_)
+        who_ = f"state||{st_ or next(iter(_states), '')}|{named(l_)}|"
+        i_ = next((i for i, (rx, r) in enumerate(CONTACTS) if rx.search(who_)), None)
+        if i_ is not None:
+            _sp.setdefault((i_, st_), {}).setdefault(n_, [0, 0])[src_ != PADNAME] += 1
+for (_, st_), ns_ in _sp.items():
+    best_ = max(ns_, key=lambda n: (ns_[n][1] > 0, sum(ns_[n]), len(n), n))
+    for n_ in ns_:
+        CANON[("STAT", st_, n_.lower())] = CANON[("STAT", "", n_.lower())] = best_
+
 # The words of each holding: its class, name, owner, manager, kind, public access, easement holder and contact; the
 # pieces it covers take them, with their county's parcel viewer and the access flags over them (below)
 cty_of = np.full(len(pad), -1)
@@ -373,20 +520,23 @@ for h, r in enumerate(pad.itertuples()):
     c = int(cty_of[h])
     county = cty.NAME.iloc[c] if c >= 0 else ""
     st = r.State_Nm if isinstance(r.State_Nm, str) and r.State_Nm else STATES.get(str(cty.STATE.iloc[c]), "") if c >= 0 else ""
-    p = {"c": CLASSES.index(r.cls), "a": r.Pub_Access if r.Pub_Access in ("OA", "RA", "UK", "XA") else "UK"}
-    if has("cpad") and r.FeatClass != "Easement" and r.cls != "private":
-        p["a"] = "OA"              # California's flags are CPAD's (cut in below): unflagged CPAD land is open
+    p = {"c": CLASSES.index(r.cls), "a": r.acc}
+    if military[h]:
+        p["x"] = 1                 # military: drawn as private land is, in grey (map_land.js)
+    unit, its_owner = units[h]
     d = DESIG.get(r.Des_Tp if isinstance(r.Des_Tp, str) else "")
     who = ""
     if r.typ in NAMED or r.FeatClass == "Proclamation":
         # a public, tribal or non-profit holding: its name, its owner, and its manager where that is another
-        p["n"] = s_(org_name(r.Unit_Nm))
+        p["n"] = s_(org_name(unit))
         # one body when owner and manager are of one type and code (two wordings of one agency): its better name
         same = own[h] == mng[h] and str(r.Own_Name) == str(r.Mang_Name)
         o_loc = r.Loc_Own if org_name(r.Loc_Own) or not same else r.Loc_Mang
         o_ = body(own[h], r.Own_Name, o_loc, st, county) if own[h] in NAMED else ""
         m_ = body(mng[h], r.Mang_Name, r.Loc_Mang, st, county) if mng[h] in NAMED and not ease[h] and not same else ""
         p["o"] = s_(o_)
+        if not o_ and (kind_of(own[h], r.Own_Name) if own[h] in NAMED else ""):
+            p["w"] = s_(kind_of(own[h], r.Own_Name))        # nobody's name in the record: what kind of owner it is
         if m_ and m_.lower() != o_.lower():
             p["m"] = s_(m_)
         if p["n"] is not None and S_[p["n"]].lower() in (o_.lower(), m_.lower()):
@@ -403,22 +553,30 @@ for h, r in enumerate(pad.itertuples()):
             p["d"] = s_(d)
     else:
         # a private holding (or one whose owner PAD-US doesn't record): its name and its owner's, as PAD-US gives them
-        p["n"] = s_(org_name(r.Unit_Nm))
-        o_ = org_name(r.Loc_Own)
+        p["n"] = s_(org_name(unit))
+        o_ = landwords.owner_name(org_name(r.Loc_Own) or its_owner, st) if (org_name(r.Loc_Own) or its_owner) else ""
         if o_:
             p["o"] = s_(o_)
         if p["n"] is not None and o_ and S_[p["n"]].lower() == o_.lower():
             p.pop("n")
         if r.FeatClass != "Easement" and r.cls == "open":
             p["d"] = s_("Private land open to the public")
-    if ease[h]:
+    if isinstance(r.deal, str):
+        p["u"] = s_(r.deal)        # the owner lets the public on by an agreement: no easement, and the agency doesn't hold the land
+        p.pop("d", None)
+    elif ease[h]:
         # an easement: the land's owner keeps the land, the holder (a land trust, an agency) holds the easement
         p["e"] = 1
         ht = r.EHoldTyp if isinstance(r.EHoldTyp, str) else ""
         hc = r.Mang_Name if mng[h] == ht and isinstance(r.Mang_Name, str) else ""         # the holder's agency code
-        hn = org_name(r.EsmtHldr) or (body(ht, hc, "", st, county) if ht in NAMED else "")
+        hn = org_name(r.EsmtHldr)
+        hn = landwords.owner_name(hn, st) if hn else body(ht, hc, "", st, county) if ht in NAMED else ""
+        hn = CANON.get((ht, st, hn.lower()), hn)
         if hn:
             p["h"] = s_(hn)
+        words_ = landwords.right_words(r.Des_Tp, r.right)
+        if words_ != "a conservation easement":
+            p["z"] = s_(words_)        # a farm easement, an access easement, a right of way: said as what it is
         if ht in NAMED:
             who = f"easement|{ht}|{st}|{named(r.EsmtHldr)}|{hc}"
         if d and "d" not in p:
@@ -427,7 +585,15 @@ for h, r in enumerate(pad.itertuples()):
         k = contact(who)
         if k is not None:
             p["k"] = k
-    p["_y"] = r.typ not in NAMED       # land a private owner keeps (or one PAD-US doesn't name): the parcel viewer
+    p["s"] = list(SRCS).index(r.src)
+    if not military[h] and not tribal[h]:
+        said_ = f"{org_name(unit) or ''} @ {S_[p['o']] if p.get('o') is not None else ''}".lower()
+        ru_ = [RULED.setdefault(r_, len(RULED)) for rx, r_ in RULES if rx.search(said_)]
+        if ru_:
+            p["ru"] = ru_
+    if members[h] and not firm[h] and own[h] in PUBLIC:
+        p["q"] = 1                 # filed under a public owner, and a members' club by its name: the card says both
+    p["_y"] = r.typ not in NAMED and not military[h]       # land a private owner keeps (or one PAD-US doesn't name): the parcel viewer
     HP.append(p)
     WHO.append(who)
 pad["who"] = WHO
@@ -441,7 +607,12 @@ if os.environ.get("LAND_WHO"):
     raise SystemExit(0)
 
 # ---- the pieces: every outline cut against every other ----
-lines = shapely.boundary(np.concatenate([[area], pad.geometry.values, flags.geometry.values, water,
+# (the owners' own rules of closed land inside a forest or a city's land, a condor sanctuary, a town's drinking water, are cut out of it too:
+# closedwaters.py's table, which the creeks and places read)
+import closedwaters
+SHUT = [(row_, polys([g_.buffer(-edge_)])[0]) for row_, g_, edge_ in closedwaters.areas(CRS, land=True) if g_.intersects(area)]
+SHUT = [(row_, g_) for row_, g_ in SHUT if not g_.is_empty]
+lines = shapely.boundary(np.concatenate([[area], pad.geometry.values, flags.geometry.values, [g_ for _, g_ in SHUT], water,
                                          cty.geometry.values if len(cty) else []]).astype(object))
 net = shapely.union_all(lines[~shapely.is_empty(lines)], grid_size=GRID_M)
 faces = np.asarray(shapely.get_parts(shapely.polygonize(shapely.get_parts(net))))
@@ -464,15 +635,89 @@ hold = covering(pad.geometry.values, rank)
 wet = covering(water, np.where(is_lake, 0, 1))          # a lake before a river area where both are
 cnty = covering(cty.geometry.values, np.arange(len(cty))) if len(cty) else np.full(len(pts), -1)
 # every flagged holding over a piece, "No Public Access" first: a reach there names one of them
-fl_of = [[] for _ in range(len(pts))]
+fl_of, un_of = [[] for _ in range(len(pts))], np.zeros(len(pts), bool)
 if len(flags):
     pi, gi = shapely.STRtree(flags.geometry.values).query(pts, predicate="within")
     for p_, g_ in sorted(zip(pi, gi), key=lambda t: (t[0], flags.ACCESS_TYP.iloc[t[1]] != "No Public Access", t[1])):
-        fl_of[p_].append(g_)
+        if unknown[g_]:
+            un_of[p_] = True
+        else:
+            fl_of[p_].append(g_)
 print(f"{len(faces):,} pieces cut; {int((hold >= 0).sum()):,} in PAD-US holdings, "
       f"{sum(map(bool, fl_of)):,} under access flags")
+# what else is recorded of the ground of each piece: an agency's own layer that speaks of access, and another record of the same holding
+_un = [landwords.unit_key(u, "") for u, _ in units]
+_says, _src = pad.says.values == 1, pad.src.values
+heard = [[] for _ in range(len(pts))]
+if len(pad):
+    pi, gi = shapely.STRtree(pad.geometry.values).query(pts, predicate="within")
+    for p_, g_ in sorted(zip(pi.tolist(), gi.tolist())):
+        h_ = hold[p_]
+        # (an easement's word is of the right it holds, not of the land: "Closed" on a trust's easement doesn't close the national forest under it)
+        if g_ != h_ and not (FC[g_] == "Easement" and h_ >= 0 and FC[h_] != "Easement") and acc[g_] in ("OA", "RA", "XA") and (_says[g_] or (_un[g_] and _un[g_] == _un[h_])):
+            heard[p_].append((acc[g_], _src[g_]))
+
+shut_by = [[] for _ in range(len(pts))]
+for row_, core_ in SHUT:
+    in_ = np.flatnonzero(shapely.within(pts, core_))
+    if len(in_):
+        d_ = dt.date.fromisoformat(row_["d"]) if row_.get("d") else None
+        SRCS[row_["s"]] = [row_["s"], f"read {d_:%b} {d_.day}, {d_.year}" if d_ else ""]
+        i_ = RULED.setdefault((row_["t"], row_["s"], row_["u"], row_["d"]), len(RULED))
+        for p_ in in_:
+            heard[p_].append(("XA", row_["s"]))
+            shut_by[p_].append(i_)
+
+says = [None] * len(faces)          # (code, its source, (another code, its source) or None)
+for i in range(len(faces)):
+    h = int(hold[i])
+    if h < 0:
+        continue
+    if acc[h] in ("M", "T", "C", "H"):
+        filed = pad.Pub_Access.iloc[h]
+        says[i] = (acc[h], _src[h], (filed, _src[h]) if acc[h] == "C" and filed in ("OA", "RA") else None)
+        continue
+    if wet[i] >= 0 and is_lake[wet[i]]:
+        says[i] = ("L", _src[h], None)             # access on a lake: its own popup's (above)
+        continue
+    own_word = "OA" if acc[h] == "G" else acc[h]
+    said = [(own_word, _src[h])] + [({"No Public Access": "XA"}.get(flags.ACCESS_TYP.iloc[g], "RA"), FLAGSRC) for g in fl_of[i]] + heard[i]
+    code, src_, other = landwords.careful(said)
+    if un_of[i] and code == "OA" and not heard[i]:
+        code, src_, other = "UK", FLAGSRC, ("OA", _src[h])      # CPAD, the newer record, doesn't know it as open
+    says[i] = ("G" if acc[h] == "G" and code == "OA" else code, src_, other)
+
+# one holding, one word: where most of a holding (its pieces of one name and owner, near each other) is closed, what is left of it
+# between two sources' outlines is closed too (an easement's edge that runs a few yards inside the park's)
+_ar = shapely.area(faces)
+_of = {}
+for i in range(len(faces)):
+    h = int(hold[i])
+    if says[i] and says[i][0] in ("OA", "RA", "UK", "XA", "G") and cls[h] in ("public", "open"):
+        k_ = landwords.unit_key(units[h][0], pad.Loc_Own.iloc[h]) or ("", h)
+        _of.setdefault(k_, []).append(i)
+evened = 0
+for k_, ix in _of.items():
+    if not {"XA"} < {says[i][0] for i in ix}:
+        continue
+    ix = np.array(ix)
+    near_ = shapely.get_parts(shapely.union_all(shapely.buffer(shapely.envelope(faces[ix]), NEAR_UNIT_M / 2)))
+    where_ = shapely.STRtree(near_).query(pts[ix], predicate="within")
+    for n_ in range(len(near_)):
+        me = ix[where_[0][where_[1] == n_]]
+        shut = np.array([says[i][0] == "XA" for i in me], bool)
+        if len(me) and _ar[me][shut].sum() >= MOST * _ar[me].sum():
+            by = next(iter([says[i][1] for i in me if says[i][0] == "XA"]), None)
+            # (a sliver: a strip under 20 yards wide, or a corner under 10 acres and a twentieth of what is closed; a bigger part keeps its own word)
+            thin = 2 * _ar[me] / np.maximum(shapely.length(faces[me]), 1) < SLIVER_M
+            small = _ar[me] <= min(SLIVER_M2, 0.05 * _ar[me][shut].sum())
+            for i in me[~shut & (thin | small)]:
+                says[i], evened = ("XA", by, (says[i][0].replace("G", "OA"), says[i][1]) if says[i][0] != "UK" else None), evened + 1
+if evened:
+    print(f"{evened:,} slivers of holdings most of which is closed say so too")
 
 props = []
+_ix = {k: i for i, k in enumerate(SRCS)}
 for i in range(len(faces)):
     h = int(hold[i])
     if h >= 0:
@@ -489,8 +734,15 @@ for i in range(len(faces)):
     if p.get("y") is None:
         p.pop("y", None)
     on_lake = h >= 0 and wet[i] >= 0 and is_lake[wet[i]]
-    if on_lake:
-        p["a"] = "L"                   # access on a lake: its own popup's (above)
+    if h >= 0:
+        p["a"], by_, other = says[i]
+        if other or by_ != _src[h]:          # said by another record than the holding's own, or said otherwise by another: named
+            p["v"] = [_ix[by_]] + ([other[0], _ix[other[1]]] if other else [])
+        if p["c"] == 1 and typ[h] != "NGO" and p["a"] in ("XA", "UK"):
+            p["c"] = 3                       # private land that was "open" by one record alone, and another says it is closed
+            p.pop("d", None) if FC[h] != "Easement" else None
+    if shut_by[i] and not on_lake:
+        p["ru"] = p.get("ru", []) + shut_by[i]
     own_nm = S_[p["n"]] if h >= 0 and p.get("n") is not None else ""
     fl = [] if on_lake else [flag_ix(g, own_nm) for g in fl_of[i]]
     if fl:
@@ -555,9 +807,10 @@ crow = {i: r for i, (rx, r) in enumerate(CONTACTS)}
 _xs = [x for x in EXTRA if (pad.extra == x["key"]).any()]
 LAND = {"built": dt.date.today().isoformat(), "src": "PAD-US 4.1 (USGS)" + netfetch.asof("PAD-US land") +
         "".join(f"; {x['name']} ({x['publisher']})" for x in _xs),
-        "cpad": has("cpad"), "s": list(STRS),
+        "t": list(SRCS.values()), "cpad": has("cpad"), "s": list(STRS),
         "o": [[crow[i]["name"], crow[i].get("url", ""), crow[i].get("phone", "")] for i in sorted(ORGS, key=ORGS.get)],
-        "y": [v for _, v in sorted(CTY.values())], "g": [list(k) for k in FLAGS], "f": feats}
+        "y": [v for _, v in sorted(CTY.values())], "g": [list(k) for k in FLAGS],
+        "ru": [list(k) for k in RULED], "f": feats}
 with open(OUT + ".tmp", "w") as f:
     f.write("window.LAND=" + json.dumps(LAND, separators=(",", ":"), ensure_ascii=False) + ";\n")
 os.replace(OUT + ".tmp", OUT)

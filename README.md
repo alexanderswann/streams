@@ -880,6 +880,12 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   organizations with no contact and the counties with no viewer. The look is the user's pick of three iPhone mockups:
   public land solid green, conservation land teal, tribal land violet, private land red stripes, with a key in plain
   words and names written on the land once zoomed in.
+  Its words are the rules of `scripts/landwords.py` (2026-12-30): military land (by its holder, never the Army Corps'
+  lakes) is closed unless the base says otherwise, drawn with the private stripes in grey; tribal land follows the
+  tribe's rules and may ask for its permit; land filed under a government whose owner or unit is a club, an association
+  or a firm by name is "ask first"; where two records of one piece disagree the card gives the more careful word and
+  names both; each piece names its own source and that source's day. `audit/scripts/land_says.py` (in `run_all.sh`)
+  fails when a built map breaks one of these.
 - `11d_parcels.py` (after `11c_land.py`): **owners' names for the private parcels beside the water**
   (`parcels_data.js`, loaded by `map_land.js` once zoomed in to 13 with the land layer on). It takes every parcel on
   the land layer's private land that touches a drawn stream or a lake's shore within 30 m, from the official parcel
@@ -887,7 +893,8 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   openly with no reuse terms stated (the user's choice, 2026-11-25). Never one whose terms restrict or forbid reuse,
   never a data broker. The servers are asked only for parcels near the water (an ArcGIS distance query along the
   streams and lake shores, a cell at a time) and only for the owner fields. A name a source withholds by law shows as
-  withheld. Each popup gives the owner, the source and its date, and the county's official record; never a mailing
+  withheld. A public body's parcel, a base's and a tribe's are told by the owner's name (`scripts/publicowner.py`), and
+  a parcel under a conservation easement says who holds it. Each popup gives the owner, the source and its date, and the county's official record; never a mailing
   address. A source that can't be read leaves its counties without names (a NOTE), and its last good copy is used
   offline. Each layer is on the credits page with its licence.
 - **Trout evidence** (`context/trout_evidence.gpkg`): in LA CDFW Heritage & Wild Trout Program surveys (trout found
