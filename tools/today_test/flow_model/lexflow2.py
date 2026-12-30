@@ -3,6 +3,9 @@ import numpy as np,pandas as pd,sys,os; m=sys.argv[1]; z=np.load(f"use_{m}.npz")
 meas=q.low_from.isin(["gauge","hand","short","stat"]).values; d=np.where(np.isfinite(lo),1.*(np.clip(lo-Q[:,12:20].min(1),-2.5,2.5)),0); l0=Q[:,12:20].min(1); Q=np.log(np.maximum(np.exp(Q)+(np.exp(l0+d)-np.exp(l0))[:,None],np.exp(l0+d)[:,None]*.9));      # the same cfs more or less all year (carry.py)
 print("stretches",n,"measured themselves",int(meas.sum()),"moved by the card's low, typical x",round(float(np.exp(np.median(abs(d)))),2))
 ix=pd.Series(np.arange(n),index=x.sid); dn=np.array([ix.get(s,-1) if isinstance(s,str) and s else -1 for s in x.dn]); a=km
+# a river's side channel and a lake's second outlet (05_score.py's side_of, side_lake: sideof.py -> side_<map>.csv) read the river's own low flow, the whole river's: how the water splits isn't known, so they get no figure (side -> pack3.py's x)
+# and hand none on (the last piece of Walker Creek had taken the New River's from an arm beside it)
+side=x.sid.isin(pd.read_csv(f"side_{m}.csv").sid).values; print("side channels and second outlets, no figure:",int(side.sum()))
 def check(t):
     j=np.flatnonzero((dn>=0)); r=Q[dn[j]]-Q[j]; big=a[dn[j]]>=a[j]*.98; print(t,"next stretch has under 0.9 of this one's flow, share of pairs: late Sept",round(float((r[big][:,17]<np.log(.9)).mean()),3),"mid Dec",round(float((r[big][:,23]<np.log(.9)).mean()),3),"under 0.5:",round(float((r[big][:,17]<np.log(.5)).mean()),4))
 # a stretch with a natural gauge on it, running or ended: that gauge's own usual flow through the year
@@ -25,7 +28,7 @@ sp_=(FL[:,2]>=.05)&((Q-B).max(1)>.05)&(lnp(FL[:,1:]).max(1)>B.min(1)); print("st
 o=np.argsort(a,kind="stable"); deg=np.zeros(n,int); np.add.at(deg,dn[dn>=0],1); st=list(np.flatnonzero(deg==0)); moved=np.zeros(n)
 while st:
     i=st.pop(); 
-    if up[i] and not meas[i] and a[i]>0: u=np.max([Q[k] for k in up[i] if a[k]<=a[i]*1.02] or [np.full(24,-99.)],axis=0); v=np.maximum(Q[i],u); moved[i]=(v-Q[i]).max(); Q[i]=v
+    if up[i] and not meas[i] and a[i]>0: u=np.max([Q[k] for k in up[i] if a[k]<=a[i]*1.02 and not side[k]] or [np.full(24,-99.)],axis=0); v=np.maximum(Q[i],u); moved[i]=(v-Q[i]).max(); Q[i]=v
     k=dn[i]
     if k>=0:
         deg[k]-=1
@@ -35,5 +38,5 @@ check("never less than what comes in"); print("lifted by over 10 %:",round(float
 def tocard(Q):
     l0=Q[:,12:20].min(1); k=np.isfinite(lo)&~pin; t=np.where(k,np.maximum(lo,lnp(FL[:,1])),l0); V=np.exp(Q)+(np.exp(t)-np.exp(l0))[:,None]; return np.where(k[:,None],np.log(np.maximum(V,np.exp(t)[:,None])),Q)
 B2=Q.copy(); Q=tocard(Q); Q[:,~su]=np.where(pin[:,None],Q[:,~su],np.maximum(Q[:,~su],lnp(FL[:,2])[:,None])); l1=Q[:,12:20].min(1); k=np.isfinite(lo); print("the usual's lowest half-month against the card's low: over 1.1 times apart on",int((abs(l1-lo)[k]>np.log(1.1)).sum()),"of",int(k.sum()),"(springs' least or a gauge's own usual); this last step moved, typical x",round(float(np.exp(np.median(abs(Q-B2)[k]))),2)); check("on the card's low")
-out=pd.DataFrame(np.round(Q,3),columns=[f"h{h}" for h in range(24)]); out.insert(0,"sid",x.sid); out["div"]=x.below_div.notna().values if "below_div" in x else False; out["dam"]=x.below.fillna(False).astype(bool); out["meas"]=meas; out["least"]=np.round(FL[:,0],2); out.to_csv(sys.argv[3],index=False); print("below a diversion",int(out["div"].sum()),"below a dam",int(out.dam.sum()))
+out=pd.DataFrame(np.round(Q,3),columns=[f"h{h}" for h in range(24)]); out.insert(0,"sid",x.sid); out["div"]=x.below_div.notna().values if "below_div" in x else False; out["dam"]=x.below.fillna(False).astype(bool); out["side"]=side; out["meas"]=meas; out["least"]=np.round(FL[:,0],2); out.to_csv(sys.argv[3],index=False); print("below a diversion",int(out["div"].sum()),"below a dam",int(out.dam.sum()))
 G=pd.read_csv("F.csv",dtype={"site_no":str},low_memory=False); U=np.load("usual.npy"); g=G[G["map"]==m]; i=ix.reindex(g.sid).values; k=np.isfinite(i); e=Q[i[k].astype(int)]-U[g.index[k]]; print("at the map's gauges: typical times off late summer",round(float(np.exp(np.median(abs(e[:,12:20])))),2),"year",round(float(np.exp(np.median(abs(e)))),2)); w_=pd.DataFrame(dict(name=g.station_nm.values[k],e=e.mean(1))); print(w_.reindex(w_.e.abs().sort_values(ascending=False).index).head(6).to_string()); mi=km/2.59; print(pd.DataFrame({str(b):np.exp(np.percentile((Q-np.log(km)[:,None])[(mi>=b[0])&(mi<b[1])][:,12:20].min(1),[5,25,50,75,95]))*2.59 for b in ((0,.2),(.2,1),(1,5),(5,25),(25,100),(100,1e5))},index=[5,25,50,75,95]).round(3).to_string())

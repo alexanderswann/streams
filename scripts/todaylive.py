@@ -37,6 +37,7 @@ PC = [5, 10, 25, 50, 75, 90, 95]
 FIRST_YEAR, MIN_DAYS, WIN = 1991, 3000, 15
 DAM_DAYS = 30                  # upstream storage (NID normal storage) over the mean flow, in days
 CELL = 0.04                    # deg: about 2.5 miles; the blends change over 60
+SPRING_RUN = 4                 # cfs a square mile and more over the year: a spring's run, not what the land gives (big_water())
 CFS_GAUGES, CFS_WITHIN50 = 8, 60       # cfs_ok(): what a map's hidden gauges must show before its cards say a flow in cfs
 DECL = [23, 20, 17, 14, 11]    # half-months whose sun stands for the year's (declinations -23, -16, 0, 16, 23.5 deg)
 E = lambda v, top=89: ALPHA[int(min(max(round(v), 0), top))]
@@ -198,6 +199,49 @@ def flows(path, about, sid, n0):
                 fl=dict(shapes=j["shapes"], range=j["range"], sq_mi=j["sq_mi"]))
 
 
+def big_water(path, about, sid, n0, km2, own, G):
+    """the reaches whose usual flow alone is over the line from which the card calls wading dangerous (PAR wade[1]), by half-month:
+    [[a mask of the 24 half-months, bit 0 early January; 1 a gauge on the river says so, 0 an estimate; the reaches' numbers, each
+    as its distance from the one before, base 36]]. pages.py puts it into the page itself, so the card has it before, and without,
+    today's numbers. [] without the flow files.
+    The usual flow: the reach's own gauge's, else the estimate; below a dam, where there is none, that of a gauge on the same
+    river by the square mile (g, q: rivergauge.py), at twice the line where the gauge's drainage is over 1.5 times apart. Nothing
+    is said of a river below a dam without a gauge, of a lake's water, of a side channel (how the river splits isn't known: x),
+    nor of a spring's run that carries far more than its land gives (over SPRING_RUN cfs a square mile: the line is for a usual
+    creek of that size). Where the estimate, its river hidden, is over the line, the real usual flow was in 93 of 100 half-months at
+    59 of Lexington's gauges, and never under half of it."""
+    if not (os.path.exists(path) and os.path.exists(about)):
+        return []
+    z = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read()))), dtype={"g": str}).drop_duplicates("sid").set_index("sid").reindex(sid)
+    j = json.load(open(about))
+    if not cfs_ok(j.get("test"))[0]:
+        return []
+    k50, n = PC.index(50), len(sid)
+    med = {g[0]: 10 ** (g[5] + np.array(g[6]).reshape(24, -1)[:, k50] / 100) for g in G}
+    sq = np.maximum(np.array(km2, float), 0.01) * 0.386102
+    use = np.full((n, 24), np.nan)
+    has = (z.l.notna() & (z.x == 0)).values
+    use[has] = np.exp((z.l.values[has, None] + np.array(j["shapes"], float)[z.s.values[has].astype(int)]) / 100)
+    far, sure, reg = np.ones(n), np.zeros(n, int), z.g if "g" in z else pd.Series(None, index=z.index, dtype=object)
+    for i, (g, q) in enumerate(zip(reg, z.q if "q" in z else [np.nan] * n)):
+        if isinstance(g, str) and g in med:
+            sure[i] = 1
+            if not has[i]:
+                use[i], far[i] = med[g] * q / 100, 2 if not 1 / 1.5 <= q / 100 <= 1.5 else 1
+    for i, g in own.items():
+        if g in med:
+            use[i], sure[i] = med[g], 1
+    line = PAR["wade"][1] * sq ** PAR["wade"][2]
+    with np.errstate(invalid="ignore"):
+        big = (use >= (line * far)[:, None]) & (np.arange(n) < n0)[:, None] & ~(np.nanmean(np.where(np.isfinite(use), use, 0), 1) > SPRING_RUN * sq)[:, None]
+    groups = {}
+    for i in np.flatnonzero(big.any(1)):
+        groups.setdefault((int(sum(1 << h for h in np.flatnonzero(big[i]))), int(sure[i])), []).append(int(i))
+    print(f"big water at the usual flow: {int(big.any(1).sum()):,} reaches in some half-month ({int((big.any(1) & (sure == 1)).sum()):,} on a river with a gauge)")
+    b36 = lambda v: np.base_repr(v, 36).lower()
+    return [[m, s, ",".join(b36(v - w) for v, w in zip(q, [0] + q))] for (m, s), q in sorted(groups.items())]
+
+
 def springs(path, curves, feats, map_out, G, sid):
     """what the page needs of the spring map (path: one row a reach, the miles under each answer, the answer) and of the
     thermometers that stood on the creeks (curves). {} without the file."""
@@ -357,6 +401,8 @@ def write(map_out, shared, temp_file, out=None):
                 cell=[round(lat0, 4), round(lon0, 4), round(cell, 4), nx], own=own, par=dict(PAR, out=stocked.OUT_OF_SEASON), cols={k: "".join(v) for k, v in cols.items()})
     sid = reach_ids(feats, map_out) if any(os.path.exists(p) for p in more_files(temp_file)) else None
     data.update(flows(*flow_files(temp_file), sid, n0))
+    data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats],
+                              {i: g for i, g in own.items() if "(side channel)" not in (feats[i].get("n") or "")}, G) if sid is not None else [])
     more = springs(*spring_files(temp_file), feats, map_out, G, sid)
     if more:
         data.update(more, slow=slow(daily[daily.site_no.isin([g[0] for g in G])], G))

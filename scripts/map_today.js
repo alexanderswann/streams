@@ -232,7 +232,9 @@
     const sQ = low * hi;
     // water: the usual for the date, then today's difference
     const ws = T.water, wt = t0 === 8000 ? ws.S : (t0 - 1) / 100, d = at(ws.d, x), kk = at(ws.k, x);
-    let Tw = Math.max(0.5, ws.S + d + kk * (wt - ws.S)), dT = 0, tsrc = "usual";
+    // (and what each half-month's own air moves this reach's water by, off its height and place, as the calendar has it)
+    const xa = Math.floor(x), airAt = q => airOf(ws, i, ((q % 24) + 24) % 24), air = airAt(xa) * (1 - x + xa) + airAt(xa + 1) * (x - xa);
+    let Tw = Math.max(0.5, ws.S + d + kk * (wt - ws.S) + air), dT = 0, tsrc = "usual";
     const own = site && X.w.find(q => q.s === site), ot = own ? L.S.temp[site] : null;
     // where a thermometer has stood on the creek (or, on a spring creek, by its kind): its own usual year, and its own share
     // of the news (par.heat)
@@ -261,7 +263,7 @@
     // a creek that may run dry in late summer (its own evidence): less so when the water is up
     const W = X.W[i] === 89 ? null : X.W[i] / 88, yr = W === null || W >= T.year_round;
     const dry0 = !yr && h >= T.dry[0] && h < T.dry[1] ? Math.min(1, W / T.year_round) : 1, dry = dry0 + (1 - dry0) * clip((pc - 50) / 40, 0, 1);
-    const sB = C.food(T, t0 === 8000 ? null : wt, tw, h);
+    const sB = C.food(T, t0 === 8000 ? null : wt, tw, h, airAt(h));
     const v = 100 * sT * sQ * sL * sI * sC * sO * sB * dry;
     // how sure: the flow's ratio 8 days in 10, the water's warmest (deg F below and above; par.sure, par.heat.sure)
     const Fq = Tw * 9 / 5 + 32, wk = N.z <= -0.674 ? 0 : N.z >= 0.674 ? 2 : 1, hs = kind && !held && ot == null ? X.P.heat.sure[kind + "_" + from] : null;
@@ -297,6 +299,8 @@
     bl.set(key, o);
     return o;
   }
+  // map_calendar.js airPart() on the packed numbers: the reach's height and its cell's middle
+  const airOf = (ws, i, h) => { const [y, x] = where(X.cell[i]); return K().airPart(ws, X.el[i] * 40, x, y, h); };
   const lrAt = (T, c, a, x) => K().at(blend(T, c, a).lr, x), iceAt = (T, c, a, h) => blend(T, c, a).ice[h];
 
   // ---- the live readings ----
@@ -391,12 +395,13 @@
   // the calendar's rating of this half-month on the packed numbers (troutcal.half)
   function usualRate(i, h) {
     const T = cal(), C = K(), t0 = X.wt[i], f = X.f[i] % 8, tw = !!(f & 2), ws = T.water, wt = t0 === 8000 ? ws.S : (t0 - 1) / 100, b = blend(T, X.cell[i], X.la[i]);
-    let Tw = Math.max(0.5, ws.S + ws.d[h] + ws.k[h] * (wt - ws.S)); if (tw) Tw = clip(Tw, T.tail[0], T.tail[1]);
+    const air = airOf(ws, i, h);
+    let Tw = Math.max(0.5, ws.S + ws.d[h] + ws.k[h] * (wt - ws.S) + air); if (tw) Tw = clip(Tw, T.tail[0], T.tail[1]);
     const W = X.W[i] === 89 ? null : X.W[i] / 88, yr = W !== null && W >= T.year_round, lr = b.lr[h], sQ = tw || (lr < 0 && yr) ? 1 : C.lin(T.flow, lr);
     const dry = W !== null && h >= T.dry[0] && h < T.dry[1] ? Math.min(1, W / T.year_round) : 1, e = C.lin([0, 1, 2, 3, 4].map(q => [X.P.decl[q], X.e[5 * i + q] / 89]), C.decl(L.S.day));
     const m = clip((Tw - T.light[1]) / (T.light[0] - T.light[1]), 0, 1), cold = 0.85 + 0.15 * e, ntu = T.clarity.ntu[h], sat = T.oxygen.sat[h];
     return 100 * C.lin(T.thermal[f & 1 ? "brook" : "trout"], Tw) * sQ * dry * (cold + (1 - 0.3 * e - cold) * m) * (1 - T.ice_k * b.ice[h]) * (ntu === null ? 1 : C.lin(T.clar, ntu)) *
-      (sat === null ? 1 : C.lin(T.oxy, C.doSat(Tw, X.el[i] * 40) * sat)) * C.food(T, t0 === 8000 ? null : wt, tw, h);
+      (sat === null ? 1 : C.lin(T.oxy, C.doSat(Tw, X.el[i] * 40) * sat)) * C.food(T, t0 === 8000 ? null : wt, tw, h, air);
   }
   let on = false, state = "";                 // state: "" (off or ready), "busy", "failed"
   async function set(v, day) {
@@ -433,6 +438,15 @@
   // river). At Lexington's gauges on 3 days in 100; on USGS's visits on such days the first line was passed in 73 of 100 (wading.py)
   const wadeMore = R => { const m = R.mine ? R.mine.cfs : R.cfs, u = R.ucfs, W = X.P.wade, c = W[0] * R.sq ** W[2];
     return !wade(R) && m != null && u != null && R.sq > 0 && m >= c && u < c && m > 1.05 * u ? wadeRisk(R) || 1 : 0; };
+  // big water: a reach whose usual flow for the date is itself over the second line (todaylive.big_water; window.TODAY_BIG, in the
+  // page itself). It is said on the card before today's numbers are asked for, without them, and on a day of low water too:
+  // 0 no, 1 by an estimated flow, 2 by a gauge on the river
+  let BG = null;
+  const bigAt = (i, h) => {
+    if (!BG) { BG = new Map(); (window.TODAY_BIG || []).forEach(([m, s, q]) => { let v = 0; q.split(",").forEach(d => BG.set(v += parseInt(d, 36), [m, s])); }); }
+    const b = BG.get(+i); return b && b[0] >> h & 1 ? 1 + b[1] : 0; };
+  const bigWords = (k, more) => `Big water${more ? ", and more than usual" : ""}: often too deep or too fast to wade, even at its usual flow.${k < 2 ? " This flow is a rough estimate." : ""}`;
+  const bigBox = i => { const k = bigAt(i, halfOf(day0())); return k ? `<div class="td-warn">${bigWords(k)}</div>` : ""; };
   const clock = t => new Date(t).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
   const times = r => r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1)}×`;
   const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -450,11 +464,12 @@
   const cfsWords = R => { const [a, b] = R.cfr, m = flo(R.cfs), u = "under 0.1";
     if (flo(b) === u) return `<b>${u} cfs</b>`;
     return wideR(R.cfr) || m === u ? `<b>likely ${flo(a)} to ${flo(b)} cfs</b>` : `about <b>${m} cfs</b> (likely ${flo(a)} to ${flo(b)})`; };
+  // where today stands among the days of its date, 0 to 100; a spring creek without a gauge is named by its ratio: how its days rank isn't known
+  const rank = R => R.damp && !R.mine ? (q => q < 0.5 ? 5 : q < 0.72 ? 15 : q < 0.9 ? 30 : q <= 1.1 ? 50 : q <= 1.3 ? 65 : 80)(R.ratio) : R.pc;
   function flowWords(R) {
     if (R.src === "usual") return R.held ? "Below a dam: the dam sets its water, it can rise without warning, and no gauge on this creek says how much there is today." :
       (L.rows.length ? "No live gauge near enough to say." : "The gauges' readings didn't come.") + (R.ucfs != null && !(R.ucfr && wideR(R.ucfr)) ? ` The usual for ${part(R.day)} is about ${flo(R.ucfs)} cfs${R.site ? "" : " (estimated)"}.` : "");
-    // (a spring creek without a gauge is named by its ratio: how its days rank isn't known)
-    const D_ = R.damp && !R.mine, p = D_ ? (q => q < 0.5 ? 5 : q < 0.72 ? 15 : q < 0.9 ? 30 : q <= 1.1 ? 50 : q <= 1.3 ? 65 : 80)(R.ratio) : R.pc, lab = R.hi < 0.6 ? "Blown out" : R.hi < 0.92 ? "High" : p < 10 ? "Very low" : p < 25 ? "Low" : p < 40 ? "A little low" : p <= 60 ? "About its usual" : p <= 75 ? "A little above usual" : "Nicely above usual";
+    const D_ = R.damp && !R.mine, p = rank(R), lab = R.hi < 0.6 ? "Blown out" : R.hi < 0.92 ? "High" : p < 10 ? "Very low" : p < 25 ? "Low" : p < 40 ? "A little low" : p <= 60 ? "About its usual" : p <= 75 ? "A little above usual" : "Nicely above usual";
     const dp = Math.round(100 * (R.ratio ** X.P.depth - 1)), tr = R.rise > 0.08 ? ", rising" : R.rise < -0.06 ? ", falling" : "", q = R.ratio;
     const n = q >= 1.5 ? `about ${times(q)} the usual for ${part(R.day)}` : q >= 1.05 || q < 0.95 ? `about ${Math.round(q * 20) * 5}% of the usual for ${part(R.day)}` : `the usual for ${part(R.day)}`;
     const own = D_ ? "" : p >= 60 ? `, more water than on ${p > 98 ? "nearly all" : Math.round(p) + "% of"} days then` : p <= 40 ? `, less than on ${p < 2 ? "nearly all" : Math.round(100 - p) + "% of"} days then` : "";
@@ -483,8 +498,10 @@
     else if (f >= all - m) o.push(`This creek may pass ${all} °F this afternoon, too warm to fish for trout. Take its temperature before you fish.`);
     else if (f >= stop) o.push(`Warm for brook trout: ${near}. Fish early, land them fast, or pick a colder creek.`);
     else if (R.sure.t && f >= stop - m) o.push(`This creek may pass ${stop} °F this afternoon, warm for brook trout. Take its temperature before you fish.`);
-    if (wade(R)) { const k = wadeRisk(R), up = R.rise > 0.08;
+    const big = bigAt(R.i, halfOf(R.day));
+    if (wade(R)) { const k = big ? 2 : wadeRisk(R), up = R.rise > 0.08;
       o.push(`${R.hi < 0.6 ? "Very high" : "High"} water${k ? up ? " and rising" : "" : ` for this creek${up ? ", and rising" : ""}`}${["", ": wade only with care, and keep children out", ": wading is dangerous"][k]}.`); }
+    else if (big) o.push(bigWords(big, R.src !== "usual" && R.ratio >= 1.1 && rank(R) > 60));
     else if (mayBeHigh(R)) o.push(`The water may be much higher than this: that springs feed this creek rests on ${X.rs[R.i][0] > 1 ? "two stations that disagree" : "one station"}. Look before you wade.`);
     else if (wadeMore(R)) o.push(wadeMore(R) < 2 ? "More water than usual: wade only with care, and keep children out."
       : R.mine ? "More water than usual, and rising: it may get too high to wade." : "More water than usual, and it may be too high to wade: this flow is a rough estimate.");
@@ -563,10 +580,10 @@
   const onCreek = (p, g) => { const d = g && p.x != null && p.y != null ? miles(+p.y, +p.x, g.y, g.x) : null;
     return d === null ? chip("here") : d <= HERE ? chip("here", "Measured here") : chip("here", `Measured on this creek, ${d < 0.95 ? d.toFixed(1) : d.toFixed(1).replace(/\.0$/, "")} mi from here`); };
   function html(p, id, stocked) {
-    if (state === "busy" && !L) return `<div class="td-load">Getting today's water and weather…</div>`;
-    if (!L) return `<div class="td-load">Today's numbers couldn't be loaded.</div>`;
+    if (state === "busy" && !L) return bigBox(id) + `<div class="td-load">Getting today's water and weather…</div>`;
+    if (!L) return bigBox(id) + `<div class="td-load">Today's numbers couldn't be loaded.</div>`;
     const R = rate(id);
-    if (!R) return `<div class="td-load">No rating here: this creek has no temperature estimate.</div>`;
+    if (!R) return bigBox(id) + `<div class="td-load">No rating here: this creek has no temperature estimate.</div>`;
     const [, lab, q] = cls(R), w = why(R), g = X.g[X.gi.get(R.site)], rows = [];
     const est = R.src === "near" ? flowFrom(R) : R.src === "here" ? `<span class="cdm">${esc(g ? (LBLX().gauge_list || []).find(z => String(z[0]) === g.s)?.[1] || "" : "")}, ${asof ? "daily mean" : clock(R.mine.t)}</span>` : `<span class="cdm">Scored as if usual for the date.</span>`;
     rows.push(["Flow", `<div>${R.src === "here" ? onCreek(p, g) : chip(R.src === "near" ? "near" : "none")}</div>${flowWords(R)}<div>${est}</div>`]);
@@ -593,14 +610,17 @@
     const o = open.get(box);
     if (!o || !box.isConnected) { open.delete(box); return; }
     if (on || o.want) {
-      box.innerHTML = html(o.p, o.id, o.s); box.className = "sh-now td-box";
+      // (a sum that fails must not take the warning with it)
+      try { box.innerHTML = html(o.p, o.id, o.s); }
+      catch (e) { console.error("Today: " + e.message); box.innerHTML = bigBox(o.id) + `<div class="td-load">Today's numbers couldn't be worked out here. Look before you wade.</div>`; }
+      box.className = "sh-now td-box";
       // beside today's numbers the season's line ("Now (Dec 16–31): fair") is the usual for those dates, and says so
       const b = box.parentElement.querySelector(".sh-now:not(.td-box) > b");
       if (b) b.textContent = b.textContent.replace(/^Now \((.*?)\):/, "Usual for $1:");
     }
     else {
-      box.className = "td-ask"; box.innerHTML = `<button type="button">How is it today? ›</button>`;
-      box.firstChild.onclick = async () => { o.want = 1; state = "busy"; fill(box); try { await load(); } catch (e) { /* html() says so */ } state = ""; fill(box); grew(); };
+      box.className = "td-ask"; box.innerHTML = bigBox(o.id) + `<button type="button">How is it today? ›</button>`;
+      box.querySelector("button").onclick = async () => { o.want = 1; state = "busy"; fill(box); try { await load(); } catch (e) { /* html() says so */ } state = ""; fill(box); grew(); };
     }
   }
   const grew = () => document.dispatchEvent(new CustomEvent("popup-grow"));
@@ -633,7 +653,7 @@
   const scored = (score, id) => { if (!on || !L || !applied || score == null) return null; const R = rate(id); return R ? Math.min(100, score * R.rating / 100) : null; };
 
   window.troutToday = {scored, init: (m, cb) => { map = m; done = cb; }, set, again, expr, card, key, on: () => on, day: () => asof, half: () => halfOf(day0()), ready: () => !!cal() && !!window.troutCal,
-                       core: {unpack, digest, rate, stand, near, usualRate, get L() { return L; }, get X() { return X; }, html}};
+                       core: {unpack, digest, rate, stand, near, usualRate, bigAt, get L() { return L; }, get X() { return X; }, html}};
 
   if (typeof document !== "undefined" && !document.getElementById("td-style")) {
     const st = document.createElement("style");

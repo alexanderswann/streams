@@ -5,7 +5,7 @@ beside the pages) and the names, types and history of its creeks (facts.js).
 a page-only change goes live in minutes, not after the hour 06_map takes): 06_map.py wrote them at its end until then,
 and these are the same bytes. PAGE_FILES are the scripts/ files the pages are made of (tools/test_site/plan.py: a
 change to these alone needs 06p_pages, not 06_map)."""
-import html, os
+import html, json, os
 import troutcal      # map_calendar.js at the end of both pages (troutcal.add_to_pages)
 import weblib        # the pages' libraries from the site's lib/, and the web app's tags (weblib.head, weblib.localize)
 
@@ -60,6 +60,12 @@ def write(map_out, title):
     if os.path.exists(f"{map_out}/today_data.js"):
         js = _page_file("map_today.js")
         assert "</script" not in js.lower(), "map_today.js must not close its <script>"
+        # which reaches are too big to wade at their usual flow (todaylive.big_water): in the page, so that a card warns
+        # before today's numbers are asked for, and when they can't be fetched
+        with open(f"{map_out}/today_data.js") as f:
+            t = f.read()
+        big = json.loads(t[t.index("{"):t.rindex("}") + 1]).get("big")
+        js = (f"window.TODAY_BIG = {json.dumps(big, separators=(',', ':'))};\n" if big else "") + js
         with open(p3) as f:
             h = f.read()
         i = h.rfind("</body>")
