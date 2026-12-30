@@ -645,7 +645,7 @@ def ctx(n):
 # each route's legs from its trailhead, in the order it takes them (approach_routes.legs: reaches, drops and lakes),
 # so an access line says the bike walked to the ride before the ride (the user, 2026-11-25: "Yes, fix it")
 LEGS = approach_routes.legs(MAP_OUT, done)
-import waysin             # what the way in goes along: roads closed to cars, gates, closed areas (WAYS, filled once the closed areas are read, below)
+import roadrules, waysin  # what the way in goes along: roads closed to cars, gates, closed areas (WAYS, filled once the closed areas are read, below)
 WAYS = {}
 
 
@@ -838,7 +838,7 @@ def way_notes(d_, what, key):
     seas_, gate_ = dict(zip(one_, ss_)), dict(zip(one_, waysin.start_gates(la_, lo_, whole, CRS, _read_day, seasons=ss_)))
     out_, left_ = [], []
     for x_, t_, i_, own_, shut_ in zip(at_, d_["th_closed"] if "th_closed" in d_ else [None] * len(d_), d_[key].astype(str), d_["oc"] if "oc" in d_ else [None] * len(d_), d_["shut"] if "shut" in d_ else [None] * len(d_)):
-        left_.append(waysin.undated(t_) if _read_day else t_)
+        left_.append(roadrules.less(waysin.undated(t_), seas_.get(x_)) if _read_day else t_)      # (the start's road's season is a dated rule: once)
         if isinstance(shut_, str):
             out_.append(None)
             continue
@@ -2404,10 +2404,19 @@ if os.path.exists(f"{SHARED}/access_roads.gpkg"):
     ar = gpd.read_file(f"{SHARED}/access_roads.gpkg")
     ar = areaclip.cut(ar[ar.intersects(study_ll)])
     getc = lambda c: ar[c] if c in ar else pd.Series(None, index=ar.index)
-    r_feat = gpd.GeoDataFrame({"n": ar["name"], "c": ar.cls, "sf": getc("surface"), "tt": getc("tracktype"),
-                               "sm": getc("smoothness"), "fs": getc("fs_id"), "lv": getc("fs_level"),
-                               "se": getc("seasonal"), "ac": getc("access_conditional"),
-                               "mv": getc("mvum"), "od": getc("open_dates"), "cw": getc("closed_why"),
+    import drivenet, roadrules
+    # a road on land closed to the public (a city's drinking water, military land), off the public roads through it: whose rule it is, not "open to bikes"
+    in_shut = drivenet.land_rows(ar.to_crs(CRS), _closed)
+    open_land = np.array([x is None for x in in_shut], bool)
+    r_cls, lv_ = ar.cls.where(open_land, "closed"), pd.to_numeric(getc("fs_level"), errors="coerce")
+    # where a road's class goes by better evidence than how it is kept up (roadrules.classes), the card says so instead of contradicting itself
+    lx_ = pd.Series(np.select([lv_.eq(2) & r_cls.eq("paved"), lv_.eq(2) & r_cls.eq("graded"), lv_.ge(3) & r_cls.isin(["high_clearance", "4wd"])],
+                              ["; but it is paved", "; but OpenStreetMap's mappers found it smooth", "; but OpenStreetMap's mappers found it rough"], ""), index=ar.index)
+    r_feat = gpd.GeoDataFrame({"n": ar["name"], "c": r_cls, "sf": getc("surface"), "tt": getc("tracktype"),
+                               "sm": getc("smoothness"), "fs": getc("fs_id"), "lv": getc("fs_level"), "lx": lx_.where(lx_ != "", None),
+                               "se": getc("seasonal"), "ac": getc("access_conditional").map(roadrules.words_shut),
+                               "mv": getc("mvum"), "od": getc("open_dates").map(roadrules.words_open),
+                               "cw": getc("closed_why").where(open_land, pd.Series([x and x["t"] for x in in_shut], index=ar.index, dtype=object)),
                                "src": getc("source").where(lambda x: x != "OSM")},     # "USFS records only" (02e)
                               geometry=shapely.set_precision(ar.geometry.simplify(0.00004).values, 1e-5), crs=4326)
     print("access roads:")

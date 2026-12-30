@@ -33,7 +33,7 @@ def cycleway_elements(key, bbox):
     import netfetch
     W, S, E, N = bbox
     path = f"{SHARED}/cache/access_osm_cycleway_{key}.json"
-    if os.path.exists(path) and time.time() - os.path.getmtime(path) < 7 * 86400 and os.environ.get("REFRESH") != "1":
+    if os.path.exists(path) and (time.time() - os.path.getmtime(path) < 7 * 86400 or os.environ.get("ROADS_ONLY") == "1") and os.environ.get("REFRESH") != "1":
         return json.load(open(path))
 
     def dl():

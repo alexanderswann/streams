@@ -59,14 +59,14 @@ def _pop(hk, hv, n):
 
 
 @njit(cache=True)
-def on_foot(cum_bike, order, cost, H, W, offs, lens, res, msum_bike, via_bike, lake):
+def on_foot(cum_bike, order, cost, H, W, offs, lens, res, msum_bike, via_bike, lake, fixed):
     """Minutes to every cell on foot, the bike left anywhere: cum_bike, the minutes with the bike (flat, H * W), seeds
     every cell, taken in `order` (cum_bike's argsort); cost, the walking cost per unit length (08_hike.py's minutes to
     cross a cell): a step costs the mean of its two cells' costs times its length (lens[k] for offs[k]), as skimage's
     MCP_Geometric. Returns (cum, tb, drop, msum, via): the minutes; each cell's step from the cell before it on foot
     (an index into offs, the cell before being cell - offs[tb]; -1 where the route left the bike right there); the cell
     where the route left the bike; the metres along the route (msum_bike's up to there, then res per unit length); and
-    whether the route crossed a lake cell (via_bike's up to there)."""
+    whether the route crossed a lake cell (via_bike's up to there). fixed: cells that keep their seed, never reached on foot."""
     N = H * W
     cum = cum_bike.copy()
     tb = np.full(N, -1, np.int8)
@@ -106,7 +106,7 @@ def on_foot(cum_bike, order, cost, H, W, offs, lens, res, msum_bike, via_bike, l
             if rr < 0 or rr >= H or cc < 0 or cc >= W:
                 continue
             y = rr * W + cc
-            if done[y]:
+            if done[y] or fixed[y]:
                 continue
             v = cum[x] + 0.5 * (cost[x] + cost[y]) * lens[k]
             if v < cum[y] - TOL:
@@ -114,3 +114,16 @@ def on_foot(cum_bike, order, cost, H, W, offs, lens, res, msum_bike, via_bike, l
                 tb[y] = k
                 hk, hv, n = _push(hk, hv, n, v, y)
     return cum, tb, drop, msum, via
+
+
+def inside(shut, cum, tb, drop, msum, via, cost, H, W, offs, lens, res, lake):
+    """The closed land's own cells (shut) and those only reached across it: on_foot's results for them, walked at the ground's own pace (cost) from the
+    nearest edge that can be reached. A route to anywhere else goes round closed land (08_hike.py bars it), so what these say is how far in from outside a
+    creek nobody may go to lies, not that anybody may. Changes the arrays in place; returns the cells it set."""
+    own = shut | via
+    seed = np.where(own, np.inf, cum)
+    c, t, d, m, v = on_foot(seed, np.argsort(seed, kind="stable").astype(np.int32), cost, H, W, offs, lens, res, msum, via & ~own, lake, ~own)
+    own &= np.isfinite(c)
+    cum[own], tb[own], msum[own], via[own] = c[own], t[own], m[own], v[own]
+    drop[own] = drop[d[own]]
+    return own
