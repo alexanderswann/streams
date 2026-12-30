@@ -36,6 +36,9 @@ for area in AREAS:
         p = dict(f["properties"])
         if i >= n0:
             p["lk"] = 1
+        ld = tiles.land_letter(p)          # whose land, worked out by tiles.py from la and shut: the tile must carry that letter, and none where there is none
+        if ld:
+            p["ld"] = ld
         if i not in df.index:
             continue
         row = df.loc[i]
