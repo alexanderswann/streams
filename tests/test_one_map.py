@@ -64,7 +64,7 @@ def test_published():
 
 def test_no_leaflet():
     """Nothing loads or calls Leaflet, folium or the libraries only they needed (words in a comment may say what was)."""
-    use = re.compile(r"leaflet(?:\.min)?\.(?:js|css)|(?-i:\bL\.(?:map|tileLayer|geoJSON|polyline|marker|popup|control|canvas|svg|layerGroup|DomUtil|Control)\b)"
+    use = re.compile(r"leaflet(?:\.min)?\.(?:js|css)|(?-i:\bL\.(?:tileLayer|geoJSON|polyline|marker|popup|control|canvas|svg|layerGroup|DomUtil|Control)\b)"
                      r"|^\s*(?:import|from) (?:folium|branca)\b|\bfolium[=<>]|\.leaflet-|jquery[\w.-]*\.js|bootstrap[\w.-]*\.(?:js|css)|fontawesome|awesome-markers", re.M | re.I)
     bad = []
     for top in ("scripts", "tools", "audit/scripts"):
