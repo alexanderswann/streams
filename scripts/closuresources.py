@@ -1104,14 +1104,20 @@ def travel_zones(js, now):
     return [dict(z[0], geometry=shapely.union_all([shapely.make_valid(x["geometry"]) for x in z])) for z in one.values()]
 
 
+FAILED = set()           # the sources left out of the last rows(), by name
+UNOFFICIAL = {"Teton Conservation District"}          # areas its own map calls unofficial, the forest's orders among them (closuretable.AREAS has those)
+
+
 def _read(what, fn):
     """fn()'s rows; [] with a NOTE when the source can't be read or no longer looks as it did."""
     try:
         return fn()
     except (Changed, KeyError, TypeError, AttributeError, IndexError) as e:
         netfetch.note(f"{what}: the page has changed ({type(e).__name__}: {str(e)[:120]}); its closures are left out, which doesn't say its roads are open")
+        FAILED.add(what)
     except Exception as e:                  # noqa: BLE001  not read, and no kept copy
         netfetch.note(f"{what}: not read and no saved copy ({type(e).__name__}: {str(e)[:120]}); left out")
+        FAILED.add(what)
     return []
 
 

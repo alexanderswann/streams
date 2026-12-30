@@ -47,10 +47,10 @@ the fetch time written for the map and the access-line notes is the oldest copy'
 dropped as usual (NOW is today). A feed with no copy at all stops the step, the park and state feeds too, which used to
 be left out with only a print (run_late.sh then keeps the last whole closure list, dated, and says so).
 """
-import gzip, json, os, re, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd, networkx as nx
+import base64, gzip, json, os, re, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd, networkx as nx
 from shapely.geometry import LineString, Point, box, shape
 from shapely.ops import substring
-from config import AREA, REGIONS, CRS, EPSG, ROOT, MAP_OUT, AREA_COUNTIES, raw_dir, has
+from config import AREA, REGIONS, CRS, EPSG, ROOT, MAP_OUT, SHARED, AREA_COUNTIES, raw_dir, has
 from areaterrain import min_relief_m
 MIN_RELIEF_M = min_relief_m()
 from geomatch import relief_at
@@ -71,7 +71,7 @@ UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
 # Every time here is on the area's own clock, whichever machine builds the map: a feed's moment (epoch or ISO), "now" and
 # the fetch stamp all go through the process's time zone. Until 2026-12-24 that was the build machine's, so North
 # Carolina's and Virginia's road work, built on Pacific clocks, read 5:00 to 14:00 for 8:00 to 17:00.
-import accesspoints, troutcal, closuretable, caltransheld, roadclosures
+import accesspoints, troutcal, closuretable, caltransheld, roadclosures, caltransroads, closedbridges, closuresources
 from closuretable import iso
 _w, _s, _e, _n = accesspoints.area_bounds()
 os.environ["TZ"] = troutcal.zone_of(accesspoints.area_states(), (_w + _e) / 2, (_s + _n) / 2)
@@ -122,6 +122,20 @@ SIDE = re.compile(r"ramp|connector|rest area|vista|weigh|inspection|park\s*(?:an
 
 area = gpd.GeoSeries([box(*v["bbox"]).buffer(2000) for v in REGIONS.values()], crs=CRS).union_all()
 
+READ, MISSED, UNPLACED = set(), set(), []      # the lists read here (or their kept copy), those not, and closures that no line could be found for
+
+
+def listed(what, fn):
+    """fn()'s answer, with the list's name kept: read, or not."""
+    try:
+        got = fn()
+    except Exception:
+        MISSED.add(str(what))
+        raise
+    READ.add(str(what))
+    return got
+
+
 def get_json(url, params=None, what=None, need="features"):
     """A feed's JSON (4 tries); when it can't be read, its last good copy (netfetch.py). `what` is the source the
     closures carry, for their "(as of <date>)". `need` is what a whole answer holds (a key, or list for a JSON list):
@@ -129,15 +143,15 @@ def get_json(url, params=None, what=None, need="features"):
     def whole(r):
         js = r.json()
         return isinstance(js, list) if need is list else isinstance(js, dict) and need in js
-    return netfetch.last_good(f"feed-{netfetch.key(url, params)}", lambda: netfetch.fetch(
+    return listed(what or url, lambda: netfetch.last_good(f"feed-{netfetch.key(url, params)}", lambda: netfetch.fetch(
         "GET", url, tries=4, pause=(5, 10, 15), ok=lambda r: r.ok and whole(r), params=params, headers=UA,
-        timeout=120).json(), what or url)
+        timeout=120).json(), what or url))
 
 
 def get_text(url, what):
     """A web page (3 tries), whole (it ends in </html>); when it can't be read, its last good copy."""
-    return netfetch.last_good(f"page-{netfetch.key(url)}", lambda: netfetch.fetch(
-        "GET", url, headers=UA, timeout=120, ok=lambda r: r.ok and "</html>" in r.text[-2000:].lower()).text, what)
+    return listed(what, lambda: netfetch.last_good(f"page-{netfetch.key(url)}", lambda: netfetch.fetch(
+        "GET", url, headers=UA, timeout=120, ok=lambda r: r.ok and "</html>" in r.text[-2000:].lower()).text, what))
 
 
 # a feed that can't be read and has no copy yet stops the step rather than leave its closures out: run_late.sh then keeps
@@ -147,6 +161,8 @@ NO_FEED = (netfetch.FetchError, netfetch.NetworkDown)
 # ---- OSM highway graph for routing Caltrans begin/end points ----
 roads = pd.concat([gpd.read_file(f"{raw_dir(r)}/osm_roads.gpkg") for r in REGIONS], ignore_index=True)
 roads = gpd.GeoDataFrame(roads, crs=CRS)
+# 02e's roads: the numbers of the roads, and the Forest Service's own
+_ar = gpd.read_file(f"{SHARED}/access_roads.gpkg").to_crs(CRS) if os.path.exists(f"{SHARED}/access_roads.gpkg") else roads.iloc[:0].assign(ref=None, fs_id=None)
 # Every road type is routable (closed highways such as upper SR-39 are tagged as gated service roads in OSM),
 # but minor roads cost 3x so routes stick to highways where they exist.
 HW = {"motorway", "trunk", "primary", "secondary", "tertiary", "motorway_link", "trunk_link", "primary_link",
@@ -231,12 +247,36 @@ def in_area(l):
         return False
 
 
+def road_page(num):
+    """Caltrans' road conditions page of a highway (asked once a build), or its last good copy."""
+    if num not in _pages:
+        time.sleep(0 if os.environ.get("NET_FAIL") == "1" else 1)
+        _pages[num] = netfetch.last_good(f"caltrans-road-{num}", lambda: netfetch.fetch("GET", caltransheld.PAGE.format(num), headers=UA, timeout=60, tries=3,
+                                                                                    ok=lambda r: r.ok and caltransheld.segments(r.text) is not None).text, "Caltrans road conditions")
+    return _pages[num]
+
+
+_pages = {}
+
+
+def gnis():
+    """The named places of the area's states (USGS GNIS, as 02f_known_falls.py keeps them), as points: name, geometry."""
+    import glob, zipfile, io
+    out = []
+    for st_ in accesspoints.area_states():
+        for f_ in glob.glob(f"{ROOT}/data/raw/_national/gnis/DomesticNames_{st_}_Text.zip"):
+            z = zipfile.ZipFile(f_)
+            d = pd.read_csv(io.BytesIO(z.read(next(n for n in z.namelist() if n.endswith(".txt")))), sep="|", dtype=str, encoding="utf-8-sig")
+            x, y = pd.to_numeric(d.prim_long_dec, errors="coerce"), pd.to_numeric(d.prim_lat_dec, errors="coerce")
+            k = x.between(W_ - 0.1, E_ + 0.1) & y.between(S_ - 0.1, N_ + 0.1)
+            out.append(gpd.GeoDataFrame({"name": d.feature_name[k].values}, geometry=gpd.points_from_xy(x[k], y[k]), crs=4326).to_crs(CRS))
+    return pd.concat(out, ignore_index=True) if out else gpd.GeoDataFrame({"name": []}, geometry=[], crs=CRS)
+
+
 def road_conditions(num):
     """The stretches Caltrans' road conditions call closed on a highway; None when they can't be read."""
     try:
-        r = netfetch.fetch("GET", caltransheld.PAGE.format(num), headers=UA, timeout=60, tries=3,
-                           ok=lambda r: r.ok and caltransheld.segments(r.text) is not None)
-        return caltransheld.segments(r.text)
+        return caltransheld.segments(road_page(num))
     except Exception as e:                                    # noqa: BLE001  no news: the closure stays
         print(f"NOTE {AREA}: Caltrans' road conditions for highway {num} not read ({type(e).__name__})", flush=True)
         return None
@@ -286,6 +326,37 @@ if CA:
     with open(f"{HELD}.{os.getpid()}.tmp", "w") as f_:
         json.dump(keep, f_)
     os.replace(f"{HELD}.{os.getpid()}.tmp", HELD)
+if CA:      # what only its road conditions say, highway by highway (caltransroads.py): a slide, a fire, the winter
+    n0 = len(rows)
+    _ref = _ar[_ar.ref.fillna("").str.contains(r"(?:^|;\s*)(?:CA|US) \d+")] if len(_ar) else _ar
+    _mi = {}
+    for r_, g_ in zip(_ref.ref, _ref.length):
+        for n_ in re.findall(r"(?:^|;\s*)(?:CA|US) (\d+)", r_):
+            _mi[n_] = _mi.get(n_, 0.0) + g_ / 1609.344
+    _names = pd.concat([_ar[["name", "ref", "geometry"]], roads[["name", "geometry"]].assign(ref=None)], ignore_index=True) if len(_ar) else None
+    _co = gpd.read_file(f"{ROOT}/data/raw/_national/tl_2024_us_county.zip")
+    _here = set(_co[_co.GEOID.isin(AREA_COUNTIES)].NAME)
+    _co = _co[_co.STATEFP.eq("06")].to_crs(CRS)
+    _pl = gnis()
+    for num_ in sorted((k for k, v in _mi.items() if v > 1), key=int):
+        page_ = listed("Caltrans road conditions", lambda: road_page(num_))
+        for sg_ in caltransroads.closed(page_) or [] if page_ else []:
+            told = [(sg_["a"], sg_["b"] or sg_["a"])]
+            if (sg_["counties"] and not set(sg_["counties"]) & _here) or any(caltransheld.number(l["location"]["begin"]["beginRoute"]) == num_ and l["closure"]["typeOfClosure"] == "Full"
+                                                                             and caltransheld.still(l, told) for l in [*now_, *keep.values()]):
+                continue                                    # (another county's, or in the feed)
+            if re.search(r"(?i)\b(?:snow|ice|wind|fog|accident|collision)\b", sg_["why"]) or sg_["b"] is None and not sg_["why"]:
+                continue                                    # (the day's weather)
+            _is = _ref.ref.str.contains(rf"(?:^|;\s*)(?:CA|US) {num_}(?:;|$)", regex=True)
+            g_ = caltransroads.stretch(sg_, shapely.union_all(_ref.geometry[_is].values), _names[~_names.ref.fillna("").str.contains(rf"(?:^|\D){num_}(?:\D|$)", regex=True)], _co, _pl)
+            words_ = f"Closed from {sg_['a']} to {sg_['b']}" if sg_["b"] else f"Closed at {re.sub(r'^at ', '', sg_['a'])}"
+            if g_ is None:
+                UNPLACED.append(f"Highway {num_}: {words_} (Caltrans)")
+                print(f"NOTE {AREA}: Caltrans' road conditions, highway {num_}: {words_}: not placed on the map", flush=True)
+                continue
+            rows.append(dict(source="Caltrans", road=f"SR-{num_}", from_=sg_["a"], to=sg_["b"], severity="full closure", work="road conditions", start="", end="indefinite", when="active now",
+                             reason=f"{sg_['why'] or 'No reason given'} · by Caltrans' road conditions", long_term=True, always=True, t0=None, t1=None, placed=True, geometry=line_of(g_)))
+    print("Caltrans road conditions alone", len(rows) - n0)
 _ends = [i for i, r in enumerate(rows) if r.get("_ends")]
 if _ends:      # freeways, connectors and city streets: only in the map's mountain terrain, tested at either end
     _pts = gpd.GeoSeries([Point(e) for i in _ends for e in rows[i]["_ends"]], crs=CRS)
@@ -446,12 +517,14 @@ def from_ms(v):
 def txt(*parts):
     """The parts that hold text, joined (the services leave empty fields as None or NaN)."""
     return " · ".join(str(x).strip() for x in parts if isinstance(x, str) and x.strip())
-def add(source, road, severity, reason, start, end, geom, always=False, frm=None, to=None, placed=True, gate=None):
+def add(source, road, severity, reason, start, end, geom, always=False, frm=None, to=None, placed=True, gate=None, url=None, counts=None):
+    """One closure. counts: False for one the times leave out whatever its dates (a bridge only the yearly list has, a road closed on weekdays);
+    url: the page a person can read it on, where the source isn't in roadclosures.PAGES."""
     w = when_of(start, end)
     if w is not None and geom is not None and not geom.is_empty:
         rows.append(dict(source=source, road=road if isinstance(road, str) and road.strip() else "unnamed road", from_=frm, to=to, severity=severity,
                          reason=" ".join(str(reason or "").split())[:300], start=w[0], end=w[1], when=w[2], long_term=w[3],
-                         always=always, t0=start, t1=end, placed=placed, gate=gate, geometry=geom))
+                         always=always, t0=start, t1=end, placed=placed, gate=gate, url=url, counts=counts, geometry=geom))
 
 if has("grte_roads"):     # Grand Teton National Park: 1 open, 2 travel impacted, 3 closed, 4-6 over-snow travel only
     n0 = len(rows)
@@ -556,10 +629,11 @@ if has("vdot_511"):
             if not g.intersects(area):
                 continue
             msg = str(pr.get("message_511") or pr.get("location_description") or "")
-            full = bool(re.search(r"(?i)road (is )?closed|all (\w+ )?lanes (are )?closed|closed to (through )?traffic|is closed", msg)) \
-                and not re.search(r"(?i)alternating", msg)
+            said = roadclosures.shuts(msg)       # ("The south right shoulder is closed" closes no road)
+            if said is None:
+                continue
             sec = lambda v: dt.datetime.fromtimestamp(float(v)) if v not in (None, "") and pd.notna(v) and float(v) > 1e8 else None
-            add("Virginia 511", pr.get("route"), "full closure" if full or "weather_closures" in path else "lane / one-way", msg,
+            add("Virginia 511", pr.get("route"), said or ("full closure" if "weather_closures" in path else "lane / one-way"), msg,
                 sec(pr.get("start")), sec(pr.get("end")), line_of(g), frm=pr.get("location_description"))
     print("Virginia 511", len(rows) - n0)
 if has("blri_roads"):     # the Parkway's closures page: a table of milepost sections with Open / Closed / Ungated
@@ -629,7 +703,7 @@ if has("blri_roads"):     # the Parkway's closures page: a table of milepost sec
                 return (merged(shapely.multilinestrings(pieces)) if len(pieces) > 1 else pieces[0]), True
             s = LineString([mp[k0].coords[0], mp[k1].coords[0]])
             return substring(s, (a - k0) / (k1 - k0) * s.length, (b - k0) / (k1 - k0) * s.length), False
-        si = None                             # the Status column, from the header row of each table
+        si, side_, cross_ = None, [], {}      # the Status column, from the header row of each table; the rows of one milepost: roads off the Parkway
         for tr in re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", html):
             tds = [cell(t) for t in re.findall(r"(?is)<t[dh][^>]*>(.*?)</t[dh]>", tr)]
             head = [i for i, t in enumerate(tds) if re.fullmatch(r"(?i)(?:road\s+)?status", t)]
@@ -637,6 +711,10 @@ if has("blri_roads"):     # the Parkway's closures page: a table of milepost sec
                 si = head[0]
                 continue
             m = re.search(NUM + r"\s*(?:-|–|to)\s*" + NUM, tds[0]) if tds else None
+            if m and len(tds) > 1:
+                cross_[round(float(m.group(1)), 1)] = re.split(r"(?i)\s+(?:to|thru|through)\s+", tds[1])[0]       # the road a section starts at
+            if not m and tds and si is not None and len(tds) > si and re.fullmatch(NUM, tds[0]):
+                side_.append((float(tds[0]), tds[1], tds[si], " · ".join(t for t in tds[si + 1:] if t)))
             if not m or si is None or len(tds) <= si:
                 continue
             a_, b_ = sorted((float(m.group(1)), float(m.group(2))))
@@ -661,6 +739,23 @@ if has("blri_roads"):     # the Parkway's closures page: a table of milepost sec
                 if s_ is not None:
                     add("Blue Ridge Parkway (NPS)", f"Blue Ridge Parkway, milepost {lo:g}–{hi:g}", "full closure", reason,
                         None, None, s_[0], always=True, placed=s_[1])
+        # a road off it: the Parkway's own (a loop, a spur, a park's road) is closed whole; another agency's ("NC Highway 151 Access Road") at the
+        # Parkway only, where the gate is. One the page sends to another park's list (US 441) is that park's to say
+        for at_, name_, status, notes in side_:
+            k0 = max((k for k in mp if k <= at_ + 1e-6), default=None)
+            if not re.search(r"(?i)\bclosed\b", status) or re.search(r"(?i)\bcheck with\b", notes) or k0 is None or at_ - k0 > 1.5:
+                continue
+            p_ = mp[k0] if at_ - k0 < 0.05 or (s_ := stretch(k0, at_)) is None else Point(s_[0].coords[-1]) if s_[0].geom_type == "LineString" else mp[k0]
+            own = bool(re.search(r"(?i)\bloop\b|\bspur\b|\bstate park$", name_))
+            road_ = cross_.get(round(at_, 1), name_) if re.search(r"(?i)\bstate park$", name_) else name_
+            lon_, lat_ = gpd.GeoSeries([p_], crs=CRS).to_crs(4326).iloc[0].coords[0]
+            g_ = closuresources.place(dict(name=road_, also=[x_ for t_ in [re.sub(r"\(.*?\)", "", road_), *re.findall(r"\((.*?)\)", road_)] for x_ in re.split(r"/", re.sub(
+                r"(?i)\b(?:access|spur) (?=r(?:oa)?d\b)", "", t_))], near=(lon_, lat_, 5.0), severity="full closure"), roads, more=_ar) if own else p_
+            if g_ is None:
+                UNPLACED.append(f"{name_}, off the Blue Ridge Parkway at milepost {at_:g}")
+                print(f"  Blue Ridge Parkway: {name_} at milepost {at_:g} closed: not placed")
+                continue
+            add("Blue Ridge Parkway (NPS)", name_, "full closure", txt(f"Off the Blue Ridge Parkway at milepost {at_:g}", status, notes), None, None, line_of(g_), always=True)
     except (requests.RequestException, RuntimeError) as e:
         if isinstance(e, NO_FEED):
             raise
@@ -726,28 +821,35 @@ if has("grsm_roads"):     # Great Smoky Mountains NP: its alerts (closures by ro
         done = set()
         alerts = get_json("https://www.nps.gov/grsm/park-alerts-grsm.json", what="Great Smoky Mountains NP", need=list)
         when = lambda s: dt.datetime.strptime(" ".join(s.split()), "%B, %d %Y %H:%M:%S") if s and s.strip() else None
+        html = get_text("https://www.nps.gov/grsm/planyourvisit/seasonalroads.htm", "Great Smoky Mountains NP")
+        cell = lambda t: " ".join(re.sub(r"<[^>]+>", " ", t).replace("&nbsp;", " ").replace("&amp;", "&").split())
+        table = []                             # (name, first and last open day, notes) of the seasonal roads' table: "4/1-11/29"; "TBD", "Year-round" give none
+        for tr in re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", html):
+            tds = [cell(t) for t in re.findall(r"(?is)<t[dh][^>]*>(.*?)</t[dh]>", tr)]
+            m = re.fullmatch(r"(?:20\d\d:\s*)?(\d{1,2})/(\d{1,2})\s*[-–]\s*(\d{1,2})/(\d{1,2})(?:\s.*)?", tds[1]) if len(tds) >= 2 else None
+            if m:
+                table.append((tds[0], m, tds[2] if len(tds) > 2 else ""))
         for a in alerts if isinstance(alerts, list) else []:
             if not (a.get("road_closure_name") or a.get("road_closure_road_names")) or str(a.get("is_active")) != "1":
                 continue
             words = [a.get(k) for k in ("title", "description", "road_closure_road_names", "road_closure_description")]
             for nm, why in roadclosures.notice(words, {re.sub(r"\s+(?:North|South)$", "", n) for n in park}, _roadkey):
+                # closed for the season: the table below gives the road's own days, the notice one date for six roads
+                if re.search(r"(?i)\bseason", why or "") and any(re.search(_roadkey(nm), t_[0], re.I) for t_ in table if _roadkey(nm)):
+                    continue
                 if nm not in done and (g := geom_of(nm)) is not None:
                     done.add(nm)
                     add("Great Smoky Mountains NP", nm, "full closure", why,
                         when(a.get("road_closure_start_date")), when(a.get("road_closure_end_date")), g, always=True)
-        # the seasonal roads table: "4/1-11/29" -> closed outside those dates (this year's); "TBD", "Year-round" -> nothing
-        html = get_text("https://www.nps.gov/grsm/planyourvisit/seasonalroads.htm", "Great Smoky Mountains NP")
-        cell = lambda t: " ".join(re.sub(r"<[^>]+>", " ", t).replace("&nbsp;", " ").replace("&amp;", "&").split())
-        for tr in re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", html):
-            tds = [cell(t) for t in re.findall(r"(?is)<t[dh][^>]*>(.*?)</t[dh]>", tr)]
-            m = re.fullmatch(r"(\d{1,2})/(\d{1,2})\s*[-–]\s*(\d{1,2})/(\d{1,2})", tds[1]) if len(tds) >= 2 else None
-            if not m or (g := geom_of(tds[0])) is None or any(re.search(_roadkey(d), tds[0], re.I) for d in done if _roadkey(d)):
+        # the seasonal roads table: closed outside those dates (this year's)
+        for name_, m, note_ in table:
+            if (g := geom_of(name_)) is None or any(re.search(_roadkey(d), name_, re.I) for d in done if _roadkey(d)):
                 continue
             y = NOW.year
             opens, shuts = dt.datetime(y, int(m[1]), int(m[2])), dt.datetime(y, int(m[3]), int(m[4]), 23, 59)
             start, end = (shuts, dt.datetime(y + 1, int(m[1]), int(m[2]))) if NOW > opens else (dt.datetime(y - 1, int(m[3]), int(m[4]), 23, 59), opens)
-            add("Great Smoky Mountains NP", re.sub(r"\s*\(.*?\)", "", tds[0]), "full closure",
-                f"closed for the season (open {m[1]}/{m[2]}–{m[3]}/{m[4]} this year)" + (f" · {tds[2]}" if len(tds) > 2 else ""),
+            add("Great Smoky Mountains NP", re.sub(r"\s*\(.*?\)", "", name_), "full closure",
+                f"closed for the season (open {m[1]}/{m[2]}–{m[3]}/{m[4]} this year)" + (f" · {note_}" if note_ else ""),
                 start, end, g, always=True)
     except (requests.RequestException, RuntimeError, ValueError) as e:
         if isinstance(e, NO_FEED):
@@ -861,6 +963,54 @@ for s_ in closuretable.take(closuretable.LIVE, STATES_):
         if x:
             add(s_["source"], x["road"], x["severity"], x["reason"], x["start"], x["end"], line_of(g), always=True)
     print(s_["key"], len(rows) - n0)
+n0 = len(rows)
+def near_points(url, fields, what, pts, m=closedbridges.NEAR_M):
+    """The records of a point layer within m metres of the points (one request a hundred points)."""
+    ll = gpd.GeoSeries(pts, crs=CRS).to_crs(4326)
+    out = []
+    for i in range(0, len(ll), 100):
+        geo = json.dumps(dict(points=[[round(p.x, 6), round(p.y, 6)] for p in ll.iloc[i:i + 100]], spatialReference=dict(wkid=4326)))
+        js = listed(what, lambda: netfetch.last_good(f"feed-{netfetch.key(url, dict(g=geo, m=m, f=fields))}", lambda: netfetch.fetch("POST", f"{url}/query", tries=3, headers=UA, timeout=120,
+            ok=lambda r: r.ok and "features" in r.json(), data=dict(where="1=1", geometry=geo, geometryType="esriGeometryMultipoint", inSR=4326, distance=m, units="esriSRUnit_Meter",
+                                                               spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=EPSG, f="geojson")).json(), what))
+        g = gpd.GeoDataFrame.from_features(js["features"], crs=CRS) if js["features"] else None
+        out += [] if g is None else [(row._asdict(), row.geometry) for row in g[g.geometry.notna()].itertuples()]
+    return out
+try:
+    br_, why_ = closedbridges.rows(STATES_, arc_all, near_points, lambda u, w: base64.b64decode(listed(w, lambda: netfetch.last_good(
+        f"pdf-{netfetch.key(u)}", lambda: base64.b64encode(netfetch.fetch("GET", u, headers=UA, timeout=120).content).decode(), w))))
+except NO_FEED as e:
+    netfetch.note(f"FHWA National Bridge Inventory: not read and no saved copy ({str(e)[:80]}): left out")
+    br_, why_ = [], {}
+for x in br_:
+    add(x["source"], x["road"], "full closure", closedbridges.reason(x), None, None, line_of(x["geometry"]), always=True, counts=None if x["counts"] else False)
+print("closed bridges", len(rows) - n0, "of them counted", sum(x["counts"] for x in br_), "| left out:", why_ or "none")
+# the agencies' own pages, notices and files (closuresources.py): a road is laid only where the agency has it, else named in the log
+n0, _paths = len(rows), gpd.read_file(f"{SHARED}/trails.gpkg").to_crs(CRS) if os.path.exists(f"{SHARED}/trails.gpkg") else None
+_more = pd.concat([x[[c for c in ("name", "highway", "ref", "fs_id", "bridge", "geometry") if c in x]] for x in (_ar, _paths) if x is not None and len(x)], ignore_index=True) if len(_ar) else None
+_gn = gnis()
+_had = [(r["geometry"], roadclosures.words_of(r["road"])) for r in rows if r["severity"].startswith("full")]
+for x in closuresources.rows(STATES_, (W_, S_, E_, N_), NOW):
+    READ.add(x["source"])
+    try:
+        g = closuresources.place(x, roads, places=_gn, more=_more)
+    except Exception as e:                                    # noqa: BLE001  one notice must not cost the step
+        print(f"  {x['source']}: {x['road']}: not laid ({type(e).__name__}: {str(e)[:80]})")
+        g = None
+    if g is None:
+        home_ = x.get("within")
+        if home_ is None or gpd.GeoSeries([home_], crs=4326).to_crs(CRS).iloc[0].intersects(area):
+            UNPLACED.append(f"{x['road']}: {x['reason'][:120]} ({x['source']})")
+            print(f"  not placed on the map: {x['source']}: {x['road']} | {x['reason'][:100]}")
+        continue
+    if not g.intersects(area):
+        continue
+    if g.length and any(h is not None and h.length and g.buffer(40).intersection(h).length > 0.6 * min(g.length, h.length) for h, _ in _had) and x["severity"].startswith("full"):
+        print(f"  said by another list already: {x['source']}: {x['road']}")
+        continue
+    part = bool(x.get("days") or x.get("part"))
+    add(x["source"], x["road"], x["severity"], x["reason"], x["start"], x["end"], line_of(g), always=True, frm=x.get("frm"), to=x.get("to"), url=x["url"], counts=False if part else None)
+print("agencies' pages", len(rows) - n0)
 for name_, st_, url_ in closuretable.WZDX:
     if st_ not in STATES_:
         continue
@@ -886,6 +1036,11 @@ for name_, st_, url_ in closuretable.WZDX:
             cd.get("description"), iso(pr.get("start_date")), iso(pr.get("end_date")), line_of(g))
     print(name_, "WZDx", len(rows) - n0)
 orders = []
+MISSED |= closuresources.FAILED
+for x in closuresources.areas(STATES_, (W_, S_, E_, N_), NOW):       # what an agency draws on its own page (Grand Teton's wildlife closures)
+    if (w_ := when_of(x["start"], x["end"])) is not None and x["source"] not in closuresources.UNOFFICIAL:
+        orders.append(dict(source=x["source"], name=x["name"] or "Closure", kind=x["kind"] or "Closure", reason=(x["reason"] or "")[:300], start=w_[0], end=w_[1], link=x["url"],
+                           geometry=gpd.GeoSeries([x["geometry"]], crs=4326).to_crs(CRS).iloc[0]))
 for s_ in closuretable.take(closuretable.AREAS, STATES_):
     for p, g in table_rows(s_):
         x = s_["fn"](p)
@@ -900,7 +1055,7 @@ elif os.path.exists(f"{MAP_OUT}/closure_orders.gpkg"):
     os.remove(f"{MAP_OUT}/closure_orders.gpkg")
 
 COLS = ["source", "road", "from_", "to", "severity", "work", "reason", "start", "end", "when", "long_term", "always", "t0", "t1",
-        "placed", "gate", "geometry"]
+        "placed", "gate", "url", "counts", "geometry"]
 cl = gpd.GeoDataFrame(rows, crs=CRS) if rows else gpd.GeoDataFrame({c: [] for c in COLS[:-1]}, geometry=[], crs=CRS)
 for c_ in COLS:
     if c_ not in cl:
@@ -950,6 +1105,17 @@ if OLD:
     cl["source"] = [s + netfetch.asof(s) for s in cl.source]
 FETCHED = netfetch.stale(*OLD) if OLD else NOW
 cl["fetched"] = FETCHED.strftime("%Y-%m-%d %H:%M")
+# what a map built once a week can tell: no crash and no job of hours, nor a park's road of the same name outside it (roadclosures.judged; 06_map.py
+# asks it too). The rows keep their own dates' words (start, end), as the later steps read them
+_was = cl[["start", "end"]].copy()
+cl["_k"] = range(len(cl))
+_kept, _out = roadclosures.judged(cl, CRS) if len(cl) else (cl, {})
+if len(cl):
+    _kept[["start", "end"]] = _was.iloc[_kept["_k"].to_numpy()].to_numpy()
+    cl = gpd.GeoDataFrame(_kept.drop(columns=["_k", "est", "mi"]), crs=CRS)
+else:
+    cl = cl.drop(columns="_k")
+print("left out by their words: " + (", ".join(f"{n_} {w_}" for w_, n_ in _out.items()) or "none"))
 
 
 def season_rule(r):
@@ -966,6 +1132,10 @@ def season_rule(r):
         return False, "not counted (could not be laid on its road: drawn as a straight line)", None
     if r.gate == "closed":         # closuretable.py's gated roads and gates: shut in mid-July, no dates
         return True, "counted (an agency's gate or road closed to public vehicles)", None
+    if r.counts is False:
+        over_ = re.search(r"(Bridge closed to all traffic.*?) \(", text)
+        return False, "not counted (" + ("a bridge the national list of last year alone has closed" if over_ else "closed on some days or in part") + ")", \
+            f"{r.road}: {over_[1][0].lower() + over_[1][1:]} on the national list of {closedbridges.YEAR}" if over_ else f"{r.road} closed on some days or in part"
     if r.gate == "season":
         return False, "not counted (opened in seasons the agency doesn't date)", None
     if t1 is not None:
@@ -1016,7 +1186,7 @@ if cands and gates:
 cl["in_season"] = [x[0] for x in rule]       # cuts the road in 08_hike.py and 09_drive.py
 cl["times"] = [x[1] for x in rule]
 cl["note"] = [x[2] if w == "active now" else None for x, w in zip(rule, cl["when"])]
-cl = cl.drop(columns=["t0", "t1"])
+cl = cl.drop(columns=["t0", "t1", "counts"])
 # a long closure the last build counted that no feed lists now, said by name: a feed can drop a road that is still shut
 # (Caltrans' are held above until its road conditions agree; the other sources have no second list to ask)
 if os.path.exists(f"{MAP_OUT}/road_closures.csv"):
@@ -1054,7 +1224,8 @@ N_TABLE = sum(len(closuretable.take(k_, STATES_)) for k_ in (closuretable.GATES,
     + sum(s_ in STATES_ for _, s_, _ in closuretable.WZDX) + ("NC" in STATES_)
 with open(f"{MAP_OUT}/road_closures.json", "w") as f_:
     json.dump(dict(fetched=FETCHED.strftime("%Y-%m-%d %H:%M"), feeds=sum(map(has, FEEDS)) + N_TABLE, closures=int(len(cl)),
-                   counted=int(cl.in_season.sum()) if len(cl) else 0, season=SEASON.strftime("%Y-%m-%d")), f_)
+                   counted=int(cl.in_season.sum()) if len(cl) else 0, season=SEASON.strftime("%Y-%m-%d"), lists=sorted(x_ for x_ in READ if "(geometry)" not in x_),
+                   unread=sorted(MISSED - READ), unplaced=UNPLACED), f_)
 
 # ---- static: gated / no public vehicles (OSM) ----
 gated = roads[roads.access.isin(["no", "private"]) | roads.motor_vehicle.isin(["no", "private"])]
