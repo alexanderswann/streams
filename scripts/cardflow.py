@@ -24,7 +24,7 @@ into a class or a score of wild trout). Best evidence first; flow_from says whic
           figure where the model has no line of that drainage
   None    05b's estimate and streamspecs' mean flow stand
 
-A dam: the National Inventory's (25 ft and up) and the barrier inventories' dams and diversions, not the removed ones.
+A dam: the National Inventory's (25 ft and up) and the barrier inventories' dams and diversions, not the removed or breached ones.
 A lake is dammed with one of them on its shore, or where 05d_lakes.py found it regulated. How much of a line's drainage
 lies behind lakes, and behind dammed ones, is carried down NHDPlus's lines; where NHDPlus doesn't see the lake the
 routing held the water at, the lake at the head of the drawn creek says it.
@@ -240,7 +240,7 @@ def points(dams, barriers, crs):
     """The dams and diversions of the National Inventory and of 11g_barriers.py's table, as points in crs."""
     p = [d.to_crs(crs).geometry for d in (dams,) if d is not None and len(d)]
     if barriers is not None and len(barriers):
-        b = barriers[barriers.kind.isin(["dam", "diversion"]) & ~barriers.status.isin(["removed", "planned"])]
+        b = barriers[barriers.kind.isin(["dam", "diversion"]) & ~barriers.status.isin(["removed", "breached", "planned"])]
         p.append(b.to_crs(crs).geometry)
     p = pd.concat(p, ignore_index=True) if p else gpd.GeoSeries([], crs=crs)
     return p[p.notna() & ~p.is_empty].reset_index(drop=True)

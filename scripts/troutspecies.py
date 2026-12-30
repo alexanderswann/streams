@@ -221,6 +221,21 @@ def named(text, nerka="sockeye", with_kinds=False):
     return out
 
 
+# trout native to each state's streams, in named()'s words
+_EAST = ("brook",)
+NATIVE = {**{k: _EAST for k in ("ME", "NH", "VT", "MA", "CT", "RI", "NY", "NJ", "PA", "DE", "MD", "VA", "WV", "NC", "SC",
+                                "GA", "TN", "KY", "OH", "AL")},
+          "CA": ("rainbow", "golden", "cutthroat", "bull"), "OR": ("rainbow", "cutthroat", "bull"),
+          "WA": ("rainbow", "cutthroat", "bull"), "ID": ("cutthroat", "rbd", "bull"),
+          "WY": ("cutthroat",), "MT": ("cutthroat", "bull"),
+          "AK": ("rainbow", "cutthroat", "dolly", "lake", "arcticchar")}
+
+
+def native(states):
+    """The trout and char native to the streams of these states, as named(with_kinds=True) writes them (Idaho's rainbows: the redband alone)."""
+    return {w for st in states for w in NATIVE.get(st, ())}
+
+
 def ordered(spp):
     """Species in the maps' order, then the kinds in KINDS' order."""
     return [s for s in SPECIES if s in spp] + [k for k in KINDS if k in spp]

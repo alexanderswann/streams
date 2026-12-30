@@ -208,7 +208,10 @@
       for (const l of lineOf(f.geometry)) { g.lines.push(l); g.len += metres(l); }
       if (p.fs > g.hi) { g.hi = p.fs; g.best = p; }
       g.lo = Math.min(g.lo, p.fs);
-      if (val(p.tr)) g.tr.add(val(p.tr));
+      // (without the card's first words, "measured on this creek: ..." or "estimated from ...", measured.py: the line has
+      // room for the records themselves, and none was written for a creek with none)
+      const tr = val(p.tr).replace(/^(?:measured|estimated) [^·]*(?:· |$)/, "");
+      if (tr) g.tr.add(tr);
     }
     const creeks = [...groups.values()].sort((x, y) => y.hi - x.hi || y.len - x.len);
     const osm = [...falls, ...parking].some(f => /OpenStreetMap|\bOSM\b/.test(val(f.properties.src)));
@@ -231,7 +234,7 @@
     if (flow) lines.push(`Flow: ${cut(flow, 180)}`);
     if (val(p.acc)) lines.push(`Way in: ${cut(text(p.acc), 240)}`);
     if (g.tr.size) lines.push(`Trout: ${cut([...g.tr].join("; "), 200)}`);
-    for (const [k, w] of [["ht", "Heat"], ["burn", "Burn"], ["flags", "Notes"]]) if (val(p[k])) lines.push(`${w}: ${cut(text(p[k]), 160)}`);
+    for (const [k, w] of [["ht", "Heat"], ["burn", "Burn"], ["wq", "Water quality"], ["flags", "Notes"]]) if (val(p[k])) lines.push(`${w}: ${cut(text(p[k]), 160)}`);
     lines.push(`Stream maps (${SITE}), ${today()}. The fish score ranks creeks within this map only.`);
     return lines.join("\n");
   }

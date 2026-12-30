@@ -2,6 +2,7 @@
 """The fish score, taken apart on the reach tables (stream_reaches_ranked.csv).
 
     fish = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0.25 remoteness) x burn x trout x heat x channel
+           x warm x acid x barrier
 (scripts/scoring.py:322). For every area: does the table reproduce its own score; how the scores are spread and where
 they pile up at 100; what each term contributes; how many reaches each rule that LOWERS a score touches; and the two
 checks against trout records: reaches with trout on record that score low, reaches halved by a no-trout sample.
@@ -38,6 +39,8 @@ def terms(s):
     remote = np.clip((s.approach_med_min.fillna(0) + ridden) / 120, 0, 1)
     base = 0.30 * size + 0.30 * s.thermal + 0.15 * grad + 0.25 * remote
     warm = s["warm_factor"].fillna(1.0) if "warm_factor" in s else 1.0     # the warm-water gate (since 2026-11-25)
+    warm = warm * (s["acid_factor"].fillna(1.0) if "acid_factor" in s else 1.0)            # measured acid water
+    warm = warm * (s["barrier_factor"].fillna(1.0) if "barrier_factor" in s else 1.0)      # fish barriers (since 2026-12-28)
     mult = s.burn_factor * s.trout_factor * s.heat_factor * s.channel_factor * warm
     for c in ("acid_factor", "none_factor"):        # measured acid water; a survey of every fish with none, and no trout on record
         mult = mult * (s[c].fillna(1.0) if c in s else 1.0)
@@ -82,6 +85,8 @@ def main(areas):
         wr = s.water_rule.astype(str)
         pen = {"no-trout sample: x0.5": (s.trout_factor == 0.5), "heat gate < 1": (s.heat_factor < 1),
                "warm-water gate: x0.5": (s["warm_factor"] < 1) if "warm_factor" in s else pd.Series(False, index=s.index),
+               "acid water: x0.2": (s["acid_factor"] < 1) if "acid_factor" in s else pd.Series(False, index=s.index),
+               "above a waterfall, no trout record: x0.5 (off)": (s["barrier_factor"] < 1) if "barrier_factor" in s else pd.Series(False, index=s.index),
                "survey found none, no trout on record: x0.7": (s["none_factor"] < 1) if "none_factor" in s else pd.Series(False, index=s.index),
                "built channel by name: x0.2": (s.channel_factor < 1), "burn < 1": (s.burn_factor < 1),
                "bare channel -> seasonal at most": wr.eq("bare channel"), "gauge record (either way)": wr.eq("gauge"),

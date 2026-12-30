@@ -195,3 +195,69 @@ def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name)
     o["sid"] = [s.sid.iat[n] if n >= 0 else None for n in o.n]
     o["creek"] = [s["name"].iat[n] if n >= 0 else None for n in o.n]
     return o.drop(columns="n")
+
+
+NAMED_M, BY_M, ALONG_M = 5000, 300, 1500             # record_hits' own: a survey counts for the creek of its name within 5 km of its
+                                                     # place; else for the reach it lies by, and that creek within 1.5 km
+_GENERIC = {"creek", "canyon", "wash", "river", "ck", "cyn"}
+
+
+def near_creek(s, rec):
+    """Which reaches of s (sid, name; metric) lie on the creek a record of rec (water: the creek it names; geometry) was made on, and
+    how far off: (positions in s, positions in rec, metres). The rule is that of 11_context.py's record_hits for a survey, whose trout
+    records are its answer; this one takes any record, for what a card says of the surveys near it (measuredwords.surveyed)."""
+    import difflib
+    import shapely
+    from waternames import long_name, short_name, side_stream
+    norm = lambda n: " ".join(sorted(long_name(n).replace("secco", "seco").split()))
+    raw = s["name"].fillna("").to_numpy(object)
+    name = np.array([norm(n) for n in raw], object)
+    geom = s.geometry.values
+    p = pd.DataFrame(dict(water=rec.water.fillna("").astype(str).to_numpy(), x=rec.geometry.x.to_numpy().round(1), y=rec.geometry.y.to_numpy().round(1)))
+    site = p.groupby(["water", "x", "y"], sort=False).ngroup().to_numpy()
+    first = p.drop_duplicates(["water", "x", "y"]).reset_index(drop=True)
+    pts = shapely.points(first.x, first.y)
+    a, b = shapely.STRtree(geom).query(pts, predicate="dwithin", distance=NAMED_M)
+    d = shapely.distance(pts[a], geom[b])
+    o = np.argsort(a, kind="stable")
+    a, b, d = a[o], b[o], d[o]
+    cut = np.searchsorted(a, np.arange(len(first) + 1))
+    said, alike = {}, {}
+
+    def like(n, want):
+        if (n, want) not in alike:
+            c = set(n.split()) - _GENERIC
+            alike[n, want] = difflib.SequenceMatcher(None, n, want).ratio() >= 0.85 or len(c) >= 2 and c <= set(want.split()) - _GENERIC
+        return alike[n, want]
+    at = [[], [], []]
+    for i, w in enumerate(first.water):
+        r, m = b[cut[i]:cut[i + 1]], d[cut[i]:cut[i + 1]]
+        if not len(r):
+            continue
+        n, j = name[r], int(np.argmin(m))
+        if w not in said:
+            said[w] = norm(w), side_stream(w) is not None
+        want, side = said[w]
+        if side:             # another creek's tributary with no name of its own: the reach without a name that it lies by
+            q = np.flatnonzero((m <= BY_M) & (n == ""))
+            sel = q[np.argmin(m[q])][None] if len(q) else q
+        else:
+            here, ok = set(n) - {""}, set()
+            if want in here:
+                ok = {want}
+                if m[j] <= SAME_M and m[n == want].min() > 100 and n[j] and like(n[j], want):
+                    ok.add(n[j])          # (the site lies on what the map calls by a name like it)
+            elif want:
+                ok = {x for x in {name[k] for k in r[m <= BY_M]} - {""} if short_name(raw[r[n == x][0]], w)}
+                ok = {max(ok, key=len)} if ok else {x for x in here if like(x, want)}
+            sel = np.flatnonzero(np.isin(n, list(ok))) if ok else np.array([], int)
+            if not len(sel) and m[j] <= BY_M:
+                sel = np.flatnonzero((m <= ALONG_M) & (n == n[j])) if n[j] else np.array([j])
+        at[0].append(r[sel]), at[1].append(np.full(len(sel), i)), at[2].append(m[sel])
+    if not at[0]:
+        return np.array([], int), np.array([], int), np.array([])
+    r, i, m = (np.concatenate(x) for x in at)
+    # (each site's records)
+    recs = pd.Series(np.arange(len(site))).groupby(site).agg(np.array)
+    n_ = recs.map(len).to_numpy()[i]
+    return np.repeat(r, n_), np.concatenate([recs[k] for k in i]) if len(i) else i, np.repeat(m, n_)

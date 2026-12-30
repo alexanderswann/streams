@@ -35,8 +35,17 @@ skipped() {   # skipped <area> <range or ""> <step>: true, with a line in the lo
   echo "== $1/${2:-all} $3 skipped (FROM=$FROM)" >> $LOG
 }
 
+# UNTIL=<step> (2026-12-29): the build ends before that step, one of this driver's; `run_area.sh <map> <step>` goes on from there
+# later. For a map whose last steps wait for a choice, as the water's summers (watertemp): the hours before them are the same
+# either way. Run it with CHECKS=0: the map drawn is still the one of before
+if [[ -n ${UNTIL:-} ]] && ! grep -qE "^ *run .a \"\" $UNTIL( |$)" ./run_late.sh; then
+  echo "run_late.sh: UNTIL=$UNTIL is none of its steps"; exit 2
+fi
+
 run() {   # run <area> <range or ""> <script> [args]
   local try=1 n0 rc
+  [[ -n ${UNTIL:-} && $3 == $UNTIL ]] && ended=1
+  [[ -n $ended ]] && { echo "== $1/${2:-all} $3 skipped (UNTIL=$UNTIL)" >> $LOG; return 0; }
   skipped $1 "$2" $3 && return 0
   fresh_settings $1 $3
   while true; do
@@ -66,7 +75,7 @@ steps() {
   run $a "" 11c_land || echo "NOTE $a: no land-ownership layer this build (11c_land.py failed; it left no old one)" >> $LOG
   run $a "" 11d_parcels || echo "NOTE $a: no parcel owners this build (11d_parcels.py failed; it left no old file)" >> $LOG
   run $a "" 11f_bedrock || echo "NOTE $a: no bedrock layer or lines this build (11f_bedrock.py failed; it left no old ones)" >> $LOG
-  run $a "" 11g_barriers || echo "NOTE $a: fish barriers from the last build or none (11g_barriers.py failed)" >> $LOG
+  run $a "" 11g_barriers || return 1     # the fish score reads its tables (scoring.barrier_factor, 2026-12-28)
   run $a "" 11g_soils || echo "NOTE $a: no soil lines this build (11g_soils.py failed; it left no old ones)" >> $LOG
   # the stored layers (hours a map) are read at the very end, below. A build that starts after this point (FROM: a map
   # redrawn, its pages) leaves them as they are, as it did when the step ran here
@@ -105,7 +114,7 @@ steps() {
 
 failed=0
 for a in "$@"; do
-  LOG=../data/late_$a.log; reached=""
+  LOG=../data/late_$a.log; reached=""; ended=""
   echo "== START $a $(date '+%m-%d %H:%M:%S')" >> $LOG
   if steps $a; then echo "== DONE $a $(date '+%m-%d %H:%M:%S')" >> $LOG; else failed=1; fi
 done
