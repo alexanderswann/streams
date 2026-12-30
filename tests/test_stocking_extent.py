@@ -104,4 +104,18 @@ assert not len(mk(rec_(line(9.47, 0, .02))))                                    
 assert sorted(mk(rec_(line(8.75, 0, 1.9), line(9.5, 0, 5))).i) == [1, 1]          # its creek marked by the rule itself: nothing is added
 two = mk(rec_(line(8.75, 0, 1.9), line(8.75, 0, 1.9), year=[Y, Y - 4]))
 assert set(two.k) == {0}, two                                                     # the newest year's mark stands, no older one beside it
+# a water the map names otherwise (the state's Pads Creek is NHD's South Fork Pads Creek): the creek the line lies along is marked, a side creek at its mouth isn't
+fk = gpd.GeoDataFrame(dict(sid=["a:f0", "a:f1", "a:f2", "a:f3"], name=["South Fork Pads Creek", "South Fork Pads Creek", "Porters Mill Creek", None], in_lake=False, area_km2=10.0),
+                      geometry=[line(0, 0, 2), line(2, 0, 2), LineString([(2 * KM, 0), (2 * KM, 45)]), line(4, 0, 2)], crs=CRS)
+pad = lambda *g_, n="Pads Creek", **kw: stocked.marked(fk, gpd.GeoDataFrame(dict(Name=[n] * len(g_), **kw), geometry=[x_.buffer(25) for x_ in g_], crs=CRS), waternames.same_water, C["norm"], CRS)
+other = pad(line(0, 0, 3.8))
+assert sorted(other.i) == [0, 1] and set(other["where"]) == {"here"}, other
+assert not len(pad(LineString([(2.5 * KM, -900), (2.5 * KM, 900)])))                # a line that only crosses there marks nothing
+assert set(pad(line(0, 0, 3.8), n="South Fork Pads Creek").i) == {0, 1}              # its own name: the rule itself
+yrs = pad(line(0, 0, 2), line(0, 0, 3.8), year=[Y, Y - 4])
+assert set(yrs.k) == {0}, yrs                                                       # the newest year's mark stands, no older one beside it
+arm = pad(line(0, 0, 3.8), line(2, 0, 1.99)).pipe(lambda d: set(d.i)), stocked.marked(fk.assign(name=["South Fork Pads Creek", "South Fork Pads Creek", None, None]), gpd.GeoDataFrame(dict(Name=["Pads Creek"]), geometry=[line(0, 0, 3.8).buffer(25)], crs=CRS), waternames.same_water, C["norm"], CRS)
+assert arm[0] == {0, 1} and set(arm[1].i) == {0, 1, 2}, arm                         # a nameless side arm marked by the share alone doesn't stand for the creek
+half = fk.assign(name=["Alder Run", "Birch Run", "Porters Mill Creek", None])
+assert not len(stocked.marked(half, gpd.GeoDataFrame(dict(Name=["Pads Creek"]), geometry=[line(0, 0, 4).buffer(25)], crs=CRS), waternames.same_water, C["norm"], CRS)), "two creeks share the line: which is it?"
 print("ok: a stocking marks the reaches on its line, a site or a name is somewhere on the creek, and the card and the score agree")

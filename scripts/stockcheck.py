@@ -41,7 +41,7 @@ def check(reaches, stock_w, lists, same_water, few=FEW):
                 along = shapely.length(shapely.intersection(r.geometry.values[at], g.buffer(NEAR)))
                 at = at[along >= 0.5 * shapely.length(r.geometry.values[at])]
             own = [i for i in at if same_water(named[i], x.water)]
-            at = own or ([] if pts or any(named[i] for i in at) else list(at))
+            at = own or ([] if pts else list(at))      # (a line along a creek the map names otherwise is that creek: stocked.marked)
             if at:                                  # (a water the map draws no creek for is no miss of the marks)
                 k = (x.water, x.where)
                 seen[k] = seen.get(k, False) or bool(st[at].notna().any())

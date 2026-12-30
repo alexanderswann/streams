@@ -327,6 +327,7 @@ STOCK_M = 30.0          # read this far from the stocked lines (themselves buffe
 STOCK_PT_M = 3000.0     # a stocking site counts for its creek, by name, this far along it
 STOCK_LEFT_SHARE = 0.25 # a line that marks no reach by these: the reaches of its creek's name that hold this much of what the line covers
 STOCK_LEFT_M = 150.0    # ... where it covers this much of them in all (less is a line that crosses a mouth)
+STOCK_OTHER_SHARE = 0.8 # a line none of whose name is drawn there: the one creek that holds this much of what it lies along, under the map's name for it
 WHOLE_SHARE = 0.75     # from this much of a reach's line up the record is the whole reach's; less is "part of this stretch"
 SAME_CREEK_M = 150.0   # lines of one name closer than this are one creek (a point's record stays on the creek nearest it)
 
@@ -342,7 +343,10 @@ def marked(s, rec, same_water, norm, CRS):
     named reach reads only lines of its own name: one named otherwise is a tributary at its mouth, not the stocked water
     (Rottenwood Creek's last reach beside the Chattahoochee's delayed-harvest line). An unnamed reach goes by the share alone.
     A line that marks nothing so, short on long reaches, still marks its creek: the reaches of its name that hold STOCK_LEFT_SHARE
-    of what it covers, as "part" (Peters Mill Creek's 1.2 miles on reaches of 5.9 and 3.1; Moormans River, Pads Creek, Cabin Creek WY).
+    of what it covers, as "part" (Peters Mill Creek's 1.2 miles on reaches of 5.9 and 3.1).
+    A line that still marks nothing and lies along no creek of its name lies on a water the map names otherwise (the state's
+    Pads Creek is NHD's South Fork Pads Creek, its North Fork South Branch NHD's North Fork South Branch Potomac River): it marks
+    the reaches it lies along over STOCK_SHARE of the one creek that holds STOCK_OTHER_SHARE of what it lies along.
     A point marks its creek within STOCK_PT_M, by name, and only the creek nearest it (two Deer Creeks), else the nearest reach
     within 300 m and its creek within 1.5 km.
     Reaches lying in a lake are left out. Returns (i, k, share, where), i the reach's row in s, k the record's index label, where
@@ -352,7 +356,7 @@ def marked(s, rec, same_water, norm, CRS):
     names = s["name"] if "name" in s else pd.Series(None, index=s.index, dtype=object)
     lake = s["in_lake"].fillna(False).astype(bool).to_numpy() if "in_lake" in s else np.zeros(len(s), bool)
     if "water_class" in s:
-        lake |= s["water_class"].astype(str).eq("reservoir").to_numpy()
+        lake = lake | s["water_class"].astype(str).eq("reservoir").to_numpy()
     out, pt = [], rec.geom_type.eq("Point").to_numpy()
     some = rec["somewhere"].fillna(False).astype(bool) if "somewhere" in rec else pd.Series(False, index=rec.index)
     year = pd.to_numeric(rec["year"], errors="coerce").fillna(0) if "year" in rec else pd.Series(0, index=rec.index)
@@ -402,6 +406,27 @@ def marked(s, rec, same_water, norm, CRS):
                     continue
                 out += [(i, k, round(v / max(s.geometry.iat[i].length, 1e-9), 2), "creek" if some.at[k] else "part")
                         for i, v in m_.items() if v >= STOCK_LEFT_SHARE * sum(m_.values())]
+        # a line on a water the map names otherwise (2026-12-30: 34 miles on seven waters of lexington_va), the newest year's first
+        has, done = {i for i, *_ in out}, {k for i, k, *_ in out if isinstance(names.iat[i], str) and names.iat[i]}      # (a nameless side arm alone is no mark of the creek)
+        rest = {k: g_.i.unique() for k, g_ in j.groupby("k") if k not in done and stream_.at[k] and sum(left.get(k, {}).values()) < STOCK_LEFT_M}
+        for y in sorted({year.at[k] for k in rest}, reverse=True):
+            new = []
+            for k, at in rest.items():
+                if year.at[k] != y:
+                    continue
+                m = pd.DataFrame({"i": np.sort(at)})
+                m["m"] = [s.geometry.iat[i].intersection(zone.at[k]).length for i in m.i]
+                m["sh"] = m.m / [max(s.geometry.iat[i].length, 1e-9) for i in m.i]
+                m["n"] = [names.iat[i] if isinstance(names.iat[i], str) else "" for i in m.i]
+                m = m[m.sh >= STOCK_SHARE - 1e-9]
+                by = m[m.n.ne("")].groupby("n").m.sum()
+                if not len(by) or by.max() < max(STOCK_LEFT_M, STOCK_OTHER_SHARE * m.m.sum()):
+                    continue
+                m = m[m.n.eq(by.idxmax())]
+                if not has & set(m.i):
+                    new += [(i, k, round(sh, 2), "creek" if some.at[k] else "here" if sh >= WHOLE_SHARE else "part") for i, sh in zip(m.i, m.sh)]
+            out += new
+            has |= {i for i, *_ in new}
     pts = rec[pt]
     if len(pts):
         nm = names.fillna("").map(norm)
