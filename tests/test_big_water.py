@@ -72,17 +72,26 @@ assert 'full = !!box.querySelector(".td-h")' in js and "couldn't be worked out h
 import shutil, subprocess
 if shutil.which("osascript"):
     part = js[js.index("  const ROUGH = [100, 500];"):js.index(", quietAt = (i, h)")] + ";\n" + js[js.index("  const bigWords = "):js.index("  const quietWords = ")]
-    code = """const window = {}, halfOf = () => 23, place = () => 23, day0 = () => "2026-12-30"; let list = 0, usual = null; const listed = () => list, usualCfs = () => usual; let X = null;
+    # (the words as 06_map.side_text writes them)
+    m6 = (pathlib.Path(__file__).resolve().parents[1] / "scripts/06_map.py").read_text()
+    assert "beside it: the routing sends the whole" in m6 and "this channel's own drainage is small; " in m6 and "it is scored on the size of {size_}" in m6
+    second = ("a second outlet of an unnamed lake: NHD maps the lake's water leaving by this channel too, but the routing sends it all down the lake's main outlet, so this channel's own drainage is "
+              "small; it is scored on the size of the creek the main outlet starts (0.26 sq mi), and on NHD's class for this channel, intermittent \u00b7  \u00b7 late-summer greenness 0.68")
+    code = "const SECOND = " + json.dumps(second) + ";" + """const window = {}, halfOf = () => 23, place = () => 23, day0 = () => "2026-12-30"; let list = 0, usual = null; const listed = () => list, usualCfs = () => usual; let X = null;
 """ + part + """
     const at = (sq, o) => { o = o || {}; usual = o.u == null ? null : o.u; list = o.list || 0; if (o.map) window.TODAY_BIG = []; else delete window.TODAY_BIG;
       X = o.x === 0 ? null : {D: {n0: 10}, own: new Map(o.u == null ? [] : [[o.i || 1, "01"]]), P: {wade: [10.5, 30, 0.37]}, la: [0, 50]};
       return bigAt(o.i || 1, 23, {a: sq / 0.386102, n: o.n, fl: o.fl}, o.m == null ? null : {day: "2026-12-30", mine: {cfs: o.m}}); };
+    const arm = (n, map) => { if (map) window.TODAY_BIG = []; else delete window.TODAY_BIG;
+      return [`a side channel of the Otter Creek, which drains ${n} sq mi beside it: the routing · x`, SECOND.replace(/\\([\\d.]+ sq mi\\)/, `(${n} sq mi)`)].map(dq => sideArm({dq})); };
     JSON.stringify([[at(5084, {u: 1070, m: 912}), at(600, {u: 20, m: 15}), at(150), at(99), at(150, {u: 60, m: 60}), at(150, {u: 60, m: 400}), at(60, {u: 200, m: 90}), at(150, {x: 0}), at(150, {x: 0, fl: "summer: reservoir"}),
-      at(5084, {i: 12}), at(5084, {map: 1}), at(5, {list: 2, map: 1})], bigWords(3, 0, {n: "Snake River"}), bigWords(3, 1, {n: "Flat Creek"}), bigWords(2, 0, {})])"""
+      at(5084, {i: 12}), at(5084, {map: 1}), at(5, {list: 2, map: 1})], arm("1,934"), arm("99.8"), arm("934", 1), sideArm({dq: "estimated from rainfall"}), bigWords(3, 0, {n: "Snake River"}), bigWords(3, 1, {n: "Flat Creek"}), bigWords(2, 0, {})])"""
     got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", code], capture_output=True, text=True, timeout=60, check=True).stdout)
     assert got[0] == [3, 3, 3, 0, 0, 3, 3, 3, 0, 0, 0, 2], got[0]
-    assert got[1:] == ["Big river: often too deep or too fast to wade.", "Big creek, and more than usual: often too deep or too fast to wade.",
-                       "Big water: often too deep or too fast to wade, even at its usual flow."], got[1:]
+    look = ": how deep it runs isn't known. Look before you wade."
+    assert got[1:5] == [["Side arm of a big river" + look, "Second outlet of a lake on a big river" + look], ["", ""], ["", ""], ""], got[1:5]
+    assert got[5:] == ["Big river: often too deep or too fast to wade.", "Big creek, and more than usual: often too deep or too fast to wade.",
+                       "Big water: often too deep or too fast to wade, even at its usual flow."], got[5:]
 # below a dam, the gauge on the same river: the warning, the flow's row and the sum; not where the river's gauges read apart
 with tempfile.TemporaryDirectory() as d:
     f = pathlib.Path(d) / "x_flow.csv.gz.b64"

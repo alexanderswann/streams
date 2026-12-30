@@ -479,6 +479,13 @@
     }
     return sq >= ROUGH[0] ? 3 : 0;
   }
+  // such a map's side arms, and a lake's second outlets, of a river of that size: the routing sends all the water down the other arm,
+  // so an arm's own drainage says nothing of its water. The river's size stands in the arm's flow line (06_map.side_text)
+  function sideArm(p) {
+    const q = (p || {}).dq || "", a = /^a side channel of .*?, which drains ([\d,.]+) sq mi beside it/.exec(q), b = !a && /^a second outlet of [^·]*?; it is scored on the size[^·]*?\(([\d,.]+) sq mi\)/.exec(q);
+    if (window.TODAY_BIG || !(a || b) || +(a || b)[1].replace(/,/g, "") < ROUGH[0]) return "";
+    return `${a ? "Side arm of a big river" : "Second outlet of a lake on a big river"}: how deep it runs isn't known. Look before you wade.`;
+  }
   const bigAt = (i, h, p, R) => listed(0, i, h) || rough(i, p, R), quietAt = (i, h) => Math.max(0, listed(1, i, h) - 1);
   const bigWords = (k, more, p) => k > 2 ? `Big ${water(p)}${more ? ", and more than usual" : ""}: often too deep or too fast to wade.` : `Big water${more ? ", and more than usual" : ""}: often too deep or too fast to wade, even at its usual flow.${k < 2 ? " This flow is a rough estimate." : ""}`;
   const water = p => /\bRiver\b/.test((p || {}).n || "") ? "river" : "creek";
@@ -486,7 +493,7 @@
     return (V ? "Below a dam: the water can rise without warning." : k === 2 ? `We don't know how much water this ${w} carries: it runs below a dam, with no gauge.` : k === 3 ? "Below a dam: we don't know how much water comes down today." :
       k === 4 ? "A side arm: we don't know how much of the water runs here." : k === 5 ? `We don't know how much water this ${w} carries: some is taken out above, with no gauge.` :
       `This may be big water: by our rough estimate, its usual flow is almost too much to wade.`) + " Look before you wade."; };
-  const quietBox = (i, p, h, V) => { const k = quietAt(i, h); return k ? `<div class="td-quiet">${quietWords(k, p, V)}</div>` : ""; };
+  const quietBox = (i, p, h, V) => { const k = quietAt(i, h), t = k ? quietWords(k, p, V) : sideArm(p); return t ? `<div class="td-quiet">${t}</div>` : ""; };
   const bigBox = (i, p) => { const h = halfOf(day0()), k = bigAt(i, h, p); return k ? `<div class="td-warn">${bigWords(k, 0, p)}</div>` : quietBox(i, p, h); };
   const clock = t => new Date(t).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
   const times = r => r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1)}×`;
