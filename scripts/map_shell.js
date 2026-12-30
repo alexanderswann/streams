@@ -759,40 +759,38 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   }
   // Are trout proven here, and who may fish it (2026-12-28; under the card's first two questions since 2026-12-30). From creekfacts.py's pf
   // (the trout records in short) and la (whose land the banks are). "No survey here yet" is said as what it is, no bad sign.
-  // t: the sentence; s: the same in short for the card's row "Trout?" [its dot, the word, the rest] (map_rows.js), beside it so that the two
-  // never say different things; near, less: the find along the creek and the DNA test that a row of a likely creek keeps
   const yr = y => y ? ` (${y})` : "";
-  function proofWords(p) {
+  // proofParts: the records read once, for the sentence here and for the row's short words (map_rows.js proof): q the codes of pf by their
+  // letter, names(letters) the species in words, own [the letters, the year] of a species record that isn't in them, near [letters, miles, u / d]
+  function proofParts(p) {
     const q = {}, name = c => window.streamFilter && streamFilter.speciesName ? streamFilter.speciesName(c) : "";
     // brook trout, brown trout -> "brook and brown trout"
     const join = cs => { const ns = [...cs].map(name).filter(Boolean), t = ns.length > 1 && ns.every(n => / trout$/.test(n));
       const xs = t ? ns.map(n => n.replace(/ trout$/, "")) : ns;
       return (xs.length > 1 ? xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1] : xs[0] || "") + (t ? " trout" : ""); };
     (p.pf || "").split(",").forEach(t => { if (t) q[t[0]] = t.slice(1); });
-    const none = q.x ? `a ${q.x} survey found none` : "", up = s => s.replace(/^./, m => m.toUpperCase()), low = s => s.replace(/^./, m => m.toLowerCase());
-    const Up = cs => up(join(cs) || "trout"), wild = p.tk && window.troutKinds && troutKinds.allWild ? cs => troutKinds.allWild(p, cs) : () => false;
-    if (q.f) return {good: true, s: none ? ["maybe", "Not sure.", `${Up(q.f.slice(4))} in ${q.f.slice(0, 4)}, none in ${q.x}`]
-        : ["yes", "Yes.", `${wild(q.f.slice(4)) ? "Wild " + low(Up(q.f.slice(4))) : Up(q.f.slice(4))} found, ${q.f.slice(0, 4)}` + ("k" in q ? "; also stocked" : "")], t: `Trout proven here: ${join(q.f.slice(4)) || "trout"}, ${q.f.slice(0, 4)} survey` + (none ? `; ${none}` : "") + ("k" in q ? "; also stocked" : "")};
+    const sp = [...(p.sp || "").matchAll(/([A-Z])(\d{4})/g)], own = sp.length ? [sp.map(m => m[1]), sp.map(m => m[2]).sort().pop()] : null;
+    const nr = (p.spn || "").split(",").map(t => /^([A-Z]):\d+:([ud])(\d+)$/.exec(t)).filter(Boolean).sort((a, b) => a[3] - b[3]);
+    const near = nr.length ? [nr.filter(m => m[2] === nr[0][2] && m[3] === nr[0][3]).map(m => m[1]), nr[0][3], nr[0][2]] : null;
+    return {q, names: join, own, near};
+  }
+  function proofWords(p, parts = proofParts(p)) {
+    const {q, names: join, own, near} = parts;
+    const none = q.x ? `a ${q.x} survey found none` : "", up = s => s.replace(/^./, m => m.toUpperCase());
+    if (q.f) return {good: true, t: `Trout proven here: ${join(q.f.slice(4)) || "trout"}, ${q.f.slice(0, 4)} survey` + (none ? `; ${none}` : "") + ("k" in q ? "; also stocked" : "")};
     // trout DNA in the water, with no fish in hand since: said as that. A test or a search that found none of a kind lists nothing
-    if (q.d) return {s: none ? ["maybe", "Not sure.", `${Up(q.d.slice(4))} DNA in ${q.d.slice(0, 4)}; ${none}`] : ["maybe", "Likely.", `${Up(q.d.slice(4))} DNA in the water, ${q.d.slice(0, 4)}` + ("k" in q ? "; also stocked" : "")], t: `Trout DNA in the water: ${join(q.d.slice(4)) || "trout"}, ${q.d.slice(0, 4)}` + (none ? `; ${none}` : "") + ("w" in q || "m" in q ? `; listed as ${"w" in q ? "wild " : ""}trout water` : "") + ("k" in q ? "; also stocked" : "")};
+    if (q.d) return {t: `Trout DNA in the water: ${join(q.d.slice(4)) || "trout"}, ${q.d.slice(0, 4)}` + (none ? `; ${none}` : "") + ("w" in q || "m" in q ? `; listed as ${"w" in q ? "wild " : ""}trout water` : "") + ("k" in q ? "; also stocked" : "")};
     const kinds = s => [...s.slice(4)].length ? join(s.slice(4)) : "trout";
     const less = q.t ? `a ${q.t.slice(0, 4)} DNA test found no ${kinds(q.t)}` : q.l ? `a ${q.l.slice(0, 4)} search found no ${kinds(q.l)}` : "";
-    // (the test in short: "no brook trout DNA in 2020")
-    const brief = q.t ? `no ${kinds(q.t)} DNA in ${q.t.slice(0, 4)}` : q.l ? `no ${kinds(q.l)} seen in ${q.l.slice(0, 4)}` : "", seen = `seen here${q.i ? " in " + q.i : ""}`;
-    if ("w" in q || "m" in q) return {s: ["maybe", none ? "Not sure." : "Likely.", `Listed as ${"w" in q ? "wild " : ""}trout water` +
-      (none ? `; ${none}` : "k" in q ? `, and stocked${yr(q.k)}` : "i" in q ? `; ${seen}` : brief ? `; ${brief}` : "; no survey here yet")], t: `Listed as ${"w" in q ? "wild " : ""}trout water` +
+    if ("w" in q || "m" in q) return {t: `Listed as ${"w" in q ? "wild " : ""}trout water` +
       (none ? `, but ${none}` : "k" in q ? ` and stocked${yr(q.k)}` : "i" in q ? `; trout seen here${q.i ? " in " + q.i : ""}` : less ? `; ${less}` : "; no survey here yet")};
-    if ("k" in q) return {s: [none ? "maybe" : "yes", "Stocked.", (q.k ? `Last on record: ${q.k}` : "No year is given") + (none ? `; ${none}` : "i" in q ? `; ${seen}` : "")], t: `Stocked with trout${yr(q.k)}` + (none ? `; ${none}` : "i" in q ? "; trout also seen here" : "")};
-    if (none) return {s: "i" in q ? ["maybe", "Not sure.", `${up(none)}; ${seen}`] : ["no", "None found", `in a ${q.x} survey`], t: `A ${q.x} survey found no trout here` + ("i" in q ? `; trout seen here${q.i ? " in " + q.i : ""}` : "")};
-    if ("i" in q) return {s: ["maybe", "Seen here" + (q.i ? ` in ${q.i}.` : "."), "No survey yet"], t: `Trout seen here${q.i ? " in " + q.i : ""}; no survey yet`};
+    if ("k" in q) return {t: `Stocked with trout${yr(q.k)}` + (none ? `; ${none}` : "i" in q ? "; trout also seen here" : "")};
+    if (none) return {t: `A ${q.x} survey found no trout here` + ("i" in q ? `; trout seen here${q.i ? " in " + q.i : ""}` : "")};
+    if ("i" in q) return {t: `Trout seen here${q.i ? " in " + q.i : ""}; no survey yet`};
     // a species record that isn't in the trout records, else the nearest record along the same water
-    const own = [...(p.sp || "").matchAll(/([A-Z])(\d{4})/g)];
-    if (own.length) { const y = own.map(m => m[2]).sort().pop(); return {s: ["yes", "Recorded here.", `${Up(own.map(m => m[1]))}, ${y}; ${brief || "no survey yet"}`], t: `${up(join(own.map(m => m[1])))} recorded here in ${y}; ${less || "no survey yet"}`}; }
-    const near = (p.spn || "").split(",").map(t => /^([A-Z]):\d+:([ud])(\d+)$/.exec(t)).filter(Boolean).sort((a, b) => a[3] - b[3]);
-    if (near.length) { const [, , w, d] = near[0], cs = near.filter(m => m[2] === w && m[3] === d).map(m => m[1]);
-      const at = `${join(cs)} found ${d} mi ${w === "u" ? "upstream" : "downstream"}`;
-      return {less, near: `found ${d} mi ${w === "u" ? "upstream" : "downstream"}`, s: less ? ["unknown", "Not known.", `${up(brief)}; ${at}`] : ["unknown", "No survey here.", up(at)], t: `${less ? up(less) : "No survey here yet"}; ${join(cs)} found ${d} mi ${w === "u" ? "upstream" : "downstream"}`}; }
-    return {less, s: less ? ["unknown", "Not known.", `${up(brief)}; no survey yet`] : ["unknown", "No survey here", "that we know of"], t: less ? up(less) : "No survey here yet (many creeks have none)"};
+    if (own) return {t: `${up(join(own[0]))} recorded here in ${own[1]}; ${less || "no survey yet"}`};
+    if (near) return {t: `${less ? up(less) : "No survey here yet"}; ${join(near[0])} found ${near[1]} mi ${near[2] === "u" ? "upstream" : "downstream"}`};
+    return {t: less ? up(less) : "No survey here yet (many creeks have none)"};
   }
   // the walk in to public water, where some of it leaves the land on record as open (creekfacts.py wi, off trails and roads; "": nothing to say)
   function walkWords(p) {
@@ -868,7 +866,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const shut = p.shut != null, noWay = shut || window.placeSay && placeSay.noWay(p, O.D);
     behind.fish.push(...pp.querySelectorAll(":scope > .shut:not(.way)"));
     // what can hurt somebody stays in sight, with today's high water: a dam upstream that people work, a debris-flow hazard after a fire
-    const notes = rowOf(tbl, "Notes"), said = l => { const r = rowOf(tbl, l); return r ? r.cells[1].textContent.split(" · ").filter(Boolean) : []; };
+    const said = l => { const r = rowOf(tbl, l); return r ? r.cells[1].textContent.split(" · ").filter(Boolean) : []; };
     const HURT = /^⚠ (?:Dam |debris-flow)/, mine = {n: said("Notes"), b: said("Fire")};
     mine.n.concat(mine.b).filter(x => HURT.test(x)).forEach(x => parts.push(make("div", "td-quiet sh-hurt", esc(x))));
     const top = 1;
@@ -876,7 +874,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const pubr = $("tr.pubr", tbl), known = ((((O.D || {}).tiles || {}).classes || {}).drive) && !p.__err;
     const land = known ? landWords(p, pubr ? pubr.cells[1].dataset.v : "") : null;
     const walk = known && !noWay ? walkWords(p) : "";
-    const proof = known ? proofWords(p) : null;
+    const facts = known ? proofParts(p) : null, proof = known ? proofWords(p, facts) : null;
     if (known) {
       behind.trout.push(make("div", "sh-know" + (proof.good ? " good" : ""), `<b>${esc(proof.t)}.</b>`));
       if (!shut) behind.fish.push(make("div", "sh-know", `<b>${esc(land[0])}</b>${walk ? " Check the walk in." : ""}`));
@@ -903,7 +901,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const day = l => (window.placeSay && placeSay[l] ? placeSay[l](p, O.D) : []).map(x => ({t: x.r.t, k: x.r.k, now: x.now}));
     const far = start => R.far({acc: p.acc, shut, away: noWay, ways: day("ways"), start, walk: !!walk});
     const add = (k, a) => rows.appendChild(q[k] = R.row(k, a));
-    add("trout", proof ? R.trout(proof, wild ? wild.answer(p, sk0) : null, wild ? wild.likely(p) : "") : ["unknown", "Not known", "on this map yet"]);
+    add("trout", wild && wild.answer(p, sk0) || (facts ? R.proof(facts, wild ? wild.likely(p) : "", cs => !!wild && wild.allWild(p, cs)) : ["unknown", "Not known", "on this map yet"]));
     add("fish", R.fish({shut: shut ? (((O.D.lbl || {}).shut || [])[+p.shut] || {}).t || "Closed to the public" : "", orders: day("orders"), fr: p.fr, line: land ? land[0] : "", permits, name: p.n, flags: p.flags}));
     add("season", R.season(when));
     add("far", far(false));

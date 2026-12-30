@@ -25,34 +25,56 @@ window.creekRows = (function () {
   }
 
   // a permit, pass or fee by its name, from the agency's own sentence (data/access_rules.csv). [what the sentence holds, its short name]
-  const PERMIT = [[/from other states need an? (National Forest stamp)/, m => `${m[1]} for anglers from other states`], [/\blicense\b.*\bor an? (access permit|lands pass) is needed/i, m => `Fishing license or ${m[1].toLowerCase()} needed`],
+  const PERMIT = [[/from other states need an? (National Forest stamp)/, m => `${m[1]} for out-of-state anglers`, "stamp for out-of-state anglers"], [/\blicense\b.*\bor an? (access permit|lands pass) is needed/i, m => `Fishing license or ${m[1].toLowerCase()} needed`],
     [/needs a (lands pass)/i, () => "Lands pass or fishing license needed"], [/\btribal permit\b/i, () => "Tribal permit needed"], [/park's own fishing permit/, () => "The park's fishing permit needed"],
     [/\blandowner permit\b/i, m => "Landowner permit needed"], [/\b((?:[A-Z][a-z]+ )+(?:Permit|Pass))\b/, m => `${m[1]} needed`], [/\b(ParkPass)\b/, m => `${m[1]} needed to park`],
     [/\bparking tag\b/i, () => "Parking tag needed"], [/\bparking permit\b/i, () => "Parking permit needed"], [/\bentrance (pass|fee)\b/i, m => `Entrance ${m[1].toLowerCase()}`],
     [/\bparking fee\b|\bday parking\b|\bpay to park\b/i, () => "Parking fee"], [/\bcharge[sd]?\b|\bfee\b/i, () => "Entrance fee"]];
-  const permitName = t => { for (const [re, f] of PERMIT) { const m = re.exec(t); if (m) return f(m); } return "Permit or pass needed"; };
+  // [the name, a shorter one where there is no room for it]
+  const permitName = t => { for (const [re, f, b] of PERMIT) { const m = re.exec(t); if (m) { const n = f(m); return [n, b || (/\bfee$/.test(n) ? "entrance or parking fee" : "permit or pass needed")]; } } return ["Permit or pass needed", "permit needed"]; };
 
-  // the parts that fit beside the word, the first ones first; what doesn't fit isn't dropped in silence
+  // the parts that fit beside the word, the first ones first (a part may be [its words, shorter ones]); what doesn't fit isn't dropped in
+  // silence: "; more"
   function fit(word, parts) {
-    parts = parts.filter(Boolean);
+    parts = parts.filter(Boolean).map(x => Array.isArray(x) ? x : [x]);
     let t = "", k = 0;
-    for (; k < parts.length; k++) { const n = t ? t + "; " + low(parts[k]) : word.endsWith(".") ? up(parts[k]) : parts[k]; if (word.length + 1 + n.length + (k < parts.length - 1 ? 10 : 0) > FULL) break; t = n; }
-    return k < parts.length ? (t ? t + "; more" : "Read more") : t;
+    const put = s => t ? t + "; " + low(s) : word.endsWith(".") ? up(s) : s, room = n => word.length + 1 + n.length + (k < parts.length - 1 ? 6 : 0) <= FULL;
+    for (; k < parts.length; k++) { const n = parts[k].map(put).find(room); if (!n) break; t = n; }
+    return k < parts.length ? (t ? t + "; more" : "Read the rules first") : t;
   }
+  // of several ways to say it, the first that fits
+  const best = (word, xs) => xs.find(x => word.length + 1 + x.length <= FULL) || xs[xs.length - 1];
 
   // ---- Trout? ----
-  // proof: map_shell.js proofWords(p) with its short form; kinds: map_kinds.js answer(p, the score chosen) where that is about some kinds alone;
-  // likely: the kinds that map_kinds.js holds likely there, in words ("wild brook trout", "": none)
-  function trout(proof, kinds, likely) {
-    if (kinds) return kinds;
-    const s = proof.s;
-    if (s[0] !== "unknown" || !likely || proof.less) return s;
-    return ["maybe", "Likely.", proof.near ? `${up(likely)}; ${proof.near}` : `${up(likely)} by its water; no survey here`];
+  // Where the score chosen is about some kinds alone, map_kinds.js answer() says it; else this, from the records on file (x: map_shell.js
+  // proofParts). likely: the kinds that map_kinds.js holds likely here, in words ("wild brook trout"; "": none); wild(letters): all of them wild
+  function proof(x, likely, wild) {
+    const {q, names, own, near} = x, say = (dot, word, ...ways) => [dot, word, best(word, ways.flat())];
+    // the species of a find, and in fewer words where they are many: ["Brook, brown and rainbow trout", "3 kinds of trout"]
+    const fish = cs => { const n = names(cs); return !n ? ["trout"] : [...cs].length > 1 ? [n, `${[...cs].length} kinds of trout`] : [n]; };
+    const y = t => t.slice(0, 4), sp = t => fish(t.slice(4)), also = "k" in q ? "; also stocked" : "", none = q.x ? `a ${q.x} survey found none` : "", seen = `seen here${q.i ? " in " + q.i : ""}`;
+    if (q.f) return none ? say("maybe", "Not sure.", sp(q.f).map(n => `${up(n)} in ${y(q.f)}, none in ${q.x}`))
+      : say("yes", "Yes.", sp(q.f).map(n => `${wild(q.f.slice(4)) ? "Wild " + n : up(n)} found, ${y(q.f)}${also}`));
+    if (q.d) return none ? say("maybe", "Not sure.", sp(q.d).map(n => `${up(n)} DNA in ${y(q.d)}; ${none}`)) : say("maybe", "Likely.", sp(q.d).map(n => `${up(n)} DNA in the water, ${y(q.d)}${also}`));
+    // a test for some kinds that didn't find them
+    const test = q.t || q.l, less = test ? sp(test).map(n => q.t ? /^\d/.test(n) ? `no DNA of ${n.replace("kinds of trout", "trout kinds")} in ${y(test)}` : `no ${n} DNA in ${y(test)}` : `no ${n.replace(/^\d kinds of /, "")} seen in ${y(test)}`) : [];
+    if ("w" in q || "m" in q) { const l = `Listed as ${"w" in q ? "wild " : ""}trout water`;
+      return none ? say("maybe", "Not sure.", `${l}; ${none}`) : "k" in q ? say("maybe", "Likely.", `${l}, and stocked${q.k ? ` (${q.k})` : ""}`) : "i" in q ? say("maybe", "Likely.", `${l}; ${seen}`)
+        : say("maybe", "Likely.", less.length ? less.map(t => `${l}; ${t}`) : `${l}; no survey here yet`); }
+    if ("k" in q) return say(none ? "maybe" : "yes", "Stocked.", (q.k ? `Last on record: ${q.k}` : "No year is given") + (none ? `; ${none}` : "i" in q ? `; ${seen}` : ""));
+    if (none) return "i" in q ? say("maybe", "Not sure.", `${up(none)}; ${seen}`) : ["no", "None found", `in a ${q.x} survey`];
+    if ("i" in q) return ["maybe", q.i ? `Seen here in ${q.i}.` : "Seen here.", "No survey yet"];
+    if (own) return say("yes", "Recorded here.", fish(own[0]).flatMap(n => (less.length ? less : ["no survey yet"]).map(t => `${up(n)}, ${own[1]}; ${t}`)));
+    const at = near ? `found ${near[1]} mi ${near[2] === "u" ? "upstream" : "downstream"}` : "";
+    if (less.length) return say("unknown", "Not known.", near ? less.flatMap(t => fish(near[0]).map(n => `${up(t)}; ${n} ${at}`)) : less.map(t => up(t) + "; no survey yet"), less.map(up));
+    // (likely by its water and the creeks nearby, as "What you are likely to find" has it: not a find, and said so)
+    if (likely) return say("maybe", "Likely.", near ? `${up(likely)}; ${at}` : `${up(likely)} by its water; no survey here`, `${up(likely)}; no survey here`);
+    return near ? say("unknown", "No survey here.", fish(near[0]).map(n => `${up(n)} ${at}`)) : ["unknown", "No survey here", "that we know of"];
   }
 
   // ---- Can I fish it? ----
   // the land's words (map_shell.js landWords) in short: [its dot, the word, what to do about it]
-  const LAND = [[/^Listed as open to the public, but the banks/, ["maybe", "Listed as public, private banks.", "Fish only where signs allow it"]], [/^Listed as open to the public\.$/, ["yes", "Listed as public.", ""]],
+  const LAND = [[/^Listed as open to the public, but the banks/, ["maybe", "Listed as public,", "but private banks: follow the signs"]], [/^Listed as open to the public\.$/, ["yes", "Listed as public.", ""]],
     [/^Open with limits/, ["maybe", "Open with limits.", "Read them first"]], [/^Part is closed/, ["no", "Part is closed.", "Read which part first"]], [/^Closed to the public/, ["no", "Closed", "to the public"]],
     [/^Public land\.$/, ["yes", "Public land.", ""]], [/^Partly public land\.$/, ["maybe", "Partly public land.", "Stay on the public side"]], [/^Partly public land \((.*?)\)/, ["maybe", "Partly public land", "($1); ask on the rest"]],
     [/^Private land/, ["maybe", "Private land.", "Ask the owner first, unless posted open"]], [/^Limited or closed land/, ["no", "Limited or closed land.", "Check its rules first"]],
@@ -68,7 +90,8 @@ window.creekRows = (function () {
     if (stop) { const g = gist(stop.replace(/^Listed as closed to the public: /, ""), FULL - 8); return ["no", "Closed.", g ? up(g) : "Nobody may go in"]; }
     let [d, b, t] = land(o.line);
     const more = now.map(x => /\b(?:permit|pass) is needed|\bneeds? (?:an?|the) .*\b(?:permit|pass)\b/i.test(x.t) ? permitName(x.t) : gist(x.t, 52) || "Read the rule here")
-      .concat((o.permits || []).map(x => permitName(x[0]) + (o.name && x[0].includes(o.name) && !gist(x[0], 999).includes(o.name) ? ", not on all of it" : ""))).filter((x, i, a) => a.indexOf(x) === i);
+      .concat((o.permits || []).map(x => { const n = permitName(x[0]); return o.name && x[0].includes(o.name) && !gist(x[0], 999).includes(o.name) ? n.map(y => y + ", not on all of it") : n; }))
+      .filter((x, i, a) => a.findIndex(y => String(y) === String(x)) === i);
     if (d === "yes" && /⚠ No Public Access/.test(o.flags || "")) { d = "maybe"; more.unshift("but on a list as closed to the public"); }
     if (o.fr) {
       const g = gist(o.fr, 34), shut = /\bclosed\b|\bno fishing\b/i.test(o.fr);
@@ -103,20 +126,17 @@ window.creekRows = (function () {
     if (o.away) return ["unknown", "No way in shown:", "it is closed today"];
     if (!drive || /^No route/.test(acc)) return ["unknown", "No way in found", /^No route/.test(acc) ? "from an open road" : "yet. Look for one before you drive"];
     const legs = [...acc.matchAll(/\b(walk the bike|bike|hike|walk|paddle)\s+(\d+)\s*min/g)].filter(l => +l[2] > 0), one = legs.length === 1 && legs[0][1] !== "walk the bike" ? legs[0] : null;
-    const then = one ? `then a ${mins(+one[2])} ${one[1] === "bike" ? "bike ride" : one[1]}` : legs.length ? "then " + legs.map(l => `${l[1]} ${mins(+l[2])}`).join(", ") : "";
+    const then = one ? `then a ${mins(+one[2])} ${one[1] === "bike" ? "bike ride" : one[1]}` : legs.length > 2 ? `then ${mins(legs.reduce((a, l) => a + +l[2], 0))} by bike and on foot` : legs.map(l => `${l[1]} ${mins(+l[2])}`).join(", ");
     const tail = acc.split(" · ").slice(1), now = (o.ways || []).filter(x => x.now).map(x => x.t);
     if (now.some(t => /^On the way by car: .*is closed|is open to cars .* only/.test(t))) return ["no", "Road closed now.", [`Else ${drive}`, then].filter(Boolean).join(", ")];
     // what to check, the weightiest first
     const len = t => (/([\d.,]+ (?:mi|ft)) of the/.exec(t) || [])[1], priv = tail.find(t => /\bprivate\b/.test(t) && len(t));
-    const check = [o.start ? "its start is closed" : "", now.some(t => /through a closed area/.test(t)) ? "part of it crosses a closed area" : now.length ? gist(now[0], 40) || "read what is closed on the way" : "",
-      o.walk ? "check the walk in" : "", priv ? `${len(priv)} on a private road` : "", /double-check bike access/.test(acc) ? "check if bikes may go" : "",
-      tail.some(t => /^⚠ .*(?:closed|open to cars|open in summer)/.test(t)) && !now.length && !(o.ways || []).length ? "check if its road is open" : "",
-      tail.some(t => /of the drive is (?!rough)/.test(t) && !/\bprivate\b/.test(t)) ? "check the road in" : "", tail.some(t => /rough dirt/.test(t)) ? "rough dirt road" : ""].filter(Boolean);
-    const b = drive + (then ? "," : "."), t = then || "The road passes it";
-    const room = FULL - b.length - 1 - t.length;
-    let c = "";
-    for (const x of check) { if (c.length + x.length + 2 > room) break; c += "; " + x; }
-    return [check.length ? "maybe" : "yes", b, t + (check.length && !c ? "; read more first" : c)];
+    const check = [o.start ? ["its start is closed", "start closed"] : "", now.some(t => /through a closed area/.test(t)) ? ["part of it crosses a closed area", "closed area"] : now.length ? [gist(now[0], 40) || "read what is closed on the way", "read what is closed"] : "",
+      o.walk ? "check the walk in" : "", priv ? [`${len(priv)} on a private road`, "private road"] : "", /double-check bike access/.test(acc) ? ["check if bikes may go", "check bikes"] : "",
+      tail.some(t => /^⚠ .*(?:closed|open to cars|open in summer)/.test(t)) && !now.length && !(o.ways || []).length ? ["check if its road is open", "check the road"] : "",
+      tail.some(t => /of the drive is (?!rough)/.test(t) && !/\bprivate\b/.test(t)) ? "check the road in" : "", tail.some(t => /rough dirt/.test(t)) ? ["rough dirt road", "rough road"] : ""].filter(Boolean);
+    const b = drive + (then ? "," : ".");
+    return [check.length ? "maybe" : "yes", b, fit(b, [then || "The road passes it", ...check])];
   }
 
   // ---- on the card ----
@@ -149,5 +169,5 @@ window.creekRows = (function () {
   if (typeof document !== "undefined" && document.head && !document.getElementById("sq-css")) {
     const st = document.createElement("style"); st.id = "sq-css"; st.textContent = css; document.head.appendChild(st);
   }
-  return {trout, fish, season, far, land, permitName, gist, row, set, Q, FULL};
+  return {proof, fish, season, far, land, permitName, gist, best, row, set, Q, FULL};
 })();
