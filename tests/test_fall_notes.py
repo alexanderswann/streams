@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory() as d:
 
 # ---- the pages ----
 S, M = page("map_shell.js"), page("06_map.py")
-assert "the steepest step only, from lidar (at most 65 ft of creek): the whole fall may be higher" in S and "drop measured on lidar, not on the ground" not in S
+assert "steepest step only (lidar), the whole fall may be higher" in S and "drop measured on lidar, not on the ground" not in S
 assert 'p.nb ? `<div class="sh-now fall-nb">${esc(p.nb)}</div>`' in S and "nb" in tiles.TILED["falls"][3]
 assert M.index("import fallnotes") < M.index("import placerules\n") and "def listed_height" not in M
 print("ok: heights and distances, a survey's lengths, OpenStreetMap's tag, codes and remarks for names, rough places, falls that are gone, the Oregon list, the card")

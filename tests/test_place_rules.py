@@ -180,7 +180,7 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     assert ruled.count("Private land, no trespassing.") == 1 and "pool" not in ruled and "swim" not in ruled.lower() and "Directions" not in ruled and "Also called Bust Yer Butt Falls</div>" in ruled and '<div class="fall-note">A slide.</div>' in ruled, ruled
     for c in (likely, poss):
         assert "<b>May have a pool</b>: worked out from" in c and "Nobody has checked its depth, its safety or whether you may go there." in c and "class=\"shut\"" not in c, c
-    assert "the steepest step only, from lidar" in poss and "height as listed" in likely and "fall-nb" not in likely
+    assert "steepest step only (lidar)" in poss and "height as listed" in likely and "fall-nb" not in likely
     assert swims.index("People have drowned here") < swims.index("Approximate place: roughly.") < swims.index("Known swimming hole")
     assert "Directions" in likely and swims.index("People have drowned here") < swims.index("Known swimming hole") and "Directions" in swims
 
