@@ -13,15 +13,23 @@ So the surface is conditioned, the water routed (D8, as 03b_stitch.py routes it)
 water leaves NHD's network is found as `departures` finds it: from the first point of each NHD stream line that drains
 A_MIN (A_NAMED on a line NHD names or maps perennial), the D8 path is walked; it is on the channel while a cell lies
 within NEAR of the line, of a line NHD's network (NHDFlow) sends its water to within DOWN_KM, or in a river, lake or
-reservoir area NHD maps on that network; a departure is OFF_MIN cells in a row that aren't. From each departure NHD's
-network is cut, down to where the water comes back to it (within BACK_KM of network; STRETCH_M down the biggest way
-where it doesn't), in two ways at once, on the raw DEM:
+reservoir area NHD maps on that network; a departure is OFF_MIN cells in a row that aren't. The line it belongs to is
+the one whose own bed the water was last in, whichever line's walk finds it (BED2), and NHD's network is cut from that
+cell of the bed, not from beside the departure: by then the water is up to NEAR off the line, and a cut that starts
+there never gets it (half of 141 places looked at on 2026-12-25 had been cut so, and the cut undone as no use). It is
+cut down to where the water comes back to it (within BACK_KM of network; STRETCH_M down the biggest way where it
+doesn't), in three ways at once, on the raw DEM:
   - non-ascending: no cell higher than the lowest ground upstream of it on the stretch (less EPS a cell along a level
     run), however high the wall: the culvert under a road fill, a levee, a dam's crest. A cell already lower stays, so
     falls and cascades along the line keep their drop.
   - a shallow trench: TRENCH_D below the lowest ground beside the line, at most TRENCH_MAX below the line's own ground,
     for the channel the 10 m DEM loses in a floodplain; only where the line's ground falls less than TRENCH_SLOPE (a
-    window test put it 10 m from Tiger Creek Falls' lip before this).
+    window test put it 10 m from Tiger Creek Falls' lip before this), and not in a river's own water;
+  - held: on ground falling less than HOLD_SLOPE each cell of the line is made the steepest way down from the one
+    above it, at most TRENCH_MAX below the line's own ground. D8 sends water to the steepest neighbour, and across a
+    valley side or a fan that is often the ground beside the line: the first two ways lower nothing there, and the
+    water left the cut at once. In 112 test windows (2026-12-25) this took the NHD channel that carries its own water
+    from 3,630 to 3,738 km of 3,793.
 Only where NHDPlus HR (NHD's own network with each line's total drainage, built on the 10 m DEM enforced to NHD's
 lines: USGS, public domain) puts at least HR_SHARE of the departing water on the line: elsewhere the water the routing
 carries there is another creek's, and NHD's line a small one beside it (of the 2,764 places on the 12 live maps HR put
@@ -30,26 +38,36 @@ never on a line HR marks a minor path of a split (divergence 2: a braided river'
 the terrain's own tests stand in: the line's start must be its own water (no more than OWN_KM2_PER_KM per km of NHD line
 above it).
 The surface is then conditioned and routed again. A cut whose departure is still there (on the same line, within
-STILL cells) is undone and not tried again, so only cuts that bring the water back stay; up to ROUNDS rounds cut, and
-one more checks the last. Then no harm: a cut changes how flats and filled ground nearby resolve, and so where
-other water goes (a fan's creek taken 5.6 km above the cut that took it, the Sheep Creek fan on the LA map; a braided
-valley floor's river sent down another arm). Each NHD line HR gives a drainage is weighed, before any cut and after the
-last, in pieces of HARM_PIECE samples (500 m): a piece carries its water where the routing puts HARM_SHARE of it
-within a cell of it along HARM_SHARE of its length. Its water is HR's drainage, but no more than the most any piece of
-its line carries in either routing (water from outside the box never reaches it; an HR line runs between confluences).
-A piece that carried and no longer does is harmed, one that now does is helped (weight: its length times its water); a
-cut with more harm than help among the pieces within HARM_R of its cells is undone, and the box conditioned again (the
-routing as it was there). Left as they are:
+STILL cells) is undone and not tried again, so only cuts that bring the water back stay. One that has brought the water
+MOVED_M or more further down the line stays while there are rounds left, and the next cut starts where the water leaves
+now (Judd Brook, northeastern Connecticut). Up to ROUNDS rounds cut, and one more checks the last. Then no harm: a cut
+changes how flats and filled ground nearby resolve, and so where other water goes (a fan's creek taken 5.6 km above the
+cut that took it, the Sheep Creek fan on the LA map; a braided valley floor's river sent down another arm). Each NHD
+line HR gives a drainage is weighed, before any cut and after the last, in pieces of HARM_PIECE samples (500 m): a piece
+carries its water where the routing puts HARM_SHARE of it within a cell of it along HARM_SHARE of its length. Its water
+is HR's drainage, but no more than the most any piece of its line carries in either routing (water from outside the box
+never reaches it; an HR line runs between confluences). A piece that carried and no longer does is harmed, one that now
+does is helped (weight: its length times its water); a cut with more harm than help among the pieces within HARM_R of
+its cells is undone, and the box conditioned again (the routing as it was there). Left as they are:
   - a line whose water the terrain sends down another arm of NHD's own split (a braided river, a side channel: the
     D8 path runs at least half its way along lines of a split NHD makes within SPLIT_KM upstream);
-  - a line that ends or goes underground (a pipeline or conduit next): the surface path is where the water goes;
-  - lake, reservoir and estuary water NHD maps, and the area's outer EDGE_M (as flatlines.py).
+  - a line that ends or goes underground (a pipeline or conduit next): the surface path is where the water goes; but a pipe
+    of at most PIPE_M that the same creek goes into and comes out of is the creek's way like any other line of it
+    (through_pipes, 2026-12-29: Homer Gap Run's 784 ft under the rail yard at Altoona; the routing took its 5.4 sq mi
+    0.8 mi along the tracks, without a name, and left the last 360 ft of its own bed dry);
+  - lake, reservoir and estuary water NHD maps, dams and spillways, and the area's outer EDGE_M (as flatlines.py).
+  - a creek NHD's line is off from (in_bed): the water runs in a bed the ground shows (BED_BANK of ground above it on
+    both sides) along most of its way and NHD's stretch doesn't (BED_OWN). A bed along part of the way says little: on
+    level ground the water the DEM took off NHD's creek finds a ditch or another creek's bed. Judged on 2 m lidar
+    (2026-12-25, 14 maps, 175 cuts that a looser test had left out): this leaves out 109 of the 126 that would have
+    taken the water off its own right way, and 18 of the 49 that would have put it right; in the 45 windows looked at
+    only after the limits were set, 40 of 46 and 5 of 10.
 Only cells are lowered, never raised. dem_filled.tif and fill_depth.tif are the filled cut DEM, so the drops and the
 profiles see the creek under the road, not a wall; the raw dem_10m.tif stays as downloaded (gradients, hillshade). The
 cuts of the box's own cells are saved (nhd_cuts.npz) for 03b_stitch.py, which conditions pieces of DEM again at
 seams. A stretch that runs into another box's cells is left (the neighbour cuts its own, so a cut across the seam would
 end there); one that runs off the map past every box is cut up to the outer EDGE_M."""
-import os, functools
+import os, re, functools
 import numpy as np, pandas as pd, geopandas as gpd, shapely, shapely.ops, pyogrio, rasterio, rasterio.features
 from numba import njit
 from scipy import ndimage
@@ -58,6 +76,7 @@ from config import REGIONS, CRS, NATIONAL, SHARED, derived_dir
 A_MIN = 1.0          # km2 that leave NHD's channel make a departure (05_score.py draws every channel from 1 km2) ...
 A_NAMED = 0.25       # ... or this much on a line NHD names or maps perennial (and draws down to it)
 NEAR = 6             # cells (60 m): a cell this near a line is on it
+BED2 = 2             # cells squared: a cell the line runs through, or beside one, is in the line's own bed
 OFF_MIN = 10         # cells (100 m) off the channel in a row make a departure
 DOWN_KM = 3.0        # km of NHD's network below a line that its water may take while the walk checks it
 BACK_KM = 40.0       # km of network within which the water's return is looked for
@@ -71,8 +90,16 @@ TRENCH_D = 0.1       # m below the lowest ground beside the line ...
 TRENCH_MAX = 2.0     # ... and at most this far below the line's own ground
 EPS = 1e-3           # m a cell along a level run of the cut (the DEM is float32: 5e-4 m apart at 4,000 m)
 TRENCH_SLOPE = 0.02  # the trench only where the line's ground falls less than this (a floodplain, not a fall's lip)
+HOLD_SLOPE = 0.10    # the line's next cell is made the steepest way down where the line's ground falls less than this (a
+                     # cascade's or a fall's lip stays)
+BED_BANK = 0.5       # m of bank on both sides, 20-50 m off, that make a bed on the 10 m ground
+BED_OWN = (0.65, 0.35), (0.85, 0.25)   # the water stays where it runs when this share of its way lies in a bed, and
+                     # this much more of it than of NHD's stretch
+BED_MIN = 8          # points (every 20 m) either line needs to be judged so
 ROUNDS = 2           # rounds that cut; one more checks the last cuts
-STILL = 30           # cells: a departure on the same line this near is the one a cut was for
+STILL = 30           # cells: a departure on the same line this near is the one a cut was for ...
+MOVED_M = 50.0       # ... unless the water now leaves the line's bed this far or more further down it: the cut has brought
+                     # it on, and the next one takes it from there (at the last look both go if it still leaves)
 EDGE_M = 2000.0      # m: no cuts this close to the area's outer edge (flatlines.EDGE_M)
 HR_SHARE = 0.5       # NHDPlus HR puts at least this share of the routed water on a line its water leaves
 RIM_M = 3.0          # m: a run of the cut deeper than this is a fill across the creek only while it is no longer than
@@ -91,7 +118,12 @@ HR_FIELDS = "OBJECTID,permanent_identifier,totdasqkm,divergence"
 WALK_FT = (460, 558, 334)          # StreamRiver, ArtificialPath, Connector
 NET_FT = WALK_FT + (336, 420, 428)  # CanalDitch, UnderGroundConduit, Pipeline: kept for the network only
 UNDER_FT = (420, 428)
+PIPE_M = 500.0       # m: a creek's pipe up to this long is walked and cut like its open channel (the length up to which the maps
+                     # draw a creek's gap under a city, buried.KEEP_GAP_UNDER_M); a longer one is a creek led away
+BUILT = re.compile(r"aqueduct|canal|ditch|diversion|conduit|penstock|flume|lateral|feeder", re.I)   # a pipe of these is no creek's
+PIPE_SAME = 1.5      # a creek without a name is the same on both sides when what comes out drains at most this many times what goes in
 AREA_FT = (460, 336, 431, 343, 455)        # NHDArea: river, canal, rapids, dam, spillway
+RUN_FT = (460, 336, 431)                   # ... of these the running water: river, canal, rapids
 BODY_FT = (390, 436, 493)                  # NHDWaterbody: lake or pond, reservoir, estuary (not swamp: 466)
 PERENNIAL = 46006
 CODES = (64, 128, 1, 2, 4, 8, 16, 32)
@@ -290,25 +322,30 @@ def _on(near, poly, r, c, mark, pmark, stamp):
 
 
 @njit(cache=True)
-def _walk(fd, near, poly, r, c, maxsteps, mark, pmark, stamp, DR, DC, off_min):
-    """-> (departed, last on-channel row, col)"""
+def _walk(fd, near, bed, poly, r, c, maxsteps, mark, pmark, stamp, DR, DC, off_min):
+    """-> (departed, last on-channel row, col, last row, col in a line's own bed). On the channel is within NEAR of a
+    line; in its bed is in a cell the line runs through or beside one, or in the network's own mapped water."""
     H, W = fd.shape
     lr, lc, off = r, c, 0
+    br, bc = r, c
     for _ in range(maxsteps):
         k = fd[r, c]
         if k == 0:
-            return False, lr, lc
+            return False, lr, lc, br, bc
         r2, c2 = r + DR[k], c + DC[k]
         if r2 < 0 or r2 >= H or c2 < 0 or c2 >= W or fd[r2, c2] == 0:
-            return False, lr, lc
+            return False, lr, lc, br, bc
         r, c = r2, c2
         if _on(near, poly, r, c, mark, pmark, stamp):
             off, lr, lc = 0, r, c
+            n, p = near[r, c], poly[r, c]
+            if n >= 0 and mark[n] == stamp and (bed[r, c] or (p >= 0 and pmark[p] == stamp)):
+                br, bc = r, c
         else:
             off += 1
             if off >= off_min:
-                return True, lr, lc
-    return False, lr, lc
+                return True, lr, lc, br, bc
+    return False, lr, lc, br, bc
 
 
 @njit(cache=True)
@@ -335,6 +372,80 @@ def _follow(fd, near, poly, armmark, r, c, maxsteps, mark, pmark, stamp, astamp,
         else:
             on = 0
     return False, r, c, -1, n, arm
+
+
+def _trace(fd, r, c, er, ec, n):
+    """The water's way from a cell to another, or n cells of it: rows, cols."""
+    H, W = fd.shape
+    rows, cols = [r], [c]
+    for _ in range(n):
+        k = fd[r, c]
+        if k == 0 or (r == er and c == ec):
+            break
+        r, c = r + int(DR[k]), c + int(DC[k])
+        if not (0 <= r < H and 0 <= c < W):
+            break
+        rows.append(r); cols.append(c)
+    return np.array(rows), np.array(cols)
+
+
+def bed_share(z, x, y):
+    """How much of a line (x, y in cells) lies in a bed of the ground z: the share of its points, every 2 cells, with
+    BED_BANK of ground above them on both sides, 2-5 cells off. -> (share, points)"""
+    if len(x) < 2:
+        return np.nan, 0
+    g = shapely.simplify(shapely.LineString(np.c_[x, y]), 1.2)
+    s = np.arange(0.0, g.length, 2.0)
+    at = lambda d: shapely.get_coordinates(shapely.line_interpolate_point(g, np.clip(s + d, 0, g.length)))
+    p, t = at(0.0), at(3.0) - at(-3.0)
+    t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-9)[:, None]
+    nx, ny = -t[:, 1], t[:, 0]
+    H, W = z.shape
+
+    def h(d):
+        c, r = np.floor(p[:, 0] + nx * d).astype(np.int64), np.floor(p[:, 1] + ny * d).astype(np.int64)
+        ok = (r >= 0) & (r < H) & (c >= 0) & (c < W)
+        return np.where(ok, z[r.clip(0, H - 1), c.clip(0, W - 1)], np.nan)
+    low = np.min([h(d) for d in (-1, 0, 1)], axis=0)
+    bank = np.minimum(np.max([h(d) for d in (2, 3, 4, 5)], axis=0), np.max([h(-d) for d in (2, 3, 4, 5)], axis=0)) - low
+    bank = bank[np.isfinite(bank)]
+    return (float((bank > BED_BANK).mean()) if len(bank) else np.nan), len(bank)
+
+
+def through_pipes(ftype, name, succ, pred, length, km2):
+    """The pipe lines (UNDER_FT) a creek runs through: those of a run of pipes of PIPE_M or less in all, with an open channel of
+    the creek (WALK_FT) at both ends: of the same name; or, without names, one line in and one line out, nothing else joining, and
+    no more than PIPE_SAME times the water below (NHDPlus HR's drainage, where it has both lines). A name in the pipe that is
+    another water's rules it out, and so does an aqueduct's or a canal's (BUILT). length: km. Returns their numbers."""
+    word = lambda i: name[i] if isinstance(name[i], str) and name[i] else None
+    walk = lambda ids: [q for q in ids if ftype[q] in WALK_FT]
+    out = set()
+    for p0 in range(len(ftype)):
+        if ftype[p0] not in UNDER_FT or not walk(pred[p0]):
+            continue
+        todo = [[p0]]
+        while todo:
+            run = todo.pop()
+            if sum(length[q] for q in run) * 1000 > PIPE_M:
+                continue
+            todo += [run + [q] for q in succ[run[-1]] if ftype[q] in UNDER_FT and q not in run]
+            above, below = walk(pred[p0]), walk(succ[run[-1]])
+            if not below:
+                continue
+            inside = {word(q) for q in run} - {None}
+            same = {word(q) for q in above} & {word(q) for q in below} - {None}
+            if any(BUILT.search(n) for n in inside | same):
+                continue
+            if same:
+                ok = inside <= same
+            else:
+                named = {word(q) for q in above + below} - {None}
+                ok = (not named and not inside and len(above) == len(pred[p0]) == len(below) == len(succ[run[-1]]) == 1
+                      and len(pred[below[0]]) == 1 and all(len(pred[q]) == 1 for q in run[1:])
+                      and not km2[below[0]] > PIPE_SAME * km2[above[0]])
+            if ok:
+                out.update(run)
+    return sorted(out)
 
 
 def _cells(geom, inv, H, W, step=2.5):
@@ -368,6 +479,10 @@ class Channels:
         att = [h.get(p) for p in hr.permanent_identifier.values]
         self.hr_km2 = np.array([a[0] if a else np.nan for a in att])      # NHDPlus HR's total drainage, NaN: no line
         self.hr_div = np.array([a[1] if a else 0 for a in att])             # 2: a minor path of a split
+        self.pipes = through_pipes(self.ft, hr.gnis_name.values, self.succ, self.pred, self.length, self.hr_km2)
+        if self.pipes:
+            self.ft = np.array(self.ft)
+            self.ft[self.pipes] = 558                                   # walked, cut and held as the creek's own line
         self.cap = np.where(np.isfinite(self.hr_km2), CAP_X * self.hr_km2 + CAP_KM2,
                             OWN_KM2_PER_KM * np.maximum(self.up, 0.5))      # km2 a cut on the line may gain
         self.sel = np.flatnonzero(hr.intersects(self.box).values)
@@ -379,21 +494,31 @@ class Channels:
             lid[rr, cc] = i
         ind = ndimage.distance_transform_edt(lid < 0, return_distances=False, return_indices=True)
         near = np.full((H, W), -1, np.int32)
+        bed = np.zeros((H, W), bool)
         for r0 in range(0, H, 1024):                                # in bands, to keep the index arithmetic small
             ir, ic = ind[0][r0:r0 + 1024], ind[1][r0:r0 + 1024]
             rr = np.arange(r0, min(r0 + 1024, H))[:, None]
             cc = np.arange(W)[None, :]
-            ok = (rr - ir) ** 2 + (cc - ic) ** 2 <= NEAR * NEAR
+            d2 = (rr - ir) ** 2 + (cc - ic) ** 2
+            ok = d2 <= NEAR * NEAR
             near[r0:r0 + 1024][ok] = lid[ir[ok], ic[ok]]
+            bed[r0:r0 + 1024] = ok & (d2 <= BED2)
         del ind, lid
-        self.near = near
+        self.near, self.bed = near, bed
         ws = self.wp[self.wp.intersects(self.box)]
         self.poly = (rasterio.features.rasterize(((g, int(k)) for k, g in zip(ws.index, ws.geometry)),
                                                  out_shape=(H, W), transform=T, fill=-1, dtype="int32")
                      if len(ws) else np.full((H, W), -1, np.int32))
-        # cells the cuts leave: lake, reservoir and estuary water NHD maps, wide rivers' water, the outer edge
-        keep = (rasterio.features.rasterize(((g, 1) for g in ws.geometry), out_shape=(H, W), transform=T, fill=0,
-                                            dtype="uint8") > 0) if len(ws) else np.zeros((H, W), bool)
+        # cells the cuts leave: lake, reservoir and estuary water NHD maps, dams, the outer edge. In a river's own
+        # water (NHDArea) only what stands higher than the river above it is cut, without a trench: the 10 m DEM of a
+        # river 20-30 m wide holds its banks and bridges as bumps along the line, and one of them left is a dam
+        # (Browns River, Vermont: 154 km2 sent over a field beside its channel by a 1.3 ft bump)
+        def cells_in(w):
+            return (rasterio.features.rasterize(((g, 1) for g in w.geometry), out_shape=(H, W), transform=T, fill=0,
+                                                dtype="uint8") > 0) if len(w) else np.zeros((H, W), bool)
+        runs = ~ws.body.astype(bool).values & ws.ftype.isin(RUN_FT).values
+        keep = cells_in(ws[~runs])
+        self.river = cells_in(ws[runs]) & ~keep
         inner = shapely.union_all([shapely.box(*v["bbox"]) for v in REGIONS.values()]).buffer(-EDGE_M)
         edge = rasterio.features.rasterize([(inner, 1)], out_shape=(H, W), transform=T, fill=0, dtype="uint8") == 0
         self.nocut = keep | edge
@@ -426,13 +551,18 @@ class Channels:
         return out
 
     def departures(self, fd, acc):
-        """[(line, departure row, col, km2, back, back row, col, back line, arm share)] on this grid; acc: drainage in
-        cells (route())."""
+        """[(line, departure row, col, km2, back, back row, col, back line, arm share, bed row, bed col)] on this grid;
+        acc: drainage in cells (route()). The departure is the last cell within NEAR of NHD's network; the bed cell is
+        the last one in a line's own bed, up to NEAR (or a long run beside the line) further up, and `line` is that
+        line: the creek whose water it is. (Before 2026-12-25 the line was the first one whose walk came by, often a
+        small creek joining just above: HR's drainage of the small creek then refused the river's own departure, and
+        no other line was asked.)"""
         cell = abs(self.T.a * self.T.e) / 1e6
         hr, H, W, inv = self.hr, self.H, self.W, self.inv
         mark = np.zeros(len(hr), np.int64); pmark = np.zeros(max(len(self.wp), 1), np.int64)
         armmark = np.zeros(len(hr), np.int64)
         stamp, out, seen = 0, [], set()
+        too_much = lambda i, km2: np.isnan(self.hr_km2[i]) and km2 > OWN_KM2_PER_KM * max(self.up[i], 0.5)
         fcode, named = hr.fcode.values, hr.gnis_name.notna().values
 
         def setm(ids, s_):
@@ -463,7 +593,7 @@ class Channels:
                 if w[m] >= a_min and self.near[r0_, c0_] == i:
                     st = (r0_, c0_, k)
                     break
-            if st is not None and np.isnan(self.hr_km2[i]) and acc[st[0], st[1]] * cell > OWN_KM2_PER_KM * max(self.up[i], 0.5):
+            if st is not None and too_much(i, acc[st[0], st[1]] * cell):
                 continue        # more water than NHD's channel above the line can gather: a side line beside a creek
             if self.hr_div[i] == 2:
                 continue        # NHDPlus HR: a minor path of a split (a braided river's arm, a side channel)
@@ -471,11 +601,17 @@ class Channels:
                 continue
             stamp += 1
             setm(downstream(i, self.succ, self.length, DOWN_KM), stamp)
-            gone, dr_, dc_ = _walk(fd, self.near, self.poly, st[0], st[1],
-                                   int((g.length - st[2] * 10.0) / 10.0 * 1.5) + 200, mark, pmark, stamp, DR, DC, OFF_MIN)
+            gone, dr_, dc_, br_, bc_ = _walk(
+                fd, self.near, self.bed, self.poly, st[0], st[1], int((g.length - st[2] * 10.0) / 10.0 * 1.5) + 200,
+                mark, pmark, stamp, DR, DC, OFF_MIN)
             if not gone or (dr_, dc_) in seen:
                 continue
             seen.add((dr_, dc_))
+            j = int(self.near[br_, bc_])
+            if j != i and j >= 0 and self.ft[j] in WALK_FT:        # the water had come into another line's bed
+                i, g = j, hr.geometry.iat[j]
+                if self.hr_div[i] == 2 or too_much(i, acc[dr_, dc_] * cell):
+                    continue
             if np.isfinite(self.hr_km2[i]) and self.hr_km2[i] < HR_SHARE * acc[dr_, dc_] * cell:
                 continue        # NHDPlus HR doesn't put this water on the line: it is another creek's
             if not any(self.ft[q] in WALK_FT for q in self.succ[i]) and g.project(
@@ -491,7 +627,7 @@ class Channels:
             if back and n < 2 * OFF_MIN:
                 continue        # back on NHD's network further down within 200 m (a junction NHD draws apart)
             out.append((int(i), int(dr_), int(dc_), float(acc[dr_, dc_]) * cell, bool(back), int(er), int(ec),
-                        int(eline), na / max(n, 1)))
+                        int(eline), na / max(n, 1), int(br_), int(bc_)))
         return out
 
     def _path(self, i, pi, j, pj):
@@ -603,13 +739,33 @@ class Channels:
         self.events.append(dict(kind=kind, line=self.hr.permanent_identifier.iat[i], name=self.hr.gnis_name.iat[i],
                                 x=round(x, 1), y=round(y, 1), **kw))
 
-    def stretch(self, z, dep, owned):
+    def in_bed(self, z0, fd, dep, path):
+        """Is NHD's line the one that is off here? It is where the water already runs in a bed the ground shows along
+        most of its way, and NHD's stretch doesn't (BED_OWN). Both are followed from where the water leaves the line's
+        own bed: how it gets away from there (over a bank, or down a bed of its own) tells as much as where it runs on.
+        z0: the ground as downloaded."""
+        i, r, c, km2, back, er, ec, eline, arm, br, bc = dep
+        n = BACK_STEPS if back else int(path.length / abs(self.T.a)) + NEAR
+        rows, cols = _trace(fd, br, bc, er if back else -1, ec, n)
+        ours, k = bed_share(z0, cols + 0.5, rows + 0.5)
+        xy = shapely.get_coordinates(path)
+        x, y = self.inv * (xy[:, 0], xy[:, 1])
+        nhd, m = bed_share(z0, np.asarray(x), np.asarray(y))
+        if min(k, m) < BED_MIN or not any(ours >= share and ours - nhd >= more for share, more in BED_OWN):
+            return False
+        self._event("in a bed already", i, r, c, dep_km2=round(km2, 2), bed_ours=round(ours, 2), bed_nhd=round(nhd, 2))
+        return True
+
+    def stretch(self, z, dep, owned, z0=None, fd=None):
         """The cells NHD's network is cut on from departure `dep` to the water's return and their new heights, on the
-        current DEM z (float64, NaN where no ground); `owned`: cells other cuts have lowered. -> (rows, cols, z)."""
-        i, r, c, km2, back, er, ec, eline, arm = dep
+        current DEM z (float64, NaN where no ground); `owned`: cells other cuts have lowered. -> (rows, cols, z).
+        The cut starts in the cell of the line's bed the water was last in, not beside the departure, which is up to
+        NEAR from the line by then: a cut from there on lies beside the water and never gets it. With the ground as
+        downloaded (z0) and the routing (fd): none where in_bed finds NHD's line to be the one that is off."""
+        i, r, c, km2, back, er, ec, eline, arm, br, bc = dep
         T = self.T
         g = self.hr.geometry.iat[i]
-        pi = g.project(shapely.Point(*(T * (c + 0.5, r + 0.5))))
+        pi = g.project(shapely.Point(*(T * (bc + 0.5, br + 0.5))))
         path = None
         empty = (np.zeros(0, np.int64), np.zeros(0, np.int64), np.zeros(0))
         if back and eline >= 0:
@@ -620,6 +776,15 @@ class Channels:
         if path is None or path.length < 20:
             return empty
         rr, cc = _cells(path, self.inv, self.H, self.W)
+        if len(rr) < 3 or (fd is not None and self.in_bed(z0, fd, dep, path)):
+            return empty
+        # from the water's own cell into the line's, one cell to the next
+        off = np.maximum(np.abs(rr[:5] - br), np.abs(cc[:5] - bc))
+        if (off <= 1).any():
+            k = int(np.flatnonzero(off <= 1)[-1])
+            rr, cc = (rr[k:], cc[k:]) if off[k] == 0 else (np.r_[br, rr[k:]], np.r_[bc, cc[k:]])
+        elif off[0] == 2:
+            rr, cc = np.r_[br, (br + rr[0]) // 2, rr], np.r_[bc, (bc + cc[0]) // 2, cc]
         if len(rr) < 3:
             return empty
         if self.own is not None and not self.own[rr, cc].all():
@@ -636,16 +801,16 @@ class Channels:
             fall = np.abs(z0[lo] - z0[hi]) / np.maximum(dist, 1.0)
         out_r, out_c, out_z = [], [], []
         depth = np.zeros(len(rr))
-        m, k_since = np.inf, 0
+        m, k_since, prev = np.inf, 0, None
         for q, (a, b) in enumerate(zip(rr.tolist(), cc.tolist())):
             v0 = z[a, b]
             v = v0
             if not np.isfinite(v):
                 continue
             if self.nocut[a, b] or self.near[a, b] < 0:      # (no line above ground within NEAR: never cut)
-                m, k_since = (min(m, v), 0)
+                m, k_since, prev = min(m, v), 0, None
                 continue
-            if fall[q] < TRENCH_SLOPE:
+            if fall[q] < TRENCH_SLOPE and not self.river[a, b]:
                 # the ground beside the line: cells off the stretch that no cut has lowered (two creeks cut side by
                 # side would otherwise each be trenched below the other)
                 nb = [z[a + da, b + db] for da in (-1, 0, 1) for db in (-1, 0, 1)
@@ -654,11 +819,23 @@ class Channels:
                 nb = [x for x in nb if np.isfinite(x)]
                 if nb:
                     v = min(v, max(min(nb) - TRENCH_D, v0 - TRENCH_MAX))
+            if prev is not None and fall[q] < HOLD_SLOPE and not self.river[a, b]:
+                # the cell above drains to its steepest neighbour: where that is ground beside the line, this cell is
+                # lowered until the line is steeper, or left where that takes more than TRENCH_MAX
+                pa, pb, pv = prev
+                w = [(pv - z[pa + da, pb + db]) / np.hypot(da, db) for da in (-1, 0, 1) for db in (-1, 0, 1)
+                     if (da or db) and 0 <= pa + da < self.H and 0 <= pb + db < self.W
+                     and (pa + da, pb + db) not in on and (pa + da, pb + db) not in owned]
+                w = max([x for x in w if np.isfinite(x)], default=0.0)
+                need = pv - w * np.hypot(a - pa, b - pb) - EPS
+                if 0 < w and need < v and need >= min(v0, pv) - TRENCH_MAX:
+                    v = need
             if np.isfinite(m) and v > m - EPS * (k_since + 1):
                 k_since += 1
                 v = m - EPS * k_since
             else:
                 m, k_since = v, 0
+            prev = (a, b, v)
             if v < v0:
                 out_r.append(a); out_c.append(b); out_z.append(v)
             depth[q] = v0 - v
@@ -687,8 +864,12 @@ class Channels:
         active, owner, tried, nid = {}, {}, [], 0
         cell = abs(self.T.a * self.T.e) / 1e6
 
-        def same(d, t):
-            return d[0] == t[0] and abs(d[1] - t[1]) <= STILL and abs(d[2] - t[2]) <= STILL
+        def at(d):                              # where on its line the water left the line's own bed, m from its start
+            return self.hr.geometry.iat[d[0]].project(shapely.Point(*(self.T * (d[10] + 0.5, d[9] + 0.5))))
+
+        def same(d, t, last=False):
+            return d[0] == t[0] and abs(d[1] - t[1]) <= STILL and abs(d[2] - t[2]) <= STILL and \
+                (last or at(d) - t[3] < MOVED_M)
         carry0, fresh = None, False
         for rnd in range(ROUNDS + 1):
             fd, acc = route(res[0], nodata)
@@ -696,9 +877,8 @@ class Channels:
                 carry0 = self.carry(acc)
             fresh = True
             deps = self.departures(fd, acc)
-            del fd
             undone, taken = 0, 0
-            for rid, (i, r, c, rows, cols, before) in list(active.items()):
+            for rid, (i, r, c, p0, rows, cols, before) in list(active.items()):
                 lid = self.near[rows, cols]
                 gain = (acc[rows, cols].astype(np.float64) - before) * cell
                 over = (lid >= 0) & (gain > self.cap[np.maximum(lid, 0)])
@@ -709,9 +889,9 @@ class Channels:
                     self._event("taken by another stream", i, rows[k], cols[k], cells_over=int(over.sum()),
                                 gain_km2=round(float(gain[k]), 1), cap_km2=round(float(self.cap[lid[k]]), 1),
                                 cap_line=self.hr.gnis_name.iat[lid[k]])
-                if took or any(same(d, (i, r, c)) for d in deps):
+                if took or any(same(d, (i, r, c, p0), rnd == ROUNDS) for d in deps):
                     del active[rid]
-                    tried.append((i, r, c))
+                    tried.append((i, r, c, p0))
                     for a, b in set(zip(rows.tolist(), cols.tolist())):
                         o = owner.get((a, b))
                         if o is None or rid not in o:
@@ -725,19 +905,20 @@ class Channels:
             if rnd < ROUNDS:
                 for d in deps:
                     if d[8] >= ARM_SHARE or any(same(d, t) for t in tried) or \
-                            any(same(d, (i, r, c)) for (i, r, c, _, _, _) in active.values()):
+                            any(same(d, t[:4]) for t in active.values()):
                         continue
-                    rows, cols, vals = self.stretch(z, d, owner)
-                    tried.append((d[0], d[1], d[2])) if not len(rows) else None
+                    rows, cols, vals = self.stretch(z, d, owner, z0, fd)
+                    tried.append((d[0], d[1], d[2], at(d))) if not len(rows) else None
                     if not len(rows):
                         continue
                     nid += 1
-                    active[nid] = (d[0], d[1], d[2], rows, cols, acc[rows, cols].astype(np.float64))
+                    active[nid] = (d[0], d[1], d[2], at(d), rows, cols, acc[rows, cols].astype(np.float64))
                     for a, b, v in zip(rows.tolist(), cols.tolist(), vals.tolist()):
                         owner.setdefault((a, b), {})[nid] = v
                         if v < z[a, b]:
                             z[a, b] = v
                     n_cut += len(rows)
+            del fd
             log(f"round {rnd + 1}: {len(deps)} places where a creek's water leaves NHD's channel; "
                 f"{undone:,} cells of cuts that didn't keep it undone ({taken} cuts another stream took), "
                 f"{n_cut:,} cells cut")
@@ -761,8 +942,8 @@ class Channels:
             else:
                 from scipy.spatial import cKDTree
                 rids = list(active)
-                cr = np.concatenate([active[k][3] for k in rids]); cc_ = np.concatenate([active[k][4] for k in rids])
-                cid = np.concatenate([np.full(len(active[k][3]), n_) for n_, k in enumerate(rids)])
+                cr = np.concatenate([active[k][4] for k in rids]); cc_ = np.concatenate([active[k][5] for k in rids])
+                cid = np.concatenate([np.full(len(active[k][4]), n_) for n_, k in enumerate(rids)])
                 tree = cKDTree(np.c_[cr, cc_])
                 sc = np.zeros((len(rids), 2))           # harm, help weight near each cut
                 for kind_, sel_ in ((0, harm), (1, help_)):
@@ -775,7 +956,7 @@ class Channels:
                             sc[n_, kind_] += wt[li]
                 bad = [rids[n_] for n_ in np.flatnonzero(sc[:, 0] > sc[:, 1])]
                 for rid in bad:
-                    i, r, c, rows, cols, _ = active.pop(rid)
+                    i, r, c, _, rows, cols, _ = active.pop(rid)
                     k = rids.index(rid)
                     self._event("no harm", i, r, c, harm=round(float(sc[k, 0]), 1), help=round(float(sc[k, 1]), 1))
                     for a, b in set(zip(rows.tolist(), cols.tolist())):
@@ -815,7 +996,7 @@ def save(region, z0, z1, core, events=()):
     x0, y0, x1, y1 = REGIONS[region]["bbox"]
     ev = pd.DataFrame([e for e in events if x0 <= e["x"] < x1 and y0 <= e["y"] < y1],
                       columns=["kind", "line", "name", "x", "y", "dep_km2", "run_m", "depth_m", "cells_over", "gain_km2",
-                               "cap_km2", "cap_line", "harm", "help"])
+                               "cap_km2", "cap_line", "harm", "help", "bed_ours", "bed_nhd"])
     ev.to_csv(f"{derived_dir(region)}/nhd_cuts_events.csv", index=False)
     d = (np.asarray(z1)[core] < np.asarray(z0)[core] - 1e-6)
     rr, cc = np.nonzero(d)
