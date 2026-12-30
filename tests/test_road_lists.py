@@ -14,6 +14,7 @@ assert say(L.vermont, AOTCLASS=7) == say(L.vermont, AOTCLASS=96) == dict(car="no
 assert say(L.vermont, AOTCLASS=99) == say(L.vermont, AOTCLASS=None) == {} and say(L.vermont, AOTCLASS=30, SURFACETYPE=1, ROADCLOSED="Closed") == dict(car="no")
 assert say(L.oregon, Ownership="PI", Status="O") == say(L.oregon, Ownership="Port Blakely", Status=None) == dict(whose="private")
 assert "Port Blakely" in L.oregon(dict(Ownership="Port Blakely"))["why"] and L.oregon(dict(Ownership="PI"))["why"].endswith("road map")
+assert "(" not in L.oregon(dict(Ownership="County", Status="Private"))["why"] and "Weyerhaeuser" in L.oregon(dict(Ownership="Weyco"))["why"]
 assert say(L.oregon, Ownership="USFS", Status="B") == dict(car="no") and say(L.oregon, Ownership="CNTY", Status="O") == say(L.oregon, Ownership=None, Status="Unknown") == {}
 ms = lambda *d: dt.datetime(*d, tzinfo=dt.timezone.utc).timestamp() * 1000
 assert say(L.game_lands, road_classification="II - Seasonal Road", date_opened_fall=ms(2026, 9, 19, 4), date_closed_fall=ms(2027, 2, 6, 5), recreation_bicycle="Yes") == dict(car=None, dates="cars 09/19-02/06", bike=True)

@@ -48,15 +48,16 @@ OR_UNKNOWN = re.compile(r"(?i)^(?:u|nkn|not known|unknown|other|null|n/?a|)$")
 OR_WHERE = ("Ownership NOT IN ('CNTY','County','CITY','Municipal','Local Government','STATE','ODOT','ODF','Oregon Department of Forestry','USFS','BLM','US Bureau of Land Management',"
             "'Bureau of Land Management','FED','Federal','OSU','Other Agency','OTA','U','NKN','Not Known','Unknown','Other','OTHER') "
             "OR Status IN ('B','Blocked','Gated','Closed','V','Vacated','Dormant','Abadoned','Private','Skid Trail') OR Class='D'")
+OR_NAMES = {"Weyco": "Weyerhaeuser", "Jeldwen": "Jeld-Wen", "Jen Weld": "Jeld-Wen"}       # (as the file writes them, as a reader knows them)
 OR_SHUT = re.compile(r"(?i)^(?:b|blocked|gated|closed|v|vacated|dormant|aba?n?doned|de - .*|skid trail)$")
 def oregon(r):
     own, st, cl = (str(r.get(c) or "").strip() for c in ("Ownership", "Status", "Class"))
-    out = {}
+    out, firm = {}, not OR_PUBLIC.match(own) and not OR_UNKNOWN.match(own)
     if OR_SHUT.match(st):
         out = dict(car="no", why="blocked to cars on the Oregon Department of Forestry's road map")
-    if not OR_PUBLIC.match(own) and not OR_UNKNOWN.match(own) or st == "Private" or cl == "D":
+    if firm or st == "Private" or cl == "D":
         out.update(whose="private")
-        out.setdefault("why", "a private road on the Oregon Department of Forestry's road map" + (f" ({own})" if len(own) > 4 and own[:1].isupper() and not own.lower().startswith("private") else ""))
+        out.setdefault("why", "a private road on the Oregon Department of Forestry's road map" + (f" ({OR_NAMES.get(own, own)})" if firm and len(own) > 4 and not own.lower().startswith("private") else ""))
     return out
 
 
