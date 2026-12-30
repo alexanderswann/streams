@@ -485,16 +485,16 @@ def learn(t=None, write=True, log=print):
     inside, wide = np.full(len(t), np.nan), None
     for one in (0, 1):                       # (each half of the rivers held to the widths of the other)
         k, q = judge & (half == one), judge & (half != one)
-        wd = _width(*_widths(e[k], noise[k], t[k], X[k]), t["map"][q], X[q])
+        wd = _width(*_widths(e[k], noise[k], t[k], Xs[k]), t["map"][q], Xs[q])
         inside[q] = np.abs(e[q]) <= np.sqrt(wd ** 2 + (1.2816 * noise[q]) ** 2)
-    by, kinds = _widths(e[judge], noise[judge], t[judge], X[judge])
+    by, kinds = _widths(e[judge], noise[judge], t[judge], Xs[judge])
     # (a stretch with a thermometer near by on its own river: the same, with only the place itself hidden)
     near = judge & _beside(t, t, True)
     e2 = y - _fence(got["gp_place"], got["tree_river"])
-    kinds["a thermometer near by on the river"] = float(np.clip(_holds(e2[near], noise[near], _width(by, kinds, t["map"][near], X[near])), 0.4, 1.0)) if near.sum() >= 15 else 1.0
+    kinds["a thermometer near by on the river"] = float(np.clip(_holds(e2[near], noise[near], _width(by, kinds, t["map"][near], Xs[near])), 0.4, 1.0)) if near.sum() >= 15 else 1.0
     h = settings(a, P, y, t)
     Ki, more = _solve(h, a, P, y - mean, t)
-    top, cover, far = _tops(t, x, y, w, Ki, mean, share, noise, _width(by, kinds, t["map"], X))
+    top, cover, far = _tops(t, x, y, w, Ki, mean, share, noise, _width(by, kinds, t["map"], Xs), xs, lambda rows, drop: hold_at(h, Ki, y - mean, drop, a, P, As, Ps, rows))
     kinds["above the highest thermometers of the map"] = far
     # what the 74 F mark reads: the same from the places alone whose readings may say so. (Taking off what the doubtful ones add
     # took 2 F from the New River, 78 F at 36 places. Each place hidden alone, 6,691: 531 marks 88 % right, not 469 at 90 %;
@@ -516,11 +516,12 @@ def learn(t=None, write=True, log=print):
     return dict(out, held=pd.DataFrame({**got, "inside": inside}, index=t.index).assign(river=t.river, model_river=model["river"], model_square=model["square"], e=e))
 
 
-def _tops(t, x, y, w, Ki, mean, share, noise, width):
+def _tops(t, x, y, w, Ki, mean, share, noise, width, xs, at):
     """What a map takes of the model above its highest thermometers: {map: share}, {map: [the height from which it goes over to it,
-    the highest place's]} (m), and how much wider the range is there."""
+    the highest place's]} (m), and how much wider the range is there. xs, at: the drawn stretches, and the process's guess at those of
+    the rows asked with a group hidden (hold_at)."""
     from watertemp import PART_GAIN
-    top, cover, al, e_, n_, w_ = {}, {}, Ki @ (y - mean), [], [], []
+    top, cover, e_, n_, w_ = {}, {}, [], [], []
     for m in share:
         me = (t["map"] == m).to_numpy()
         cover[m] = [round(float(v), 1) for v in np.quantile(t.elev[me], [COVER, 1.0])]
@@ -530,9 +531,8 @@ def _tops(t, x, y, w, Ki, mean, share, noise, width):
             if hid.sum() < HIGH_MIN:
                 break
             drop = me & np.isin(t.river, t.river[hid])
-            i = np.flatnonzero(drop)
-            g = pd.Series(y[i] - np.linalg.solve(Ki[np.ix_(i, i)], al[i]), index=i).reindex(np.flatnonzero(hid)).to_numpy()
-            new[u] = hid, _fence(g, boosted(boost(x[~drop], y[~drop], w[~drop]), x[hid]))
+            g = mean + at(hid, np.where(drop, -1, np.arange(len(t))))[hid]
+            new[u] = hid, _fence(g, boosted(boost(x[~drop], y[~drop], w[~drop]), xs[hid]))
             own[u] = t[k].to_numpy(float)[hid]
         if len(new) < len(HIGH):
             top[m] = min(share[m], 0.5)

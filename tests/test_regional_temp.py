@@ -49,11 +49,12 @@ t = t.assign(map=np.where(np.arange(n) % 2, "far", "good"), wn=truth + r.normal(
              lat=41.0, lon=-73.0, x=r.uniform(0, 4e5, n), y=r.uniform(0, 4e5, n), path=r.integers(1, 200, n).astype(float), sid=None, water=None, da_km2=10 ** t["size"])
 t["own_river"] = t["own_square"] = np.where(t["map"] == "good", truth, 18.0)
 rt.SAMPLE, rt.STEPS, rt.TREES, rt.SAME_M = 250, 8, 120, 1.0
+drawn = lambda q: pd.concat([q, q[[*rt.COLS, "x", "y"]].set_axis(rt.AT, axis=1)], axis=1)        # (each on a stretch that reads as it does: test_water_stretches.py has the others)
 settings_ = rt.settings
 rt.settings = lambda a, P, y, q: settings_(a, P, y, q, sample=250, steps=8)
 with tempfile.TemporaryDirectory() as tmp:
     rt.MODEL = f"{tmp}/m.npz"
-    out = rt.learn(t, log=lambda *a: None)
+    out = rt.learn(drawn(t), log=lambda *a: None)
     rec = json.loads(out["record"])
     assert rec["share"] == {"good": 0.0, "far": 1.0}, rec["share"]
     test = pd.DataFrame(rec["test"]).set_index("map")
@@ -72,13 +73,13 @@ with tempfile.TemporaryDirectory() as tmp:
     for u, k in rt.HIGH.items():
         hot[k] = np.where(hot.elev > 300, hot.wn, nan)
     rt._kept.clear()
-    r2 = json.loads(rt.learn(hot, log=lambda *a: None)["record"])
+    r2 = json.loads(rt.learn(drawn(hot), log=lambda *a: None)["record"])
     assert r2["share"]["far"] == 1.0 and r2["top"]["far"] == 0.0, r2["top"]
     lo, hi = r2["cover"]["far"]
     top = rt.estimate(q.iloc[:3].assign(elev=[lo - 50, (lo + hi) / 2, hi + 300]), "far", q[rt.COLS].iloc[:3])
     assert np.allclose(top["share"], [1, 0.5, 0], atol=0.01) and top.width[2] >= top.width[0], top
     rt._kept.clear()
-    rt.learn(t, log=lambda *a: None)
+    rt.learn(drawn(t), log=lambda *a: None)
     # what isn't held of a stretch costs the estimate nothing but skill; a stretch without a place has none
     few = q.assign(**{c: nan for c in ("canopy", "bfi", "precip")})
     assert np.isfinite(rt.estimate(few, "far", few[rt.COLS]).est).all()
@@ -90,7 +91,7 @@ with tempfile.TemporaryDirectory() as tmp:
                      ignore_index=True)
     rt.settings = lambda a, P, y, q: {**settings_(a, P, y, q, sample=250, steps=8), "sp": 3.0, "spl": 10.0, "sps": 1.0, "spe": 1.0}
     rt._kept.clear()
-    rt.learn(near, log=lambda *a: None)
+    rt.learn(drawn(near), log=lambda *a: None)
     rt.FENCE = 9.0
     two = rt.estimate(k, "far", k[rt.COLS])
     assert two.est[0] > got.est[0] + 0.3 and two["mark"][0] < two.est[0] - 0.2, (two, got.est[0])
