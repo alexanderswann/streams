@@ -775,6 +775,8 @@
     }
     const head = full ? ["", red] : headBox(o.id, o.p);
     box.top.innerHTML = head[0];
+    if (full) box.top.append(...box.querySelectorAll(":scope > .td-warn, :scope > .td-quiet"));       // (a warning stays at the card's head, over its answers)
+    box.dispatchEvent(new CustomEvent("water-high", {detail: !!head[1]}));
     if (o.band) o.band.className = head[1] ? "sh-now" : o.tone;
     if (!full && !o.seen) { o.seen = 1; if (!glanceOf()) setTimeout(() => look().then(() => { if (box.isConnected && !box.querySelector(".td-h")) { fill(box); grew(); } }), 200); }
   }

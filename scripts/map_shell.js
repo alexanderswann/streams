@@ -757,8 +757,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     return (d ? `<span>${ic("car")}${mins(+d[1])} drive${d[2] ? ` (${d[2]} mi)` : ""}</span>` : "") +
       legs.map(l => `<span>${ic(l[1] === "bike" ? "bike" : "boot")}${l[1]} ${mins(+l[2])}</span>`).join("");
   }
-  // The card's one line under its name (2026-12-28): are trout proven here, and who may fish it. From creekfacts.py's pf
+  // Are trout proven here, and who may fish it (2026-12-28; under the card's first two questions since 2026-12-30). From creekfacts.py's pf
   // (the trout records in short) and la (whose land the banks are). "No survey here yet" is said as what it is, no bad sign.
+  // t: the sentence; s: the same in short for the card's row "Trout?" [its dot, the word, the rest] (map_rows.js), beside it so that the two
+  // never say different things; near, less: the find along the creek and the DNA test that a row of a likely creek keeps
   const yr = y => y ? ` (${y})` : "";
   function proofWords(p) {
     const q = {}, name = c => window.streamFilter && streamFilter.speciesName ? streamFilter.speciesName(c) : "";
@@ -767,24 +769,30 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       const xs = t ? ns.map(n => n.replace(/ trout$/, "")) : ns;
       return (xs.length > 1 ? xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1] : xs[0] || "") + (t ? " trout" : ""); };
     (p.pf || "").split(",").forEach(t => { if (t) q[t[0]] = t.slice(1); });
-    const none = q.x ? `a ${q.x} survey found none` : "", up = s => s.replace(/^./, m => m.toUpperCase());
-    if (q.f) return {good: true, t: `Trout proven here: ${join(q.f.slice(4)) || "trout"}, ${q.f.slice(0, 4)} survey` + (none ? `; ${none}` : "") + ("k" in q ? "; also stocked" : "")};
+    const none = q.x ? `a ${q.x} survey found none` : "", up = s => s.replace(/^./, m => m.toUpperCase()), low = s => s.replace(/^./, m => m.toLowerCase());
+    const Up = cs => up(join(cs) || "trout"), wild = p.tk && window.troutKinds && troutKinds.allWild ? cs => troutKinds.allWild(p, cs) : () => false;
+    if (q.f) return {good: true, s: none ? ["maybe", "Not sure.", `${Up(q.f.slice(4))} in ${q.f.slice(0, 4)}, none in ${q.x}`]
+        : ["yes", "Yes.", `${wild(q.f.slice(4)) ? "Wild " + low(Up(q.f.slice(4))) : Up(q.f.slice(4))} found, ${q.f.slice(0, 4)}` + ("k" in q ? "; also stocked" : "")], t: `Trout proven here: ${join(q.f.slice(4)) || "trout"}, ${q.f.slice(0, 4)} survey` + (none ? `; ${none}` : "") + ("k" in q ? "; also stocked" : "")};
     // trout DNA in the water, with no fish in hand since: said as that. A test or a search that found none of a kind lists nothing
-    if (q.d) return {t: `Trout DNA in the water: ${join(q.d.slice(4)) || "trout"}, ${q.d.slice(0, 4)}` + (none ? `; ${none}` : "") + ("w" in q || "m" in q ? `; listed as ${"w" in q ? "wild " : ""}trout water` : "") + ("k" in q ? "; also stocked" : "")};
+    if (q.d) return {s: none ? ["maybe", "Not sure.", `${Up(q.d.slice(4))} DNA in ${q.d.slice(0, 4)}; ${none}`] : ["maybe", "Likely.", `${Up(q.d.slice(4))} DNA in the water, ${q.d.slice(0, 4)}` + ("k" in q ? "; also stocked" : "")], t: `Trout DNA in the water: ${join(q.d.slice(4)) || "trout"}, ${q.d.slice(0, 4)}` + (none ? `; ${none}` : "") + ("w" in q || "m" in q ? `; listed as ${"w" in q ? "wild " : ""}trout water` : "") + ("k" in q ? "; also stocked" : "")};
     const kinds = s => [...s.slice(4)].length ? join(s.slice(4)) : "trout";
     const less = q.t ? `a ${q.t.slice(0, 4)} DNA test found no ${kinds(q.t)}` : q.l ? `a ${q.l.slice(0, 4)} search found no ${kinds(q.l)}` : "";
-    if ("w" in q || "m" in q) return {t: `Listed as ${"w" in q ? "wild " : ""}trout water` +
+    // (the test in short: "no brook trout DNA in 2020")
+    const brief = q.t ? `no ${kinds(q.t)} DNA in ${q.t.slice(0, 4)}` : q.l ? `no ${kinds(q.l)} seen in ${q.l.slice(0, 4)}` : "", seen = `seen here${q.i ? " in " + q.i : ""}`;
+    if ("w" in q || "m" in q) return {s: ["maybe", none ? "Not sure." : "Likely.", `Listed as ${"w" in q ? "wild " : ""}trout water` +
+      (none ? `; ${none}` : "k" in q ? `, and stocked${yr(q.k)}` : "i" in q ? `; ${seen}` : brief ? `; ${brief}` : "; no survey here yet")], t: `Listed as ${"w" in q ? "wild " : ""}trout water` +
       (none ? `, but ${none}` : "k" in q ? ` and stocked${yr(q.k)}` : "i" in q ? `; trout seen here${q.i ? " in " + q.i : ""}` : less ? `; ${less}` : "; no survey here yet")};
-    if ("k" in q) return {t: `Stocked with trout${yr(q.k)}` + (none ? `; ${none}` : "i" in q ? "; trout also seen here" : "")};
-    if (none) return {t: `A ${q.x} survey found no trout here` + ("i" in q ? `; trout seen here${q.i ? " in " + q.i : ""}` : "")};
-    if ("i" in q) return {t: `Trout seen here${q.i ? " in " + q.i : ""}; no survey yet`};
+    if ("k" in q) return {s: [none ? "maybe" : "yes", "Stocked.", (q.k ? `Last on record: ${q.k}` : "No year is given") + (none ? `; ${none}` : "i" in q ? `; ${seen}` : "")], t: `Stocked with trout${yr(q.k)}` + (none ? `; ${none}` : "i" in q ? "; trout also seen here" : "")};
+    if (none) return {s: "i" in q ? ["maybe", "Not sure.", `${up(none)}; ${seen}`] : ["no", "None found", `in a ${q.x} survey`], t: `A ${q.x} survey found no trout here` + ("i" in q ? `; trout seen here${q.i ? " in " + q.i : ""}` : "")};
+    if ("i" in q) return {s: ["maybe", "Seen here" + (q.i ? ` in ${q.i}.` : "."), "No survey yet"], t: `Trout seen here${q.i ? " in " + q.i : ""}; no survey yet`};
     // a species record that isn't in the trout records, else the nearest record along the same water
     const own = [...(p.sp || "").matchAll(/([A-Z])(\d{4})/g)];
-    if (own.length) { const y = own.map(m => m[2]).sort().pop(); return {t: `${up(join(own.map(m => m[1])))} recorded here in ${y}; ${less || "no survey yet"}`}; }
+    if (own.length) { const y = own.map(m => m[2]).sort().pop(); return {s: ["yes", "Recorded here.", `${Up(own.map(m => m[1]))}, ${y}; ${brief || "no survey yet"}`], t: `${up(join(own.map(m => m[1])))} recorded here in ${y}; ${less || "no survey yet"}`}; }
     const near = (p.spn || "").split(",").map(t => /^([A-Z]):\d+:([ud])(\d+)$/.exec(t)).filter(Boolean).sort((a, b) => a[3] - b[3]);
     if (near.length) { const [, , w, d] = near[0], cs = near.filter(m => m[2] === w && m[3] === d).map(m => m[1]);
-      return {t: `${less ? up(less) : "No survey here yet"}; ${join(cs)} found ${d} mi ${w === "u" ? "upstream" : "downstream"}`}; }
-    return {t: less ? up(less) : "No survey here yet (many creeks have none)"};
+      const at = `${join(cs)} found ${d} mi ${w === "u" ? "upstream" : "downstream"}`;
+      return {less, near: `found ${d} mi ${w === "u" ? "upstream" : "downstream"}`, s: less ? ["unknown", "Not known.", `${up(brief)}; ${at}`] : ["unknown", "No survey here.", up(at)], t: `${less ? up(less) : "No survey here yet"}; ${join(cs)} found ${d} mi ${w === "u" ? "upstream" : "downstream"}`}; }
+    return {less, s: less ? ["unknown", "Not known.", `${up(brief)}; no survey yet`] : ["unknown", "No survey here", "that we know of"], t: less ? up(less) : "No survey here yet (many creeks have none)"};
   }
   // the walk in to public water, where some of it leaves the land on record as open (creekfacts.py wi, off trails and roads; "": nothing to say)
   function walkWords(p) {
@@ -844,70 +852,103 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (name) { name.classList.add("sh-name"); hx.appendChild(name); }
     if (where) hx.appendChild(where);
     if (rank && !useS && kb[1] === "ALL TROUT") hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
-    const parts = [hd];
-    // fishing closed or by permit on this stretch (06_map.py's fr): right under the name, before how the creek fishes
-    // today. The notes begin with it too (for the other popups): here they keep the rest
+    // The card in short (the user, 2026-12-30, "Yes, build it"): the head, a danger in the water, four answers, "How is it today?", the
+    // buttons. What it said in full before stands behind the answer it belongs to, a tap away (docs/creek-card.md has every line's place)
+    const R = window.creekRows, parts = [hd], behind = {trout: [], fish: [], season: [], far: []};
+    // fishing closed or by permit on this stretch (06_map.py's fr): first behind "Can I fish it?", whose word it is too.
+    // The notes begin with it too (for the other popups): here they keep the rest
     if (p.fr) {
-      parts.push(make("div", "sh-care sh-rule", esc("⚠ " + p.fr)));
+      behind.fish.push(make("div", "sh-care sh-rule", esc("⚠ " + p.fr)));
       const nr = rowOf(tbl, "Notes"), nt = nr ? nr.cells[1].textContent : "";
       if (nt === "⚠ " + p.fr) nr.remove();
       else if (nt.startsWith("⚠ " + p.fr + " · ")) nr.cells[1].textContent = nt.slice(p.fr.length + 5);
     }
-    // land closed to entry (closedwaters.py, map3d.html shutLine): first of all, and no way in, or only to the parking outside
+    // land closed to entry (closedwaters.py, map3d.html shutLine): "Closed." is the answer, and no way in, or only to the parking outside
     // (and the closed areas and rules it lies in: map_places.js)
     const shut = p.shut != null, noWay = shut || window.placeSay && placeSay.noWay(p, O.D);
-    parts.push(...pp.querySelectorAll(":scope > .shut:not(.way)"));
-    const top = parts.length;
+    behind.fish.push(...pp.querySelectorAll(":scope > .shut:not(.way)"));
+    // what can hurt somebody stays in sight, with today's high water: a dam upstream that people work, a debris-flow hazard after a fire
+    const notes = rowOf(tbl, "Notes"), said = l => { const r = rowOf(tbl, l); return r ? r.cells[1].textContent.split(" · ").filter(Boolean) : []; };
+    const HURT = /^⚠ (?:Dam |debris-flow)/, mine = {n: said("Notes"), b: said("Fire")};
+    mine.n.concat(mine.b).filter(x => HURT.test(x)).forEach(x => parts.push(make("div", "td-quiet sh-hurt", esc(x))));
+    const top = 1;
     // are trout proven, and who may fish it (a map built since creekfacts.py)
     const pubr = $("tr.pubr", tbl), known = ((((O.D || {}).tiles || {}).classes || {}).drive) && !p.__err;
     const land = known ? landWords(p, pubr ? pubr.cells[1].dataset.v : "") : null;
     const walk = known && !noWay ? walkWords(p) : "";
-    if (known) { const w = proofWords(p); parts.push(make("div", "sh-know" + (w.good ? " good" : ""), `<b>${esc(w.t)}.</b>${shut ? "" : " " + esc(land[0]) + (walk ? " Check the walk in." : "")}`)); }
+    const proof = known ? proofWords(p) : null;
+    if (known) {
+      behind.trout.push(make("div", "sh-know" + (proof.good ? " good" : ""), `<b>${esc(proof.t)}.</b>`));
+      if (!shut) behind.fish.push(make("div", "sh-know", `<b>${esc(land[0])}</b>${walk ? " Check the walk in." : ""}`));
+    }
     // the season: the calendar's line for this half-month, the usual and not today's ("Usual for Dec 16–31: good")
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
     let band = null;
+    const when = {line: "", score: 0, tod: "", high: false, away: noWay};       // (what the row "This season?" says, from the same line)
     if (cald && !noWay) {          // (nothing to fish with now where nobody may go in)
       const b = $(":scope > b", cald), first = b ? (b.textContent + (b.nextSibling && b.nextSibling.nodeType === 3 ? b.nextSibling.textContent : "")) : "";
       const sc = +((/\((\d+)\)/.exec(first) || [])[1] || 0), tod = $("i", cald);
       const now = band = make("div", "sh-now " + (sc >= 55 ? "good" : sc >= 35 ? "fair" : ""));
+      Object.assign(when, {line: first, score: sc, tod: tod ? tod.textContent : ""});
       now.innerHTML = `<b>${esc(first.replace(/\s*\(\d+\)/, ""))}</b>` + (tod ? ` · ${esc(tod.textContent)}` : "");
       // what to fish with now: the hatches likely on and a few flies (map_calendar.js troutCal.fly; the user's "What
       // to fish with", 2026-12-02); the calendar's half-months give more
       const fk = window.troutCal && troutCal.fly ? troutCal.fly(p) : null;
       if (fk && fk.short) now.insertAdjacentHTML("beforeend", `<div class="sh-fly">${esc(fk.short)}</div>`);
-      parts.push(now);
+      behind.season.push(now);
     }
+    // the four answers
+    const rows = make("div", "sq-rows"), q = {}, sk0 = window.streamFilter ? streamFilter.score() : "";
+    const wild = window.troutKinds && p.tk ? troutKinds : null, permits = !noWay && window.placeSay && placeSay.permitsOf ? placeSay.permitsOf(p, O.D) : [];
+    const day = l => (window.placeSay && placeSay[l] ? placeSay[l](p, O.D) : []).map(x => ({t: x.r.t, k: x.r.k, now: x.now}));
+    const far = start => R.far({acc: p.acc, shut, away: noWay, ways: day("ways"), start, walk: !!walk});
+    const add = (k, a) => rows.appendChild(q[k] = R.row(k, a));
+    add("trout", proof ? R.trout(proof, wild ? wild.answer(p, sk0) : null, wild ? wild.likely(p) : "") : ["unknown", "Not known", "on this map yet"]);
+    add("fish", R.fish({shut: shut ? (((O.D.lbl || {}).shut || [])[+p.shut] || {}).t || "Closed to the public" : "", orders: day("orders"), fr: p.fr, line: land ? land[0] : "", permits, name: p.n, flags: p.flags}));
+    add("season", R.season(when));
+    add("far", far(false));
+    parts.push(rows);
     // how it is today, from the live gauges and the weather (map_today.js): its numbers while "Today" is on, before the
-    // season's line, else one button that gets them for this creek; what is known of high or big water stands at the head
+    // answers, else one button that gets them for this creek; what is known of high or big water stands at the head
     if (!noWay && window.troutToday && troutToday.ready() && info.fid != null) {
       const box = troutToday.card(p, info.fid, useS, band);
+      box.addEventListener("water-high", e => { when.high = e.detail; R.set(q.season, R.season(when)); });      // (no green beside a warning of high water)
       parts.splice(troutToday.on() ? top : parts.length, 0, box);
       parts.splice(top, 0, box.top);
     }
     const accRow = rowOf(tbl, "Access"), t = accRow ? trip(accRow.cells[1].textContent) : "";
-    if (t && (!noWay || shut)) parts.push(make("div", "sh-trip", t));
+    if (t && (!noWay || shut)) behind.far.push(make("div", "sh-trip", t));
     // under the times: the roads on the way that are closed to cars, a gate, and what the way in depends on today (map_places.js)
-    if (!noWay && window.placeSay) parts.push(...make("div", "", placeSay.wayRoads(p.acc)).children);
-    parts.push(...pp.querySelectorAll(":scope > .shut.way"));
+    if (!noWay && window.placeSay) behind.far.push(...make("div", "", placeSay.wayRoads(p.acc)).children);
+    behind.far.push(...pp.querySelectorAll(":scope > .shut.way"));
     const warn = ["Heat", "Fire", "Notes"].map(l => rowOf(tbl, l)).filter(Boolean);
     // of the water's quality (chemistry.py card()) what is wrong with it; the reading alone is no warning: it's in "Water"
     const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x));
-    if (warn.length || bad.length) parts.push(make("div", "sh-warn", [...warn.map(r => r.cells[1].textContent), ...bad].map(x => `<div>${esc(x)}</div>`).join("")));
-    if (land && land[1] && !noWay) parts.push(make("div", "sh-care", esc(land[1])));      // over the button, where it is read first
-    if (walk) parts.push(make("div", "sh-care", esc(walk)));
+    // each where it is asked: the heat by the season, the fire and the water by the trout, whose land and what kind by "Can I fish it?"
+    const tell = (k, xs) => { if (xs.length) behind[k].push(make("div", "sh-warn", xs.map(x => `<div>${esc(x)}</div>`).join(""))); };
+    const channel = x => /fish score ×/.test(x), quiet = xs => xs.filter(x => !HURT.test(x));
+    tell("season", said("Heat").length ? [rowOf(tbl, "Heat").cells[1].textContent] : []);
+    tell("trout", [quiet(mine.b).join(" · "), ...bad, ...quiet(mine.n).filter(channel)].filter(Boolean));
+    if (land && land[1] && !noWay) behind.fish.push(make("div", "sh-care", esc(land[1])));
+    tell("fish", quiet(mine.n).filter(x => !channel(x)));
+    if (walk) behind.far.push(make("div", "sh-care", esc(walk)));
     // the permit or pass its banks' land asks for (map_places.js; the user, 2026-12-30), before the button too
-    if (!noWay && window.placeSay && placeSay.permits) parts.push(...make("div", "", placeSay.permits(p, O.D)).children);
+    if (!noWay && window.placeSay && placeSay.permits) behind.fish.push(...make("div", "", placeSay.permits(p, O.D)).children);
+    // the one thing this map doesn't hold yet, said where it is looked for
+    if (!noWay) behind.fish.push(make("div", "sq-note", "Fishing seasons and catch limits aren't on this map: look them up with the state before you go."));
     // p.th: the parking outside closed land, or where to stop for a creek right by its road (06_map.py), which has no route
     const go = make("div", "sh-way"), th0 = typeof p.th === "string" ? JSON.parse(p.th) : p.th;
     if (th0) go.innerHTML = goHtml(th0, shut ? "Directions to the parking outside it" : "Directions to the creek", shut ? {} : p);
-    parts.push(go);
+    // the start of the way in closed today: the row "How far?" says so
+    const started = th => { if (th && !noWay && window.placeSay && placeSay.closedAt(+th[0], +th[1], O.D)) R.set(q.far, far(true)); };
+    started(th0);
     const prof = $(":scope > a[href^='profiles.html']", pp);
     const acts = make("div", "sh-acts",
       `<button type="button" class="sh-act sh-a-route" hidden>${ic("route")}Route</button>` +
       `<button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>` +
       (prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : "") +
       ($(".lkb", tbl) ? `<button type="button" class="sh-act sh-a-like">${ic("like")}Similar</button>` : ""));
-    parts.push(acts);
+    parts.push(acts, go);          // Directions right under the round buttons
     // whether the flow, the water temperature and the fish were measured on this creek or estimated (measuredwords.py): the
     // reach's own words, else what most reaches say
     const how = k => esc(p[k] ?? (((O.D || {}).lbl || {}).known || {})[k] ?? "");
@@ -952,7 +993,16 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     tbl.remove();
     pp.prepend(...parts);
     secs.filter(Boolean).forEach(s => pp.insertBefore(s, prof || null));
+    Object.keys(behind).forEach(k => $(".sq-b", q[k]).append(...behind[k]));
     if (window.troutKinds) troutKinds.card(pp, p);
+    // from each answer to the folded section with the rest of it
+    [["trout", "What you are likely to find"], ["fish", "Who can fish here"], ["season", "Best time"], ["far", "Getting there"]].forEach(([k, title]) => {
+      const s = $$(":scope > details.sh-sec", pp).find(d => $("summary", d).firstChild.textContent.trim() === title), b = $(".sq-b", q[k]);
+      if (s) { const a = make("button", "sq-go", `${title} ›`); a.type = "button"; a.onclick = () => { s.open = true; s.scrollIntoView({block: "start", behavior: "smooth"}); }; b.appendChild(a); }
+      if (!b.children.length) b.textContent = "Nothing more is known of this here.";
+      // (what a tap opened comes into sight whole)
+      q[k].addEventListener("toggle", () => { if (q[k].open) q[k].scrollIntoView({block: "nearest", behavior: "smooth"}); });
+    });
     if (prof) prof.remove();
     const noProf = $(":scope > span.dm:last-child", pp);      // "No creek profile here": the actions say it by its absence
     if (noProf) noProf.remove();
@@ -961,7 +1011,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (!el.isConnected) { document.removeEventListener("route-ready", onRoute); return; }
       if (e.detail.el !== el) return;
       const r = e.detail.r, last = r && r.runs.length ? r.runs[r.runs.length - 1].ll : null, th = last && last[last.length - 1];
-      if (th) go.innerHTML = goHtml(th, "Directions to the trailhead", p);
+      if (th) { go.innerHTML = goHtml(th, "Directions to the trailhead", p); started(th); }
       // a creek right by the road has no way in to walk, so no trailhead: the directions go to the creek itself, on a map
       // whose reaches don't say where to stop (p.th)
       else if (r && !th0 && !noWay) go.innerHTML = goHtml(p.x != null && p.y != null ? [p.y, p.x] : [info.lngLat.lat, info.lngLat.lng], "Directions to the creek", p);
@@ -1189,19 +1239,27 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     c.insertBefore(grab, x ? x.nextSibling : c.firstChild);
     const H = () => window.innerHeight, set = h => el.style.setProperty("--pop-h", Math.round(h) + "px");
     // half the screen, or less for a short popup (a waterfall's, a gauge's); a stream's card grows past it
-    const half = () => Math.min(H() * 0.56, natural + 4), full = () => H() - 10;
+    // (a creek's: its four answers and the round buttons under them without a scroll, on a phone tall enough: at most 3/4 of the screen)
+    const acts = $(".sq-rows", c) && $(".sh-acts", c), need = () => acts ? Math.min(H() * 0.75, acts.getBoundingClientRect().bottom - c.getBoundingClientRect().top + c.scrollTop + 10) : 0;
+    const half = () => Math.min(Math.max(H() * 0.56, need()), natural + 4), full = () => H() - 10;
     el.style.setProperty("--pop-h", "auto");
     const natural = c.getBoundingClientRect().height;
     set(half());
-    let y0 = null, h0 = 0;
-    grab.addEventListener("click", () => set(c.getBoundingClientRect().height < H() * 0.75 ? full() : half()));
+    let y0 = null, h0 = 0, own = !!acts;
+    // what comes in after it opened (the warning by today's gauges) makes it taller, until a finger has set its height or opened an answer
+    if (own) {
+      const fits = () => { if (!pop.isOpen()) document.removeEventListener("popup-grow", fits); else if (own && !$(".sq[open],.td-h", c)) set(half()); };
+      document.addEventListener("popup-grow", fits);
+      requestAnimationFrame(() => requestAnimationFrame(fits));
+    }
+    grab.addEventListener("click", () => { own = false; set(c.getBoundingClientRect().height < H() * 0.8 ? full() : half()); });
     grab.addEventListener("pointerdown", e => { y0 = e.clientY; h0 = c.getBoundingClientRect().height; el.classList.add("dragging"); grab.setPointerCapture(e.pointerId); });
-    grab.addEventListener("pointermove", e => { if (y0 != null) set(Math.max(80, h0 - (e.clientY - y0))); });
+    grab.addEventListener("pointermove", e => { if (y0 != null) own = false, set(Math.max(80, h0 - (e.clientY - y0))); });
     const up = e => {
       if (y0 == null) return;
       const h = h0 - (e.clientY - y0); y0 = null; el.classList.remove("dragging");
       if (Math.abs(h - h0) < 8) return;
-      if (h < H() * 0.25) pop.remove(); else set(h > H() * 0.72 ? full() : half());
+      if (h < H() * 0.25) pop.remove(); else set(h > Math.max(H() * 0.72, half() + 20) ? full() : half());
     };
     grab.addEventListener("pointerup", up); grab.addEventListener("pointercancel", up);
   }
@@ -1222,7 +1280,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (narrow()) {
       dragSheet(pop, el);
       // what was tapped stays in sight above the sheet
-      const top = window.innerHeight * 0.44, y = info.point && info.point.y;
+      const top = window.innerHeight - Math.max(window.innerHeight * 0.56, parseFloat(el.style.getPropertyValue("--pop-h")) || 0), y = info.point && info.point.y;
       if (y != null && y > top - 30) M.panBy([0, Math.round(y - top * 0.5)], {duration: 300});
     }
     setSheet();

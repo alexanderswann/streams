@@ -198,9 +198,9 @@ window.streamFacts = (function () {
       const where = hx && hx.querySelector(".dw"), nm = hx && hx.querySelector(".sh-name");
       const line = sec.map(n => ((n.h || []).some(x => x[0] === i) ? "Partly " : "") + n.n).concat(oth.map(n => `${(F.src[n.s] || [""])[0]}: ${n.n}`));
       if (line.length && nm) nm.insertAdjacentHTML("afterend", `<div class="sf-name">${line.map(esc).join("<br>")}</div>`);
-      // (under how it fishes now; where the card says none of that, under what is closed here and who may fish)
-      const t = typeLine(i), acts = pp.querySelector(".sh-now") || [...pp.querySelectorAll(":scope > .shut, :scope > .sh-rule, :scope > .sh-know")].pop() || pp.querySelector(".sh-hd");
-      if (t && acts) acts.insertAdjacentHTML("afterend", t);
+      // (first in the section "Water", since the card is four answers: 2026-12-30)
+      const t = typeLine(i), sec1 = [...pp.querySelectorAll(":scope > details.sh-sec")].find(d => d.querySelector("summary").firstChild.textContent.trim() === "Water"), water = sec1 && sec1.querySelector(":scope > div");
+      if (t) { if (water) water.insertAdjacentHTML("afterbegin", t); else { const d = fold("Water", "", t); pp.insertBefore(d, pp.querySelector(":scope > details.sh-sec")); } }
       const ll = info.lngLat, at = p.x != null ? [+p.x, +p.y] : [ll.lng, ll.lat], h = history(i, at);
       const all = [...pp.querySelectorAll("details.sh-sec")], last = all[all.length - 1];
       const add = d => last ? last.parentNode.insertBefore(d, last.nextSibling) : pp.appendChild(d);
