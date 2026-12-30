@@ -6284,6 +6284,7 @@ def gbif_surveys(gb):
     """GBIF's records (gbiffish.records) of a data set that is a survey's own list, its places exact (data/survey_record_is.csv, "gbif:"
     and the data set's name): (every record, theirs of the kind a survey file's have; their finds of trout, for told_once)."""
     import surveyfiles
+    gb = gb[~_told_by_maris(gb)].reset_index(drop=True)
     kind, out = gb.kind.to_numpy(object).copy(), []
     name = gb.label.str.replace(r"\s\d{4}$", "", regex=True)
     for x in sorted(set(name[gb.kind.eq("GBIF record")])):
@@ -6295,12 +6296,16 @@ def gbif_surveys(gb):
 
 
 def told_once(ev):
-    """The trout records without the finds (_finds: aimed) another record tells of: the same year within REPRINT_M. The programs' own
+    """The trout records without the finds (_finds, _counted: aimed) another record tells of: the same year within REPRINT_M (near: farther on the
+    same creek, for a sample known by its square), and without a survey's "none" another survey tells too. The programs' own
     data and the documents give the numbers; of two that don't, the first read stays."""
-    keep = [e.drop(columns="aimed") if "aimed" in e else e for e in ev]
+    plain = lambda e: e.drop(columns=[c for c in ("aimed", "near") if c in e])
+    keep = [plain(e) for e in ev]
     for i, e in enumerate(ev):
         if "aimed" in e and len(e):
-            keep[i] = _not_told_again(keep[i], [o for j, o in enumerate(keep) if len(o) and (j < i or j > i and "aimed" not in ev[j])])
+            others = [o for j, o in enumerate(keep) if len(o) and (j < i or j > i and "aimed" not in ev[j])]
+            k = _not_told_again(e.drop(columns="aimed"), others)
+            keep[i] = plain(k if k.trout.all() else _not_told_again(k, others, found=False))
     return keep
 
 
@@ -7059,8 +7064,13 @@ def _not_told_again(e, others, found=True):
     by neither. One with wild brook trout only where the other's line names them; fish in hand never by a test for their DNA, which the
     score takes for less."""
     out, dna = np.zeros(len(e), bool), e.kind.isin(DNA_KINDS).to_numpy()
+    near = e["near"].to_numpy(float) if "near" in e else np.full(len(e), float(REPRINT_M))        # (_counted: how well the place is known)
     for d in others:
-        i_, j_ = d.sindex.query(e.geometry.values, predicate="dwithin", distance=REPRINT_M)
+        i_, j_ = d.sindex.query(e.geometry.values, predicate="dwithin", distance=near)
+        if (near > REPRINT_M).any():         # (a place known by its creek: a record of that creek alone)
+            far = shapely.distance(e.geometry.values[i_], d.geometry.values[j_]) > REPRINT_M
+            one = ~far | np.array([f_ and waternames.same_water(a_, b_) for f_, a_, b_ in zip(far, e.water.to_numpy()[i_], d.water.to_numpy()[j_])], bool)
+            i_, j_ = i_[one], j_[one]
         same = (e.year.to_numpy()[i_] == d.year.to_numpy()[j_]) & (e.trout.to_numpy()[i_] == found) & (d.trout.to_numpy()[j_] == found) & (
             d.label.str.contains("brook trout", case=False).to_numpy(bool)[j_] | ~e.wild_brook.to_numpy()[i_]) & ~d.kind.str.contains("stocking").to_numpy()[j_] & (
             dna[i_] | ~d.kind.isin(DNA_KINDS).to_numpy()[j_])
@@ -7217,6 +7227,128 @@ def _documents(unplaced, tables=()):
     return ev
 
 
+# ---- samples that give each trout's number and the kinds of fish beside them (2026-12-29): MARIS, the states' surveys to 2014 with their
+# places and creeks (marisfish.py), and the Chesapeake Bay's compilation, Pennsylvania's unassessed waters of 2010-2018 among them (cbayfish.py)
+NAME_M = 1700            # a sample known by its creek and a square 0.6 mi wide: another record of that creek and year this near tells the same
+OTHER = "other trout"    # (a trout the source does not name: cbayfish.py)
+
+
+def _in_square(water, lat, lon):
+    """(point, the creek's name on the map) of a sample that names its creek and the 0.01-degree square it was taken in (gbiffish.CUT_OFF:
+    north and west of lat, lon): the creek's point nearest the square's middle, where one creek of that name runs through it; (None, "")
+    otherwise, and for another creek's nameless tributary."""
+    if not waternames.water_words(water) or waternames.side_stream(water) is not None:
+        return None, ""
+    sq = gpd.GeoSeries([box(lon - 0.01, lat, lon, lat + 0.01)], crs=4326).to_crs(CRS).iloc[0]
+    nl = _named_lines()
+    x = nl.iloc[nl.sindex.query(sq.buffer(ONE_CREEK_M), predicate="intersects")]
+    same = x.gnis_name.map(lambda n: waternames.water_words(n) == waternames.water_words(water))        # (its own name before one nearly like it)
+    x = x[same] if same.any() else x[x.gnis_name.map(lambda n: waternames.same_water(n, water))]
+    c, _ = _one_creek(x)
+    if c is None:
+        return None, ""
+    here = c.intersection(sq.buffer(ONE_CREEK_M))
+    return shapely.ops.nearest_points(here, sq.centroid)[0], x.gnis_name.mode().iat[0]
+
+
+def _add(v):
+    """The fish of one place's samples of a year together ({name: number, None where one gives none})."""
+    out = {}
+    for d in v:
+        for k, n in d.items():
+            out[k] = None if n is None or k in out and out[k] is None else n + (out.get(k) or 0)
+    return out
+
+
+def _counted(s):
+    """The records of community samples whose trout are numbered (s: who, water, year, fish ({name: number or None}: _add), kinds (how many
+    kinds of fish), full (it took every fish), seen (fish seen from the bank), told (fish names every kind, not the trout alone), geometry):
+    every named kind to fish(); per place its latest year with trout, with brook trout, with half or more of them brook trout and with
+    stocked trout alone, and its latest of two kinds or more with no trout; as _community, with the numbers on the card."""
+    if not len(s):
+        return []
+    s = s.assign(site=[f"{g.x:.0f},{g.y:.0f}" for g in s.geometry])
+    by = s.groupby(["site", "who", "year", "seen"], sort=True)
+    s = s.loc[by.head(1).index].set_index(["site", "who", "year", "seen"]).sort_index().assign(
+        fish=by.fish.agg(_add), kinds=by.kinds.max(), full=by.full.any()).reset_index()
+    s = gpd.GeoDataFrame(s, geometry="geometry", crs=CRS)
+    trout = lambda n: n == OTHER or bool(_trout_names(n))
+    s["tr"] = [{k: n for k, n in sorted(d.items(), key=lambda q: (q[0] == OTHER, -(q[1] or 0), q[0])) if trout(k)} for d in s.fish]
+    names = [", ".join(sorted({"trout species" if k == OTHER else k for k in d})) for d in s.fish]
+    f = gpd.GeoDataFrame(dict(kind=[DOC_SEEN if x else f"{w} survey" for w, x in zip(s.who, s.seen)], water=s.water.to_numpy(), year=s.year.to_numpy(), species=names,
+                              full=(s.full & s.told).to_numpy(), label=[f"{w} fish sample {y}" for w, y in zip(s.who, s.year)]), geometry=s.geometry.to_numpy(), crs=CRS)
+    f = f[f.species.ne("")].reset_index(drop=True)
+    _fish.append(f[~_reprinted(f, list(_fish))].reset_index(drop=True))
+    s["trout"], s["only"], s["wild"] = zip(*(_catch(", ".join(d)) for d in s.tr))
+    say = lambda d: ", ".join(k + (f" ({n:,})" if n else "") for k, n in d.items())
+    s["label"] = [(f"{w} staff saw fish {y}: {say(d)}" if see else _stocked_words(w, y, say(d)) if o else f"{w} fish sample {y}: "
+                   + (f"trout{f' ({d[OTHER]:,})' if d[OTHER] else ''}; which kind it does not say" if list(d) == [OTHER] else say(d)))
+                  if d else f"{w} fish sample {y}: no trout ({k} other species)" for w, y, d, o, k, see in zip(s.who, s.year, s.tr, s.only, s.kinds, s.seen)]
+    s["most"] = [_brook_creek(b, x) for b, x in zip(s.wild, s.label)]
+    s = s.sort_values(["year", "who"], kind="stable")
+    yes = s[s.trout].groupby(["site", "seen", "only", "wild", "most"]).tail(1)
+    none = s[~s.trout & s.full & ~s.seen & s.kinds.ge(2) & ~s.fish.map(lambda d: any(map(fishspecies.is_trout, d)))].groupby("site").tail(1)
+    kinds = np.where(yes.seen, DOC_SEEN, _survey_kinds(yes.who, yes.only)) if len(yes) else []
+    out = [_ev(yes, kinds, yes.water, yes.year.to_numpy(), True, yes.label, lake=False, brook=(yes.wild & ~yes.seen).to_numpy()).assign(aimed=True, near=yes.near.to_numpy())] if len(yes) else []
+    if len(none):
+        out.append(_ev(none, [f"{w} survey" for w in none.who], none.water, none.year.to_numpy(), False, none.label, lake=False).assign(aimed=True, near=REPRINT_M))
+    return out
+
+
+def _on_map(t):
+    """Samples with lat, lon as points in the study area, since RECORDS_SINCE."""
+    t = t[t.year >= RECORDS_SINCE]
+    g = gpd.GeoDataFrame(t, geometry=gpd.points_from_xy(t.lon, t.lat), crs=4326).to_crs(CRS)
+    return g[g.intersects(_area_u)].reset_index(drop=True)
+
+
+def _cbay():
+    """The Chesapeake Bay compilation's samples with trout. Its samples without are no survey that found none (full=False): held against
+    the agencies' own lists of the same place and day, 11 of 65 of the Susquehanna commission's had a trout or two it had left out."""
+    import cbayfish
+    t = cbayfish.samples((_W, _S, _E, _N))
+    t = t[t.fish.map(len) > 0]
+    return _counted(_on_map(t).assign(full=False, seen=False, told=False, near=float(REPRINT_M))) if len(t) else [], []
+
+
+_maris_squares = set()       # (latitude, longitude as printed, year) of the MARIS samples that stand on their creek: GBIF's copy of them says less
+
+
+def _maris():
+    """MARIS's samples at their exact place, else on the creek they name where one runs through their square (_in_square); one that names
+    none there is left to GBIF's copy. Only a sample with its exact place says that a creek had no trout."""
+    import marisfish
+    t = marisfish.samples((_W, _S, _E, _N))
+    _maris_squares.clear()
+    if not len(t):
+        return [], []
+    t = t.assign(kinds=t.fish.map(len), told=True, near=float(REPRINT_M))
+    exact, by_name = t[t.lat.notna()], t[t.lat.isna()]
+    at = {k: _in_square(*k) for k in sorted(set(zip(by_name.water, by_name.sq_lat, by_name.sq_lon)))}
+    pts = [at[k] for k in zip(by_name.water, by_name.sq_lat, by_name.sq_lon)]
+    g = gpd.GeoDataFrame(by_name.assign(water=[n for _, n in pts], full=False, near=float(NAME_M)), geometry=[p for p, _ in pts], crs=CRS)
+    lost = g.geometry.isna()
+    trout_ = by_name.fish.map(lambda d: any(map(_trout_names, d))) & (by_name.year >= RECORDS_SINCE)
+    if (lost & trout_).any():
+        q = by_name[lost & trout_]
+        side = int(q.water.map(lambda w: waternames.side_stream(w) is not None).sum())
+        print(f"MARIS: {len(q)} samples of trout stand on no creek: their square holds none of the name they give, or two ({side} name a nameless "
+              f"tributary); e.g. {', '.join(sorted(set(q.water))[:6])}")
+    g = g[~lost & (g.year >= RECORDS_SINCE)]
+    s = pd.concat([_on_map(exact), g[g.intersects(_area_u)]], ignore_index=True)
+    _maris_squares.update(zip(s.sq_lat.round(2), s.sq_lon.round(2), s.year.astype(int)))
+    return _counted(gpd.GeoDataFrame(s, geometry="geometry", crs=CRS)), []
+
+
+def _told_by_maris(gb):
+    """Which of GBIF's records (gbiffish.records) are MARIS samples that _maris put on their creek: the same square and year."""
+    if not _maris_squares or not len(gb):
+        return np.zeros(len(gb), bool)
+    p = gb.geometry.to_crs(4326)
+    corner = zip((p.y - 0.005).round(2), (p.x + 0.005).round(2), gb.year.astype(int))         # (the record stands at its square's middle)
+    return gb.label.str.startswith("MARIS").to_numpy() & gb.kind.str.endswith("(square)").to_numpy() & np.array([k in _maris_squares for k in corner], bool)
+
+
 def _survey_files():
     """Every agency survey of data/survey_sources.json and the report tables of data/survey_pdf (surveyfiles.py) whose
     extent meets the map: all species stored (fish()); a full community sample is also a trout record, found or none
@@ -7325,9 +7457,9 @@ def _load():
         for src, fn in _BY_SOURCE + (("streamnet", _streamnet), ("streamnet", _streamnet_counts), ("wqp_fish", _wqp), ("nfhp_fish", _nfhp),
                                       ("usgs_bkt", _usgs_bkt), ("edi_fish", _edi), ("cdfw_lakes", _cdfw_lakes),
                                       ("shen_fish", _shen_fish), ("usgs_shen_valley", _usgs_shen_valley),
-                                      ("vfwd_historic", _vfwd_historic), ("survey_files", _survey_files)):
+                                      ("vfwd_historic", _vfwd_historic), ("survey_files", _survey_files), ("cbay_fish", _cbay), ("maris", _maris)):
             if src in ("wqp_fish", "nfhp_fish", "usgs_bkt", "edi_fish", "shen_fish", "usgs_shen_valley", "vfwd_historic",
-                       "survey_files") or (has(src) if src not in ("streamnet", "cdfw_lakes")
+                       "survey_files", "cbay_fish", "maris") or (has(src) if src not in ("streamnet", "cdfw_lakes")
                                                                              else any(has(x) for x in _SN_STATES) if src == "streamnet"
                                                                              else has("cdfw_trout")):
                 before, k0, s0, w0, f0 = netfetch.stale_names(), len(_stk), len(_sal_ev), len(_sal_wa), len(_fish)

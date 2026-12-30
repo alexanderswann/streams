@@ -76,6 +76,7 @@ pfbc_wwcw_species,no,,,"a list of warm and cool water fish by section, no survey
 vt_d4_angler_survey_locations,no,,,"habitat, stations or ratings: it names no fish"
 vt_dec_fish_assessment_sites,no,,,"habitat, stations or ratings: it names no fish"
 usgs_upper_snake_yoy_cutthroat_2021_23,find,USGS and Wyoming Game & Fish,young-trout survey,
+usgs_upper_snake_cutthroat_genetics,find,USGS and Wyoming Game & Fish,cutthroat trout sample for genetics,
 wgfd_instream_flow_segments,no,,,"a list of stream segments and their game fish, no survey"
 wdfw_spawning_ground_surveys_gorge,no,,,salmon and steelhead back from the sea to spawn
 wdfw_creel_catch,catch,WDFW,creel survey,

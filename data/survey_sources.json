@@ -1487,7 +1487,7 @@
    35.83
   ],
   "records_in_maps": 389,
-  "tested": "TableS2 (389 site-year rows: richness, community density/biomass, brook/rainbow trout and minnow density/biomass) and TableS1 (52 sites with lat/lon, years) downloaded and read; row 128's 'GSMNP acid-chemistry fish (52 sites)' is this same item (52 sites). The xlsx smoky_data-release_09-06-2017.xlsx (1.5 MB) in the item may hold per-species data; richness per site only in the csv.",
+  "tested": "TableS2 (389 site-year rows: richness, community density/biomass, brook/rainbow trout and minnow density/biomass) and TableS1 (52 sites with lat/lon, years) downloaded and read; row 128's 'GSMNP acid-chemistry fish (52 sites)' is this same item (52 sites). The xlsx smoky_data-release_09-06-2017.xlsx (1.5 MB) in the item may hold per-species data; richness per site only in the csv. 2026-12-29: read from the user's copy, 389 samples at 51 places with their year (it ends the sample's number).",
   "key": "grsm_acid_fish",
   "skip_rows": 1,
   "site_table": {
@@ -1499,7 +1499,8 @@
    "skip_rows": 1,
    "join": "site id = first part of 'Site ID and survey year' (e.g. ACS-99-1994 -> ACS-99, year 1994)"
   },
-  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/59a61873e4b0fd9b77cd0e0f into ~/fishing-inbox/user-fetched/<state>/grsm_acid_fish/"
+  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/59a61873e4b0fd9b77cd0e0f into ~/fishing-inbox/user-fetched/<state>/grsm_acid_fish/",
+  "year_in": "Site ID and survey year"
  },
  {
   "rows": [
@@ -4566,7 +4567,70 @@
   ],
   "records_in_maps": 22358,
   "tested": "Downloaded the 1.9 MB CSV; columns date,time,stream,section,lat,lon,effort,method,species,length,weight; 22,363 rows (one row per fish), 22,358 with coordinates, all inside the jackson box; species values SRC (22,358) and NA (5 rows without coordinates, drop); 442 distinct date/stream/section samples; methods 1 backpack / Dipnet. One row = one fish, so count rows per sample. Young-of-year cutthroat only (sampling targeted YOY), so absence is not meaningful.",
-  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/67586e64d34ebb495ab0181c into ~/fishing-inbox/user-fetched/<state>/usgs_upper_snake_yoy_cutthroat_2021_23/"
+  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/67586e64d34ebb495ab0181c into ~/fishing-inbox/user-fetched/<state>/usgs_upper_snake_yoy_cutthroat_2021_23/",
+  "water_names": {
+   "Blackrock": "Blackrock Creek",
+   "Blacktail": "Blacktail Creek",
+   "Cliff": "Cliff Creek",
+   "Crystal": "Crystal Creek",
+   "Fall": "Fall Creek",
+   "Fish": "Fish Creek",
+   "Flat": "Flat Creek",
+   "Mosquito": "Mosquito Creek",
+   "Spread": "Spread Creek",
+   "Willow": "Willow Creek"
+  }
+ },
+ {
+  "key": "usgs_upper_snake_cutthroat_genetics",
+  "rows": [],
+  "agency": "USGS NOROCK / WGFD / UW",
+  "title": "Fish genetics data and population location information from the Upper Snake River basin, WY (2020-2022): the places the cutthroat trout were taken",
+  "url": "https://www.sciencebase.gov/catalog/item/694170fdd4be0262a1f6600a",
+  "licence": "CC0 1.0 (public domain)",
+  "type": "csv",
+  "file_url": "https://www.sciencebase.gov/catalog/file/get/694170fdd4be0262a1f6600a?f=__disk__6b%2F01%2F34%2F6b0134051e82b0e759bc078e8e3ebd25a92098b7",
+  "member": null,
+  "sheet": null,
+  "encoding": "utf-8",
+  "species_field": null,
+  "species_columns": null,
+  "species_codes": null,
+  "species_fixed": "Yellowstone cutthroat trout (Snake River fine-spotted cutthroat)",
+  "count_field": null,
+  "zero_means_absent": false,
+  "sample_fields": [
+   "stream",
+   "lat",
+   "long"
+  ],
+  "date_field": null,
+  "year_field": null,
+  "year_value": 2022,
+  "water_field": "stream",
+  "water_names": {
+   "Box Crek": "Box Creek",
+   "Ditch Crek": "Ditch Creek",
+   "Leidy Crek": "Leidy Creek",
+   "Lower BarBC": "Lower Bar BC",
+   "Upper BarBC": "Upper Bar BC"
+  },
+  "lat_field": "lat",
+  "lon_field": "long",
+  "geometry": false,
+  "lake_field": null,
+  "lake_value": null,
+  "all_lake": false,
+  "full_community": false,
+  "extent": [
+   -110.89,
+   42.86,
+   -110.13,
+   43.94
+  ],
+  "records_in_maps": 64,
+  "tested": "2026-12-29: 78 places on 50 waters where the genetics crews took cutthroat trout in 2020-2022 (the file gives no year a place: 2022, the last); 64 in the jackson map. Only trout were taken, so it says nothing of other places.",
+  "needs_user": "its host refuses Claude's agents: the user downloads https://www.sciencebase.gov/catalog/item/694170fdd4be0262a1f6600a (tools/sciencebase/get.py)"
  },
  {
   "key": "wgfd_instream_flow_segments",
