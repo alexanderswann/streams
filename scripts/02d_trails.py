@@ -419,27 +419,28 @@ CTB_ = "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/BlueB
 FS_FIELDS = "objectid,trail_name,trail_no,trail_type,allowed_terra_use,allowed_snow_use," + ",".join(
     f"{u}_{k}" for u in ("bicycle", "hiker_pedestrian", "e_bike_class1", "e_bike_class2", "e_bike_class3") for k in ("managed", "accpt", "disc", "restricted")) + \
     ",snowmobile_managed,xcountry_ski_managed,snowshoe_managed"
-def layer(name, url, fields, key, days=CACHE_DAYS, src=None):
-    return stack([cached(f"{name}_{k}.geojson", lambda bb=bb: esri_lines(url, bb, fields), days, src=src) for k, bb in boxes.items()], key)
+def layer(name, url, fields, key, days=CACHE_DAYS, src=None, without=None):
+    """An agency's lines over the map's boxes. without: what the map does without a box that can't be read and has no saved copy (a note, and that box from
+    `without`'s own layer(...) where it is one, or empty), for a layer the step can work without; else such a box stops the step."""
+    parts = []
+    for k, bb in boxes.items():
+        try:
+            parts.append(cached(f"{name}_{k}.geojson", lambda bb=bb: esri_lines(url, bb, fields), days, src=src))
+        except Exception as e:         # noqa: BLE001
+            if without is None:
+                raise
+            netfetch.note(f"{name} ({k}) not read and no saved copy ({str(e)[:80]}): {without[0]}")
+            if without[1]:
+                parts.append(cached(f"{without[1]}_{k}.geojson", lambda bb=bb: esri_lines(url, bb, without[2]), days, src=src))
+    return stack(parts, key)
 none = gpd.GeoDataFrame(geometry=[], crs=CRS)
-try:
-    fs_tr = layer("usfs_trails_v3", f"{EDW_}/EDW_TrailNFSPublish_01/MapServer/0", FS_FIELDS, "objectid", src="U.S. Forest Service")
-except Exception as e:                 # noqa: BLE001 (no network and no copy with the months yet: the earlier copy has the uses and the orders)
-    netfetch.note(f"the Forest Service's trail months, e-bikes and winter trails not read ({str(e)[:80]}): its earlier copy is used")
-    fs_tr = layer("usfs_trails_v2", f"{EDW_}/EDW_TrailNFSPublish_01/MapServer/0",
-                  "objectid,trail_name,trail_no,allowed_terra_use,bicycle_restricted", "objectid", src="U.S. Forest Service")
-try:
-    np_tr = layer("nps_public_trails", NPS_, "OBJECTID,TRLNAME,TRLSTATUS,TRLTYPE,TRLFEATTYPE,TRLUSE,UNITCODE,UNITNAME,OPENTOPUBLIC,SEASONAL,SEASDESC,NOTES,ACCESSNOTES,EDITDATE",
-                  "OBJECTID", src="National Park Service")
-except Exception as e:                 # noqa: BLE001
-    netfetch.note(f"the National Park Service's own trail uses not read and no saved copy ({str(e)[:80]}): its trails go by the general rule")
-    np_tr = none
-blue = none
-if "CT" in area_states():
-    try:
-        blue = layer("ct_blue_blazed", CTB_, "OBJECTID,TrailName,Par_Name,Blaze", "OBJECTID", src="Connecticut DEEP")
-    except Exception as e:             # noqa: BLE001
-        netfetch.note(f"Connecticut's blue-blazed trails not read and no saved copy ({str(e)[:80]}): left out")
+fs_tr = layer("usfs_trails_v3", f"{EDW_}/EDW_TrailNFSPublish_01/MapServer/0", FS_FIELDS, "objectid", src="U.S. Forest Service",
+              without=("its earlier copy is used, without months, e-bikes and winter trails", "usfs_trails_v2",
+                       "objectid,trail_name,trail_no,allowed_terra_use,bicycle_restricted"))
+np_tr = layer("nps_public_trails", NPS_, "OBJECTID,TRLNAME,TRLSTATUS,TRLTYPE,TRLFEATTYPE,TRLUSE,UNITCODE,UNITNAME,OPENTOPUBLIC,SEASONAL,SEASDESC,NOTES,ACCESSNOTES,EDITDATE",
+              "OBJECTID", src="National Park Service", without=("its park trails go by the general rule", None))
+blue = layer("ct_blue_blazed", CTB_, "OBJECTID,TrailName,Par_Name,Blaze", "OBJECTID", src="Connecticut DEEP",
+             without=("the blue-blazed trails are left out", None)) if "CT" in area_states() else none
 LA = has("la_trail_layers")     # the State Parks, NPS Santa Monica Mountains and Eaton Fire layers exist only there
 csp = layer("csp_routes", f"{CSP_}/RecreationalRoutes/FeatureServer/0", "*", "OBJECTID", src="California State Parks") if LA else none
 nps = layer("nps_trail_inventory", f"{CSP_}/NPS_Trail_Inventory__Current_Trail_Usage/FeatureServer/0", "FID,NAME1,CS,CU", "FID", src="National Park Service") if LA else none
