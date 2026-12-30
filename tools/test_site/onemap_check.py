@@ -67,13 +67,30 @@ def main():
     # by hand: the map moved there, not a link or the menu
     move = lambda c, x, y, z: c.js(f"void StreamsOne.map.jumpTo({{center: [{x}, {y}], zoom: {z}}})")
     mid = lambda k: next(((x["v"][0] + x["v"][2]) / 2, (x["v"][1] + x["v"][3]) / 2) for x in J["areas"] if x["k"] == k)
-    # as far in as the region just fits (a small one on a wide screen opens later)
-    into = lambda c, k: c.js("void StreamsOne.map.jumpTo(StreamsOne.map.cameraForBounds([[%s, %s], [%s, %s]]))" % tuple(next(x["v"] for x in J["areas"] if x["k"] == k)))
+    # as far in as the region just fits, or that many zooms farther out (a small one on a wide screen opens later, a large one sooner)
+    into = lambda c, k, out=0: c.js("(m => { const b = m.cameraForBounds([[%s, %s], [%s, %s]]); m.jumpTo({center: b.center, zoom: b.zoom - %s}); })(StreamsOne.map)"
+                                    % (*next(x["v"] for x in J["areas"] if x["k"] == k), out))
     whole = lambda c: c.until("StreamsOne.map.loaded() && StreamsOne.map.getLayer('om-area') && StreamsOne.map.queryRenderedFeatures({layers: ['om-area']}).length > 0") and c.js(
         "(m => { const w = m.getContainer().clientWidth, h = m.getContainer().clientHeight, at = b => m.queryRenderedFeatures(b, {layers: ['om-area']}).map(f => f.properties.t);"
         # over an edge, or under the phone's bar and round buttons
         " const under = [...document.querySelectorAll('#om-top, #om-fabs')].map(e => e.getBoundingClientRect()).filter(r => r.width).flatMap(r => at([[r.left, r.top], [r.right, r.bottom]]));"
         " return [...at([[-40, 0], [1, h]]), ...at([[w - 1, 0], [w + 40, h]]), ...at([[0, -40], [w, 1]]), ...under].join(', '); })(StreamsOne.map)")
+
+    # the regions without a name on the first map. Few regions: none. Many on a phone: not all names go in; those left out come
+    # as the map is moved in on them, before the region opens
+    named = "[...new Set(StreamsOne.map.queryRenderedFeatures({layers: ['om-area']}).map(f => f.properties.a))]"
+    def nameless(c):
+        none = [k for k in (x["k"] for x in J["areas"]) if k not in c.js(named)]
+        if len(J["areas"]) <= 6 or not none:
+            return none, ""
+        still = []
+        for k in none:
+            into(c, k, 0.75)
+            c.until("StreamsOne.map.loaded() && !StreamsOne.map.isMoving()")
+            if not c.until(f"{named}.includes({json.dumps(k)})", 5):
+                still.append(k)
+        c.js("history.replaceState(null, '', location.pathname)")
+        return still, f" (or, for {len(none)} of {len(J['areas'])}, as the map is moved in)"
 
     def ok(what, v):
         print(("ok    " if v else "FAIL  ") + what, flush=True)
@@ -86,18 +103,22 @@ def main():
             try:
                 c.do("Page.navigate", {"url": U})
                 say("the front page draws", c.until("window.StreamsOne && StreamsOne.map && StreamsOne.map.loaded()"))
-                cut = whole(c)
-                say("every name on the first map whole" + (f": {cut or 'none is drawn'}" if cut != "" else ""), cut == "")
-                if w < 768:                                 # the smallest phone too
-                    c.do("Emulation.setDeviceMetricsOverride", {"width": 320, "height": 568, "deviceScaleFactor": 1, "mobile": True})
-                    c.do("Page.reload")
-                    c.read(1)
+                for w1, h1 in ((w, h), (320, 568)) if w < 768 else ((w, h),):        # the smallest phone too
+                    if w1 != w:
+                        c.do("Emulation.setDeviceMetricsOverride", {"width": w1, "height": h1, "deviceScaleFactor": 1, "mobile": True})
+                        c.do("Page.reload")
+                        c.read(1)
                     cut = whole(c)
-                    say("and at 320 px" + (f": {cut or 'none is drawn'}" if cut != "" else ""), cut == "")
+                    say(f"every name on the first map whole at {w1} px" + (f": {cut or 'none is drawn'}" if cut != "" else ""), cut == "")
+                    none, how = nameless(c)
+                    say(f"every region has its name at {w1} px" + how + (f": {', '.join(none)} has none" if none else ""), not none)
+                if w < 768:
                     c.do("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 1, "mobile": True})
-                    c.do("Page.reload")
-                    c.read(1)
-                    c.until("window.StreamsOne && StreamsOne.map && StreamsOne.map.loaded()")
+                c.do("Page.navigate", {"url": "about:blank"})
+                c.read(0.5)
+                c.do("Page.navigate", {"url": U})
+                c.read(1)
+                c.until("window.StreamsOne && StreamsOne.map && StreamsOne.map.loaded()")
                 c.js("window.__same = 1")
                 c.js(f"document.querySelector('.om-a[data-k={a}]').click()")
                 say(f"{a} opens from the list", opened(c, a) and drawn(c, a))
@@ -106,8 +127,7 @@ def main():
                 say("Back comes to the front page", opened(c, None))
                 # into a region by moving the map alone: one step, and Back brings the country back where it was
                 c.js("(e => e && e.offsetParent && e.click())(document.querySelector('.om-tomap'))")
-                x, y = mid(a)
-                move(c, x, y, 4.5)
+                into(c, a, 2.5)
                 c.read(1.5)
                 c.js("history.pushState(null, '', location.href)")      # (what Forward had goes, so that the length counts steps)
                 was, n = c.js("location.hash"), c.js("history.length")
@@ -153,7 +173,19 @@ def main():
                     c.do("Page.reload")
                     say("no connection: a reload in 3D", c.until("window.__same !== 2 && window.StreamsOne && StreamsOne.state().open") and drawn(c, a))
                     c.js(f"StreamsOne.goTo('{b}')")
-                    say(f"no connection: {b}, not saved, says so", b == a or c.until("/isn't saved here/.test((document.querySelector('.ofl-net') || {}).textContent)"))
+                    say(f"no connection: {b}, not saved, says so", b == a or c.until("/isn't saved/.test(((document.getElementById('om-shut') || document.querySelector('.ofl-net')) || {}).textContent)"))
+                    if b != a:                              # next door the first one's panel is still there, farther off the front page's: neither says all is shown
+                        c.until("StreamsOne.map.loaded() && !StreamsOne.map.isMoving() && (StreamsOne.missing() || !StreamsOne.state().open)", 10)
+                        say(f"no connection: nothing says 'all creeks shown' over {b}", not c.js("/all creeks shown/.test(document.body.innerText)"))
+                        shut = "/isn't saved: /.test((document.getElementById('om-shut') || {}).innerText)"
+                        lasts = c.until(shut, 10)
+                        for z in (9.5, 11.5):               # closer in, and after the passing notes have gone
+                            move(c, *mid(b), z)
+                            c.read(5)
+                            lasts = lasts and c.js(shut)
+                        say(f"no connection: a line over {b} stays and says so", lasts)
+                        into(c, a)
+                        say(f"no connection: gone again over {a}", opened(c, a) and c.until("!document.getElementById('om-shut')", 10))
                     # its page by its address: the browser may have it from the visit above, with some of its creeks
                     c.do("Page.navigate", {"url": f"{U}{b}/stream_map.html"})
                     c.read(2)
@@ -166,8 +198,17 @@ def main():
                             and not c.js("/all creeks shown/.test(document.body.innerText)") and c.js("/creeks missing here/.test(document.body.innerText)"))
                     e = c.errors(True)
                     say("no errors" + "".join("\n        " + x for x in e[:5]), not e)
+                    if b != a:                              # and it opens by itself once the connection is back
+                        c.do("Page.navigate", {"url": U})
+                        c.read(1)
+                        c.until("window.StreamsOne && StreamsOne.map && StreamsOne.map.loaded()")
+                        c.js(f"StreamsOne.goTo('{b}')")
+                        lost = c.until("/isn't saved: /.test((document.getElementById('om-shut') || {}).innerText)", 15)
                     srv = serve()
                     time.sleep(1)
+                    if b != a:
+                        c.do("Network.emulateNetworkConditions", {"offline": False, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
+                        say(f"the connection is back: {b} opens by itself", lost and opened(c, b) and drawn(c, b) and c.until("!document.getElementById('om-shut')", 10))
             finally:
                 c.close()
     finally:
