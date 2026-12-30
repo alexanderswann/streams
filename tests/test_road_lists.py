@@ -56,6 +56,12 @@ cls, car = R.classes(rd)
 assert cls.tolist()[:2] == ["high_clearance", "bike"] and car.tolist()[:2] == ["yes", "no"] and car[4] == "yes" and car[5] == "" and cls[3] == "paved", (cls.tolist(), car.tolist())
 assert R.classes(rd.assign(motor_vehicle="yes"))[1][1] == "yes"            # OpenStreetMap's mappers say cars may
 assert L.join(rd, None, R.marks).notna().sum().sum() == 0
+# the first 90 ft of an open road, where a closed side road of no name branches off beside it: the open road's own record, nearer and all along it, is its record
+# (Scotia Range Road, 2026-12-30). The side road itself stays closed, and so does a road whose closed record is as near
+lists_ = L.rows(spec, gpd.GeoDataFrame([rec(line((0, 1), (900, 1)), 3, "Range Road", 2), rec(line((0, 0), (27, 14), (60, 400)), 96, "Range Road"),
+                                        rec(line((0, 5001), (27, 5001)), 3, "Gate Road", 2), rec(line((0, 5000), (900, 5000)), 96, "Gate Road")], crs=32618))
+rd_ = gpd.GeoDataFrame([road(line((0, 0), (27, 0)), "service", "Range Road"), road(line((0, 0), (27, 14), (60, 400)), "service", "Range Road"), road(line((0, 5000), (27, 5000)), "service", "Gate Road")], crs=32618)
+assert L.join(rd_, lists_, R.marks).car.tolist() == ["yes", "no", "no"], L.join(rd_, lists_, R.marks)
 # what the map's road cards (06_map.py) and the ways in (08_hike.py) read of the road layer is what 02e_access.py writes there: a column left out fails nothing, it
 # only never says anything ("whose" was, 2026-12-30)
 import re
