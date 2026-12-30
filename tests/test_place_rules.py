@@ -54,6 +54,8 @@ assert got["Putnamville Falls"] == got["Gihon River Falls"] == got["North Branch
 assert not {"Jeff Falls", "Bolton Potholes", "Horseshoe Falls", "Upper Crossett Brook Falls", "Shelter Falls", "Bunches Creek Falls", "Woods Falls"} & set(got)
 assert all(R.from_note(r["note"])[0] == "in" for r in csv.DictReader(open(f"{R.DATA}/known_falls_curated_gawaterfalls.csv", encoding="utf-8")) if "Private property" in r["note"])
 
+assert R.unsaid("12-ft block fall into a large dark pool beside VT 12, Worcester; a swimming hole. (National") == "12-ft block fall into a large dark pool beside VT 12, Worcester. (National" and R.unsaid("no swimming hole.") == "no swimming hole." and R.unsaid(None) is None
+
 # ---- the table: every row whole, its day real, its place's rule asked again ----
 T = R.table()
 assert len(T) > 100 and {r["file"] for r in T} == {"falls_rules.csv", "falls_rules_psu.csv", "falls_rules_tnl.csv"}

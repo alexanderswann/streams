@@ -307,6 +307,11 @@ def html(r):
     return f"<b style='color:#a61e4d'>{e(r['t'])}</b><br>" + (f"<a href='{e(r['u'])}' target='_blank'>{src} ↗</a>" if r["u"] else f"<span style='color:#6b7280'>{src}</span>")
 
 
+def unsaid(note):
+    """A note without its words that call the place a swimming hole, where its rule says it is none."""
+    return re.sub(r"[;,] (?:a|an? \w+) swimming (?:hole|spot)(?=[.;,]|$)", "", note) if isinstance(note, str) else note
+
+
 def spoken(kind):
     """What a fall is called where nobody may swim: a "swimming hole" is a pool there."""
     return "pool" if kind == "swimming hole" else kind

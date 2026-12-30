@@ -2597,6 +2597,7 @@ def fall_words(p_, note, src, ft_, whole, skill, rule):
 
 known_falls["nb"] = [fall_words(*a_) for a_ in zip(_kf_m, known_falls.note, known_falls.src, [f_ for _, f_ in _said], [h_[2] for h_ in _kf_h], _skill, _kf_rule)]
 known_falls["rule"] = pd.Series(_kf_rule, index=known_falls.index, dtype=object)
+known_falls["note"] = [placerules.unsaid(n_) if r_ and r_["k"] in placerules.NO_SWIM else n_ for n_, r_ in zip(known_falls.note, _kf_rule)]
 known_falls["kind"] = [placerules.spoken(k_) if r_ and r_["k"] in placerules.NO_SWIM else k_ for k_, r_ in zip(known_falls.kind, _kf_rule)]
 
 
