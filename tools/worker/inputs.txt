@@ -27,6 +27,7 @@ project  data/raw/_national/stream_temp_shen2017/     # tempsites.shen2017
 project  data/raw/_national/sgmc/                     # bedrock.ensure (11f_bedrock, 05_score's limestone credit)
 project  data/raw/_national/geomaps/                  # geomaps.fetch (11f_bedrock): published map files, fetched once
 project  data/raw/_national/survey_files/  only=usgs_nas_*,pfbc_pafish_*  copy-only   # surveyfiles.py: USGS's records of fish outside their native water, PFBC's database of 1975-95
+project  data/raw/_national/swimmingholes/  copy-only  # agencyfalls2.kept_swimholes: swimmingholes.org's list, read whole once (the site closes on 2026-12-31)
 project  data/raw/{area}/_shared/bathymetry/little_rock/   # lake_bathymetry.usgs_little_rock (la)
 
 # stored layers read from a file saved once on the drive (stored.py _drive_file), named by data/stored_layers.csv:
@@ -55,6 +56,10 @@ project  data/raw/{area}/_shared/cache/        only=wqp_result_ph.csv,wqp_statio
 project  data/raw/_national/stock_archive/     copy-only    # troutdata._accumulate (MassWildlife's current season)
 project  data/raw/{area}/_shared/netcache/     only=*-weekly-stocking-*,pfbc-schedule-*  copy-only   # troutdata._kept_weeks; PFBC's past seasons
 
+# Idaho DEQ's spawning streams (troutdata._id_spawning): published as a 7z file, which the laptop has no program for;
+# unpacked on the Mac, whose tar can (2026-12-29)
+project  data/raw/_national/                   only=id_spawning.csv.gz  copy-only
+
 # what watertemp.py and 11b_calendar.py read with WATER_SUMMERS on (2026-12-29). The steps could fetch or make these
 # themselves; copied so both machines fit on the same figures: each summer's air (ACIS), the wetness and base-flow indexes
 # (StreamCat) a map, the loggers' summers and half-months read once out of the national files, PRISM's monthly normals
@@ -64,3 +69,6 @@ project  data/raw/{area}/_shared/netcache/     only=nid-years-*                 
 project  data/raw/_national/stream_temp_wtdb/  only=summer_years.csv,summer_sites.csv,providers.csv
 project  data/raw/_national/                   only=stream_temp_half_months.csv.gz,stream_temp_added.csv   # (the second: tempsites.added, where there is one)
 project  data/raw/_national/prism_tmean_4km/
+# ... and with WATER_REGIONAL on: the model learned from all maps' places (regionaltemp.py), and what it reads of StreamCat a map
+project  data/raw/_national/                   only=water_temp_regional.npz
+project  data/raw/{area}/_shared/              only=streamcat_temp.csv  copy-only   # (a build adds the flowlines it finds new)

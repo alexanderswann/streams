@@ -46,7 +46,7 @@ DIR/ask_services.txt, DIR/ask_items.txt, DIR/ask_counts.txt (questions for inven
 Then: .venv/bin/python audit/scripts/inventory_merge.py --dry DIR/settled.csv
 """
 import argparse, collections, csv, datetime as dt, fnmatch, glob, gzip, json, os, re, sqlite3, sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -177,7 +177,8 @@ def line_units(line, how, lays):
         return {"": Unit("read" if n else "empty", n, "", day)}
     if how == "file":
         kept = "table without coordinates kept whole" in note
-        return {"": Unit("read" if n or kept else "empty" if note else "none", n, note if kept else "", day)}
+        # (0 features of a file say nothing by themselves: a table, a picture or a file for another program has none either)
+        return {"": Unit("read" if n or kept else "not", n, note if kept else "" if n else "0 features came of the file, and the file was not kept: what it holds is not known", day)}
     got = line.get("layers") or ""
     if lays is None:
         lays = [("", None, "")]
@@ -201,7 +202,7 @@ def line_units(line, how, lays):
             out[i] = Unit("read", n, "", day) if n else Unit("none", 0, "", day)
         elif n and nm in got:
             sure = names[nm] == 1
-            out[i] = Unit("read", n if len(lays) == 1 else 0, "" if sure else "one of several layers of this name", day)
+            out[i] = Unit("read", n if len(lays) == 1 else 0, "" if sure else "one of several layers of this name", day, n if len(lays) > 1 else 0)
         elif cut:
             out[i] = Unit("not", 0, "not asked: the server had stopped answering", day)
         else:
@@ -223,6 +224,7 @@ class Proof:
     got: set = field(default_factory=set)            # units some reader read
     others: list = field(default_factory=list)       # the data files of the row's portal entry that were not read
     counted: set = field(default_factory=set)        # the units whose 0 is the server's own count
+    other: set = field(default_factory=set)          # (unit, map) read under another row's entry
     asked: dict = field(default_factory=dict)        # unit -> the maps no reader asked it for: the server counts none there
 
     def add(self, unit, area, u, by, name=""):
@@ -768,7 +770,7 @@ def doc_units(d, row, maps, pf):
         pf.names[unit] = u.split("?")[0].rstrip("/").rsplit("/", 1)[-1][:60]
         for area, _st, got, by in d.ix.docs.get(k, ()):
             for a in (maps if area == "" else [area] if area in maps else []):
-                pf.add(unit, a, Unit(got.state, got.n, got.why, got.day), by)
+                pf.add(unit, a, replace(got), by)
     return [("doc", k) for k in keys]
 
 
@@ -872,9 +874,10 @@ def judge(d, row, maps):
                 continue
             for u, by in d.ix.get(unit, a, row["state"]):
                 before = pf.units[unit].get(a)
-                pf.add(unit, a, Unit(u.state, u.n, u.why, u.day), by)
+                pf.add(unit, a, replace(u), by)
                 if pf.units[unit][a] is not before and u.state != "not":
                     under[by].add(unit)
+                    pf.other.add((unit, a))
     if not units:
         return "unknown", "; ".join(dict.fromkeys(pf.notes)) or "nothing read", pf
     known = claimed or any(pf.units.get(u) for u in units)
@@ -985,11 +988,16 @@ def proof_words(d, row, maps, pf, units, days, by, how, under):
                     file_bytes += ln["n"]
     alone = not regs and not srcs                            # nothing of its own: the numbers of the layers as others read them
     whole = False
-    if alone:
-        for unit in units:
-            for a, u in pf.units.get(unit, {}).items():
+    shared = {}                                              # a service read as one: its layers' features came as one number
+    for unit in units:
+        for a, u in pf.units.get(unit, {}).items():
+            if alone or (unit, a) in pf.other:
                 per[a] += u.n
-            whole |= pf.by[unit] == {"species_collect.py"}
+                if u.of and not u.n:
+                    shared[unit[0], a] = u.of
+        whole |= alone and pf.by[unit] == {"species_collect.py"}
+    for (_svc, a), n in shared.items():
+        per[a] += n
     keys = [r["key"] for r in regs]
     who = " and ".join(sorted(by)) or "11g_stored.py"
     what = "reaches with a value" if kinds and kinds <= {"tiles", "image", "colours"} else "features"
@@ -1066,7 +1074,7 @@ def main():
         row = dict(id=r["id"], state=r["state"], kind=r["kind"], was=state, verdict=verdict, maps=" ".join(maps),
                    url=r["url"], product=r["product"][:120], why=text)
         if state not in FAILING:
-            if state == "read" and verdict in ("partial", "not"):
+            if state in ("read", "stored") and verdict in ("partial", "not"):
                 contra.append(row)
             continue
         if verdict == "read":

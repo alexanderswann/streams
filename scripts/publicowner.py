@@ -16,7 +16,11 @@ A word of a firm, a church, a club, a trust or a family anywhere in the name say
 "City Bank", "Tinsel Town Inc", "County Line Church"), and so does a second owner who isn't a public office (OFFICE).
 Where the name leaves a doubt the parcel stays private: land wrongly shown as public sends someone onto private ground,
 land wrongly shown as private only sends them to ask. So state universities, volunteer fire companies, conservancies
-and "Smith Co" (a county or a company) stay as they were."""
+and "Smith Co" (a county or a company) stay as they were.
+
+kind() says which: 1 a public body, 2 the military (landwords.FORCES), 3 a tribe or its trust land. A base's parcel and a tribe's were
+"public access not recorded: check with the owner" or plain private until 2026-12-30; the page says of the one that it is closed unless the
+base says otherwise, of the other that the tribe's rules apply."""
 import json, re, sys
 
 from landnames import EASEMENT
@@ -42,20 +46,24 @@ PRIVATE = re.compile(
     r"DEVELOPERS|BUILDERS|RENTALS?|LEASING|MOTORS?|MARKET|CATTLE|TIMBER|LUMBER|RAILROAD|RAILWAY|HABITAT|HOSPITAL|"
     r"COOPERATIVE|CO ?OP|ELECTRIC|LODGE|LEGION|VFW|GRANGE|YMCA|CONSERVANCY|ALLIANCE|LEAGUE|JR|SR|ET ?AL|ET ?UX|ET ?VIR|"
     r"ADVISORY|LIFE|SURVIVOR\w*|DBA|GROUP|SERVICES|SYSTEMS|SOLUTIONS|VENTURES?|HUNTING|SPORTSMEN\S*|STEEL|GYPSUM|PIPE)\b")
+# (rolls run the office's name on without a space: "Commonwealth Of Virginiavdot")
 STATE_OF = re.compile(rf"^(?:STATE|COMMONWEALTH|COMM?|COM) OF {ST}\b|^{ST} (?:STATE|COMMONWEALTH) OF\b|"
-                      rf"^{ST} COMMONWEALTH$|^STATE {ST}$")
-UNIT_OF = re.compile(rf"^{UNIT} OF [A-Z]+\b|^[A-Z' ]+ {UNIT} OF(?: THE)?$")
+                      rf"^{ST} COMMONWEALTH$|^STATE {ST}$|^COMMONWEALTH OF (?:VIRGINIA|PENN|MASS|KENTUCKY)|"
+                      rf"^{ST} (?:COMMONWEALTH|COMWTH|COMWLTH|COMM|STATE) (?:DEPT|DEPARTMENT)\b")
+# ("Cambridge Village Of" is a roll's way to write a municipality; "Village of X" may be a housing estate: WEAK)
+UNIT_OF = re.compile(rf"^{UNIT} OF [A-Z]+\b|^[A-Z' ]+ (?:{UNIT[3:-1]}|VILLAGE|INC VILLAGE) OF(?: THE)?(?: \d+)?$|^[A-Z' ]+ COUNTY (?:BOARD|BD) OF$")
 ENDS = re.compile(r"^((?:[A-Z']+ ){0,2}[A-Z']+) (TOWNSHIP|TWP|BOROUGH)$")
-WEAK = re.compile(r"^((?:[A-Z']+ ){0,2}[A-Z']+) (?:COUNTY|CITY|TOWN|BORO)$|^(?:CITY|COUNTY|BOROUGH|TOWNSHIP) ((?:[A-Z']+ ){0,2}[A-Z']+)$")
+WEAK = re.compile(r"^((?:[A-Z']+ ){0,2}[A-Z']+) (?:COUNTY|CITY|TOWN|BORO|VILLAGE)$|^(?:CITY|COUNTY|BOROUGH|TOWNSHIP|VILLAGE OF) ((?:[A-Z']+ ){0,2}[A-Z']+)$")
 FEDERAL = re.compile(
     r"^(?:UNITED STATES|U ?S)(?: OF AMERICA| OF AMER| AMERICA| ?A| GOVERNMENT| GOVT)?$|^UNITED STATES OF AMERICA\b|"
     r"\b(?:UNITED STATES|U ?S A?|USA) (?:\w+ )?(?:DEPT|DEPARTMENT|FOREST|POSTAL|ARMY|NAVY|GOVERNMENT|GOVT|BUREAU|FISH)\b|"
-    r"^(?:U ?S ?A? )?(?:NATIONAL )?(?:FOREST SERVICE|PARK SERVICE)$|\bCORPS OF ENGINEERS\b|^BUREAU OF (?:LAND|RECLAMATION|INDIAN)")
+    r"^UNITED ST OF AM\w*\b|^(?:[A-Z']+ ){1,3}NATIONAL FOREST$|^(?:U ?S ?A? )?(?:NATIONAL )?(?:FOREST SERVICE|PARK SERVICE)$|\bCORPS OF ENGINEERS\b|^BUREAU OF (?:LAND|RECLAMATION|INDIAN)")
 BODY = re.compile(
     r"\bSCHO?O?L? (?:DISTRICT|DIST|BOARD|BD)\b|\b(?:BOARD|BD) OF (?:& )?(?:EDUCATION|EDUC|ED|SUPERVISORS|SUPV\w*|SUPRS|"
     r"COMMISSIONERS|COUNTY COMM\w*|PUBLIC \w+|TRANSPORTATION)\b|\b(?:COUNTY|TOWNSHIP|TWP) (?:SUPERVISORS|COMMISSIONERS)$|"
     r"\b(?:COUNTY|CITY|CO|PUBLIC) SCHOOLS?$|\bCOUNTY COMMISSION(?:ERS)?\b|"
-    r"\bAUTHORITY\b|^PORT OF [A-Z]+|"
+    r"AUTHORITY\b|^PORT OF [A-Z]+|^(?:PENN|V|NC|SC|T|G|O|WY|CT|DEL|MASS|M|WV|I)DOT\b|^(?:GAME|WILDLIFE) (?:COMM|COMMISSION)$|\b(?:CO|COUNTY) COMM(?:ISSION)?$|"
+    r"\b(?:GAME|FISH) & (?:FISH|GAME|INLAND FISHERIES|BOAT) COMM\b|"
     # ("Auth" is a surname too: only beside a body's word)
     r"\b(?:SERVICE|SEWER|SEWAGE|WATER|HOUSING|DEVT?|DEVELOPMENT|REDEVELOPMENT|MUN\w*|IPL|UTILITY|AIRPORT|TRANS\w*|PORT|JOINT|"
     r"SCHOOL|DIST|STATE|TWP|TOWNSHIP|BOROUGH|BORO|CITY|COUNTY|WASTE|COLLEGE|MAINT|FAC|RENEWAL|PARKING|SANIT\w+|REGIONAL|GENERAL|"
@@ -71,7 +79,7 @@ BODY = re.compile(
 OFFICE = re.compile(r"\b(OFFICES?|CLERK\S*|MANAGER\S*|DEPT|DEPARTMENT|AGENCY|DIVISION|BUREAU|BOARD|EDUCATION|SCHOOLS?|WORKS|"
                     r"RECREATION|PARKS?|SEWER|WATER|SANITA\w+|REDEVELOPMENT|ECONOMIC|TRANSIT|WILDLIFE|GAME|BOAT|FISH|FORESTRY|TREASURER|SELECTMEN|SELECTBOARD|ATTORNEY|"
                     r"FINANCE|HOUSING|TRANSPORTATION|HIGHWAYS?|GARAGE|MUNICIPAL|LANDFILL|LIBRARY|AIRPORT|COURTHOUSE|HALL|"
-                    r"REAL ESTATE|RIGHT OF WAY|GROUNDS|RESOURCES|SUPERVISORS|COMMISSION|COMMISSIONERS|UTILITIES|PLANNING|"
+                    r"REAL ESTATE|OPEN SPACE|WATERSHED|CEMETERY|DEEP|RIGHT OF WAY|GROUNDS|RESOURCES|SUPERVISORS|COMMISSION|COMMISSIONERS|UTILITIES|PLANNING|"
                     r"PURCHASING|PUBLIC|AUTHORITY|STATE|COUNTY|CITY|TOWN|TOWNSHIP|BOROUGH)\b")
 
 
@@ -102,7 +110,7 @@ def places(names, counties=()):
     out = {norm(c.split(",")[0]).removesuffix(" COUNTY").removesuffix(" CITY") for c in counties}
     for x in names:
         for n in () if PRIVATE.search(norm(x)) else norm(x).split(" & "):
-            m = re.match(rf"^{UNIT} OF ([A-Z' ]+)$|^([A-Z' ]+) {UNIT} OF(?: THE)?$", n) or ENDS.match(n)
+            m = re.match(rf"^{UNIT} OF ([A-Z' ]+)$|^([A-Z' ]+) (?:{UNIT[3:-1]}|VILLAGE) OF(?: THE)?(?: \d+)?$", n) or ENDS.match(n)
             if m:
                 out.add(LAST_STATE.sub("", next(filter(None, m.groups()))))
     return out
@@ -115,16 +123,37 @@ def is_public(name, places=frozenset()):
         return False
     parts = n.split(" & ")                 # two owners, or one name's own "&" ("Water & Sewer Authority")
     ok = [_one(p, places) for p in parts]
-    return (any(ok) or _one(n, places)) and all(o or OFFICE.search(p) for o, p in zip(ok, parts))
+    return (any(ok) or _one(n, places)) and all(o or OFFICE.search(p) or len(p.replace(" ", "")) <= 3 for o, p in zip(ok, parts))
+
+
+# a tribe by its own name's form ("Eastern Band of Cherokee Indians", "Pit River Tribe", "Monacan Indian Nation"), or land held in trust for one
+TRIBE = re.compile(r"\bBAND OF (?:[A-Z']+ )+INDIA\w*|\b(?:EASTERN|WESTERN) BAND OF [A-Z]+\b|\bINDIAN (?:TRIBE|NATION|RESERVATION|COLONY|RANCHERIA)\b|\bRANCHERIA\b|"
+                   r"\bCONFEDERATED TRIBES?\b|^(?:[A-Z']+ ){1,4}TRIBE(?: OF [A-Z' ]+)?$|\bTRIBAL (?:COUNCIL|TRUST|GOVERNMENT|HOUSING|LANDS?)\b|"
+                   r"\b(?:CHEROKEE|YAKAMA|SENECA|CATAWBA|ONEIDA|ONONDAGA|NAVAJO|CHICKASAW|CHOCTAW) NATION\b")
+NOT_TRIBE = re.compile(r"\b(LLC|INC|LP|CHURCH|CLUB|LODGE|SCOUTS?|CAMP|PROPERTIES|FARMS?|MUSEUM|ASSN|ASSOCIATION|RED ?MEN)\b")
+# the military as a tax roll writes it, beside landwords.FORCES ("United States Navy", "Military Dept Of VA")
+MILITARY = re.compile(r"\b(?:UNITED STATES|U ?S A?|USA) (?:ARMY|NAVY|AIR FORCE|MARINE CORPS)\b(?! CORPS)|\bNATIONAL GUARD\b|\bDEP\w* OF (?:THE )?(?:DEFEN[CS]E|ARMY|NAVY|"
+                      r"AIR FORCE|MILITARY)\b|\bMILITARY (?:DEPT|DEPARTMENT|DIVISION|AFFAIRS|BOARD)\b")
+
+
+def kind(name, places=frozenset()):
+    """0 a private owner, 1 a public body, 2 the military, 3 a tribe."""
+    n = norm(name)
+    if TRIBE.search(n) and not NOT_TRIBE.search(n):
+        return 3
+    if MILITARY.search(n) and not re.search(r"\bCORPS? OF ENG|\bARMY CORPS", n) and not PRIVATE.search(n):
+        return 2
+    return int(is_public(name, places))
 
 
 def mark(P):
-    """11d_parcels.py's PARCELS with a 1 at the end of each public body's parcel (its 7th value); returns their number."""
+    """11d_parcels.py's PARCELS with kind() at the end of each public body's, base's or tribe's parcel (its 7th value); returns the number
+    of parcels marked."""
     known = places(P["s"], P.get("yn") or ())
-    pub = [is_public(s, known) for s in P["s"]]
+    pub = [kind(s, known) for s in P["s"]]
     for f in P["f"]:
-        f[6:] = [1] if pub[f[3]] else []
-    return sum(pub[f[3]] for f in P["f"])
+        f[6:] = [pub[f[3]]] if pub[f[3]] else []
+    return sum(pub[f[3]] > 0 for f in P["f"])
 
 
 if __name__ == "__main__":      # publicowner.py <parcels_data.js>: mark a file built before this rule, nothing fetched

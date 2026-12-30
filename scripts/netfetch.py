@@ -711,6 +711,16 @@ def fresh_copy(name, days):
     return None
 
 
+def copy_day(name):
+    """The day the last good copy of `name` was fetched, or None without one."""
+    try:
+        with gzip.open(f"{_dir()}/{name}.json.gz", "rt") as f:
+            m = re.search(r'"fetched": "([^"]+)"', f.read(200))
+        return dt.datetime.fromisoformat(m.group(1)).date() if m else None
+    except (OSError, ValueError):
+        return None
+
+
 GROWS_PAUSE = 30
 
 

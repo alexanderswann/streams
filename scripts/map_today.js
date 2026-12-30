@@ -741,7 +741,8 @@
     return box;
   }
   // the colour key's lines while Today is on
-  function key() {
+  // (shut: the map has creeks on land closed to the public, which get no color of today's)
+  function key(shut) {
     if (state === "busy") return "Getting today's water and weather…";
     if (state === "failed" || !L) return `Today's numbers couldn't be loaded. <a href="#" class="td-again">Try again</a>`;
     const S = L.S, n = L.rows.length, m = L.wrows.length;
@@ -749,7 +750,7 @@
     return (got.length ? `The score × how each creek fishes ${asof ? "that day" : "today"}: its flow against its own usual for the date, its water temperature, sun and mud. From ${got.join(", ")}${asof ? "" : ", " + clock(S.t)}.` +
         (n ? " Most creeks are estimates from nearby gauges; the card says which." : " <b>No stream gauge numbers came, so high or low water doesn't show.</b>") : "No live numbers came: every creek reads as usual for the date.") +
       (S.err.length && got.length ? ` <b>Missing: ${esc(S.err.join(", "))}.</b>` : "") + (S.kept ? " No newer numbers came." : "") +
-      ` Gray = under 15. <a href="#" class="td-again">Update</a><div>USGS (provisional) · Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, CC BY 4.0</div>`;
+      ` Gray = under 15${shut ? ", or closed to the public" : ""}. <a href="#" class="td-again">Update</a><div>USGS (provisional) · Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, CC BY 4.0</div>`;
   }
   // the colours' value for the map (map3d.html): the reach's own rating x the score where it has been worked out, else (the
   // small zoomed-out lines) this half-month's calendar value x its drainage's mean change

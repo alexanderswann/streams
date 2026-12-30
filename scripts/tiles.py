@@ -25,6 +25,7 @@ import shapely
 from shapely.geometry import shape
 
 sys.path.insert(0, os.path.dirname(__file__))
+import deadlinks
 import mapsearch
 import tilelib
 import troutcal
@@ -54,10 +55,10 @@ TILED = {
     "critical_habitat": (8, 13, 2.0, ()),
     # the waterfalls and swimming holes from the area's opening view (2026-12-01, the user's option 3 of falls-swim): a few
     # hundred points; the creek a card reads (06_map.py: cr, akm, wc, th, ap, dr) comes with the tap
-    "falls": (5, 13, 0, ("html", "cr", "akm", "wc", "th", "ap", "dr")),
+    "falls": (5, 13, 0, ("html", "nb", "cr", "akm", "wc", "th", "ap", "dr", "wr", "wn")),
     # the unmapped finds (05f: wy its why, pl pm its pool); pq, pt: the profile their card's "See it on the creek
     # profile" opens and the drop's own point it opens at (06_map.py), with the tap
-    "unmapped": (5, 13, 0, ("cr", "akm", "wc", "th", "ap", "dr", "run", "wy", "pl", "pm", "pq", "pt")),
+    "unmapped": (5, 13, 0, ("cr", "akm", "wc", "th", "ap", "dr", "wr", "wn", "run", "wy", "pl", "pm", "pq", "pt")),
     "trout": (10, 13, 0, ("html",)),
     "barriers": (10, 13, 0, ("html",)),              # the fish barriers (11g_barriers.py): thousands on a map
     "bedrock": (8, 13, 4.0, ()),                     # the rock classes (11f_bedrock.py), from zoom 8 as the land layers
@@ -65,7 +66,7 @@ TILED = {
 # kept in map3d_core.js: gauges (map_gauges.js recolours them in place), springs, wilderness, closure_areas (small)
 # a reach's own keys kept in its tile (style, filters, specs, Similar streams, hover label, profile link, detail key)
 TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "ss", "fl", "a", "q", "gr", "le", "sp", "ssp", "spn", "np", "g", "lk",
-             "dm"]                                      # the drive in minutes (creekfacts.py), for the drive time filter
+             "shut", "dm"]                              # the drive in minutes (creekfacts.py), for the drive time filter
 LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles below zoom 9 (the popup gets them from detail)
 # numbers kept as whole numbers in the tiles (smaller, and exact: x / scale gives the very double JSON did); the page
 # divides them back (map_tiles.js SCALE)
@@ -317,7 +318,7 @@ def land(src, out):
     the land ownership layer, reads them once it is turned on: its own vector source, so the map's other tiles carry
     none of it). Layers: land (each piece's properties as land_data.js has them, its rings drawn), land-lbl (its name
     points, from zoom 13: t its name, c its class), parcels (from zoom 13, as map_land.js shows them: n, src, y as parcels_data.js has them, and nm,
-    the owner's name, so the names' table needn't load whole; pb a public body's), parcels-pb (those alone, at every zoom:
+    the owner's name, so the names' table needn't load whole; pb publicowner.kind(); eh, ep the easement's holder and whether on part of it), parcels-pb (those alone, at every zoom:
     they are drawn over private land's stripes), parcels-lbl (t, the owner's name; pb). land_core.js keeps
     LAND's tables (s, o, y, g: the popups' words) and PARCELS' sources, without their shapes."""
     L = load_js(f"{src}/land_data.js")
@@ -327,6 +328,8 @@ def land(src, out):
     if not L:
         return None
     P = load_js(f"{src}/parcels_data.js")
+    for t in (L, P):                               # the links of its cards (contacts, county viewers, rules, terms) that are dead: not the shapes
+        deadlinks.clean({k: v for k, v in (t or {}).items() if k != "f"})
     lt = tilelib.TileSet(maxzoom=13, minzoom=5)
     S = lambda i: L["s"][i] if isinstance(i, int) and 0 <= i < len(L["s"]) else ""
     g, pr, lg, lp = [], [], [], []
@@ -340,7 +343,7 @@ def land(src, out):
         if t:
             for la, lo in p.get("l") or []:
                 lg.append(shapely.Point(lo / 1e5, la / 1e5))
-                lp.append({"t": t, "c": p.get("c"), "r": 2 if p.get("c") == 3 else 0})
+                lp.append({"t": t, "c": p.get("c"), "r": 2 if p.get("c") == 3 else 0, **({"x": 1} if p.get("x") else {})})
     n = {}
     if g:
         n["land"] = lt.add_layer("land", np.array(g, dtype=object), pr, minzoom=5, simplify=2.0, ids=np.arange(len(g)))
@@ -348,14 +351,15 @@ def land(src, out):
         n["land-lbl"] = lt.add_layer("land-lbl", np.array(lg, dtype=object), lp, minzoom=13, simplify=0)
     if P and P.get("f"):
         g, pr, lg, lp = [], [], [], []
-        for f in P["f"]:
+        for i_, f in enumerate(P["f"]):
             shp = rings_shape(f[0])
             if shp is None:
                 continue
             nm = P["s"][f[3]] if isinstance(f[3], int) and 0 <= f[3] < len(P["s"]) else ""
             g.append(shp)
-            pb = {"pb": 1} if len(f) > 6 else {}
-            pr.append({"n": f[3], "src": f[4], "y": f[5], "nm": nm, **pb})
+            pb = {"pb": f[6]} if len(f) > 6 else {}
+            ez = (P.get("ez") or {}).get(str(i_))           # the easement it lies on: its holder, and whether on part of it only
+            pr.append({"n": f[3], "src": f[4], "y": f[5], "nm": nm, **pb, **({"eh": ez[0], "ep": ez[1]} if ez else {}), **({"ek": ez[2]} if ez and len(ez) > 2 else {})})
             if nm:
                 lg.append(shapely.Point(f[2] / 1e5, f[1] / 1e5))
                 lp.append({"t": nm, **pb})
@@ -371,7 +375,7 @@ def land(src, out):
     n["zb"], n["maxzoom"] = info["zb"], lt.maxzoom
     core = "window.LAND=" + json.dumps({k: v for k, v in L.items() if k != "f"}, separators=(",", ":"))
     if P:
-        core += ";\nwindow.PARCELS=" + json.dumps({**{k: v for k, v in P.items() if k not in ("f", "s")}, "s": []}, separators=(",", ":"))
+        core += ";\nwindow.PARCELS=" + json.dumps({**{k: v for k, v in P.items() if k not in ("f", "s", "ez")}, "s": []}, separators=(",", ":"))
     open(f"{out}/land_core.js", "w").write(core.replace("</", "<\\/") + ";\n")
     print("land.pmtiles", info, n, "| land_core.js", len(core), "bytes", flush=True)
     return n

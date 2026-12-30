@@ -214,7 +214,7 @@ swimming: the popups' NHD flow class and the drop / plunge-pool and waterfall la
 | The Smokies | North Carolina WRC's mountain trout waters by class (Hatchery Supported and Delayed Harvest, which it stocks, catch-and-release, named Wild Trout Waters; not the game lands' blanket "Wild Trout Waters unless otherwise noted", which covers every creek there); Tennessee WRA's stocking sites, electrofishing samples (1996-2022) and brook trout genetics collections |
 | The Smokies (park and tribe) | the national park's own trout distribution map (its "No Fish" code marks unsampled streams and is not used; segments it marks internal are left out) and the Cherokee tribal fishing zones (the Raven Fork trophy section and the Enterprise Waters) |
 | The Adirondacks | New York DEC's categorized trout stream reaches (Wild-Quality, Stocked, Stocked-Extended, with the species and number stocked), the streams classed trout (T) or trout spawning (TS) in the state's water quality standards, and public fishing access along trout streams (DEC's fishing rights easements). DEC publishes no survey layer, and its pond stocking list has towns, not coordinates |
-| All but LA and Jackson | Trout Unlimited's brook trout patches, from New York and Connecticut to Georgia (a patch of brown and rainbow trout only is not called a brook trout patch) |
+| All but LA and Jackson | The Eastern Brook Trout Joint Venture's brook trout patches, from New York and Connecticut to Georgia: its 2024 edition (`scoring.BROOK_PATCHES`, the user's choice of 2026-12-30), Trout Unlimited's older copy where that can't be read (a patch of brown and rainbow trout only is not called a brook trout patch) |
 | All but LA | iNaturalist (rainbow, brown, brook and cutthroat trout). A no-trout sample counts for the same creek within 1.5 km only, and only Connecticut's and Tennessee's electrofishing samples make one |
 
 Each source marks its records of wild brook trout (`wild_brook`: a survey that found them, a water it lists for them),
@@ -613,12 +613,21 @@ parking test still use them; on flat ground (under the area's relief
 within 1 km), a way that is unnamed, on no route and follows no official trail, unless it runs along the water (half
 its length within 150 m of a reach the map draws or of a lake: `trailrules.py`, the user's choice of 2026-11-25); private
 fire roads unless walking is allowed. Unnamed OSM paths that follow no official trail or route are "possibly
-unofficial" (use trails, firebreaks), dotted and shown only from zoom 13; an unnamed bike path is not. **Mountain
-bikes**, first rule that applies: none in wilderness, on the PCT, where OSM says no or where the trail is closed; then
-the agencies' designations (USFS trails: no under an order in `bicycle_restricted`, yes when `allowed_terra_use`
-contains 3, "N/A" meaning no information, not a ban; State Parks routes; the NPS Santa Monica Mountains inventory);
-then OSM bicycle tags; fire roads outside wilderness; state-park singletrack "probably not"; other Forest Service
-trails "likely" (open to bikes unless an order closes them). LA County's Eaton Fire layer closes the trails and roads
+unofficial" (use trails, firebreaks), dotted and shown only from zoom 13; an unnamed bike path is not. NDT's winter
+trails (type "Snow Trail": the forests' ski and snowmobile routes) name no path either; where nothing else has a path
+they are drawn for what they are, and no way in uses them. **Mountain bikes** (`bikerules.py`, the first rule that
+applies): none in land closed to everybody (`closedwaters.py`), in a wilderness, on the Pacific Crest, the Appalachian
+and Vermont's Long Trail (by route, and by the names the Forest Service gives them: "PCT SECTION 21", "ANST"), where
+OSM says no, or where the trail is closed (an agency's record of its bikes goes before OSM's "private"); then the
+land's owner: the Forest Service's record (an order in `bicycle_restricted`, uses in `allowed_terra_use`, with the
+months and e-bikes it gives; "N/A" is no information, not a ban), a national park's own list of bike routes
+(`data/bike_rules.csv`: each rule with its page and the day it was read) or the uses its trail layer lists, else no
+bikes unless posted; State Parks routes; Connecticut's blue-blazed trails for walkers only. A rail trail, bike path or
+signed bike route keeps its own yes where a hiking route shares it. Then OSM's bicycle tags and the states' records.
+A fire road nobody has a rule for is "likely" (a rule of thumb), and so are other Forest Service trails; state-park
+singletrack and Pennsylvania's game lands off their posted routes "probably not". A piece of a trail nobody speaks of
+takes the word of the rest of it. The card says who says the opposite, the months and whose rule it is
+(`map_trails.js`); `audit/scripts/trails_say.py` checks the built layer. LA County's Eaton Fire layer closes the trails and roads
 it lists, and everything inside its closure areas. **Not used:** AllTrails, Gaia GPS, CalTopo, the Strava heatmap,
 Wikiloc and Hiking Project (their terms forbid it), and Ventura County's trail layer (internal use only); Gaia's
 trails are largely the same open sources. OSM data is ODbL: credit it, and share-alike applies if you publish the
@@ -873,6 +882,12 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   organizations with no contact and the counties with no viewer. The look is the user's pick of three iPhone mockups:
   public land solid green, conservation land teal, tribal land violet, private land red stripes, with a key in plain
   words and names written on the land once zoomed in.
+  Its words are the rules of `scripts/landwords.py` (2026-12-30): military land (by its holder, never the Army Corps'
+  lakes) is closed unless the base says otherwise, drawn with the private stripes in grey; tribal land follows the
+  tribe's rules and may ask for its permit; land filed under a government whose owner or unit is a club, an association
+  or a firm by name is "ask first"; where two records of one piece disagree the card gives the more careful word and
+  names both; each piece names its own source and that source's day. `audit/scripts/land_says.py` (in `run_all.sh`)
+  fails when a built map breaks one of these.
 - `11d_parcels.py` (after `11c_land.py`): **owners' names for the private parcels beside the water**
   (`parcels_data.js`, loaded by `map_land.js` once zoomed in to 13 with the land layer on). It takes every parcel on
   the land layer's private land that touches a drawn stream or a lake's shore within 30 m, from the official parcel
@@ -880,7 +895,8 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   openly with no reuse terms stated (the user's choice, 2026-11-25). Never one whose terms restrict or forbid reuse,
   never a data broker. The servers are asked only for parcels near the water (an ArcGIS distance query along the
   streams and lake shores, a cell at a time) and only for the owner fields. A name a source withholds by law shows as
-  withheld. Each popup gives the owner, the source and its date, and the county's official record; never a mailing
+  withheld. A public body's parcel, a base's and a tribe's are told by the owner's name (`scripts/publicowner.py`), and
+  a parcel under a conservation easement says who holds it. Each popup gives the owner, the source and its date, and the county's official record; never a mailing
   address. A source that can't be read leaves its counties without names (a NOTE), and its last good copy is used
   offline. Each layer is on the credits page with its licence.
 - **Trout evidence** (`context/trout_evidence.gpkg`): in LA CDFW Heritage & Wild Trout Program surveys (trout found
@@ -995,13 +1011,17 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   lake's second outlet the drainage of the creek its lake's main outlet starts.
   **Wild brook trout water** is sized for brook trout, which live in smaller creeks than the other trout
   (`BROOK_SCALE`; the user's choice, 2026-11-22): its drainage counts six times over, so the credit starts at
-  0.06 sq mi instead of 0.39 and is full from 3.2 sq mi instead of 19. It is a reach that a designation of wild brook
-  trout covers (any of them, not only the label the map shows: a Trout Unlimited / EBTJV brook trout patch; Vermont's
-  brook trout waters; a Virginia wild trout stream or a Pennsylvania Class A stream with brook trout; the Smokies
-  park's brook trout segments; a Wyoming trout stream with brook trout among its game fish), or where a survey found
-  wild brook trout in the last 10 years and no later survey found none. Stocking lists, iNaturalist sightings (they
+  0.06 sq mi instead of 0.39 and is full from 3.2 sq mi instead of 19. A list makes a reach that (any list covering it, not
+  only the label the map shows) where it is a list of brook trout: a brook trout patch with brook trout alone, a Class A,
+  Virginia, Vermont, Smokies or Wyoming stream listed for them alone. One that names other trout beside them does so only on
+  a creek under 10 sq mi (5 in Georgia, the Carolinas and Tennessee), where the surveys found brook trout to be half or more
+  of the trout on most creeks so listed; a creek's own lists go before a patch's (`brookpatches.brook_lists`, which has the
+  numbers). No list does on a stream of 50 sq mi or more. A survey does where it found wild brook trout, half or more of the
+  trout where it counted them, and no later survey found none: in the last 10 years on any stream, earlier only under 50 sq
+  mi; there a record that gives no share of the trout (names several, or is a table of brook trout alone) doesn't count.
+  The card still says every list that names brook trout there. Stocking lists, iNaturalist sightings (they
   can't tell wild fish from stocked), New York's Wild-Quality class and Connecticut's Wild Trout Management Areas
-  (they name no species) don't count. Nothing scores lower, and other creeks are unchanged.
+  (they name no species) don't count.
 - **thermal:** 50% water temperature, 35% summer shade, 15% north-facing mountainside. Water temperature is the
   reach's estimated July–August daytime water temperature (*Water temperature* below): full credit at 20 °C or
   cooler, none at 25 °C or warmer, the same in every area because a trout's limits are water temperatures; no penalty
@@ -1065,7 +1085,7 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   "Complete" is the source's own word (`barriers.SAID`: every word of every inventory and what we make of it, 2026-12-29).
   Washington's natural barriers don't say how far they stop fish, so they don't count: the national inventory calls
   Shipherd Falls on the Wind River no barrier and Moulton Falls a partial one. A ×0.5 above such a waterfall with no trout on
-  record up there is written and off (`scoring.BARRIER_EMPTY_ON`): of the 42 creeks above one with a first every-fish
+  record up there is written and off, by the user's choice of 2026-12-30 (`scoring.BARRIER_EMPTY_ON`): of the 42 creeks above one with a first every-fish
   survey (2026-12-29, all in the West) 41 had trout, as many as like creeks with no fall below. Were it on, it and "none
   found" would never both mark a reach down: the lower of the two counts (`scoring.one_lowering`).
 - **acid:** ×0.2 on water measured under pH 5.0 (`chemistry.py`), never where trout are recorded. A state's trout water
@@ -1086,6 +1106,16 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   flume and the like, with no natural word in the name (creek, river, wash, brook, branch, fork, run) and no trout
   record (in LA the three aqueducts and the named flood channels). A natural name stays as it is, concrete or not
   (the Los Angeles River, Tujunga Wash).
+
+- **big rivers (`scoring.RIVER_SCORE`, "ab" since 2026-12-30: the user chose both changes):** "a": shade and the valley's side keep their full weight on a stream
+  draining 10 sq mi or less and have none from 100 sq mi on (evenly by its logarithm between), and the water's temperature takes what they lose: they
+  can no longer cool a wide river. A river's side arms are sized as the river (`11_context.py`'s `stream_size`). "ab": besides, the state's own class
+  of trout water closes a part of what is left to 100 (`CLASS_LIFT`): half for the best (Wyoming's blue ribbon, Pennsylvania's Class A, Virginia's
+  class I), a quarter for the second (red ribbon, class II), less by every term that marks the reach down; no class takes anything off. Only the
+  reach's own class counts (`classscope.own_class`, `trout_class` in the context tables): along half of the reach or more, never from the river a creek
+  joins, nor a river's from a creek. The cards say both ("wide river: shade not counted", "Wyoming's blue ribbon water: half of the way to 100").
+  Off, no score and no page changes (`pages.score_js`). On: set the word, then run `06_map.py` and `06p_pages.py`, on context tables written since
+  2026-12-30.
 
 Critical habitat, wilderness and non-Forest-Service land are shown as flags, not scored. Critical habitat is USFWS/NMFS
 *designated* habitat, not a closure map: Forest Service closures for arroyo toad and other species are set by forest

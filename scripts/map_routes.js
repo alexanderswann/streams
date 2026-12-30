@@ -79,7 +79,7 @@
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   // the popup's line: filled in by fill() once the routes are loaded (no line where the reach has no route at all)
-  window.routeRow = p => on() && !/^No route/.test(p.acc || "")
+  window.routeRow = p => on() && p.shut == null && !/^No route/.test(p.acc || "")     // (none on land closed to entry)
     ? `<tr class="rtr"><td>Route</td><td class="rtl"><span class="dm">…</span></td></tr>` : "";
   function fill(el, r, see) {
     const td = el && el.querySelector(".rtl");

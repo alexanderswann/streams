@@ -65,6 +65,7 @@ window.creekList = (function () {
       c.r.forEach(r => {
         if (!inside(q, r.x, r.y)) return;
         const p = F[r.id].properties, s = f ? f.scoreOf(p) : p.fs;
+        if (p.shut != null) return;            // land closed to the public (closedwaters.py): nowhere to send anyone
         if (s == null || s < LEAST || (f && !f.pass(p))) return;      // (the score itself decides: in a flood every creek is under it today)
         const td = T ? T.scored(s, r.id) : null; if (td !== null) live = true;
         const x = {c, r, s: Math.round(td === null ? s : td), d: drive(r)};

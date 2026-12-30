@@ -23,6 +23,7 @@ setting it has). Hidden areas (config.py hidden=True) and the sources only they 
 else on the site; they come back with the flag. So are archived areas (config.py's
 ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
+import csv
 import datetime as dt, fnmatch, glob, html, os, re
 import numpy as np, pandas as pd
 from config import AREAS, ROOT, worked_out
@@ -107,6 +108,14 @@ def _documents():
     return "; ".join(f"{a} ({', '.join(sorted(b))})" for a, b in t.groupby("title").surveyor) + "."
 
 
+def _hatch_charts():
+    """The hatch charts of data/hatch_chart_list.csv, for the credits: whose, and of which rivers."""
+    by = {}
+    for c in csv.DictReader(open(f"{ROOT}/data/hatch_chart_list.csv", newline="")):
+        by.setdefault(c["source"], {})[c["river"] or "their region"] = c["url"]
+    return "; ".join(f"{k} ({', '.join(sorted(v))})" for k, v in sorted(by.items())) + "."
+
+
 # The user's decisions on sources' terms, so that no later session asks again:
 # - 2026-11-25 (relayed word for word by the overview session):
 #   - Esri's base maps: "Keep as is" (licensed under Esri's Master License Agreement; drawn with no account or key).
@@ -148,13 +157,18 @@ SOURCES = [
       "names, inlets and outlets; springs; mapped waterfalls.",
       "all", PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey, National Hydrography Dataset",
       hosts=("prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography",), also=("flow", "lakes", "falls")),
+    S("usgs_springs", "streams", "USGS field-found springs and sinking creeks", "U.S. Geological Survey, with the University of Wyoming, Wyoming Game & Fish and the "
+      "National Park Service", "https://doi.org/10.5066/P9VV9E9J",
+      "Groundwater springs beside the upper Snake River (2021-2023), the springs of the western Smokies' dye traces (2017-2018) and of Shenandoah National Park "
+      "(1995-2001), and the places where Tennessee's karst creeks lose all their water into the ground (https://doi.org/10.5066/F74F1PZJ).",
+      "Points of the springs layer, beside NHD's.", ["src:wy_trout", "src:tn_trout", "src:va_trout"], PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey", hosts=("www.sciencebase.gov",)),
     S("nhdplus", "streams", "NHDPlus Version 2", "U.S. Environmental Protection Agency and U.S. Geological Survey",
       "https://www.epa.gov/waterdata/nhdplus-national-hydrography-dataset-plus",
       "The national stream network at 1:100,000 with drainage areas, routing and modelled mean monthly flows (EROM).",
       "The drainage that rivers bring in from beyond a map's edge, lake outlets, which arm a river's name follows, "
       "and outside California the summer flow estimate (EROM's mean flow, scaled by this area's gauges).",
       "all", "Public domain (USGS and EPA data); USGS asks to be credited.", USGS_TERMS,
-      hosts=("dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21",), also=("flow",)),
+      hosts=("dmap-data-commons-ow.s3.amazonaws.com", "dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21",), also=("flow",)),
     S("nhdplus_hr", "streams", "NHDPlus High Resolution (NHDPlus HR)", "U.S. Geological Survey",
       "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
       "NHD's 1:24,000 stream network with its value-added attributes: each line's total drainage area and the "
@@ -411,13 +425,20 @@ SOURCES = [
     S("owrd_misc_flows", "flow", "Surface Water Miscellaneous Measurements", "Oregon Water Resources Department",
       "https://gis.wrd.state.or.us/server/rest/services/dynamic/Surface_Water_Misc_Measurements_WGS84/FeatureServer",
       "OWRD's spot discharge measurements on streams and ditches, with date and flow.",
-      "Stored along the creeks to check the maps' summer flows; no class or score changes from it yet.",
+      "The usual late-summer low flow on the cards of the creeks measured; no class or score changes from it.",
       ["st:OR"], NONE_STATED, None, "Oregon Water Resources Department", hosts=()),
+    S("spring_flows", "flow", "Springs with a flow on record", "Virginia DEQ, West Virginia DEP, Pennsylvania DCNR, Wyoming State "
+      "Engineer's Office, California Geological Survey, U.S. Geological Survey", "https://www.waterqualitydata.us/",
+      "Springs with the flow measured at them, listed for them, or allowed by a water right.",
+      "Which creeks count as spring-fed where a card's late-summer low flow is estimated; no class or score changes from it.",
+      ["st:VA", "st:WV", "st:PA", "st:WY", "st:CA", "st:OR", "st:TN", "st:NC", "st:GA"], NONE_STATED, None,
+      "Virginia DEQ, West Virginia DEP, Pennsylvania DCNR, Wyoming State Engineer's Office, California Geological Survey, USGS", hosts=()),
     S("blm_or_discharge", "flow", "BLM Oregon water quality and quantity: stream discharge sample points",
       "Bureau of Land Management, Oregon State Office",
       "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_OR_Water_Quality_and_Quantity_Stream_Discharge_Sample_Publication_Point_Hub/FeatureServer",
       "Dated discharge measurements at BLM stream sampling sites in Oregon.",
-      "Stored along the creeks to check the maps' summer flows; no class or score changes from it yet.",
+      "The usual late-summer low flow on the cards of the creeks measured and of those around them; no class or score "
+      "changes from it.",
       ["st:OR"], "Provided by the BLM 'as is'; no licence stated.", None, "Bureau of Land Management", hosts=("services1.arcgis.com",)),
     S("odf_eof", "flow", "ODF concurred end-of-fish-use points (2024)", "Oregon Department of Forestry",
       "https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/ODF_Concurred_EoFs_2024/FeatureServer",
@@ -523,7 +544,7 @@ SOURCES = [
       "The river gauges the Weather Service reads and forecasts for, with their latest stage and flow.",
       "The river and lake gauges that aren't USGS gauges in the gauges layer, read live by your browser on a tap.",
       "all", "Public domain (a U.S. federal agency's work).", None, "NOAA National Weather Service, NWPS",
-      hosts=("api.water.noaa.gov",)),
+      hosts=("water.noaa.gov", "api.water.noaa.gov",)),
     # (gaugenets.py, 2026-12-10: the networks of gauge_networks.csv)
     S("owrd_gauges", "flow", "Gaging stations and near-real-time hydrographics", "Oregon Water Resources Department",
       "https://apps.wrd.state.or.us/apps/sw/hydro_near_real_time/",
@@ -580,12 +601,16 @@ SOURCES = [
       "down by them; and the "
       "fish community samples of the states (NC DEQ, GA EPD, NJDEP, Idaho DEQ, TDEC), EPA's National Rivers and "
       "Streams Assessment and the National Park Service: the trout, char, salmon and whitefish each found, for the "
-      "species filter and the popup, and their trout records (trout found, or a sample of every fish with none).",
+      "species filter and the popup, and their trout records (trout found, or a sample of every fish with none); and the "
+      "flows that state, federal and river-basin crews measured: the usual late-summer low flow on the cards of the "
+      "creeks they measured and of those around them.",
       "all", "No licence stated on the portal's pages; it asks for the citation below.",
       "https://www.waterqualitydata.us/portal_userguide/",
       "Water Quality Portal. Washington (DC): National Water Quality Monitoring Council, United States Geological "
       "Survey (USGS), Environmental Protection Agency (EPA); 2021. https://doi.org/10.5066/P9QRKUVJ",
       hosts=("www.waterqualitydata.us",), also=("hatches",)),
+    S("acis", "temp", "Applied Climate Information System (ACIS)", "NOAA Regional Climate Centers", "https://www.rcc-acis.org/", "PRISM's daily air temperatures, each summer since 1950, at the creeks.",
+      "How warm each summer was beside the usual one, for the water-temperature estimate.", "all", "No terms stated by the service; the grids are PRISM's (see PRISM above).", hosts=("data.rcc-acis.org",)),
     S("attains", "temp", "ATTAINS: states' assessed and impaired waters", "U.S. Environmental Protection Agency, "
       "from the states' water quality assessments (Clean Water Act sections 303(d) and 305(b))",
       "https://www.epa.gov/waterdata/attains",
@@ -676,13 +701,13 @@ SOURCES = [
       "from USGS itself).", ["st:CA"],
       "No terms on CDEC's pages, which link the Department of Water Resources' Conditions of Use.",
       "https://water.ca.gov/Conditions-of-Use", hosts=("cdec.water.ca.gov",)),
-    S("ceden", "temp", "CEDEN water chemistry results (California Environmental Data Exchange Network)",
+    S("ceden", "temp", "CEDEN water chemistry and habitat results (California Environmental Data Exchange Network)",
       "California State Water Resources Control Board, on the California Open Data Portal",
       "https://data.ca.gov/dataset/surface-water-chemistry-results",
       "Field and laboratory results of California's water quality programs, among them the water temperature read "
-      "at each sampling visit.",
+      "at each sampling visit, and the flow the survey crews measured.",
       "The July–August field water temperatures the water-temperature estimate is fitted to, beside the Water "
-      "Quality Portal's.", ["st:CA"],
+      "Quality Portal's; and the usual late-summer low flow on the cards of the creeks measured.", ["st:CA"],
       "No licence on the dataset's page (California Open Data Portal).", None,
       "California Environmental Data Exchange Network (CEDEN), State Water Resources Control Board",
       hosts=("data.ca.gov",)),
@@ -699,8 +724,8 @@ SOURCES = [
       "(stocking) locations; and its yearly Provisional Stocking Document (every water it plans to stock, with the "
       "species, size, program and months).",
       "Trout waters on the map, the surveys (trout found or not), the trout, char and salmon its high mountain lake "
-      "surveys [ds102] caught (CDFW's, the Sierra Lakes Inventory Project's and Redwood Sciences Lab's, 1995–2010: "
-      "the lakes' fish), the last year's stocking and the species each water "
+      "surveys [ds102] caught or didn't, with how each looked (CDFW's, the Sierra Lakes Inventory Project's and Redwood "
+      "Sciences Lab's, 1995 on: the lakes' fish), the lakes where it takes trout out for frogs [ds103], the last year's stocking and the species each water "
       "is stocked with in the popups and the "
       "fish score; the public boat launches of its fishing guide (California's boating facility survey) as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
       "src:cdfw_trout", "CC BY 4.0: free to use with credit; BIOS's citation satisfies it.", CC_BY,
@@ -813,7 +838,7 @@ SOURCES = [
       "stocked streams.", "src:or_trout",
       "No licence is stated on the schedule page or the sites maps (checked 2026-12-01).", None,
       "Oregon Department of Fish and Wildlife, trout stocking schedule and stocking sites",
-      hosts=("myodfw.com", "www.google.com")),
+      hosts=("dfw.state.or.us/fish/hatchery", "myodfw.com", "www.google.com")),
     S("wdfw_plants", "trout", "Washington fish plants", "Washington Department of Fish and Wildlife",
       "https://data.wa.gov/d/6fex-3r7d",
       "Every fish release from Washington's hatcheries, with the place, date, species, life stage and number "
@@ -837,7 +862,7 @@ SOURCES = [
       "Stocked water and its stocking dates for the stocked-trout score, the species stocked in the popups and "
       "the species filter, and every year's stockings in the cards' fish history.", "src:va_trout", "No licence stated (checked 2026-12-03).", None,
       "Virginia Department of Wildlife Resources, Daily Trout Stocking Schedule",
-      hosts=("dwr.virginia.gov/fishing/trout-stocking-schedule",)),
+      hosts=("servicesdev.dwr.virginia.gov", "dwr.virginia.gov/fishing/trout-stocking-schedule",)),
     S("wvdnr", "trout", "West Virginia Division of Natural Resources", "West Virginia Division of Natural Resources",
       "https://wvdnr.gov/fishing/fish-stocking/",
       "Its trout distribution on NHDPlus reaches (verified and high-likelihood trout water), its stocked trout streams "
@@ -869,7 +894,7 @@ SOURCES = [
       "Rhode Island's rivers, with those it stocks with trout marked.",
       "Stocked water for the stocked-trout score.", "src:ri_trout", "No licence stated (checked 2026-12-03).", None,
       "Rhode Island Department of Environmental Management",
-      hosts=("risegis.ri.gov", "services2.arcgis.com/s8zzg9pg23jueexq")),   # (RIGIS's copy on ArcGIS Online, the fallback)
+      hosts=("www.ri.gov/press", "risegis.ri.gov", "services2.arcgis.com/s8zzg9pg23jueexq")),   # (RIGIS's copy on ArcGIS Online, the fallback)
     S("md_dnr_stocking", "trout", "Maryland trout stocking", "Maryland Department of Natural Resources",
       "https://dnr.maryland.gov/fisheries/Pages/trout/stocking.aspx",
       "This year's trout stockings with the date, place, number and species, and the stocked places' lines; DNR's "
@@ -878,8 +903,13 @@ SOURCES = [
       "Stocked water, its stocking dates and amount for the stocked-trout score, and the species stocked.",
       "src:md_trout", "No licence stated (checked 2026-12-03).", None,
       "Maryland Department of Natural Resources; Maryland Department of the Environment (designated uses)",
-      hosts=("webapps02.dnr.state.md.us/dnrtroutstockingapi", "dnr.geodata.md.gov", "mde.geodata.md.gov",
+      hosts=("dnr.maryland.gov/fisheries", "webapps02.dnr.state.md.us/dnrtroutstockingapi", "dnr.geodata.md.gov", "mde.geodata.md.gov",
              "services.arcgis.com/njfnhdsucentvyjw")),
+    S("fws_hatcheries", "trout", "National fish hatcheries' pages", "U.S. Fish and Wildlife Service", "https://www.fws.gov/program/national-fish-hatchery-system",
+      "Where the Chattahoochee Forest and Dale Hollow hatcheries say they stock trout, and the hatcheries' releases by state (2023).", "Stocked waters in Georgia and Tennessee that no state list names.", ["st:GA,TN"],
+      "A U.S. Government work; no terms found on the pages.", hosts=("www.fws.gov/fish-hatchery", "www.fws.gov/page")),
+    S("fpc", "trout", "Fish Passage Center hatchery releases", "Fish Passage Center (Columbia Basin)", "https://www.fpc.org/", "Releases of hatchery salmon and steelhead in the Columbia basin.",
+      "Kept with the hatchery records; nothing is drawn from it.", ["st:WA,OR"], "No licence stated on the page.", hosts=("www.fpc.org",)),
     S("scdnr_stocking", "trout", "SCDNR weekly trout stocking summary", "South Carolina Department of Natural Resources",
       "https://www.dnr.sc.gov/fish/stocking/results.html",
       "The rivers and lakes stocked each day this week and last (kept a week a build), and the trout water classes "
@@ -887,7 +917,7 @@ SOURCES = [
       "Stocked water and its stocking dates for the stocked-trout score.", "src:sc_trout",
       "No licence stated (checked 2026-12-03).", None,
       "South Carolina Department of Natural Resources; SC Department of Environmental Services (water classes)",
-      hosts=("www.dnr.sc.gov/fish/stocking", "gis.des.sc.gov")),
+      hosts=("hatcheries.dnr.sc.gov", "www.dnr.sc.gov/fish/stocking", "gis.des.sc.gov")),
     S("njfw_trout", "trout", "New Jersey trout waters", "New Jersey Department of Environmental Protection",
       "https://dep.nj.gov/njfw/fishing/freshwater/trout-stocking-information/",
       "Fish & Wildlife's wild trout streams, trout conservation and catch-and-release areas, trout-stocked streams and "
@@ -900,7 +930,7 @@ SOURCES = [
       "https://myfwp.mt.gov/fishMT/plants/plantreport",
       "Every stocking since 1923 at its site, with the date, species and strain, number and size.",
       "Stocked water, its stocking dates and amount for the stocked-trout score, and the species stocked; every species kept.",
-      "src:mt_trout", "Published for public use as is; credit Montana Fish, Wildlife & Parks and the data date (checked 2026-12-03).", None, "Montana Fish, Wildlife & Parks", hosts=('services3.arcgis.com/cdxz8r11ht0mgzg1',)),
+      "src:mt_trout", "Published for public use as is; credit Montana Fish, Wildlife & Parks and the data date (checked 2026-12-03).", None, "Montana Fish, Wildlife & Parks", hosts=("fwp.mt.gov", "myfwp.mt.gov", 'services3.arcgis.com/cdxz8r11ht0mgzg1',)),
     S("cpw_stocking", "trout", "Colorado trout stocking", "Colorado Parks and Wildlife",
       "https://cpw.state.co.us/activities/fishing/fishing-awards-and-records/fish-stocking-report",
       "The Fishing Atlas's fishing spots marked stocked, and the weekly trout stocking report.",
@@ -910,12 +940,12 @@ SOURCES = [
       "https://dwrapps.utah.gov/fishstocking/Fish",
       "Every stocking by water and county, with the species, number, length and date (2002 on).",
       "Stocked water, its stocking dates and amount for the stocked-trout score, and the species stocked; every species kept.",
-      "src:ut_trout", "No licence stated (checked 2026-12-03).", None, "Utah Division of Wildlife Resources", hosts=('dwrapps.utah.gov/fishstocking',)),
+      "src:ut_trout", "No licence stated (checked 2026-12-03).", None, "Utah Division of Wildlife Resources", hosts=("dwrmapserv.utah.gov", 'dwrapps.utah.gov/fishstocking',)),
     S("ndow_stocking", "trout", "Nevada stocking updates", "Nevada Department of Wildlife",
       "https://www.ndow.org/get-outside/fishing-stocking-reports/",
       "Each water's stockings with the number, species, length and date.",
       "Stocked water, its stocking dates and amount for the stocked-trout score, and the species stocked; every species kept.",
-      "src:nv_trout", "No licence stated (checked 2026-12-03).", None, "Nevada Department of Wildlife", hosts=('www.ndow.org/wp-json/wp/v2/waters',)),
+      "src:nv_trout", "No licence stated (checked 2026-12-03).", None, "Nevada Department of Wildlife", hosts=("www.ndow.org/get-outside/fishing", 'www.ndow.org/wp-json/wp/v2/waters',)),
     S("nmdgf_streams", "trout", "New Mexico fishing streams", "New Mexico Department of Game and Fish",
       "https://wildlife.dgf.nm.gov/fishing/",
       "Fishing streams with their management: stocked (put-and-take, put-grow-and-take, supplemental) and wild.",
@@ -925,7 +955,7 @@ SOURCES = [
       "https://www.azgfd.com/fishing-2/where-to-fish/",
       "Fishing waters, stocked or not, with the stocking in words.",
       "Stocked water, its stocking dates and amount for the stocked-trout score, and the species stocked; every species kept.",
-      "src:az_trout", "No licence stated (checked 2026-12-03).", None, "Arizona Game and Fish Department", hosts=('utility.arcgis.com/usrsvcs/servers/a463165bec8d46a1927bcd8c3788aa19',)),
+      "src:az_trout", "No licence stated (checked 2026-12-03).", None, "Arizona Game and Fish Department", hosts=("content.govdelivery.com/accounts/azgfd", "docs.google.com/spreadsheets", 'utility.arcgis.com/usrsvcs/servers/a463165bec8d46a1927bcd8c3788aa19',)),
     S("nhfg_stocking", "trout", "New Hampshire stocking report", "New Hampshire Fish and Game Department",
       "https://www.wildlife.nh.gov/fishing-new-hampshire/stocking-report",
       "This season's stockings by water and town, with the date, species, age class and number.",
@@ -986,7 +1016,8 @@ SOURCES = [
       "src:va_trout", "No licence stated (checked 2026-12-10).", None, "Virginia Department of Environmental Quality", hosts=('apps.deq.virginia.gov',)),
     S("ncdeq_tr", "trout", "North Carolina trout waters classification", "North Carolina Department of Environmental Quality",
       "https://www.deq.nc.gov/",
-      "The Trout Waters (Tr) supplemental classification of streams.",
+      "The Trout Waters (Tr) supplemental classification of streams, and the schedule of every classified stream (which side creeks "
+      "have a class of their own).",
       "Designated trout water.",
       "src:nc_trout", "No licence stated (checked 2026-12-10).", None, "North Carolina Department of Environmental Quality", hosts=('services2.arcgis.com/kcu40sdxscgcuuwo',)),
     S("ordeq_fishuse", "trout", "Oregon fish use designations", "Oregon Department of Environmental Quality",
@@ -1043,7 +1074,7 @@ SOURCES = [
       "https://dep.nj.gov/njfw/",
       "The legal zone where brook trout are catch and release.",
       "A water class (no score).",
-      "src:nj_trout", "No licence stated (checked 2026-12-10).", None, "New Jersey Division of Fish and Wildlife", hosts=('services1.arcgis.com/qwdnfrs7lkpq4g4q',)),
+      "src:nj_trout", "No licence stated (checked 2026-12-10).", None, "New Jersey Division of Fish and Wildlife", hosts=("www.eregulations.com/newjersey", 'services1.arcgis.com/qwdnfrs7lkpq4g4q',)),
     S("tn_scenic", "trout", "Tennessee State Scenic Rivers", "Tennessee Department of Environment and Conservation",
       "https://www.tn.gov/environment/program-areas/rf-recreation-educational-services/natural-areas/tn-scenic-rivers.html",
       "The state-designated scenic river segments and their class.", "A water class (no score).",
@@ -1060,13 +1091,13 @@ SOURCES = [
       "This year's planned stocking day of each month for each Hatchery Supported water, by county.",
       "Stocked water and its stocking dates (planned) for the stocked-trout score.", "src:nc_trout",
       "No licence stated (checked 2026-12-03).", None, "North Carolina Wildlife Resources Commission",
-      hosts=("ncpaws.org/paws/fish/stocking",)),
+      hosts=("files.nc.gov/nc-wildlife", "ncpaws.org/paws/fish/stocking",)),
     S("gawrd_weekly", "trout", "Georgia weekly trout stocking report", "Georgia Department of Natural Resources, Wildlife Resources Division",
       "https://georgiawildlife.com/fishing/trout",
       "Each week's trout stockings by date, county and water (kept a week a build).",
       "Stocked water and its stocking dates for the stocked-trout score.", "src:ga_trout",
       "No licence stated (checked 2026-12-03).", None, "Georgia DNR Wildlife Resources Division",
-      hosts=("georgiawildlife.com/sites/default/files/wrd/pdf/trout",)),
+      hosts=("web.archive.org", "georgiawildlife.com/sites/default/files/wrd/pdf/trout",)),
     S("pfbc", "trout", "Pennsylvania Fish and Boat Commission", "Pennsylvania Fish and Boat Commission",
       "https://www.pa.gov/en/agencies/fishandboat.html",
       "Class A wild trout streams, streams with natural trout reproduction, trout special-regulation areas, "
@@ -1089,10 +1120,10 @@ SOURCES = [
       "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", "src:de_trout",
       "No licence stated; the fishing access item gives an as-is disclaimer only.", None,
       "Delaware Department of Natural Resources and Environmental Control",
-      hosts=("enterprise.firstmap.delaware.gov", "dnrec.delaware.gov", "services2.arcgis.com/JSw5FPLGACZknOZv"),
+      hosts=("news.delaware.gov", "data.delaware.gov", "documents.dnrec.delaware.gov", "enterprise.firstmap.delaware.gov", "dnrec.delaware.gov", "services2.arcgis.com/JSw5FPLGACZknOZv"),
       also=("trails",)),
     S("ncwrc", "trout", "North Carolina Wildlife Resources Commission", "North Carolina Wildlife Resources Commission",
-      "https://www.ncwildlife.gov/fishing/where-fish/public-mountain-trout-waters",
+      "https://www.ncwildlife.gov/fishing/where-fish",
       "Public Mountain Trout Waters (streams and impoundments, by class), boating access areas and public fishing "
       "areas.",
       "Trout waters and their classes, trout lakes NHD lacks, and lake access; the boating access and public fishing "
@@ -1122,7 +1153,7 @@ SOURCES = [
     S("ebci", "trout", "Cherokee fishing zones", "Eastern Band of Cherokee Indians", "https://fishcherokee.com/",
       "The tribe's fishing zones: the Raven Fork trophy section and the stocked Enterprise Waters.",
       "Trout waters and the tribal permit each needs.", "src:ebci_trout", NONE_STATED,
-      hosts=("services.arcgis.com/IT5YbezrAr6F9SXt",)),
+      hosts=("fishcherokee.com", "services.arcgis.com/IT5YbezrAr6F9SXt",)),
     S("nysdec", "trout", "New York State DEC trout and lands layers",
       "New York State Department of Environmental Conservation", "https://dec.ny.gov/",
       "Trout stream reaches (wild, stocked), waters classed for trout (T) or trout spawning (TS), public fishing "
@@ -1163,6 +1194,9 @@ SOURCES = [
       "A month-by-month chart of the hatches on North Carolina's trout streams, with patterns and hook sizes (2019).",
       "The Southeast's hatches, their months and the flies and sizes for them, on the maps' calendars.", "all",
       "Cited for its facts; nothing reproduced."),
+    S("knb_bmi", "hatches", "California benthic invertebrate counts, 1994–2016", "A. Simons and others (KNB data repository)", "https://knb.ecoinformatics.org/view/doi:10.5063/F10K26VR",
+      "Insects and other small animals counted at 2,997 places on California's streams.", "Kept for the hatches of the California maps; nothing is drawn from it yet.", ["st:CA"],
+      "CC0 1.0 (public domain dedication).", "https://creativecommons.org/publicdomain/zero/1.0/", hosts=("knb.ecoinformatics.org",)),
     S("namc", "hatches", "Aquatic invertebrate database (MAPIT)",
       "National Aquatic Monitoring Center (the Bug Lab), Utah State University and the Bureau of Land Management",
       "https://qanr.usu.edu/research/namc/database",
@@ -1204,6 +1238,12 @@ SOURCES = [
       "state's open data portal.", "Which hatches live near each creek in California, and which don't; caddis pupae "
       "for when they come off.", "st:CA", "No licence stated on the dataset's page (California's open data portal).",
       hosts=("data.ca.gov",)),
+    S("river_charts", "hatches", "Hatch charts of trout rivers and their regions",
+      "fly shops, magazines and Trout Unlimited, each named in the list", "https://bigyflyco.com/pages/penns-creek-pennsylvania-hatch-chart",
+      "When each insect hatches on a river, or in a region, as its anglers publish it: 80 charts, read 2026-12-29.",
+      "The hatches' seasons, moved by each creek's own water temperature; on a river with a chart of its own, that chart's "
+      "months, with its source named in the popup.", "all", "Cited for their facts (insects and dates); no text or picture reproduced.",
+      note=_hatch_charts()),
     S("orvis_hatch", "hatches", "Eastern hatch chart", "Orvis",
       "https://howtoflyfish.orvis.com/choosing-equipment/equipment-articles/471-eastern-hatch-chart",
       "The eastern mayfly, caddis and stonefly hatches with their months and hook sizes.",
@@ -1350,15 +1390,21 @@ SOURCES = [
       "Boat ramps on TVA's reservoirs: lake access, and official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
       ["acc:TVA"], NONE_STATED, hosts=("services.arcgis.com/w8auYAijfGK1Mydj", "www.tva.com"), also=("trails",)),
     S("lake_reports", "lakes", "Lake depths and fish surveys from reports",
-      "National Park Service, Bureau of Reclamation, Virginia DWR, PA DCNR and PFBC, Georgia EPD, and published studies",
+      "National Park Service, Bureau of Reclamation, USGS, Virginia DWR, NCWRC, PA DCNR and PFBC, Georgia EPD, Portland State University, and published studies",
       "https://irma.nps.gov/DataStore/",
       "Figures read from reports no web service carries: Grand Teton's alpine lake surveys (NPS), sonar surveys of "
       "Jenny and Jackson Lakes (Larsen et al. 2016; McGlue et al. 2023), Reclamation's survey of Lake Arrowhead, "
-      "Virginia DWR's Lake Robertson map, DCNR's depth maps, PFBC's lake surveys and Georgia EPD's report on Lake Burton.",
+      "Virginia DWR's lake pages, reports and maps, DCNR's depth maps, PFBC's lake surveys, Georgia EPD's report on Lake Burton, the Atlas of Oregon Lakes (Portland State University), USGS's Lakes of Oregon and North Carolina's reservoir reports.",
       "Lake depths and gill-net or trap-net fish records; each lake's popup names its report and links it.",
       "lakedata",
       "Figures read from each report and credited to it in the popup.",
-      hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov", "epd.georgia.gov")),
+      hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov", "epd.georgia.gov", "oregonlakesatlas.org")),
+    S("closed_waters", "lakes", "Waters closed to the public", "City of Portland (Oregon), National Park Service, Greenville Water (South Carolina)",
+      "https://www.portland.gov/code/21/100/020",
+      "Portland's city code and the Water Bureau's map of the Bull Run Watershed; the park service's page of the Asheville Watershed; Greenville "
+      "Water's page of its Table Rock and North Saluda watersheds.",
+      "The creeks, lakes and falls inside them say \"closed to the public\" and link the source (data/closed_waters.geojson); no way in is given.",
+      ["st:OR,NC,SC"], NONE_STATED, hosts=("www.portland.gov", "www.greenvillewater.com")),
     S("gbif", "lakes", "GBIF occurrence records", "Global Biodiversity Information Facility (GBIF.org)",
       "https://www.gbif.org/",
       "Species records from museums, agencies, surveys and iNaturalist, gathered into one index.",
@@ -1379,13 +1425,21 @@ SOURCES = [
       "reads them.", "src:vt_trout", "CC BY 4.0: free to use with credit.", CC_BY,
       "Fishes of Vermont. Vermont Center for Ecostudies, via GBIF.org", hosts=("api.gbif.org",)),
     S("maris", "trout", "MARIS (Multistate Aquatic Resources Information System)",
-      "The state fish and wildlife agencies of MARIS (Pennsylvania Fish & Boat Commission, Georgia DNR, New Jersey "
-      "DEP, Wyoming Game & Fish, Maryland DNR and others)", "https://www.gbif.org/",
-      "The state agencies' fish survey records, species per site, 1944–2010, as GBIF keeps them (MARIS's own site is "
-      "gone); points rounded to about 0.7 mi.",
-      "The trout, char and grayling the surveys found, for the species filter and the popup, always as reported "
-      "nearby (the point says the stream only roughly); no score reads them.", "all", "CC BY 4.0: free to use with credit.", CC_BY,
-      "MARIS, the Multistate Aquatic Resources Information System, via GBIF.org", hosts=("api.gbif.org",)),
+      "The state fish and wildlife agencies of MARIS (Pennsylvania Fish & Boat Commission, North Carolina WRC and DEQ, Tennessee WRA, Georgia DNR, "
+      "West Virginia DEP, New York DEC, New Jersey DEP, Wyoming Game & Fish and others)", "https://www.sciencebase.gov/catalog/item/54998234e4b08b255be64e6e",
+      "The state agencies' fish survey records to 2014, every species of a sample with its number, in the database's last release (USGS, December "
+      "2014); GBIF's copy, whose points are cut off to about 0.7 mi, where that release does not say which creek.",
+      "The trout, char and grayling the surveys found, since 1990: the fish score's trout and wild brook trout records and the popup, at the "
+      "sample's own place or on the creek it names; the species filter.", "all", "Public domain (USGS data release); GBIF's copy CC BY 4.0, with credit.", CC_BY,
+      "MARIS, the Multistate Aquatic Resources Information System, 2014; also via GBIF.org", hosts=("api.gbif.org", "www.sciencebase.gov")),
+    S("cbay_fish", "trout", "Fish sampling in the Chesapeake Bay watershed, 25 agencies' (community metrics)",
+      "U.S. Geological Survey, from the Pennsylvania Fish & Boat Commission, Susquehanna River Basin Commission, Pennsylvania DEP, Virginia DWR and DEQ, "
+      "Shenandoah National Park, VCU, EPA and others", "https://doi.org/10.5066/P9D6JU4X",
+      "20,674 stream fish samples, 1969–2019, each with its place, the number of kinds of trout and salmon in it and the share of them that is native.",
+      "The samples since 1990 that found trout: brook trout, the only native one there, by name, any other as trout. The fish score's trout and wild brook "
+      "trout records and the popup. A sample without trout is not read as one that found none.", "all", "Public domain (USGS data release).", None,
+      "Community metrics from inter-agency compilation of inland fish sampling data within the Chesapeake Bay watershed. U.S. Geological Survey data release, "
+      "https://doi.org/10.5066/P9D6JU4X", hosts=("www.sciencebase.gov",)),
     S("usgs_bkt", "trout", "Brook trout abundance in streams across southern Appalachia, 1958–2021",
       "U.S. Geological Survey (Eastern Ecological Science Center), from ten agencies and universities",
       "https://doi.org/10.5066/P9DQID6G",
@@ -1428,6 +1482,12 @@ SOURCES = [
       "old ones show with their year.", "all",
       "Public agency documents and data, and figures from the licence filings of water and power companies, public in FERC's eLibrary; California's open data portal: CC BY 4.0.", CC_BY,
       "Credited in each popup by the surveyor and the year", hosts=()),
+    S("tn_trout_uses", "trout", "Tennessee's trout streams by its water quality rule", "Tennessee Department of Environment and Conservation",
+      "https://www.law.cornell.edu/regulations/tennessee/Tenn-Comp-R-Regs-0400-40-04-.10",
+      "The naturally reproducing trout streams (NRTS) and trout streams (TS) of the use classifications for surface waters, Tenn. Comp. "
+      "R. & Regs. 0400-40-04, read at Cornell's Legal Information Institute and drawn on NHD's creeks of their names.",
+      "Naturally reproducing trout streams as designated trout water; the other trout streams as a water class (no score).",
+      ["src:tn_trout"], "A state's published rule.", None, "Tennessee Department of Environment and Conservation", hosts=("law.cornell.edu",)),
     S("stream_ratings", "trout", "West Virginia's rating of its trout streams, 1975-80", "West Virginia Division of Natural Resources",
       "https://wvdnr.gov/wp-content/uploads/2022/04/Pub_TroutManagePlan_Appendix4_DNR.pdf",
       "Each of 163 streams rated for its water, fish and habitat, class I (native or wild trout) to IV (no trout for much "
@@ -1539,7 +1599,7 @@ SOURCES = [
       "popups' \"Fish barrier downstream\" line.", "all",
       "No licence stated on the layers or the pages read; the inventory is published for public use by SARP and USFWS.",
       None, "Southeast Aquatic Resources Partnership and U.S. Fish and Wildlife Service, National Aquatic Barrier "
-      "Inventory & Prioritization Tool (aquaticbarriers.org)", hosts=("services.arcgis.com/QVENGdaPbd4LUkLV",),
+      "Inventory & Prioritization Tool (aquaticbarriers.org)", hosts=("tool.aquaticbarriers.org", "services.arcgis.com/QVENGdaPbd4LUkLV",),
       also=("trout",)),
     S("tu_sarp_lidar", "falls", "Lidar waterfalls of the Nantahala and Pisgah", "Trout Unlimited and SARP",
       "https://www.tu.org/", "Drops of 15 ft or more on larger creeks found in lidar, each looked at on imagery.",
@@ -1613,7 +1673,7 @@ SOURCES = [
       "Falls and cascades as known falls.", ['st:MT', 'st:WY', 'st:ID'], NONE_STATED, None,
       "Montana Fish, Wildlife & Parks, Yellowstone cutthroat trout assessment", hosts=('fwp-gis.mt.gov',)),
     S("swimmingholes_list", "falls", "swimmingholes.org listings", "swimmingholes.org (an ArcGIS copy of its 2014 snapshot)",
-      "https://www.swimmingholes.org/",
+      "https://services.arcgis.com/hRUr1F8lE8Jq2uJo/arcgis/rest/services/Swimming_holes_in_the_USA/FeatureServer/0",      # (the site itself closes on December 31, 2026)
       "A hand-kept guide to natural swimming holes, with position accuracy.",
       "Swimming holes as known falls and swimming holes.", "all", NONE_STATED, None,
       "swimmingholes.org listings", hosts=('services.arcgis.com/hRUr1F8lE8Jq2uJo',)),
@@ -1633,8 +1693,15 @@ SOURCES = [
       hosts=("mdgeodata.md.gov",)),
     S("pa_breached_dams", "trout", "Historic and breached dams of Pennsylvania", "Pennsylvania Department of Environmental Protection",
       "https://www.pa.gov/agencies/dep", "Dams no longer operating, taken from old quadrangle maps with the dam safety inventory's attributes.",
-      "The Fish barriers layer (breached ones shown as removed).", "st:PA", NONE_STATED, None,
+      "The Fish barriers layer (breached ones, and those the state no longer finds, block nothing).", "st:PA", NONE_STATED, None,
       "Pennsylvania Department of Environmental Protection", hosts=("gis.dep.pa.gov",)),
+    S("dam_registers", "trout", "State dam registers", "Virginia DCR, Connecticut DEEP, North Carolina DEQ, Georgia EPD, South Carolina DES, "
+      "West Virginia DEP, Massachusetts Office of Dam Safety, Oregon WRD, California DWR, Idaho DWR and Pennsylvania DCNR",
+      "https://www.dcr.virginia.gov/dam-safety-and-floodplains/",
+      "The states' lists of dams with their names, heights and, in some, which are breached, removed or no dam at all.",
+      "Dams on the Fish barriers layer and in the stream popups' \"Fish barrier downstream\" line (no owners' names).",
+      "st:VA,CT,NC,GA,SC,WV,MA,OR,CA,ID,PA", NONE_STATED, None, "The state dam safety programs named above",
+      hosts=("dsfmportal.dcr.virginia.gov",)),
     S("wdfw_fpb", "trout", "Washington Fish Passage Barrier inventory", "Washington Department of Fish and Wildlife",
       "https://wdfw.wa.gov/species-habitats/habitat-recovery/fish-passage",
       "Road crossings, dams and other instream structures and natural barriers, with their fish passage status, from "
@@ -1672,7 +1739,7 @@ SOURCES = [
       "https://docs.overturemaps.org/attribution/",
       "Overture Maps Foundation, overturemaps.org; includes Foursquare data © 2024 Foursquare Labs, Inc. "
       "(Apache-2.0), transformed to the Overture schema",
-      hosts=("overturemaps.org", "docs.overturemaps.org", "cdla.dev", "www.apache.org")),
+      hosts=("stac.overturemaps.org", "overturemaps.org", "docs.overturemaps.org", "cdla.dev", "www.apache.org")),
 
     # ---- trails, roads, parking ----
     S("osm", "trails", "OpenStreetMap", "OpenStreetMap contributors (OpenStreetMap Foundation)",
@@ -1852,7 +1919,7 @@ SOURCES = [
       "https://cwwp2.dot.ca.gov/", "Current and planned closures on California's state highways.",
       "Closures on LA's mountain highways, routed along the road between their ends.", "src:ca_closures",
       "Public domain under Caltrans's Conditions of Use; free of charge.", "https://dot.ca.gov/conditions-of-use",
-      hosts=("cwwp2.dot.ca.gov",)),
+      hosts=("cwwp2.dot.ca.gov", "roads.dot.ca.gov")),
     S("ca_counties", "closures", "County road closures (Los Angeles, San Bernardino, Riverside, Ventura)",
       "LA County Public Works, San Bernardino County Public Works, Riverside County TLMA, Ventura County Public Works",
       "https://dpw.lacounty.gov/", "Each county's current road closures.", "Closed county roads in the LA mountains.",
@@ -1890,17 +1957,28 @@ SOURCES = [
       "Inyo, Mono and Fresno Counties; Clark County, WA",
       hosts=("services.arcgis.com/0jRlQ17Qmni5zEMr", "services.arcgis.com/rQj5FcfuWPllzwY8", "gisprod10.co.fresno.ca.us",
              "gis.clark.wa.gov")),
-    S("state_closures_more", "closures", "State closures and gates (Vermont, Oregon forests, South Carolina bridges)",
-      "Vermont Agency of Transportation; Oregon Department of Forestry; South Carolina DOT",
+    S("state_bridges", "closures", "The states' lists of closed bridges (Pennsylvania, Virginia, North Carolina, South Carolina)",
+      "PennDOT; Virginia Department of Transportation; North Carolina Department of Transportation; South Carolina Department of Transportation",
+      "https://gis.penndot.gov/paprojects/", "Each state's own list of its bridges with those closed to traffic; South Carolina's list of closed bridges to be replaced.",
+      "Closed bridges in the approach times; a bridge its state has open isn't closed here, whatever the national list says.", ["st:PA,VA,NC,SC"], "No licence or terms stated on the data's own pages.", None,
+      "PennDOT; VDOT; NCDOT; SCDOT", hosts=("gis.penndot.gov", "www.scdot.org")),
+    S("closure_pages", "closures", "Road and trail closures on the agencies' own pages",
+      "Plumas and Clackamas Counties; Oregon, Wyoming, West Virginia, Delaware and Maryland Departments of Transportation; Connecticut State Parks; North Carolina and Tennessee State Parks",
+      "https://www.tripcheck.com/", "What the agencies' pages and public map files say is closed, with its dates and reason.", "Closed roads and trails, each quoted with its source and a link to its page.",
+      ["st:CA,OR,WY,WV,DE,MD,CT,NC,TN"], "No licence stated on the pages read; North Carolina lets its texts be copied for non-commercial use with the source named.", "https://www.nc.gov/disclaimer-terms-use",
+      "Plumas County; Clackamas County; ODOT TripCheck; WYDOT; WV DOH; DelDOT; MDOT CHART; CT DEEP; NC State Parks; Tennessee State Parks",
+      hosts=("www.plumascounty.us", "www.clackamas.us", "www.tripcheck.com", "www.wyoroad.info", "wv511.org", "deldot.gov", "tmc.deldot.gov", "chart.maryland.gov", "ctparks.com", "www.ncparks.gov", "tnstateparks.com")),
+    S("state_closures_more", "closures", "State closures and gates (Vermont, Oregon forests)",
+      "Vermont Agency of Transportation; Oregon Department of Forestry",
       "https://maps.vtrans.vermont.gov/", "VTrans's highway segment closures, the Oregon state forests' road closures "
-      "and gates, and South Carolina's bridges closed to travel.", "Closed roads and gates in the approach times.",
-      ["st:VT,OR,SC"], "No licence or terms stated on the data's own pages.", None,
-      "VTrans; Oregon Department of Forestry; SCDOT",
-      hosts=("maps.vtrans.vermont.gov", "gis.odf.oregon.gov", "services1.arcgis.com/VaY7cY9pvUYUP1Lf")),
+      "and gates.", "Closed roads and gates in the approach times.",
+      ["st:VT,OR"], "No licence or terms stated on the data's own pages.", None,
+      "VTrans; Oregon Department of Forestry",
+      hosts=("maps.vtrans.vermont.gov", "gis.odf.oregon.gov")),
     S("nbi", "closures", "National Bridge Inventory", "Federal Highway Administration (via the Bureau of Transportation "
       "Statistics' NTAD)", "https://www.fhwa.dot.gov/bridge/nbi.cfm", "Every public road bridge with its condition and "
       "whether it is open, posted or closed (yearly).", "Bridges closed to all traffic over a creek or river, as road "
-      "closures in the approach times.", "all", "Public domain (a U.S. Government work); no restriction stated.", None,
+      "closures in the approach times; on the Fish barriers layer, which crossings are bridges and which culverts.", "all", "Public domain (a U.S. Government work); no restriction stated.", None,
       "FHWA National Bridge Inventory (BTS NTAD)", hosts=("services.arcgis.com/xOi1kZaI0eWDREZv",)),
     S("r06_orders", "closures", "Forest Service closure orders (Regions 4 and 6)", "USDA Forest Service",
       "https://www.fs.usda.gov/r06/alerts", "The forests' fire and other closure orders drawn as areas, with their "
@@ -2049,7 +2127,7 @@ SOURCES = [
       "https://nid.sec.usace.army.mil/",
       "Every dam in the United States that meets the inventory's size or hazard criteria: location, height, storage.",
       "Which reservoirs are deep enough (a dam of 100 ft or more) to release cold water: the tailwaters below them "
-      "(the fish score's water temperature, flow class and warm-water gate).", "all",
+      "(the fish score's water temperature, flow class and warm-water gate). The dams' purposes: which lakes are water supply reservoirs.", "all",
       "Public information of the U.S. federal government.", "https://nid.sec.usace.army.mil/",
       hosts=("services2.arcgis.com/FiaPA4ga0iQKduv3",)),
 
@@ -2455,6 +2533,13 @@ LINKS = {
     "ohiodnr.gov": "ODNR's trout stocking pages (no answer from here: retried and logged)",
     "data.ohio.gov": "Ohio's fish stocking records (no answer from here: retried and logged)",
     "alexanderswann.github.io": "the site itself", "github.com": "the site's repository (publish_site.sh)",
+    "511.vdot.virginia.gov": "Virginia 511's page, on a closure's card", "511ga.org": "Georgia 511's page, on a closure's card", "drivenc.gov": "DriveNC, on a closure's card",
+    "smartway.tn.gov": "TDOT SmartWay, on a closure's card", "newengland511.org": "New England 511, on a closure's card",
+    "www.fhwa.dot.gov": "the National Bridge Inventory's page, on a closure's card",
+    "trails.lacounty.gov": "LA County Parks' map of the fire closures, on their card", "www.usgs.gov/programs/gap-analysis-project": "PAD-US's page, on the cards of closed land",
+    "www.worldwaterfalldatabase.com/waterfall": "a fall's own page at the World Waterfall Database (GUIDES)", "schemas.openxmlformats.org": "XML namespaces of .xlsx files",
+    "irmaservices.nps.gov": "the National Park Service's catalog of reports (IRMA), asked for a report's files", "cn.dataone.org": "DataONE's catalog of data sets, asked for a data set's files",
+    "[*][*].pdf": "a PDF whose address a list gives (troutdata.py)", "[*]/[*]": "a data portal whose address the inventory's row gives (stored.py)",
     "www.google.com": "Google Maps links in popups", "maps.apple.com": "Apple Maps directions links (map_shell.js)",
     "*.wikipedia.org": "Wikipedia links in falls popups",
     "creativecommons.org": "licence links in the credits", "www.w3.org": "XML namespaces", "www.topografix.com": "the GPX namespace",
@@ -2583,7 +2668,10 @@ def areas_of(s):
             pts = pd.concat([pd.read_csv(p_, usecols=["lat", "lon"]) for p_ in files]) if files else None
             keys += [k for k in AREAS if pts is not None and bool(np.any(_inside(k, pts.lon.values, pts.lat.values)))]
         elif kind == "lakedata":
-            at = [d["at"] for d in _lake_records() if d.get("crs", 4326) == 4326]
+            import lakedepth
+            with open(lakedepth.TABLE, newline="", encoding="utf-8") as f:
+                at = [(float(d["lon"]), float(d["lat"])) for d in csv.DictReader(f)]
+            at += [d["at"] for d in _lake_records() if d.get("crs", 4326) == 4326]
             keys += [k for k in AREAS if any(_inside(k, x, y) for x, y in at)]
         elif kind == "cty":
             want_c = _geoids(arg)

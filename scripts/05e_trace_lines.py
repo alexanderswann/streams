@@ -142,6 +142,14 @@ if need_lidar:
 
 
 unit_year = lidarstore.unit_years(cat) if cat is not None else {}
+listed = set(cat.units["workunit"].astype(str)) if cat is not None else set()
+
+
+def unlisted(i):
+    """Whether reach i keeps the line of a survey that is no longer in the lists (lidarstore.unlisted_newer)."""
+    old = sv_old.get(key[i], "") if key[i] in kept_old else ""
+    return (cat is not None and bool(old) and not old.startswith("PC:") and old != sv[i]
+            and lidarstore.unlisted_newer(old, sv[i], unit_year, listed))
 
 
 def stale(i):
@@ -153,7 +161,7 @@ def stale(i):
         old = sv_old[key[i]]
         if old.startswith("PC:") and "@" in old:        # read from a newer point cloud: stale only when a DEM survey as
             return unit_year.get(sv[i], 0) >= int(old.rsplit("@", 1)[1])      # new as it has since arrived
-        return old != sv[i]
+        return old != sv[i] and not unlisted(i)
     return sv_src[i] not in ("1m", "")
 
 
@@ -187,6 +195,11 @@ repick = [i for i in need_lidar if i not in _td and key[i] in pending and key[i]
           and not sv_old.get(key[i], "PC:").startswith("PC:") and not (offline or lidarstore.STORE_ONLY)
           and not os.environ.get("TRACE_ONLY")]
 n_stale = sum(stale(i) for i in todo)
+gone = pd.Series([sv_old[key[i]] for i in need_lidar if unlisted(i)], dtype=object)
+if len(gone):
+    note.append(f"{len(gone)} reaches keep the line of a survey that has gone from the lists (cut short?): "
+                + ", ".join(f"{k} {v}" for k, v in gone.value_counts().head(5).items()))
+    print(f"NOTE: {note[-1]}", flush=True)
 print(f"traced before with the same inputs: {sum(key[i] in kept_old for i in range(len(L)))} ({n_stale} of them "
       f"under a newer survey now); to trace: {len(todo)}; newest survey by source: "
       + ", ".join(f"{k or 'none'} {v}" for k, v in pd.Series(sv_src[need_lidar]).value_counts().items()))
@@ -476,7 +489,7 @@ lidarshare.check("05e_trace_lines", float(_len[np.array([kept[i] != "no_lidar" f
 # result, before the crossing rule (which depends on the neighbours')
 remember = np.flatnonzero(np.isin(kept, ["traced", "same", "short", "chunks_disagree", "no_path"]))
 # with the survey it was traced from (the newest over it then); one kept from before keeps its recorded survey
-sv_keep = np.array([sv[i] if i in res or (cat is not None and key[i] in kept_old and not stale(i))
+sv_keep = np.array([sv[i] if i in res or (cat is not None and key[i] in kept_old and not stale(i) and not unlisted(i))
                     else sv_old.get(key[i], "") for i in range(len(L))], dtype=object)
 # and the survey it was actually read from (a newest survey with no ground there leaves the older one's: sv_read != sv)
 svr_keep = np.array([(reads.get(i) or "") if i in res else read_old.get(key[i], "") for i in range(len(L))], dtype=object)

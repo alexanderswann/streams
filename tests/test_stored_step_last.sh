@@ -42,6 +42,12 @@ build "";              chk "STORED_LATER: a whole build ends with the pages, and
 build 05_score reached; chk "STORED_LATER: so does one begun in an earlier driver" '[[ "$ran" == 07_road_closures*"06p_pages" ]]'
 build 06_map;          chk "STORED_LATER: and a redraw" '[[ "$ran" == 06_map*"06p_pages" ]]'
 build 11g_stored;      chk "STORED_LATER: asked for by name, they are read" '[[ "$ran" == "11g_stored store" ]]'
+# UNTIL=watertemp: the build ends before the steps that wait for a choice, and goes on from there later
+export UNTIL=watertemp
+build 05b_flow reached; chk "UNTIL: a build ends before that step, and the log says so" '[[ "$ran" == 07_road_closures*"11g_barriers 11g_soils" ]] && grep -q "06_map skipped (UNTIL=watertemp" $M/data/late_m1.log'
+UNTIL=nosuchstep build ""; chk "UNTIL: a step it doesn't have stops it at once" '[[ -z "$ran" ]]'
+unset UNTIL
+build watertemp;       chk "UNTIL: and the rest runs from there" '[[ "$ran" == watertemp*"06p_pages" ]]'
 unset STORED_LATER
 (( fail )) && { echo "test_stored_step_last: FAIL"; exit 1; }
 echo "test_stored_step_last: ok"

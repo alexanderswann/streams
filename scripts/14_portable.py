@@ -18,6 +18,7 @@ per-area maps. It needs a connection for the base map and the map library, as th
 """
 import base64, gzip, json, os, datetime as dt
 from config import AREAS, ROOT, worked_out
+import pages         # map_score.js as the pages carry it (score_js)
 
 OUT = f"{ROOT}/output"
 SITE = "https://alexanderswann.github.io/streams/"    # the website (publish_site.sh; 15_preview.py's SITE)
@@ -168,8 +169,8 @@ const sstyle = f => { const p = f.properties, low = mode === "fish" && p.fs < LO
   return {color: mode === "fish" ? ramp(p.fs) : p.c, weight: (W[p.o] || 1) * zf() * (low ? 0.7 : 1), opacity: low ? 0.55 : 0.95, lineCap: "round", lineJoin: "round"}; };
 const BIKE = {yes: "#2f9e44", likely: "#94d82d", unlikely: "#f08c00", no: "#e03131", unknown: "#8c6d46"};
 const ROAD = {paved: "#868e96", graded: "#b08968", high_clearance: "#9c6644", "4wd": "#7f4f24", bike: "#2f9e44", dirt: "#a68a64", closed: "#e03131"};
-const ROADNAME = {paved: "paved", graded: "graded dirt (car when dry)", high_clearance: "rough dirt (high clearance)", "4wd": "very rough (4WD)",
-                  bike: "closed to cars, open to bikes", dirt: "dirt, condition unknown", closed: "closed: fire closure"};
+const ROADNAME = {paved: "paved", graded: "graded dirt (car when dry)", high_clearance: "rough dirt (high clearance advised)", "4wd": "very rough (4WD)",
+                  bike: "closed to cars, bikes usually allowed", dirt: "dirt, condition unknown", closed: "closed to the public"};
 
 // ---- the stream popup of the full maps ----
 function pop(p, a) {
@@ -178,7 +179,7 @@ function pop(p, a) {
     `<table>${streamSpecs.row(p, {like: false})}` +   // map_specs.js: flow, velocity, slope, order, drainage, lower end
     fsRow(p) +                      // map_score.js: the score, and its breakdown on hover or tap
     `<tr><td>${p.dq ? "Summer flow" : "NHD flow"}</td><td>${esc(p.dq || String(p.fl || "").replace(/^NHD /, ""))}</td></tr>` +
-    `<tr><td>Access</td><td>${esc(p.acc)}${a.acc_asof ? `<div class="dw">${esc(a.acc_asof)}</div>` : ""}</td></tr>` +
+    `<tr><td>Access</td><td>${esc(p.acc)}${a.acc_asof && p.shut == null ? `<div class="dw">${esc(a.acc_asof)}</div>` : ""}</td></tr>` +
     (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
     (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +
     (p.wq ? `<tr><td>Water quality</td><td>${esc(p.wq).split(" · ").join("<br>")}</td></tr>` : "") +
@@ -370,7 +371,7 @@ sync();
 """
 _page_file = lambda f_: open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f_)).read()
 html = HTML.replace("__PHONE_CSS__", _page_file("map_phone.css")).replace("__PHONE_JS__", _page_file("map_phone.js"))
-html = html.replace("__SCORE_JS__", _page_file("map_score.js"))      # the fish score's breakdown in the popups
+html = html.replace("__SCORE_JS__", pages.score_js())      # the fish score's breakdown in the popups
 html = html.replace("__SPECS_JS__", _page_file("map_specs.js"))      # the specs line in the popups (no "Similar streams")
 html = html.replace("__LAYER_ORDER_JS__", _page_file("layer_order.js")).replace("__SITE__", SITE)   # the switches' order
 # the Copernicus credit (flowlib.SENTINEL_CREDIT) where an area in the file has the late_summer_green source

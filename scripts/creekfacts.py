@@ -249,7 +249,7 @@ def add(X, out):
         dr = [q["properties"].get("dr") for q in fs] if len(fs) == len(rows) else [None] * len(rows)
         lf = spots([r[:2] for r in rows], land, tr) if land and rows else [None] * len(rows)
         for r, d, l in zip(rows, dr, lf):
-            r[:] = (r + [None] * 10)[:10] + [d, l]
+            r[:] = (r + [None] * 12)[:12] + [d, l]      # (10 and 11: closed, and its rule, 06_map.py)
     n = len(feats)
     say = lambda k: sum(1 for f in feats if f["properties"].get(k)) / max(n, 1)
     print(f"creek facts: {n:,} reaches; drive {say('dm'):.0%}, trout records {say('pf'):.0%}, land {say('la'):.0%} "

@@ -114,7 +114,7 @@ function initDrainageMap(map, ctrl) {
   }
   const tip = p => `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>` +
     `Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · fish ${p.fs}` +
-    (calH !== null && window.troutCal ? ` · ${troutCal.name(calH)}: ${fsShown(p)}` : "");
+    (calH !== null && window.troutCal && p.shut == null ? ` · ${troutCal.name(calH)}: ${fsShown(p)}` : "");
   function pop(p) {
     // (a side channel's name carries " (side channel)", 06_map.py: its profile is the river's). The link only where the
     // creek's long profile passes this reach: p.np marks a named reach no profile of its name passes (06_map.py)
@@ -127,7 +127,7 @@ function initDrainageMap(map, ctrl) {
       `<table>${streamSpecs.row(p)}` +
       fsRow(p) +                       // map_score.js: the score, and its breakdown on hover or tap
       `<tr><td>${p.dq ? "Summer flow" : "NHD flow"}</td><td>${esc(p.dq || p.fl.replace(/^NHD /, ""))}</td></tr>` +
-      `<tr><td>Access</td><td>${esc(p.acc)}${(window.LBL || {}).acc_asof ? `<div class="dm">${esc(window.LBL.acc_asof)}</div>` : ""}</td></tr>` +
+      `<tr><td>Access</td><td>${esc(p.acc)}${(window.LBL || {}).acc_asof && p.shut == null ? `<div class="dm">${esc(window.LBL.acc_asof)}</div>` : ""}</td></tr>` +
       (window.routeRow ? routeRow(p) : "") +     // map_routes.js: the route's miles, filled in as it is drawn
       (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
       (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +
@@ -287,25 +287,7 @@ function initDrainageMap(map, ctrl) {
     return {color: b ? b[0] : "#ffffff", weight: tw(f) + (b ? 3.6 : 2.4),
             opacity: f.properties.cl ? 0.35 : b ? 0.85 : 0.75, lineCap: "round", lineJoin: "round"};
   };
-  const bikeLine = p => {
-    if (!p.b) return "";
-    const why = String(p.bw || "").replace(/:\s*(no bikes|open to bikes)$/i, "");
-    const lab = BIKE[p.b] ? BIKE[p.b][1] : p.b;
-    return `<span style="color:${p.b === "no" ? "#c92a2a" : p.b === "yes" ? "#2b8a3e" : "inherit"}">Bikes: ${lab}</span>` +
-      (why && why.toLowerCase() !== lab.toLowerCase() && p.b !== "unknown" ? ` <span class="dm">(${esc(why)})</span>` : "") +
-      (p.mtb ? ` · MTB difficulty S${esc(p.mtb)}` : "");
-  };
-  const ttip = window.trailTip = p => `<b>${esc(p.n || (p.k === "fire road" ? "Unnamed fire road" : "Unnamed trail"))}</b>` +
-    `<div class="dw">${p.k === "fire road" ? (p.g ? "Fire road, gated to cars" : "Fire road / dirt road") : "Trail"}` +
-    `${p.rt && p.rt !== p.n ? " · " + esc(p.rt) : ""}</div>` +
-    [p.of ? `Official trail · ${esc(p.of)}${p.no ? " #" + esc(p.no) : ""}` : "",
-     p.us ? "Open to: " + esc(p.us) : "",
-     p.g ? `USFS road ${esc(p.g)}: closed to public vehicles, open on foot` : "",
-     p.u ? "<span class='dm'>Possibly unofficial: not in agency trail data</span>" : "",
-     p.src ? "<span class='dm'>From agency records only; not in OpenStreetMap, may be faint or abandoned</span>" : "",
-     p.s ? "Difficulty: " + esc(p.s) : "", p.sf ? "Surface: " + esc(p.sf) : "",
-     p.cl ? `<span class='warn'>Closed${p.cw ? ": " + esc(p.cw) : " or private"}</span>` : "",
-     p.f && !p.u && !p.src ? "Informal or faint trail" : "", bikeLine(p)].filter(Boolean).join("<br>");
+  const ttip = window.trailTip = p => trailCard(p, window.LBL);            // a trail's card (map_trails.js)
   const bikeView = L.layerGroup();
   if (window.TRAILS) {
     const trr = r;   // drawn on the streams canvas, above the streams
@@ -355,18 +337,18 @@ function initDrainageMap(map, ctrl) {
   const ROAD = {
     paved:          ["Paved: any car", "#ffffff", "#7a828c", null, 10, false],
     graded:         ["Graded dirt: car OK when dry", "#f3d9a4", "#8a6d3b", null, 10, true],
-    high_clearance: ["Rough dirt: high clearance", "#ffc078", "#b35900", null, 10, true],
+    high_clearance: ["Rough dirt: high clearance advised", "#ffc078", "#b35900", null, 10, true],
     "4wd":          ["Very rough: 4WD only", "#ffa8a8", "#a51d2d", [3, 2], 10, true],
-    bike:           ["Closed to cars, open to bikes", "#b2f2bb", "#2b8a3e", [3, 2], 10, true],
+    bike:           ["Closed to cars, bikes usually allowed", "#b2f2bb", "#2b8a3e", [3, 2], 10, true],
     dirt:           ["Dirt road, condition unknown", "#e9ecef", "#7a828c", [1.5, 2], 11, true],
-    closed:         ["Closed: fire closure", "#ffc9c9", "#c92a2a", [2, 2], 10, true],
+    closed:         ["Closed to the public", "#ffc9c9", "#c92a2a", [2, 2], 10, true],
   };
   const LEVEL = {1: "closed / custodial", 2: "high-clearance vehicles", 3: "passenger cars", 4: "moderate comfort",
                  5: "high comfort"};
   const roadGroups = {}, roadLayers = {}, roadOverlays = [];
   const rw = () => Math.max(1.2, Math.min(4, 1.2 + (map.getZoom() - 10) * 0.55));
   const rtip = p => `<b>${esc(p.n || "Unnamed road")}</b><div class="dw">${ROAD[p.c][0]}</div>` +
-    [p.fs ? `USFS road ${esc(p.fs)}${p.lv ? ` · maintenance level ${p.lv} (${LEVEL[p.lv] || ""})` : ""}` : "",
+    [p.fs ? `USFS road ${esc(p.fs)}${p.lv ? ` · maintenance level ${p.lv} (${LEVEL[p.lv] || ""}${p.lx || ""})` : ""}` : "",
      p.sf ? "Surface: " + esc(p.sf) : "", p.tt ? `Track grade ${esc(String(p.tt).replace("grade", ""))} of 5` : "",
      p.sm ? "Smoothness: " + esc(String(p.sm).replace(/_/g, " ")) : "",
      p.se === "yes" ? "<span class='warn'>Seasonal road</span>" : "", p.ac ? "Restrictions: " + esc(p.ac) : "",

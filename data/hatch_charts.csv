@@ -1,0 +1,865 @@
+chart,insect,begin,end
+central_vt-lamoille-river-bigy,Hendricksons,Apr 1,May 15
+central_vt-lamoille-river-bigy,BWOs,Apr 1,May 15
+central_vt-lamoille-river-bigy,BWOs,Aug 16,Oct 15
+central_vt-lamoille-river-bigy,caddis,Apr 16,Oct 15
+central_vt-lamoille-river-bigy,Hex,Jun 1,Jul 15
+central_vt-lamoille-river-bigy,golden drakes,Jun 16,Aug 15
+central_vt-lamoille-river-bigy,midges,Jul 16,Sep 15
+central_vt-lamoille-river-bigy,white flies,Aug 16,Sep 15
+central_vt-lamoille-river-bigy,sulphurs,May 16,Jul 15
+central_vt-lamoille-river-bigy,Tricos,Aug 16,Sep 15
+central_vt-region-dette,little black stoneflies,Feb 1,Apr 15
+central_vt-region-dette,Blue Quills,Apr 16,Apr 30
+central_vt-region-dette,Quill Gordons,Apr 16,Apr 30
+central_vt-region-dette,Hendricksons,Apr 16,May 15
+central_vt-region-dette,black caddis,May 1,May 31
+central_vt-region-dette,sulphurs,May 16,Aug 31
+central_vt-region-dette,March Browns,May 16,Jun 30
+central_vt-region-dette,tan caddis,May 16,Aug 15
+central_vt-region-dette,golden stones,May 16,Jun 30
+central_vt-region-dette,green drakes,May 16,Jun 15
+central_vt-region-dette,Isonychia,May 16,Oct 15
+central_vt-region-dette,giant stoneflies,May 16,Jun 15
+central_vt-region-dette,brown drakes,Jun 1,Jun 15
+central_vt-region-dette,green sedges,Jun 1,Aug 15
+central_vt-region-dette,large BWOs,Jun 1,Jun 30
+central_vt-region-dette,light Cahills,Jun 1,Sep 30
+central_vt-region-dette,yellow drakes,Jun 16,Jul 31
+central_vt-region-dette,Mahogany Duns,Jun 16,Sep 15
+central_vt-region-dette,yellow sallies,Jun 16,Aug 31
+central_vt-region-dette,golden drakes,Jun 16,Jul 15
+central_vt-region-dette,Tricos,Jul 16,Nov 15
+central_vt-region-dette,white flies,Aug 16,Sep 15
+central_vt-region-dette,fall caddis,Oct 1,Oct 31
+central_pa-penns-creek-bigy,Quill Gordons,Apr 1,May 15
+central_pa-penns-creek-bigy,Hendricksons,Apr 1,May 15
+central_pa-penns-creek-bigy,black caddis,Apr 1,May 15
+central_pa-penns-creek-bigy,sulphurs,May 1,Jun 15
+central_pa-penns-creek-bigy,light Cahills,May 1,Jun 15
+central_pa-penns-creek-bigy,green drakes,May 1,Jun 15
+central_pa-penns-creek-bigy,March Browns,May 16,Jun 30
+central_pa-penns-creek-bigy,white flies,Aug 16,Sep 15
+central_pa-penns-creek-norrik,little black stoneflies,Feb 1,Mar 31
+central_pa-penns-creek-norrik,midges,Feb 1,Dec 31
+central_pa-penns-creek-norrik,BWOs,Mar 1,May 15
+central_pa-penns-creek-norrik,BWOs,Aug 16,Oct 15
+central_pa-penns-creek-norrik,BWOs,Nov 1,Dec 31
+central_pa-penns-creek-norrik,Quill Gordons,Mar 16,May 15
+central_pa-penns-creek-norrik,Blue Quills,Apr 1,May 15
+central_pa-penns-creek-norrik,black caddis,Apr 1,May 15
+central_pa-penns-creek-norrik,Hendricksons,Apr 16,May 31
+central_pa-penns-creek-norrik,green sedges,Apr 16,Jun 15
+central_pa-penns-creek-norrik,chocolate duns,May 1,May 31
+central_pa-penns-creek-norrik,March Browns,May 1,May 31
+central_pa-penns-creek-norrik,light Cahills,May 1,Jun 30
+central_pa-penns-creek-norrik,sulphurs,May 16,Jul 31
+central_pa-penns-creek-norrik,green drakes,May 16,Jun 15
+central_pa-penns-creek-norrik,large BWOs,Jun 1,Jun 30
+central_pa-penns-creek-norrik,tan caddis,Jun 1,Aug 31
+central_pa-penns-creek-norrik,yellow drakes,Jul 1,Jul 31
+central_pa-penns-creek-norrik,Tricos,Jul 1,Sep 30
+central_pa-penns-creek-norrik,Mahogany Duns,Jul 16,Sep 30
+central_pa-penns-creek-norrik,Isonychia,Aug 1,Oct 31
+central_pa-penns-creek-norrik,white flies,Aug 16,Sep 15
+central_pa-penns-creek-norrik,fall caddis,Sep 1,Sep 30
+central_pa-penns-creek-pf,BWOs,Mar 16,May 15
+central_pa-penns-creek-pf,BWOs,Aug 16,Oct 15
+central_pa-penns-creek-pf,little black stoneflies,Feb 1,Mar 31
+central_pa-penns-creek-pf,Quill Gordons,Mar 16,Apr 30
+central_pa-penns-creek-pf,Blue Quills,Mar 16,May 15
+central_pa-penns-creek-pf,Hendricksons,Apr 1,May 15
+central_pa-penns-creek-pf,black caddis,Apr 1,May 15
+central_pa-penns-creek-pf,chocolate duns,May 1,May 31
+central_pa-penns-creek-pf,March Browns,May 1,May 31
+central_pa-penns-creek-pf,sulphurs,May 16,Jul 31
+central_pa-penns-creek-pf,green sedges,Apr 16,Jun 15
+central_pa-penns-creek-pf,tan caddis,Jun 1,Aug 31
+central_pa-penns-creek-pf,fall caddis,Sep 1,Sep 30
+central_pa-penns-creek-pf,green drakes,May 16,Jun 30
+central_pa-penns-creek-pf,light Cahills,Jun 1,Jun 30
+central_pa-penns-creek-pf,yellow drakes,Jul 1,Jul 31
+central_pa-penns-creek-pf,Isonychia,Aug 1,Oct 31
+central_pa-penns-creek-pf,Mahogany Duns,Jul 16,Sep 30
+central_pa-penns-creek-pf,Tricos,Jul 1,Sep 30
+central_pa-penns-creek-fishmasters,black caddis,Apr 16,Apr 30
+central_pa-penns-creek-fishmasters,Blue Quills,Apr 1,Apr 30
+central_pa-penns-creek-fishmasters,tan caddis,Apr 16,Sep 30
+central_pa-penns-creek-fishmasters,Hendricksons,Apr 1,May 15
+central_pa-penns-creek-fishmasters,March Browns,May 16,May 31
+central_pa-penns-creek-fishmasters,sulphurs,May 1,Jun 30
+central_pa-penns-creek-fishmasters,light Cahills,May 16,Jun 30
+central_pa-penns-creek-fishmasters,green drakes,May 16,Jun 30
+central_pa-penns-creek-fishmasters,Isonychia,May 16,Sep 30
+central_pa-penns-creek-fishmasters,Tricos,Jul 16,Aug 15
+central_pa-fishing-creek-fishmasters,black caddis,Apr 16,Apr 30
+central_pa-fishing-creek-fishmasters,Blue Quills,Apr 1,Apr 30
+central_pa-fishing-creek-fishmasters,Quill Gordons,Apr 1,Apr 30
+central_pa-fishing-creek-fishmasters,tan caddis,Apr 16,Sep 30
+central_pa-fishing-creek-fishmasters,Hendricksons,Apr 1,May 15
+central_pa-fishing-creek-fishmasters,March Browns,May 16,May 31
+central_pa-fishing-creek-fishmasters,sulphurs,May 1,Jun 30
+central_pa-fishing-creek-fishmasters,light Cahills,May 16,Jun 30
+central_pa-fishing-creek-fishmasters,green drakes,May 16,Jun 30
+central_pa-fishing-creek-fishmasters,Isonychia,May 16,Sep 30
+central_pa-fishing-creek-bigy,BWOs,Mar 16,Oct 31
+central_pa-fishing-creek-bigy,Quill Gordons,Apr 1,May 15
+central_pa-fishing-creek-bigy,Blue Quills,Apr 1,May 15
+central_pa-fishing-creek-bigy,Hendricksons,Apr 1,May 15
+central_pa-fishing-creek-bigy,caddis,Apr 1,Jun 30
+central_pa-fishing-creek-bigy,March Browns,Apr 16,May 31
+central_pa-fishing-creek-bigy,green drakes,May 16,Jun 15
+central_pa-fishing-creek-bigy,light Cahills,May 16,Jun 30
+central_pa-fishing-creek-bigy,sulphurs,May 16,Jun 30
+central_pa-fishing-creek-pf,little black stoneflies,Mar 1,Apr 15
+central_pa-fishing-creek-pf,Blue Quills,Apr 1,Apr 30
+central_pa-fishing-creek-pf,Hendricksons,Apr 16,May 15
+central_pa-fishing-creek-pf,black caddis,Apr 16,Apr 30
+central_pa-fishing-creek-pf,tan caddis,Jun 1,Sep 30
+central_pa-fishing-creek-pf,March Browns,May 1,Jun 15
+central_pa-fishing-creek-pf,sulphurs,May 16,Jun 15
+central_pa-fishing-creek-pf,green drakes,May 16,Jun 15
+central_pa-fishing-creek-pf,Isonychia,May 16,Sep 30
+central_pa-spring-creek-fishmasters,tan caddis,Apr 16,Sep 30
+central_pa-spring-creek-fishmasters,sulphurs,May 1,Jun 30
+central_pa-spring-creek-fishmasters,light Cahills,May 16,Jun 30
+central_pa-spring-creek-fishmasters,Tricos,Jul 16,Aug 15
+central_pa-little-juniata-river-fishmasters,black caddis,Apr 16,Apr 30
+central_pa-little-juniata-river-fishmasters,Blue Quills,Apr 1,Apr 30
+central_pa-little-juniata-river-fishmasters,tan caddis,Apr 16,Sep 30
+central_pa-little-juniata-river-fishmasters,Hendricksons,Apr 1,May 15
+central_pa-little-juniata-river-fishmasters,March Browns,May 16,May 31
+central_pa-little-juniata-river-fishmasters,sulphurs,May 1,Jun 30
+central_pa-little-juniata-river-fishmasters,light Cahills,May 16,Jun 30
+central_pa-little-juniata-river-fishmasters,Isonychia,May 16,Sep 30
+central_pa-little-juniata-river-fishmasters,Tricos,Jul 16,Aug 15
+central_pa-little-juniata-river-pf,BWOs,Apr 1,May 31
+central_pa-little-juniata-river-pf,BWOs,Sep 1,Oct 15
+central_pa-little-juniata-river-pf,Blue Quills,Apr 1,Apr 30
+central_pa-little-juniata-river-pf,Hendricksons,Apr 1,Apr 30
+central_pa-little-juniata-river-pf,green sedges,Jun 1,Jun 30
+central_pa-little-juniata-river-pf,tan caddis,Jun 1,Jul 31
+central_pa-little-juniata-river-pf,Isonychia,May 1,Jun 30
+central_pa-little-juniata-river-pf,sulphurs,May 1,Jun 15
+central_pa-little-juniata-river-pf,green drakes,May 16,Jun 15
+central_pa-little-juniata-river-pf,Tricos,Jul 1,Aug 31
+central_pa-slate-run-fishmasters,Blue Quills,Apr 1,Apr 30
+central_pa-slate-run-fishmasters,Quill Gordons,Apr 1,Apr 30
+central_pa-slate-run-fishmasters,tan caddis,Apr 16,Sep 30
+central_pa-slate-run-fishmasters,Hendricksons,Apr 1,May 15
+central_pa-slate-run-fishmasters,March Browns,May 16,May 31
+central_pa-slate-run-fishmasters,sulphurs,May 1,Jun 30
+central_pa-slate-run-fishmasters,light Cahills,May 16,Jun 30
+central_pa-slate-run-fishmasters,green drakes,May 16,Jun 30
+central_pa-slate-run-fishmasters,brown drakes,May 16,Jun 15
+central_pa-slate-run-fishmasters,Tricos,Jul 16,Aug 15
+central_pa-cedar-run-fishmasters,Blue Quills,Apr 1,Apr 30
+central_pa-cedar-run-fishmasters,Quill Gordons,Apr 1,Apr 30
+central_pa-cedar-run-fishmasters,tan caddis,Apr 16,Sep 30
+central_pa-cedar-run-fishmasters,Hendricksons,Apr 1,May 15
+central_pa-cedar-run-fishmasters,March Browns,May 16,May 31
+central_pa-cedar-run-fishmasters,sulphurs,May 1,Jun 30
+central_pa-cedar-run-fishmasters,light Cahills,May 16,Jun 30
+central_pa-cedar-run-fishmasters,green drakes,May 16,Jun 30
+central_pa-cedar-run-fishmasters,brown drakes,May 16,Jun 15
+central_pa-cedar-run-fishmasters,Tricos,Jul 16,Aug 15
+central_pa-cedar-run-bigy,BWOs,Mar 1,Sep 30
+central_pa-cedar-run-bigy,Blue Quills,May 1,May 31
+central_pa-cedar-run-bigy,tan caddis,Apr 16,Sep 30
+central_pa-cedar-run-bigy,sulphurs,May 1,Jun 15
+central_pa-cedar-run-bigy,light Cahills,May 1,Jun 15
+central_pa-cedar-run-bigy,midges,May 16,Sep 30
+central_pa-cedar-run-bigy,Tricos,May 16,Sep 30
+central_pa-pine-creek-fishmasters,Blue Quills,Apr 1,Apr 30
+central_pa-pine-creek-fishmasters,Quill Gordons,Apr 1,Apr 30
+central_pa-pine-creek-fishmasters,tan caddis,Apr 16,Sep 30
+central_pa-pine-creek-fishmasters,Hendricksons,Apr 1,May 15
+central_pa-pine-creek-fishmasters,March Browns,May 16,May 31
+central_pa-pine-creek-fishmasters,sulphurs,May 1,Jun 30
+central_pa-pine-creek-fishmasters,light Cahills,May 16,Jun 30
+central_pa-pine-creek-fishmasters,green drakes,May 16,Jun 30
+central_pa-pine-creek-fishmasters,brown drakes,May 16,Jun 15
+central_pa-pine-creek-fishmasters,Tricos,Jul 16,Aug 15
+central_pa-pine-creek-pf,little black stoneflies,Mar 1,Mar 31
+central_pa-pine-creek-pf,BWOs,Mar 1,Mar 31
+central_pa-pine-creek-pf,Blue Quills,Apr 1,Apr 30
+central_pa-pine-creek-pf,Quill Gordons,Apr 1,Apr 30
+central_pa-pine-creek-pf,Hendricksons,May 1,May 31
+central_pa-pine-creek-pf,March Browns,May 1,Jun 15
+central_pa-pine-creek-pf,sulphurs,May 16,Jun 15
+central_pa-pine-creek-pf,light Cahills,Jun 1,Jul 15
+central_pa-pine-creek-pf,Isonychia,Jun 1,Jul 31
+central_pa-pine-creek-pf,Tricos,Jul 1,Aug 31
+central_pa-kettle-creek-pf,little black stoneflies,Mar 1,Mar 31
+central_pa-kettle-creek-pf,BWOs,Mar 1,Mar 31
+central_pa-kettle-creek-pf,BWOs,Jun 1,Jun 30
+central_pa-kettle-creek-pf,BWOs,Sep 16,Oct 31
+central_pa-kettle-creek-pf,Blue Quills,Apr 1,Apr 30
+central_pa-kettle-creek-pf,Quill Gordons,Apr 1,Apr 30
+central_pa-kettle-creek-pf,Hendricksons,May 1,May 31
+central_pa-kettle-creek-pf,March Browns,May 1,Jun 15
+central_pa-kettle-creek-pf,sulphurs,May 16,Jun 15
+central_pa-kettle-creek-pf,light Cahills,Jun 1,Jul 15
+central_pa-kettle-creek-pf,brown drakes,May 16,Jun 15
+central_pa-kettle-creek-pf,green drakes,May 16,Jun 15
+central_pa-kettle-creek-pf,Isonychia,Jun 1,Jul 31
+central_pa-kettle-creek-pf,Tricos,Jul 1,Aug 31
+central_pa-first-fork-sinnemahoning-creek-fishmasters,black caddis,Apr 16,Apr 30
+central_pa-first-fork-sinnemahoning-creek-fishmasters,Blue Quills,Apr 1,Apr 30
+central_pa-first-fork-sinnemahoning-creek-fishmasters,Quill Gordons,Apr 1,Apr 30
+central_pa-first-fork-sinnemahoning-creek-fishmasters,tan caddis,Apr 16,Sep 30
+central_pa-first-fork-sinnemahoning-creek-fishmasters,Hendricksons,Apr 1,May 15
+central_pa-first-fork-sinnemahoning-creek-fishmasters,March Browns,May 16,May 31
+central_pa-first-fork-sinnemahoning-creek-fishmasters,sulphurs,May 1,Jun 30
+central_pa-first-fork-sinnemahoning-creek-fishmasters,light Cahills,May 16,Jun 30
+central_pa-first-fork-sinnemahoning-creek-fishmasters,green drakes,May 16,Jun 30
+central_pa-first-fork-sinnemahoning-creek-fishmasters,brown drakes,May 16,Jun 15
+central_pa-first-fork-sinnemahoning-creek-fishmasters,Tricos,Jul 16,Aug 15
+central_pa-region-norrik,midges,Jan 1,Dec 31
+central_pa-region-norrik,little black stoneflies,Feb 1,Apr 15
+central_pa-region-norrik,BWOs,Mar 1,Aug 31
+central_pa-region-norrik,black caddis,Mar 1,May 31
+central_pa-region-norrik,Quill Gordons,Apr 1,May 15
+central_pa-region-norrik,Blue Quills,Apr 1,May 15
+central_pa-region-norrik,Hendricksons,Apr 1,May 15
+central_pa-region-norrik,tan caddis,Apr 1,Sep 30
+central_pa-region-norrik,green sedges,Apr 1,Aug 31
+central_pa-region-norrik,golden stones,May 1,Jun 30
+central_pa-region-norrik,sulphurs,May 1,Jul 31
+central_pa-region-norrik,March Browns,May 1,Jul 15
+central_pa-region-norrik,green drakes,May 1,Jun 30
+central_pa-region-norrik,brown drakes,May 16,Jun 15
+central_pa-region-norrik,light Cahills,May 1,Jun 30
+central_pa-region-norrik,Isonychia,May 1,Sep 30
+central_pa-region-norrik,yellow drakes,Jun 1,Sep 30
+central_pa-region-norrik,yellow sallies,Jun 1,Aug 31
+central_pa-region-norrik,Tricos,Jul 1,Aug 31
+central_pa-region-norrik,white flies,Aug 1,Sep 30
+central_pa-region-norrik,fall caddis,Sep 1,Oct 31
+se_pa-region-norrik,midges,Jan 1,Dec 31
+se_pa-region-norrik,little black stoneflies,Feb 1,Apr 15
+se_pa-region-norrik,BWOs,Mar 1,Aug 31
+se_pa-region-norrik,black caddis,Mar 1,May 31
+se_pa-region-norrik,Quill Gordons,Apr 1,May 15
+se_pa-region-norrik,Blue Quills,Apr 1,May 15
+se_pa-region-norrik,Hendricksons,Apr 1,May 15
+se_pa-region-norrik,tan caddis,Apr 1,Sep 30
+se_pa-region-norrik,green sedges,Apr 1,Aug 31
+se_pa-region-norrik,golden stones,May 1,Jun 30
+se_pa-region-norrik,sulphurs,May 1,Jul 31
+se_pa-region-norrik,March Browns,May 1,Jul 15
+se_pa-region-norrik,light Cahills,May 1,Jun 30
+se_pa-region-norrik,Isonychia,May 1,Sep 30
+se_pa-region-norrik,yellow sallies,Jun 1,Aug 31
+se_pa-region-norrik,Tricos,Jul 1,Aug 31
+se_pa-region-norrik,white flies,Aug 1,Sep 30
+se_pa-region-norrik,fall caddis,Sep 1,Oct 31
+ne_ct-region-nutmeg,little black stoneflies,Jan 1,Apr 30
+ne_ct-region-nutmeg,black caddis,Mar 1,May 31
+ne_ct-region-nutmeg,tan caddis,May 1,Sep 30
+ne_ct-region-nutmeg,green sedges,May 1,Jun 30
+ne_ct-region-nutmeg,fall caddis,Aug 16,Oct 31
+ne_ct-region-nutmeg,BWOs,Apr 1,May 31
+ne_ct-region-nutmeg,BWOs,Aug 1,Nov 30
+ne_ct-region-nutmeg,Blue Quills,Apr 1,May 31
+ne_ct-region-nutmeg,Mahogany Duns,Sep 1,Sep 30
+ne_ct-region-nutmeg,Quill Gordons,Mar 16,Apr 30
+ne_ct-region-nutmeg,Hendricksons,Mar 16,May 15
+ne_ct-region-nutmeg,yellow drakes,May 1,Jul 15
+ne_ct-region-nutmeg,March Browns,May 1,Jun 30
+ne_ct-region-nutmeg,light Cahills,May 1,Jul 31
+ne_ct-region-nutmeg,large BWOs,May 16,Jul 15
+ne_ct-region-nutmeg,green drakes,May 16,Jun 15
+ne_ct-region-nutmeg,brown drakes,Jun 1,Jun 30
+ne_ct-region-nutmeg,sulphurs,May 1,Jun 30
+ne_ct-region-nutmeg,Isonychia,Jul 16,Oct 31
+ne_ct-region-nutmeg,golden drakes,Jun 16,Jul 31
+ne_ct-region-nutmeg,Tricos,Jul 1,Sep 15
+ne_ct-region-nutmeg,white flies,Jul 16,Aug 31
+ne_ct-region-nutmeg,golden stones,May 16,Jul 15
+ne_ct-region-nutmeg,yellow sallies,May 16,Jul 31
+ne_ct-region-norrik,little black stoneflies,Mar 1,Apr 15
+ne_ct-region-norrik,Quill Gordons,Mar 16,Apr 30
+ne_ct-region-norrik,black caddis,Mar 16,Jun 15
+ne_ct-region-norrik,BWOs,Mar 16,Jun 30
+ne_ct-region-norrik,BWOs,Sep 16,Oct 31
+ne_ct-region-norrik,Hendricksons,Apr 1,May 15
+ne_ct-region-norrik,Blue Quills,Apr 1,Jun 15
+ne_ct-region-norrik,Mahogany Duns,Sep 1,Sep 30
+ne_ct-region-norrik,March Browns,May 1,Jun 15
+ne_ct-region-norrik,green sedges,May 1,Jun 30
+ne_ct-region-norrik,green sedges,Sep 1,Oct 31
+ne_ct-region-norrik,giant stoneflies,May 1,Jun 30
+ne_ct-region-norrik,sulphurs,May 1,Jul 15
+ne_ct-region-norrik,yellow sallies,May 1,Aug 31
+ne_ct-region-norrik,brown drakes,May 16,Jun 30
+ne_ct-region-norrik,tan caddis,May 16,Sep 15
+ne_ct-region-norrik,golden stones,Jun 1,Jun 30
+ne_ct-region-norrik,large BWOs,Jun 1,Jun 30
+ne_ct-region-norrik,light Cahills,Jun 1,Jul 15
+ne_ct-region-norrik,Isonychia,Jun 16,Oct 15
+ne_ct-region-norrik,Tricos,Jul 1,Sep 15
+ne_ct-region-norrik,midges,Jan 1,Dec 31
+ne_ct-region-norrik-2,Quill Gordons,Apr 1,Apr 15
+ne_ct-region-norrik-2,BWOs,Apr 1,May 15
+ne_ct-region-norrik-2,BWOs,Sep 16,Oct 31
+ne_ct-region-norrik-2,Blue Quills,Apr 1,May 15
+ne_ct-region-norrik-2,little black stoneflies,Apr 1,May 15
+ne_ct-region-norrik-2,Hendricksons,Apr 16,May 15
+ne_ct-region-norrik-2,green sedges,May 1,Jun 15
+ne_ct-region-norrik-2,March Browns,May 1,Jun 30
+ne_ct-region-norrik-2,tan caddis,May 1,Jun 30
+ne_ct-region-norrik-2,green drakes,May 16,May 31
+ne_ct-region-norrik-2,brown drakes,May 16,Jun 15
+ne_ct-region-norrik-2,sulphurs,May 16,Jul 15
+ne_ct-region-norrik-2,light Cahills,May 16,Jul 31
+ne_ct-region-norrik-2,Tricos,Jul 1,Aug 31
+ne_ct-region-norrik-2,golden drakes,Jul 16,Aug 15
+ne_ct-region-norrik-2,Isonychia,Jul 16,Sep 30
+ne_ct-region-norrik-2,white flies,Aug 1,Aug 31
+lexington_va-mossy-creek-pf,BWOs,Oct 1,Jun 30
+lexington_va-mossy-creek-pf,sulphurs,Apr 16,Jun 30
+lexington_va-mossy-creek-pf,Tricos,Jun 16,Nov 15
+lexington_va-elk-river-bigy,BWOs,Mar 1,Apr 30
+lexington_va-elk-river-bigy,March Browns,Apr 1,May 31
+lexington_va-elk-river-bigy,caddis,Apr 1,Oct 31
+lexington_va-elk-river-bigy,sulphurs,May 1,Jun 30
+lexington_va-elk-river-bigy,yellow sallies,May 1,Jul 31
+lexington_va-elk-river-bigy,green drakes,Jun 1,Jun 30
+lexington_va-elk-river-pf,BWOs,Mar 1,May 31
+lexington_va-elk-river-pf,BWOs,Sep 1,Nov 30
+lexington_va-elk-river-pf,March Browns,Apr 16,May 31
+lexington_va-elk-river-pf,green drakes,Jun 1,Jun 30
+lexington_va-elk-river-pf,sulphurs,May 16,Jun 30
+lexington_va-elk-river-pf,yellow sallies,May 1,Jul 31
+lexington_va-elk-river-pf,green sedges,Jun 1,Jul 15
+lexington_va-elk-river-pf,fall caddis,Oct 1,Nov 30
+lexington_va-rapidan-river-pf,little black stoneflies,Jan 1,Mar 15
+lexington_va-rapidan-river-pf,BWOs,Feb 1,Jun 30
+lexington_va-rapidan-river-pf,BWOs,Sep 1,Nov 15
+lexington_va-rapidan-river-pf,black caddis,Mar 16,Apr 30
+lexington_va-rapidan-river-pf,Blue Quills,Mar 1,Apr 30
+lexington_va-rapidan-river-pf,Quill Gordons,Mar 1,Apr 30
+lexington_va-rapidan-river-pf,March Browns,Apr 16,May 15
+lexington_va-rapidan-river-pf,Isonychia,Apr 1,Jun 30
+lexington_va-rapidan-river-pf,Isonychia,Sep 1,Oct 31
+lexington_va-rapidan-river-pf,sulphurs,May 16,Jul 15
+lexington_va-rapidan-river-pf,tan caddis,May 1,Jul 15
+lexington_va-rapidan-river-pf,fall caddis,Aug 16,Oct 31
+lexington_va-rapidan-river-pf,green sedges,May 16,Jun 30
+lexington_va-rapidan-river-pf,yellow sallies,Apr 16,Jun 30
+lexington_va-rapidan-river-pf,giant stoneflies,Jun 1,Jul 15
+lexington_va-rapidan-river-pf,golden stones,May 1,May 31
+lexington_va-rapidan-river-flyfisherman,Quill Gordons,Mar 16,Apr 15
+lexington_va-rapidan-river-flyfisherman,Blue Quills,Mar 16,Apr 30
+lexington_va-rapidan-river-flyfisherman,March Browns,Apr 16,May 15
+lexington_va-rapidan-river-flyfisherman,light Cahills,May 1,May 31
+lexington_va-rapidan-river-flyfisherman,sulphurs,May 16,Jun 30
+lexington_va-rapidan-river-flyfisherman,yellow sallies,Apr 1,Jul 15
+lexington_va-hughes-river-murraysflyshop,Quill Gordons,Mar 16,Apr 15
+lexington_va-hughes-river-murraysflyshop,Blue Quills,Mar 16,Apr 30
+lexington_va-hughes-river-murraysflyshop,March Browns,Apr 16,May 15
+lexington_va-hughes-river-murraysflyshop,light Cahills,May 1,May 31
+lexington_va-hughes-river-murraysflyshop,black caddis,May 16,Jun 15
+lexington_va-hughes-river-murraysflyshop,yellow sallies,Apr 16,Jun 30
+lexington_va-hughes-river-murraysflyshop,sulphurs,May 16,Jun 30
+lexington_va-jackson-river-pf,little black stoneflies,Jan 1,Mar 15
+lexington_va-jackson-river-pf,BWOs,Feb 1,Jun 30
+lexington_va-jackson-river-pf,BWOs,Sep 1,Nov 15
+lexington_va-jackson-river-pf,Blue Quills,Mar 1,Apr 30
+lexington_va-jackson-river-pf,Quill Gordons,Mar 1,Apr 30
+lexington_va-jackson-river-pf,Hendricksons,May 16,Jun 15
+lexington_va-jackson-river-pf,green drakes,May 16,Jun 15
+lexington_va-jackson-river-pf,March Browns,Apr 16,May 15
+lexington_va-jackson-river-pf,Isonychia,Apr 1,Jun 30
+lexington_va-jackson-river-pf,Isonychia,Sep 1,Oct 31
+lexington_va-jackson-river-pf,sulphurs,May 16,Jul 15
+lexington_va-jackson-river-pf,yellow sallies,Apr 16,Jun 30
+lexington_va-jackson-river-pf,giant stoneflies,Jun 1,Jul 15
+lexington_va-jackson-river-pf,tan caddis,May 1,Jul 15
+lexington_va-jackson-river-pf,fall caddis,Sep 16,Oct 31
+lexington_va-jackson-river-pf,green sedges,May 16,Jun 30
+lexington_va-jackson-river-pf-tw,BWOs,Mar 1,Apr 30
+lexington_va-jackson-river-pf-tw,BWOs,Sep 16,Oct 31
+lexington_va-jackson-river-pf-tw,Quill Gordons,Mar 1,Apr 30
+lexington_va-jackson-river-pf-tw,Hendricksons,Apr 1,Apr 30
+lexington_va-jackson-river-pf-tw,sulphurs,Jun 1,Jul 31
+lexington_va-jackson-river-pf-tw,Tricos,Aug 1,Sep 30
+lexington_va-jackson-river-pf-tw,tan caddis,Jul 1,Aug 31
+lexington_va-seneca-creek-pf,yellow sallies,May 16,Jun 30
+lexington_va-seneca-creek-pf,yellow sallies,Sep 1,Oct 31
+lexington_va-seneca-creek-pf,little black stoneflies,Feb 1,Apr 30
+lexington_va-seneca-creek-pf,golden stones,Jun 1,Jun 15
+lexington_va-seneca-creek-pf,giant stoneflies,May 16,May 31
+lexington_va-seneca-creek-pf,tan caddis,May 1,Jul 31
+lexington_va-seneca-creek-pf,green sedges,May 16,Jun 15
+lexington_va-seneca-creek-pf,fall caddis,Sep 16,Oct 31
+lexington_va-seneca-creek-pf,BWOs,Mar 1,Jun 15
+lexington_va-seneca-creek-pf,Quill Gordons,Mar 16,Apr 15
+lexington_va-seneca-creek-pf,Hendricksons,Apr 16,Apr 30
+lexington_va-seneca-creek-pf,March Browns,May 1,May 15
+lexington_va-seneca-creek-pf,sulphurs,May 16,Jun 15
+lexington_va-seneca-creek-pf,Isonychia,Jun 1,Sep 30
+lexington_va-seneca-creek-pf,Mahogany Duns,Aug 1,Sep 30
+lexington_va-smith-river-pf-tw,Hendricksons,Mar 16,Apr 15
+lexington_va-smith-river-pf-tw,BWOs,Oct 1,Dec 31
+lexington_va-smith-river-pf-tw,sulphurs,May 1,Jun 30
+lexington_va-cranberry-river-pf,BWOs,Feb 16,Mar 31
+lexington_va-cranberry-river-pf,black caddis,Apr 1,May 15
+lexington_va-cranberry-river-pf,tan caddis,Jun 1,Sep 30
+smokies-raven-fork-bigy,little black stoneflies,Feb 1,Mar 15
+smokies-raven-fork-bigy,Hendricksons,Apr 1,May 15
+smokies-raven-fork-bigy,March Browns,Apr 1,May 15
+smokies-raven-fork-bigy,BWOs,Jan 1,Jan 31
+smokies-raven-fork-bigy,BWOs,Jun 1,Dec 31
+smokies-raven-fork-bigy,caddis,Apr 1,May 15
+smokies-raven-fork-bigy,Blue Quills,Apr 1,May 15
+smokies-raven-fork-bigy,Quill Gordons,Apr 1,May 15
+smokies-raven-fork-bigy,Isonychia,Jul 1,Sep 30
+smokies-raven-fork-bigy,yellow sallies,Jul 1,Sep 30
+smokies-raven-fork-bigy,light Cahills,Jul 1,Sep 30
+smokies-little-river-pf,little black stoneflies,Jan 1,Apr 30
+smokies-little-river-pf,Blue Quills,Feb 16,Apr 15
+smokies-little-river-pf,Quill Gordons,Feb 16,Apr 15
+smokies-little-river-pf,black caddis,Feb 16,Mar 31
+smokies-little-river-pf,Hendricksons,Mar 16,Apr 30
+smokies-little-river-pf,March Browns,Apr 16,Jun 15
+smokies-little-river-pf,sulphurs,May 1,Jun 15
+smokies-little-river-pf,giant stoneflies,May 1,May 31
+smokies-little-river-pf,yellow sallies,May 1,Jul 15
+smokies-little-river-pf,yellow sallies,Sep 1,Oct 15
+smokies-little-river-pf,golden stones,Jun 1,Jul 15
+smokies-little-river-pf,light Cahills,Jun 16,Oct 31
+smokies-little-river-pf,Mahogany Duns,Aug 16,Oct 15
+smokies-little-river-pf,fall caddis,Oct 1,Dec 15
+smokies-nantahala-river-pf,little black stoneflies,Jan 1,Apr 30
+smokies-nantahala-river-pf,Blue Quills,Feb 16,Apr 15
+smokies-nantahala-river-pf,Quill Gordons,Feb 16,Apr 15
+smokies-nantahala-river-pf,black caddis,Feb 16,Mar 31
+smokies-nantahala-river-pf,Hendricksons,Mar 16,Apr 30
+smokies-nantahala-river-pf,March Browns,Apr 16,Jun 15
+smokies-nantahala-river-pf,sulphurs,May 1,Jun 15
+smokies-nantahala-river-pf,giant stoneflies,May 1,May 31
+smokies-nantahala-river-pf,yellow sallies,May 1,Jul 15
+smokies-nantahala-river-pf,golden stones,Jun 1,Jul 15
+smokies-nantahala-river-pf,light Cahills,Jun 16,Oct 31
+smokies-nantahala-river-pf,Isonychia,May 16,Nov 15
+smokies-nantahala-river-pf,Mahogany Duns,Aug 16,Oct 15
+smokies-nantahala-river-pf,fall caddis,Oct 1,Dec 15
+smokies-tellico-river-pf,BWOs,Feb 16,Apr 30
+smokies-tellico-river-pf,Blue Quills,Mar 1,Apr 15
+smokies-tellico-river-pf,little black stoneflies,Jan 1,Feb 28
+smokies-tellico-river-pf,yellow sallies,Apr 1,Jun 15
+smokies-tellico-river-pf,giant stoneflies,Apr 16,May 31
+smokies-region-norrik,midges,Jan 1,Dec 31
+smokies-region-norrik,BWOs,Oct 1,Mar 31
+smokies-region-norrik,little black stoneflies,Oct 1,Mar 31
+smokies-region-norrik,Blue Quills,Mar 16,Apr 15
+smokies-region-norrik,Quill Gordons,Mar 16,Apr 15
+smokies-region-norrik,Hendricksons,Apr 1,Apr 30
+smokies-region-norrik,March Browns,Apr 16,May 31
+smokies-region-norrik,giant stoneflies,Apr 16,May 15
+smokies-region-norrik,black caddis,Apr 16,May 15
+smokies-region-norrik,tan caddis,Apr 1,Jun 30
+smokies-region-norrik,light Cahills,May 1,Sep 30
+smokies-region-norrik,sulphurs,May 1,Jul 31
+smokies-region-norrik,green sedges,May 1,Jun 30
+smokies-region-norrik,Isonychia,Jun 1,Sep 30
+smokies-region-norrik,yellow sallies,Jun 1,Jul 31
+smokies-region-norrik,golden stones,Jul 1,Aug 31
+smokies-region-fishmasters,midges,Jan 1,Feb 28
+smokies-region-fishmasters,little black stoneflies,Jan 1,Mar 31
+smokies-region-fishmasters,Blue Quills,Mar 1,Mar 31
+smokies-region-fishmasters,black caddis,Mar 1,Apr 30
+smokies-region-fishmasters,Quill Gordons,Mar 1,Mar 31
+smokies-region-fishmasters,Hendricksons,Apr 1,Apr 30
+smokies-region-fishmasters,BWOs,Apr 1,Apr 30
+smokies-region-fishmasters,BWOs,Oct 1,Dec 31
+smokies-region-fishmasters,sulphurs,May 1,May 31
+smokies-region-fishmasters,March Browns,May 1,May 31
+smokies-region-fishmasters,green drakes,May 1,May 31
+smokies-region-fishmasters,light Cahills,May 1,May 31
+smokies-region-fishmasters,yellow sallies,Jun 1,Jul 31
+smokies-region-fishmasters,Isonychia,Jun 1,Jul 31
+smokies-region-fishmasters,fall caddis,Oct 1,Nov 30
+w_nc-region-norrik,midges,Jan 1,Dec 31
+w_nc-region-norrik,BWOs,Oct 1,Mar 31
+w_nc-region-norrik,little black stoneflies,Oct 1,Mar 31
+w_nc-region-norrik,Blue Quills,Mar 16,Apr 15
+w_nc-region-norrik,Quill Gordons,Mar 16,Apr 15
+w_nc-region-norrik,Hendricksons,Apr 1,Apr 30
+w_nc-region-norrik,March Browns,Apr 16,May 31
+w_nc-region-norrik,giant stoneflies,Apr 16,May 15
+w_nc-region-norrik,black caddis,Apr 16,May 15
+w_nc-region-norrik,tan caddis,Apr 1,Jun 30
+w_nc-region-norrik,light Cahills,May 1,Sep 30
+w_nc-region-norrik,sulphurs,May 1,Jul 31
+w_nc-region-norrik,green sedges,May 1,Jun 30
+w_nc-region-norrik,Isonychia,Jun 1,Sep 30
+w_nc-region-norrik,yellow sallies,Jun 1,Jul 31
+w_nc-region-norrik,golden stones,Jul 1,Aug 31
+w_nc-davidson-river-bigy,midges,Oct 1,Feb 28
+w_nc-davidson-river-bigy,BWOs,Oct 1,May 31
+w_nc-davidson-river-bigy,little black stoneflies,Dec 1,Apr 30
+w_nc-davidson-river-bigy,Blue Quills,Mar 1,May 31
+w_nc-davidson-river-bigy,Quill Gordons,Mar 1,Apr 30
+w_nc-davidson-river-bigy,tan caddis,May 1,Jul 31
+w_nc-davidson-river-bigy,Hendricksons,Apr 1,May 31
+w_nc-davidson-river-bigy,March Browns,Apr 1,Jun 30
+w_nc-davidson-river-bigy,light Cahills,May 1,Sep 30
+w_nc-davidson-river-bigy,sulphurs,May 1,Jun 30
+w_nc-davidson-river-bigy,Isonychia,Jun 1,Sep 30
+w_nc-davidson-river-bigy,giant stoneflies,May 1,Jun 30
+w_nc-davidson-river-bigy,golden stones,Jun 1,Aug 31
+w_nc-davidson-river-pf,BWOs,Feb 1,Apr 30
+w_nc-davidson-river-pf,BWOs,May 16,Jun 30
+w_nc-davidson-river-pf,BWOs,Oct 1,Nov 30
+w_nc-davidson-river-pf,little black stoneflies,Jan 1,Mar 15
+w_nc-davidson-river-pf,little black stoneflies,Apr 1,Apr 30
+w_nc-davidson-river-pf,Blue Quills,Mar 1,Apr 15
+w_nc-davidson-river-pf,Quill Gordons,Mar 1,Apr 15
+w_nc-davidson-river-pf,black caddis,Mar 1,Apr 15
+w_nc-davidson-river-pf,green sedges,May 1,Jul 15
+w_nc-davidson-river-pf,tan caddis,May 16,Sep 30
+w_nc-davidson-river-pf,fall caddis,Oct 1,Nov 15
+w_nc-davidson-river-pf,Hendricksons,Apr 16,May 31
+w_nc-davidson-river-pf,March Browns,May 1,Jun 15
+w_nc-davidson-river-pf,light Cahills,May 1,Jun 15
+w_nc-davidson-river-pf,yellow sallies,May 1,Jun 30
+w_nc-davidson-river-pf,giant stoneflies,May 1,May 15
+w_nc-davidson-river-pf,sulphurs,May 16,May 31
+w_nc-davidson-river-pf,green drakes,May 16,May 31
+n_georgia-chattahoochee-river-bigy-tw,caddis,Mar 1,Jul 31
+n_georgia-chattahoochee-river-bigy-tw,BWOs,Jan 1,Dec 31
+n_georgia-chattahoochee-river-bigy-tw,sulphurs,Apr 1,Aug 31
+n_georgia-chattahoochee-river-bigy-tw,midges,Jan 1,Dec 31
+n_georgia-chattahoochee-river-pf-tw,BWOs,Jan 1,Apr 15
+n_georgia-chattahoochee-river-pf-tw,black caddis,Feb 16,Mar 31
+n_georgia-chattahoochee-river-pf-tw,March Browns,Apr 16,May 31
+n_georgia-chattahoochee-river-pf-tw,Hendricksons,Apr 16,May 31
+n_georgia-chattahoochee-river-pf-tw,sulphurs,May 16,Jul 15
+n_georgia-chattahoochee-river-pf-tw,light Cahills,Jun 1,Jun 30
+n_georgia-chattahoochee-river-pf-tw,tan caddis,May 16,Aug 31
+n_georgia-chattahoochee-river-pf,little black stoneflies,Jan 1,Apr 30
+n_georgia-chattahoochee-river-pf,Blue Quills,Feb 16,Apr 15
+n_georgia-chattahoochee-river-pf,Quill Gordons,Feb 16,Apr 15
+n_georgia-chattahoochee-river-pf,black caddis,Feb 16,Mar 31
+n_georgia-chattahoochee-river-pf,Hendricksons,Mar 16,Apr 30
+n_georgia-chattahoochee-river-pf,March Browns,Apr 16,Jun 15
+n_georgia-chattahoochee-river-pf,sulphurs,May 1,Jun 15
+n_georgia-chattahoochee-river-pf,giant stoneflies,May 1,May 31
+n_georgia-chattahoochee-river-pf,yellow sallies,May 1,Jul 15
+n_georgia-chattahoochee-river-pf,yellow sallies,Sep 1,Oct 15
+n_georgia-chattahoochee-river-pf,Isonychia,May 16,Nov 15
+n_georgia-chattahoochee-river-pf,golden stones,Jun 1,Jul 15
+n_georgia-chattahoochee-river-pf,light Cahills,Jun 16,Oct 31
+n_georgia-chattahoochee-river-pf,Mahogany Duns,Aug 16,Oct 15
+n_georgia-chattahoochee-river-pf,fall caddis,Oct 1,Dec 15
+jackson-snake-river-guiderecommended,BWOs,Mar 1,Nov 30
+jackson-snake-river-guiderecommended,caddis,Jun 1,Oct 31
+jackson-snake-river-guiderecommended,golden stones,Jul 1,Aug 31
+jackson-snake-river-guiderecommended,gray drakes,Jul 1,Aug 31
+jackson-snake-river-guiderecommended,yellow sallies,Jul 1,Sep 30
+jackson-snake-river-guiderecommended,Mahogany Duns,Sep 1,Oct 31
+jackson-snake-river-guiderecommended,midges,Jan 1,Dec 31
+jackson-snake-river-guiderecommended,PMDs,Jul 1,Sep 30
+jackson-snake-river-guiderecommended,salmonflies,Jun 1,Jul 31
+jackson-snake-river-guiderecommended,Tricos,Aug 1,Sep 30
+jackson-snake-river-pf,BWOs,Apr 1,Apr 30
+jackson-snake-river-pf,BWOs,Sep 1,Oct 31
+jackson-snake-river-pf,little black stoneflies,Apr 1,Apr 30
+jackson-snake-river-pf,golden stones,Aug 16,Sep 15
+jackson-snake-river-pf,yellow sallies,Jun 1,Jul 31
+jackson-snake-river-pf,PMDs,Aug 16,Sep 30
+jackson-snake-river-pf,gray drakes,Jun 1,Jul 31
+jackson-snake-river-pf,Mahogany Duns,Sep 1,Oct 15
+jackson-snake-river-pf,black caddis,Apr 16,May 15
+jackson-snake-river-pf,October caddis,Sep 16,Oct 31
+jackson-snake-river-pf,hecubas,Aug 16,Sep 30
+jackson-snake-river-pf,tan caddis,Jun 1,Sep 30
+jackson-teton-river-bigy,midges,Jan 1,Dec 31
+jackson-teton-river-bigy,BWOs,Jan 1,May 31
+jackson-teton-river-bigy,BWOs,Sep 1,Dec 31
+jackson-teton-river-bigy,PMDs,Jun 1,Sep 30
+jackson-teton-river-bigy,gray drakes,Aug 1,Oct 31
+jackson-teton-river-bigy,Mahogany Duns,Aug 1,Oct 31
+jackson-teton-river-bigy,caddis,Jul 1,Sep 30
+jackson-teton-river-bigy,golden stones,Jun 1,Jul 31
+jackson-teton-river-bigy,yellow sallies,Jul 1,Sep 30
+jackson-teton-river-bigy,salmonflies,Jun 1,Jul 31
+jackson-greys-river-tffp,midges,Jan 1,Apr 30
+jackson-greys-river-tffp,midges,Oct 1,Dec 31
+jackson-greys-river-tffp,BWOs,Mar 1,Apr 30
+jackson-greys-river-tffp,BWOs,Sep 1,Oct 31
+jackson-greys-river-tffp,salmonflies,Jun 1,Jun 30
+jackson-greys-river-tffp,golden stones,Jun 1,Jul 31
+jackson-greys-river-tffp,caddis,Jun 1,Sep 30
+jackson-greys-river-tffp,PMDs,Jun 1,Aug 31
+jackson-greys-river-tffp,yellow sallies,Jun 1,Aug 31
+jackson-greys-river-tffp,Mahogany Duns,Sep 1,Oct 31
+or_cascades-metolius-river-bigy,midges,Jan 1,Dec 31
+or_cascades-metolius-river-bigy,BWOs,Jan 1,Jun 15
+or_cascades-metolius-river-bigy,BWOs,Sep 16,Oct 31
+or_cascades-metolius-river-bigy,caddis,May 1,Sep 15
+or_cascades-metolius-river-bigy,green drakes,May 16,Jul 15
+or_cascades-metolius-river-bigy,PMDs,May 16,Sep 15
+or_cascades-metolius-river-bigy,yellow sallies,Jun 16,Jul 15
+or_cascades-metolius-river-bigy,golden stones,Jun 16,Sep 15
+or_cascades-metolius-river-bigy,Flavs,Sep 16,Oct 15
+or_cascades-metolius-river-bigy,Mahogany Duns,Oct 1,Oct 31
+or_cascades-metolius-river-bigy,October caddis,Oct 1,Oct 31
+or_cascades-metolius-river-tffp,midges,Jan 1,Mar 31
+or_cascades-metolius-river-tffp,midges,Nov 1,Dec 31
+or_cascades-metolius-river-tffp,BWOs,Feb 1,May 31
+or_cascades-metolius-river-tffp,BWOs,Sep 1,Nov 30
+or_cascades-metolius-river-tffp,caddis,Mar 1,Sep 30
+or_cascades-metolius-river-tffp,March Browns,Apr 1,Apr 30
+or_cascades-metolius-river-tffp,PMDs,May 1,Aug 31
+or_cascades-metolius-river-tffp,green drakes,May 1,Jun 30
+or_cascades-metolius-river-tffp,green drakes,Oct 1,Oct 31
+or_cascades-metolius-river-tffp,golden stones,May 1,Jun 30
+or_cascades-metolius-river-tffp,yellow sallies,Jun 1,Jul 31
+or_cascades-metolius-river-tffp,Tricos,Aug 1,Aug 31
+or_cascades-metolius-river-tffp,Mahogany Duns,Sep 1,Sep 30
+or_cascades-metolius-river-tffp,October caddis,Oct 1,Oct 31
+or_cascades-metolius-river-pf,BWOs,Jan 1,Jun 30
+or_cascades-metolius-river-pf,BWOs,Sep 16,Dec 31
+or_cascades-metolius-river-pf,green drakes,Jun 1,Jul 15
+or_cascades-metolius-river-pf,Flavs,Sep 16,Oct 15
+or_cascades-metolius-river-pf,Cahills,Aug 1,Aug 31
+or_cascades-metolius-river-pf,Mahogany Duns,Sep 1,Sep 30
+or_cascades-metolius-river-pf,PMDs,May 16,Sep 15
+or_cascades-metolius-river-pf,tan caddis,Apr 1,Sep 30
+or_cascades-metolius-river-pf,green sedges,May 1,Sep 30
+or_cascades-metolius-river-pf,golden stones,Jun 16,Sep 15
+or_cascades-metolius-river-pf,yellow sallies,Jun 16,Aug 15
+or_cascades-mckenzie-river-bigy,midges,Jan 1,Dec 31
+or_cascades-mckenzie-river-bigy,BWOs,Jan 1,Jun 15
+or_cascades-mckenzie-river-bigy,BWOs,Sep 16,Oct 31
+or_cascades-mckenzie-river-bigy,little black stoneflies,Jan 16,Mar 31
+or_cascades-mckenzie-river-bigy,March Browns,Feb 16,May 15
+or_cascades-mckenzie-river-bigy,green sedges,May 1,Sep 15
+or_cascades-mckenzie-river-bigy,tan caddis,May 16,Aug 31
+or_cascades-mckenzie-river-bigy,PMDs,Jun 1,Jul 15
+or_cascades-mckenzie-river-bigy,yellow sallies,Jun 16,Jul 15
+or_cascades-mckenzie-river-bigy,October caddis,Sep 16,Oct 31
+or_cascades-mckenzie-river-pf,BWOs,Jan 1,Mar 31
+or_cascades-mckenzie-river-pf,BWOs,Sep 1,Dec 31
+or_cascades-mckenzie-river-pf,little black stoneflies,Jan 1,Feb 28
+or_cascades-mckenzie-river-pf,March Browns,Mar 16,Apr 15
+or_cascades-mckenzie-river-pf,golden stones,Apr 1,Jul 15
+or_cascades-mckenzie-river-pf,PMDs,May 1,Aug 15
+or_cascades-mckenzie-river-pf,October caddis,Sep 1,Oct 31
+or_cascades-mckenzie-river-pf,green sedges,Apr 1,Jun 15
+or_cascades-mckenzie-river-pf,tan caddis,May 1,Aug 31
+or_cascades-mckenzie-river-pf,salmonflies,May 16,Jul 15
+or_cascades-mckenzie-river-pf,Cahills,Jul 1,Jul 31
+shasta_lassen-hat-creek-bigy,PMDs,Feb 1,Jun 15
+shasta_lassen-hat-creek-bigy,Tricos,Jun 1,Sep 30
+shasta_lassen-hat-creek-bigy,salmonflies,Apr 16,May 31
+shasta_lassen-hat-creek-bigy,caddis,Apr 16,Jul 31
+shasta_lassen-hat-creek-bigy,green drakes,May 1,Jun 15
+shasta_lassen-hat-creek-bigy,Mahogany Duns,Oct 16,Nov 15
+shasta_lassen-hat-creek-bigy,Cahills,Jun 1,Jul 15
+shasta_lassen-hat-creek-tffp,midges,Jan 1,Apr 30
+shasta_lassen-hat-creek-tffp,midges,Oct 1,Dec 31
+shasta_lassen-hat-creek-tffp,BWOs,Jan 1,May 31
+shasta_lassen-hat-creek-tffp,BWOs,Sep 1,Dec 31
+shasta_lassen-hat-creek-tffp,caddis,Apr 1,Sep 30
+shasta_lassen-hat-creek-tffp,PMDs,Apr 1,Aug 31
+shasta_lassen-hat-creek-tffp,yellow sallies,May 1,Jun 30
+shasta_lassen-hat-creek-tffp,Tricos,Jun 1,Oct 31
+shasta_lassen-hat-creek-tffp,Mahogany Duns,Sep 1,Oct 31
+shasta_lassen-hat-creek-pf,green drakes,May 1,Jun 15
+shasta_lassen-hat-creek-pf,PMDs,May 1,Jun 30
+shasta_lassen-hat-creek-pf,October caddis,Oct 1,Oct 31
+shasta_lassen-hat-creek-pf,Tricos,Jul 16,Sep 30
+shasta_lassen-hat-creek-pf,BWOs,Sep 16,Nov 15
+shasta_lassen-fall-river-bigy,green drakes,Mar 1,May 31
+shasta_lassen-fall-river-bigy,PMDs,Mar 1,May 31
+shasta_lassen-fall-river-bigy,Tricos,Jun 1,Sep 30
+shasta_lassen-fall-river-bigy,gray drakes,Jun 1,Jul 31
+shasta_lassen-fall-river-tffp,midges,Jan 1,May 31
+shasta_lassen-fall-river-tffp,midges,Oct 1,Dec 31
+shasta_lassen-fall-river-tffp,BWOs,Jan 1,May 31
+shasta_lassen-fall-river-tffp,BWOs,Sep 1,Dec 31
+shasta_lassen-fall-river-tffp,caddis,Mar 1,Oct 31
+shasta_lassen-fall-river-tffp,PMDs,Apr 1,Aug 31
+shasta_lassen-fall-river-tffp,Tricos,May 1,Sep 30
+shasta_lassen-fall-river-tffp,yellow sallies,Jun 1,Jun 30
+shasta_lassen-fall-river-tffp,Mahogany Duns,Sep 1,Oct 31
+shasta_lassen-fall-river-pf,Tricos,Aug 1,Nov 15
+shasta_lassen-fall-river-pf,Hex,Jun 16,Jul 31
+shasta_lassen-fall-river-pf,BWOs,Jun 1,Aug 15
+shasta_lassen-fall-river-pf,BWOs,Sep 16,Oct 31
+shasta_lassen-fall-river-pf,Callibaetis,Aug 1,Nov 15
+shasta_lassen-mccloud-river-bigy,midges,Apr 1,Nov 30
+shasta_lassen-mccloud-river-bigy,March Browns,Apr 1,May 31
+shasta_lassen-mccloud-river-bigy,BWOs,Apr 1,May 31
+shasta_lassen-mccloud-river-bigy,BWOs,Sep 1,Oct 31
+shasta_lassen-mccloud-river-bigy,tan caddis,May 1,Aug 31
+shasta_lassen-mccloud-river-bigy,salmonflies,May 1,Jun 30
+shasta_lassen-mccloud-river-bigy,PMDs,May 1,Jun 30
+shasta_lassen-mccloud-river-bigy,green drakes,Jun 1,Jul 15
+shasta_lassen-mccloud-river-bigy,golden stones,May 1,Jun 30
+shasta_lassen-mccloud-river-bigy,October caddis,Oct 1,Nov 30
+shasta_lassen-mccloud-river-tffp,midges,Jan 1,Apr 30
+shasta_lassen-mccloud-river-tffp,midges,Oct 1,Dec 31
+shasta_lassen-mccloud-river-tffp,BWOs,Jan 1,May 31
+shasta_lassen-mccloud-river-tffp,BWOs,Sep 1,Dec 31
+shasta_lassen-mccloud-river-tffp,caddis,Mar 1,Oct 31
+shasta_lassen-mccloud-river-tffp,PMDs,Apr 16,Aug 31
+shasta_lassen-mccloud-river-tffp,golden stones,May 1,Jun 30
+shasta_lassen-mccloud-river-tffp,yellow sallies,May 1,Jul 31
+shasta_lassen-mccloud-river-tffp,Tricos,Aug 1,Aug 31
+shasta_lassen-mccloud-river-tffp,Mahogany Duns,Sep 1,Oct 31
+shasta_lassen-pit-river-pf,March Browns,Feb 1,Apr 15
+shasta_lassen-pit-river-pf,black caddis,Feb 1,Apr 15
+shasta_lassen-pit-river-pf,BWOs,Jan 1,Jun 15
+shasta_lassen-pit-river-pf,PMDs,Apr 16,Jun 30
+shasta_lassen-pit-river-pf,salmonflies,May 1,Jun 15
+shasta_lassen-pit-river-pf,yellow sallies,May 16,Jun 30
+shasta_lassen-pit-river-pf,October caddis,Oct 1,Oct 31
+s_sierra-hot-creek-bigy,BWOs,Apr 1,Oct 31
+s_sierra-hot-creek-bigy,PMDs,Jun 1,Aug 31
+s_sierra-hot-creek-bigy,green sedges,Jun 1,Aug 31
+s_sierra-hot-creek-bigy,midges,Jan 1,Dec 31
+s_sierra-hot-creek-tffp,midges,Jan 1,May 31
+s_sierra-hot-creek-tffp,midges,Oct 1,Dec 31
+s_sierra-hot-creek-tffp,BWOs,Jan 1,May 31
+s_sierra-hot-creek-tffp,BWOs,Sep 1,Dec 31
+s_sierra-hot-creek-tffp,caddis,Mar 1,Sep 30
+s_sierra-hot-creek-tffp,PMDs,Apr 1,Aug 31
+s_sierra-hot-creek-tffp,Tricos,Jun 1,Oct 31
+s_sierra-hot-creek-tffp,yellow sallies,May 1,Jun 30
+s_sierra-hot-creek-tffp,Mahogany Duns,Sep 1,Oct 31
+s_sierra-hot-creek-pf,BWOs,Mar 1,Nov 15
+s_sierra-hot-creek-pf,golden stones,Apr 16,May 31
+s_sierra-hot-creek-pf,yellow sallies,Jun 1,Sep 30
+s_sierra-hot-creek-pf,October caddis,Oct 1,Oct 31
+s_sierra-hot-creek-pf,Tricos,Aug 1,Oct 31
+s_sierra-hot-creek-pf,green sedges,May 16,Aug 31
+s_sierra-hot-creek-pf,tan caddis,Jun 1,Aug 31
+s_sierra-region-ffs,PMDs,May 1,Aug 31
+s_sierra-region-ffs,BWOs,Mar 1,May 31
+s_sierra-region-ffs,BWOs,Oct 1,Nov 30
+s_sierra-region-ffs,Tricos,Jun 1,Oct 31
+s_sierra-region-ffs,green sedges,Mar 1,Aug 31
+s_sierra-region-ffs,October caddis,Sep 1,Oct 31
+s_sierra-region-ffs,tan caddis,May 1,Sep 30
+s_sierra-region-ffs,black caddis,May 1,Oct 31
+s_sierra-region-ffs,Skwalas,Mar 1,May 31
+s_sierra-region-ffs,golden stones,Apr 1,May 31
+s_sierra-region-ffs,golden stones,Aug 1,Sep 30
+s_sierra-region-ffs,yellow sallies,Jun 1,Aug 31
+s_sierra-region-ffs,midges,May 1,Oct 31
+s_sierra-region-ffs,March Browns,Apr 1,May 31
+s_sierra-region-ffs,Pink Alberts,Jun 1,Jul 31
+s_sierra-region-ffs,Callibaetis,Jun 1,Sep 30
+s_sierra-region-ffs-2,PMDs,Jun 1,Jul 31
+s_sierra-region-ffs-2,BWOs,Jan 1,Jan 31
+s_sierra-region-ffs-2,BWOs,Apr 1,Jun 30
+s_sierra-region-ffs-2,BWOs,Sep 1,Dec 31
+s_sierra-region-ffs-2,Skwalas,Mar 1,Apr 30
+s_sierra-region-ffs-2,golden stones,May 1,May 31
+s_sierra-region-ffs-2,salmonflies,Apr 1,Jun 30
+s_sierra-region-ffs-2,tan caddis,May 1,Sep 30
+s_sierra-region-ffs-2,green sedges,Jun 1,Aug 31
+s_sierra-region-ffs-2,black caddis,May 1,Oct 31
+s_sierra-region-ffs-2,midges,May 1,Oct 31
+s_sierra-region-ffs-2,March Browns,Mar 1,Apr 30
+s_sierra-region-ffs-2,Pink Alberts,Jun 1,Jul 31
+la-region-ffs,PMDs,Jun 1,Jul 31
+la-region-ffs,BWOs,Jan 1,Jan 31
+la-region-ffs,BWOs,Apr 1,Jun 30
+la-region-ffs,BWOs,Sep 1,Dec 31
+la-region-ffs,Skwalas,Mar 1,Apr 30
+la-region-ffs,golden stones,May 1,May 31
+la-region-ffs,salmonflies,Apr 1,Jun 30
+la-region-ffs,tan caddis,May 1,Sep 30
+la-region-ffs,green sedges,Jun 1,Aug 31
+la-region-ffs,black caddis,May 1,Oct 31
+la-region-ffs,midges,May 1,Oct 31
+la-region-ffs,March Browns,Mar 1,Apr 30
+la-region-ffs,Pink Alberts,Jun 1,Jul 31
+feather_yuba-region-ffs,Skwalas,Mar 1,Apr 30
+feather_yuba-region-ffs,salmonflies,May 1,Jun 30
+feather_yuba-region-ffs,golden stones,Apr 1,Jun 30
+feather_yuba-region-ffs,yellow sallies,Jun 1,Jul 31
+feather_yuba-region-ffs,tan caddis,May 1,Aug 31
+feather_yuba-region-ffs,October caddis,Sep 1,Sep 30
+feather_yuba-region-ffs,green sedges,Jun 1,Aug 31
+feather_yuba-region-ffs,black caddis,Apr 1,Jul 31
+feather_yuba-region-ffs,black caddis,Sep 1,Oct 31
+feather_yuba-region-ffs,midges,May 1,Oct 31
+feather_yuba-region-ffs,PMDs,May 1,Aug 31
+feather_yuba-region-ffs,Tricos,Jun 1,Aug 31
+feather_yuba-region-ffs,green drakes,Jun 1,Jun 30
+feather_yuba-region-ffs,March Browns,May 1,Jun 30
+feather_yuba-region-ffs,Pink Alberts,May 1,Jun 30
+feather_yuba-region-ffs,Cahills,May 1,May 31
+feather_yuba-region-ffs,BWOs,Apr 1,Jun 30
+feather_yuba-region-ffs,BWOs,Oct 1,Nov 30
+feather_yuba-region-ffs-2,PMDs,Jun 1,Jul 31
+feather_yuba-region-ffs-2,BWOs,Jan 1,Jan 31
+feather_yuba-region-ffs-2,BWOs,May 1,Dec 31
+feather_yuba-region-ffs-2,salmonflies,Apr 1,Jun 30
+feather_yuba-region-ffs-2,tan caddis,May 1,Sep 30
+feather_yuba-region-ffs-2,October caddis,Sep 1,Nov 30
+feather_yuba-region-ffs-2,black caddis,Jun 1,Aug 31
+feather_yuba-region-ffs-2,green sedges,Apr 1,Sep 30
+feather_yuba-region-ffs-2,golden stones,May 1,May 31
+feather_yuba-region-ffs-2,midges,May 1,Oct 31
+feather_yuba-region-ffs-2,March Browns,May 1,Jun 30
+feather_yuba-region-ffs-2,yellow sallies,Jun 1,Jul 31
+feather_yuba-region-ffs-2,Callibaetis,May 1,Sep 30
+off-hiwassee-river-bigy,little black stoneflies,Feb 16,Mar 31
+off-hiwassee-river-bigy,Hendricksons,Apr 1,Apr 30
+off-hiwassee-river-bigy,BWOs,Apr 1,Jun 30
+off-hiwassee-river-bigy,BWOs,Sep 16,Nov 30
+off-hiwassee-river-bigy,black caddis,Apr 1,Apr 30
+off-hiwassee-river-bigy,tan caddis,Mar 16,Nov 15
+off-hiwassee-river-bigy,sulphurs,May 1,Jun 15
+off-hiwassee-river-bigy,golden stones,May 1,Jun 30
+off-hiwassee-river-bigy,Isonychia,May 1,Sep 30
+off-hiwassee-river-bigy,light Cahills,May 16,Jun 30
+off-hiwassee-river-bigy,yellow sallies,Jun 1,Jun 30
+off-hiwassee-river-bigy,Tricos,Jul 1,Oct 15
+off-hiwassee-river-bigy,white flies,Sep 1,Sep 30
+off-hiwassee-river-bigy,fall caddis,Oct 1,Oct 31
+off-hiwassee-river-bigy,midges,Nov 16,Feb 15
+off-hiwassee-river-pf,BWOs,Jan 1,Mar 31
+off-hiwassee-river-pf,BWOs,Sep 16,Dec 31
+off-hiwassee-river-pf,little black stoneflies,Jan 1,Feb 28
+off-hiwassee-river-pf,black caddis,Mar 1,Apr 30
+off-hiwassee-river-pf,Hendricksons,Apr 1,Apr 30
+off-hiwassee-river-pf,light Cahills,May 16,Jun 15
+off-hiwassee-river-pf,Isonychia,May 1,Sep 30
+off-hiwassee-river-pf,golden stones,May 1,Jun 30
+off-hiwassee-river-pf,yellow sallies,Jun 1,Jun 30
+off-hiwassee-river-pf,sulphurs,May 1,Jun 15
+off-hiwassee-river-pf,Tricos,Jul 1,Oct 15
+off-hiwassee-river-pf,white flies,Sep 1,Sep 30
+off-hiwassee-river-pf,green sedges,May 1,Jun 30
+off-hiwassee-river-pf,fall caddis,Oct 1,Oct 31
+off-south-holston-river-bigy,midges,Jan 1,Dec 31
+off-south-holston-river-bigy,BWOs,Nov 1,Mar 31
+off-south-holston-river-bigy,sulphurs,May 1,Oct 31
+off-south-holston-river-bigy,caddis,Mar 1,Apr 15
+off-south-holston-river-bigy,caddis,May 1,Oct 31
+off-south-holston-river-pf,sulphurs,Apr 16,Nov 15
+off-south-holston-river-pf,green sedges,Apr 16,Jul 15
+off-south-holston-river-pf,black caddis,Apr 16,Oct 31
+off-south-holston-river-pf,tan caddis,Apr 16,Oct 31
+off-watauga-river-bigy,midges,Jan 1,Dec 31
+off-watauga-river-bigy,black caddis,Mar 16,Apr 15
+off-watauga-river-bigy,BWOs,Jan 1,Dec 31
+off-watauga-river-bigy,caddis,Jan 1,Mar 31
+off-watauga-river-bigy,sulphurs,May 1,Oct 31
+off-watauga-river-pf,sulphurs,May 1,Sep 30
+off-watauga-river-pf,BWOs,Nov 1,Jun 30
+off-watauga-river-pf,black caddis,Apr 1,Apr 30
+off-watauga-river-pf,tan caddis,May 1,May 31
+off-clinch-river-bigy,midges,Jan 1,Dec 31
+off-clinch-river-bigy,caddis,May 1,Oct 31
+off-clinch-river-bigy,sulphurs,May 1,Oct 31

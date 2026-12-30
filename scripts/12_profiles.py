@@ -25,7 +25,7 @@ import os, json, re, shutil, numpy as np, pandas as pd, geopandas as gpd, raster
 from scipy.ndimage import minimum_filter
 from scipy.spatial import cKDTree
 from config import REGIONS, CRS, ROOT, MAP_OUT, RES, raw_dir, derived_dir
-import profilefiles
+import fallnotes, profilefiles
 from units import ft, sqmi, imperial_text   # the labels and notes profiles.html shows are imperial; the profile data stay metric
 # which creeks get a profile (profile_stems: MIN_KM, main stems, the map's boxes, the state line; FLOWLINE_FTYPES), and
 # SNAP_FALL, SNAP_DROP and PROFILE_DROPS (which drops a profile draws, how near): shared with 06_map.py's popup links
@@ -211,6 +211,7 @@ for b, region in enumerate(box_of):
 d_xy = gpd.GeoSeries(gpd.points_from_xy(drops_all.lon, drops_all.lat), crs=4326).to_crs(CRS)
 kf = pd.concat([gpd.read_file(f"{MAP_OUT}/{r_}/known_falls.gpkg").to_crs(CRS) for r_ in REGIONS], ignore_index=True)
 kf = kf[~pd.Series(kf.geometry.to_wkb()).duplicated().values]
+kf["name"] = [fallnotes.name_of(n_, s_)[0] for n_, s_ in zip(kf.name, kf.src)]          # (a survey's code or remark is no name: as the maps' cards have it)
 by_name = {}                 # (range of the mouth, name) -> profiles
 n_tidal = n_jump = 0
 for st in S:
@@ -259,10 +260,11 @@ for st in S:
 
     dd, km = snap(d_xy.x.values, d_xy.y.values)
     on = dd < SNAP_DROP
+    shut_ = lambda r_: isinstance(getattr(r_, "shut", None), str)       # on land closed to entry: no way in is said
     drops = [dict(km=round(kk, 3), drop=r_.drop_m, status=r_.status, kind=r_.kind, lat=r_.lat, lon=r_.lon,
-                  approach=None if pd.isna(r_.approach_min) else int(r_.approach_min),
-                  bike=None if pd.isna(r_.bike_min) else int(r_.bike_min),
-                  drive=None if pd.isna(r_.drive_min) else int(r_.drive_min),
+                  approach=None if pd.isna(r_.approach_min) or shut_(r_) else int(r_.approach_min),
+                  bike=None if pd.isna(r_.bike_min) or shut_(r_) else int(r_.bike_min),
+                  drive=None if pd.isna(r_.drive_min) or shut_(r_) else int(r_.drive_min),
                   excess=None if pd.isna(r_.excess_drop_m) else r_.excess_drop_m,
                   # why an artifact was set aside (05_score.py): a drivable road within 40 m, or a step in a
                   # depression the DEM fill raised more than 2 m (dam, culvert, bridge deck, bad pixels)
@@ -288,6 +290,7 @@ for st in S:
         score=[None if pd.isna(v) else int(v) for v in att.fish_score.values],
         burn=[f"{f} {int(yv)}" if pd.notna(yv) else None for f, yv in zip(att.burn_fire.values, att.burn_year.values)],
         trout=[1 if isinstance(t, str) else 0 for t in att.trout_water.values],
+        shut=[t if isinstance(t, str) else None for t in (att["shut"].values if "shut" in att else [None] * len(att))],      # closed to entry (06_map.py)
         habitat=[h if isinstance(h, str) else None for h in att.crit_habitat.values],
         # flows through the dry season: the flow model's class where it has data, else NHD perennial
         perennial=[1 if (wc in ("year-round", "usually flows") if isinstance(wc, str) and wc != "no data"

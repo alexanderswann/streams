@@ -13,7 +13,7 @@ import numpy as np, pandas as pd
 here = os.path.dirname(os.path.abspath(__file__))
 SCR = os.path.join(here, "..", "scripts")
 sys.path.insert(0, SCR)
-os.environ.update(AREA="ne_ct", WATER_SUMMERS="normal", BUILD_STAMP="off", NET_FAIL="1")
+os.environ.update(AREA="ne_ct", WATER_SUMMERS="normal", WATER_REGIONAL="off", BUILD_STAMP="off", NET_FAIL="1")
 import geopandas as gpd
 from shapely.geometry import LineString
 import netfetch, summerair, tempsites, troutcal as tc, watertemp as wt

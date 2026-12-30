@@ -1,5 +1,6 @@
 """Shared helpers for the map layer downloads (02e_access.py; 02d_trails.py has its own copies): Overpass and ArcGIS
 queries, a relief test, and matching OSM lines to official lines."""
+import functools
 import os, re, time, requests, numpy as np, pandas as pd, geopandas as gpd, rasterio, shapely
 from scipy.ndimage import maximum_filter, minimum_filter
 from config import EPSG, raw_dir
@@ -29,25 +30,72 @@ def valid_polygons(g):
     return g
 
 
-def esri(url, bbox, fields, where="1=1", file_as=None, pause=0):
+@functools.lru_cache(maxsize=None)
+def _emptied(url):
+    """Whether the layer has no feature at all, anywhere: its agency has emptied it (or is filling it again). False
+    where the count can't be read. Asked once a run, and only of a layer that answered with nothing."""
+    try:
+        return netfetch.get(f"{url}/query", headers=UA, timeout=60, params=dict(where="1=1", returnCountOnly="true", f="json")).json().get("count") == 0
+    except Exception:                  # noqa: BLE001 (refused, down, no such answer: nothing is known)
+        return False
+
+
+def _around(ask, off, n, url, most=5):
+    """The n features from off of a layer whose server answers any page with one of them in it with an error: asked for in
+    ever smaller pages, down to the record it can't write out, which is left out and said (2026-12-30: one road of 6 feet
+    among the Pennsylvania Game Commission's 3,924 closed ones, and the whole layer was missing on Central PA).
+    -> (features, where to go on), or None: more than `most` such records, or a server that answers nothing."""
+    feats, bad, at, end, size = [], [], off, off + n, max(n // 2, 1)
+    while at < end:
+        try:
+            js = ask(at, size)
+        except (requests.RequestException, ValueError):
+            js = {}
+        if "features" in js:
+            batch = js["features"]
+            feats += batch
+            if not netfetch.more(js, len(batch), size):
+                at = max(end, at + len(batch))          # (the last of them: the next page is empty, and ends the layer)
+                break
+            at, size = at + len(batch), min(size * 2, max(end - at - len(batch), 1))
+        elif size > 1:
+            size //= 2
+        else:
+            bad.append(at)
+            at += 1
+            if len(bad) > most:
+                return None
+        netfetch.wait(1, url)
+    if bad:
+        netfetch.note(f"{re.sub(r'.*/services/', '', url)}: its server fails on {len(bad)} of its records (number "
+                      f"{', '.join(str(b + 1) for b in bad)}): left out, the others are read")
+    return feats, at
+
+
+def esri(url, bbox, fields, where="1=1", file_as=None, pause=0, may_empty=False):
     """All features of an ArcGIS layer in a lon/lat box (EPSG:4326 out), paging through the server's record limit.
     A layer that can't be read is its last good copy (netfetch.py: a dated NOTE); one never read stops the step.
     The copy is kept under the box asked for. A box that moves with the data (05d_lakes.py asks PAD-US over the lakes'
     own extent, which a lake changed at the edge moves) gives `file_as`, a name of its own: the copy is kept under
     that name with its box, and offline a copy fetched for another box is cut to this one (the features that meet it,
     as the server answers), with a NOTE when it doesn't cover all of it. `pause`: seconds between pages (the agency
-    barrier and waterfall layers are read 1 s apart, the overview's rule of 2026-12-10 for shared public services)."""
+    barrier and waterfall layers are read 1 s apart, the overview's rule of 2026-12-10 for shared public services).
+    A layer emptied at its source is a failure too, not a box with nothing in it (2026-12-29: the Park Service's
+    points of interest, 0 in the whole country); `may_empty` for a list of what holds now, as closures, which may be."""
     def fetch():
         feats, off, page, short = [], 0, 1000, False
+
+        def ask(at, n):
+            r = netfetch.get(f"{url}/query", headers=UA, timeout=300, params=dict(
+                where=where, geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
+                spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson",
+                resultOffset=at, resultRecordCount=n))
+            return r.json()
         while True:
             js = {}
             for attempt in range(4):
                 try:
-                    r = netfetch.get(f"{url}/query", headers=UA, timeout=300, params=dict(
-                        where=where, geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
-                        spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson",
-                        resultOffset=off, resultRecordCount=page))
-                    js = r.json()
+                    js = ask(off, page)
                     if "features" in js:
                         break
                 except (requests.RequestException, ValueError):
@@ -56,7 +104,12 @@ def esri(url, bbox, fields, where="1=1", file_as=None, pause=0):
                 if attempt < 3:                 # for again smaller: DCNR's lake depth bands, 979 polygons of ~85 KB
                     netfetch.wait(10 * (attempt + 1), url)    # each, fail 1,000 at a time and answer 200 (2026-12-03)
             if "features" not in js:    # a server that is down is not a layer with nothing in the box: stop, don't return less
-                raise netfetch.FetchError(f"{url}: no usable answer after 4 tries ({str(js)[:200]})")   # a network failure (netretry.sh)
+                got = _around(ask, off, page, url) if "error" in js else None
+                if got is None:
+                    raise netfetch.FetchError(f"{url}: no usable answer after 4 tries ({str(js)[:200]})")   # a network failure (netretry.sh)
+                feats += [f for f in got[0] if f.get("geometry")]
+                off, page, short = got[1], 250, True
+                continue
             batch = js["features"]
             feats += [f for f in batch if f.get("geometry")]
             if not netfetch.more(js, len(batch), page):
@@ -65,6 +118,8 @@ def esri(url, bbox, fields, where="1=1", file_as=None, pause=0):
             off += len(batch)
             if pause:
                 netfetch.wait(pause, url)
+        if not feats and not may_empty and _emptied(url):
+            raise netfetch.FetchError(f"{url}: emptied at its source, it holds no feature anywhere now")
         return netfetch.once(feats) if short else feats
     what, bb = re.sub(r".*/services/|/(?:Feature|Map)Server", "", url), [float(v) for v in bbox]
     exact = f"esri-{netfetch.key(url, bb, fields, where)}"
