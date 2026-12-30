@@ -133,8 +133,8 @@ faint_lines = _tl_all.iloc[:0] if _tl_all is None or "source" not in _tl_all els
             .fillna(False).astype(bool).values].cx[XMIN - 2000:XMAX + 2000, YMIN - 2000:YMAX + 2000]
 # The roads a car uses in mid-July (drivenet.py): OpenStreetMap's, less the ones our own road layer has as closed to cars and those on land closed to the
 # public, with the good forest roads. `shut_roads`: the ones it doesn't use, of which some are ridden (below)
-_lots, _sites = drivenet.places(SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX))
-drivable, shut_roads = drivenet.build(roads, SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX), _lots, sites=_sites)
+_lots, _sites, _heads = drivenet.places(SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX))
+drivable, shut_roads = drivenet.build(roads, SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX), _lots, sites=_sites, heads=_heads)
 # The times are for mid-July: a full closure cuts its road only if 07_road_closures.py counts it as still in force then
 # (in_season); winter gates, short works and closures past their reopening date don't, nor one 07 could not lay on its
 # road (placed: a straight line between its ends would cut whatever roads it crosses). It cuts the road it runs along,

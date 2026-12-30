@@ -55,8 +55,8 @@ for r in REGIONS:
     local.append(gpd.read_file(f"{raw_dir(r)}/osm_roads.gpkg"))
 local = pd.concat(local, ignore_index=True)
 local = gpd.GeoDataFrame(local[~local.geometry.to_wkb().duplicated().values], crs=CRS)          # (two ranges carry a road between them)
-_lots, _sites = drivenet.places(SHARED, CRS)
-local, shut_roads = drivenet.build(local, SHARED, CRS, lots=_lots, sites=_sites)
+_lots, _sites, _heads = drivenet.places(SHARED, CRS)
+local, shut_roads = drivenet.build(local, SHARED, CRS, lots=_lots, sites=_sites, heads=_heads)
 roads = gpd.GeoDataFrame(pd.concat([major[["highway", "name", "geometry"]], local], ignore_index=True), crs=CRS)
 roads["rough"], roads["slow"], roads["doubt"] = (roads[c].fillna(False).astype(bool) for c in ("rough", "slow", "doubt"))
 says = [s for s in dict.fromkeys(roads.say) if isinstance(s, str)]          # the seasons of the roads, in words

@@ -153,4 +153,13 @@ sq = np.array(["a", "a", "a", "a", "a", "b"])
 assert D.start_places(xy, sq, creek, ()).tolist() == [0, 0, 2, 2, 0, 5] and D.start_places(xy, sq, creek, [line((50, -90), (50, 90))]).tolist() == [0, 0, 0, 0, 0, 5]
 # what a drive asks: a private service road's miles, said
 assert D.on_the_way(0, [-1], [0], [-1], [], 0, 6.78) == "6.8 mi of the drive is on unnamed service roads that may be private or gated, timed at walking pace"
+# a road a state's list calls private is open to a way in where the public gets to a trailhead over it: the whole way there, not a side road, not a long road
+# whose lower end the trail starts by, and not where a public road goes there too
+_r = gpd.GeoDataFrame(dict(highway=["secondary", "unclassified", "unclassified", "residential", "unclassified", "unclassified", "unclassified"],
+                           geometry=[line((0, 0), (100, 0), (500, 0), (800, 0), (900, 0), (1000, 0)), line((100, 0), (100, 900)), line((100, 900), (100, 2000)), line((100, 900), (900, 900)),
+                                     line((500, 0), (500, -200), (500, -5000)), line((800, 0), (800, -300)), line((900, 0), (900, -350), (800, -300))]), crs=32610)
+_w = np.array([False, True, False, True, True, True, False])
+_h = [Point(X + 105, Y + 1990), Point(X + 495, Y - 200), Point(X + 800, Y - 302)]
+assert D.led(_r, _w, _h).tolist() == [False, True, False, False, False, False, False], D.led(_r, _w, _h)
+assert not D.led(_r, _w, []).any() and not D.led(_r, _w & False, _h).any()
 print("test_drive_net: OK")

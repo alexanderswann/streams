@@ -13,7 +13,8 @@ roadrules.py): whether cars may use it in mid-July, its maintenance level, its s
                      driveway, a farm's or a timber company's road: where
                      OpenStreetMap's mappers wrote down who may use one, 92 % of them in the Oregon Cascades and 82 % in northeastern Connecticut are closed
                      to visitors (of those marked driveways 98 % and 94 %; 2026-12-30). No way in starts there (`doubt`): the drive ends at the last public
-                     road, unless the road leads to a public parking lot, a trailhead or an official access site, or its tags open it
+                     road, unless the road leads to a public parking lot, a trailhead or an official access site, or its tags open it. A listed road is
+                     opened by a trailhead or an access site only (`led`)
 """
 import os, re
 import geopandas as gpd, numpy as np, pandas as pd, shapely
@@ -93,15 +94,17 @@ def attach(lines, known):
 
 
 def places(shared, crs, box=None):
-    """(lots, sites) of a map, for build: where 02e_access.py knows public parking, trailheads and access sites, and which are an agency's with parking."""
+    """(lots, sites, heads) of a map, for build: where 02e_access.py knows public parking, trailheads and access sites; which are an agency's with parking; and
+    which are trailheads or an agency's access sites, not just any lot (OpenStreetMap has many a trailhead as a parking lot of that name)."""
     p = f"{shared}/parking_trailheads.gpkg"
     if not os.path.exists(p):
-        return [], []
+        return [], [], []
     d = gpd.read_file(p).to_crs(crs)
     if box is not None:
         d = d[d.intersects(box)]
     on = d.kind.eq("access") & d.parking.fillna(False).astype(bool) if "atype" in d else np.zeros(len(d), bool)
-    return d.geometry.values, d.geometry.values[np.asarray(on, bool)]
+    head = d.kind.isin(["access", "trailhead"]) | d["name"].astype(object).fillna("").astype(str).str.contains(r"(?i)\btrail ?head\b")
+    return d.geometry.values, d.geometry.values[np.asarray(on, bool)], d.geometry.values[head.to_numpy(bool)]
 
 
 REDRAWN_M, REDRAWN = 12.0, 0.8
@@ -260,7 +263,50 @@ def private(roads):
 
 
 # ---- the network ----
-def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=()):
+HEAD_SHARE = 0.5       # ... of a road drawn in one piece, at least this much is on the way: a trail that starts by its lower end doesn't open six miles of it
+HEAD_X = 20.0          # a mile of private road counts as this many on the way to a trailhead: only where no public road comes near does the way go over it
+
+
+def led(roads, who, heads):
+    """[bool]: of the roads a state's list calls private (who: [bool]) the ones by which the public gets to a trailhead or an agency's access site (heads,
+    points): on the quickest way there from a through road, a private mile counting HEAD_X miles. A timber company's or an association's road is the way to
+    a public place then, and a way in may start on it as on any other (Middle Fork Road to the Table Rock Wilderness in Oregon: its creeks were
+    80 minutes' walk from the last public road, 2026-12-30). The road's own card still says whose it is."""
+    out = np.zeros(len(roads), bool)
+    through = roads.highway.fillna("").str.fullmatch(closedwaters.PUBLIC_ROAD).to_numpy() & ~who
+    if not who.any() or not len(heads) or not through.any():
+        return out
+    lines = roads.geometry.values
+    heads = np.asarray(heads, dtype=object)
+    hi, ji = shapely.STRtree(lines).query_nearest(heads, max_distance=LOT_M, all_matches=False)
+    if not len(ji):
+        return out
+    xy, own = shapely.get_coordinates(lines, return_index=True)
+    uniq, inv = np.unique(_nodes(xy), return_inverse=True)
+    inv, n = inv.ravel(), len(uniq)
+    same = own[1:] == own[:-1]
+    a, b, way = inv[:-1][same], inv[1:][same], own[1:][same]
+    w = np.maximum(np.hypot(*np.diff(xy, axis=0).T)[same], 0.01) * np.where(who[way], HEAD_X, 1.0)
+    k = np.minimum(a, b).astype(np.int64) * n + np.maximum(a, b)      # one edge between two points, the lightest: coo_matrix would add them up
+    o = np.lexsort((w, k))
+    o = o[np.r_[True, np.diff(k[o]) > 0]]
+    k, a, b, w, way = k[o], a[o], b[o], w[o], way[o]
+    A = coo_matrix((np.r_[w, w], (np.r_[a, b], np.r_[b, a])), shape=(n, n)).tocsr()
+    far, pred, _ = dijkstra(A, indices=np.unique(inv[through[own]]), min_only=True, return_predecessors=True)
+    pred = pred.astype(np.int64)                                      # (min(x, y) * n is past 32 bits)
+    first, seen, used = np.r_[0, np.flatnonzero(np.diff(own)) + 1], np.zeros(n, bool), np.zeros(len(lines))
+    ends = np.r_[first[1:], len(own)]
+    for p, j in zip(shapely.get_coordinates(heads[hi]), ji):          # from the road's point nearest the place
+        x = inv[first[j] + np.argmin(np.hypot(*(xy[first[j]:ends[j]] - p).T))]
+        while pred[x] >= 0 and not seen[x]:
+            seen[x], y = True, pred[x]
+            e = np.searchsorted(k, min(x, y) * n + max(x, y))
+            used[way[e]] += w[e] / (HEAD_X if who[way[e]] else 1.0)
+            x = y
+    return who & (used > 0) & (used >= HEAD_SHARE * shapely.length(lines))
+
+
+def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=(), heads=()):
     """(open, shut): the roads a car uses in mid-July and the ones it doesn't, of `roads` (osm_roads.gpkg's rows: highway, name, access, motor_vehicle) and
     02e's facts. open: name, highway, kmh (None: 09's for its class), say (its season, in words), rough (high clearance advised), added (a forest road
     OpenStreetMap has as a track or not at all), doubt (no way in starts there), geometry; shut: name, highway, why, ride (it may be ridden), geometry."""
@@ -314,7 +360,8 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=()):
     r["kmh"] = np.where(r.added, r.lv.map(FOREST_KMH).fillna(FOREST_KMH[3]).astype(float), np.nan)
     r["rough"] = r.cls.isin(["high_clearance", "4wd"])
     r["slow"] = doubtful(r, public_land(f"{shared}/netcache"), lots, sites)      # (09_drive.py: no short cut; a company's main road that a list calls private is driven at its pace)
-    r["doubt"] = r.slow | private(r)
+    own = private(r)
+    r["doubt"] = r.slow | own & ~led(r, own, heads)
     if not quiet:
         mi = lambda d: f"{d.length.sum() / 1609.344:,.0f} mi"
         k = out[out.why.notna()]
