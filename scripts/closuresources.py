@@ -1041,6 +1041,57 @@ def jocassee(js, now, home):
     return out
 
 
+# ---- North Carolina's state parks: the notices across the top of each park's page ----
+NC_PARK = "https://www.ncparks.gov/state-parks/{}-state-park"
+NC_PARKS = {                                            # the parks on our maps: (name, longitude, latitude); each is looked at within 6 miles
+    "mount-mitchell": ("Mount Mitchell", -82.265, 35.765), "gorges": ("Gorges", -82.950, 35.090), "chimney-rock": ("Chimney Rock", -82.250, 35.440), "lake-james": ("Lake James", -81.890, 35.730),
+    "south-mountains": ("South Mountains", -81.600, 35.600), "grandfather-mountain": ("Grandfather Mountain", -81.810, 36.100), "elk-knob": ("Elk Knob", -81.680, 36.330)}
+
+
+def nc_park(text, slug, now):
+    name, lon, lat = NC_PARKS[slug]
+    b = [t for _, t in parse(text).blocks]
+    a = next((i for i, t in enumerate(b) if t.startswith("Skip to main content")), None)
+    z = next((i for i, t in enumerate(b) if a is not None and i > a and re.match(r"Previous Pause Play|An official website of the State", squeeze(t))), None)
+    if a is None or z is None:
+        raise Changed("the notices at the top of the page")
+    out = []
+    for t in b[a + 1:z]:
+        for k, s in notice(None, t, now):
+            if re.search(r"(?i)\bweather\b|\b(?:snow|ice|icy)\b", s) and k["end"] is None:
+                continue                                # (closed for the day's weather)
+            add(out, f"{name} State Park", NC_PARK.format(slug), now, dict(k, reason=s), near=(lon, lat, 6.0))
+    return out
+
+
+# ---- Winter travel zones round Jackson: the Teton Conservation District's reference map ----
+# The district put the agencies' winter closures for wildlife on one map and calls it unofficial; the Bridger-Teton's are nowhere
+# else we may read. Only the zones it calls Closed; the agency and what is still allowed on foot are told in the reason.
+TCD_ZONES = "https://services8.arcgis.com/eCLS4f0h0nFFIPhM/arcgis/rest/services/InteragencyTravelZones_2025/FeatureServer/8/query"
+TCD_PAGE = "https://www.tetonconservation.org/"
+
+
+def travel_zones(js, now):
+    out = []
+    for f in js["features"]:
+        p = f["properties"]
+        if "TravelStat" not in p:
+            raise Changed("the zones have other fields")
+        if squeeze(p["TravelStat"]).lower() != "closed" or not f.get("geometry") or re.search(r"(?i)grand teton|\bGTNP\b|\bGRTE\b", p.get("Admin") or ""):
+            continue                                    # (the park's own layer has the park's)
+        days = squeeze(p.get("DATES"))
+        w = (None, None) if re.match(r"(?i)year.?round", days) else yearly(days, now)
+        if w is None:
+            continue
+        out.append(dict(source="Teton Conservation District", url=TCD_PAGE, name=squeeze(p.get("NAME")), kind="Wildlife closure",
+                        reason=f"{squeeze(p.get('Admin'))}: closed {days} for {squeeze(p.get('WhyBecuz')).lower().replace('+', ', ')}; on foot: {squeeze(p.get('NonMotor')).lower()} (the district's unofficial map of the agencies' closures)"[:300],
+                        start=w[0], end=w[1], geometry=shape(f["geometry"])))
+    one = {}                                            # one row a zone: the district draws some in a dozen pieces
+    for z in out:
+        one.setdefault((z["name"], z["reason"], z["start"]), []).append(z)
+    return [dict(z[0], geometry=shapely.union_all([shapely.make_valid(x["geometry"]) for x in z])) for z in one.values()]
+
+
 def _read(what, fn):
     """fn()'s rows; [] with a NOTE when the source can't be read or no longer looks as it did."""
     try:
@@ -1101,6 +1152,10 @@ def rows(states, bbox, now):
     if "TN" in st:
         out += _read("Tennessee State Parks", lambda: tdec(data(TDEC, "Tennessee State Parks", "features", dict(where="TRSTAT LIKE '%Closed%'", geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
                      spatialRel="esriSpatialRelIntersects", outFields="TR_NAME,SEGMNT_NAM,TRSTAT,EditDate", outSR=4326, f="geojson", geometryPrecision=6)), now))
+    if "NC" in st:
+        for slug, (n, x, y) in NC_PARKS.items():
+            if bbox[0] <= x <= bbox[2] and bbox[1] <= y <= bbox[3]:
+                out += _read(f"{n} State Park", lambda: nc_park(page(NC_PARK.format(slug), f"{n} State Park"), slug, now))
     if "SC" in st and (pr := homes("sc_property", bbox)):
         out += _read("South Carolina DNR", lambda: jocassee(data(JOCASSEE, "South Carolina DNR", "values", dict(f="json")), now, pr["JOCASSEE"][1]))
     forest_paths(out, bbox)
@@ -1126,6 +1181,8 @@ def areas(states, bbox, now):
     if "WY" in states and _touches(bbox, (-111.0, 43.5, -110.3, 44.15)):
         out += _read("Grand Teton's wildlife closures", lambda: grte_areas(data(GRTE_WILD, "Grand Teton NP", "features", dict(where="1=1",
                      outFields="NAME,CLOSURE_DATE,STATUS,SPECIES,ACTIVITY", outSR=4326, f="geojson", geometryPrecision=6)), now))
+        out += _read("the travel zones round Jackson", lambda: travel_zones(data(TCD_ZONES, "Teton Conservation District", "features", dict(where="TravelStat='Closed'", geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope",
+                     inSR=4326, spatialRel="esriSpatialRelIntersects", outFields="NAME,DATES,TravelStat,NonMotor,Admin,WhyBecuz", outSR=4326, f="geojson", geometryPrecision=5, maxAllowableOffset=0.0001)), now))
     if "SEKI" in parks:
         out += _read("Sequoia and Kings Canyon's closed areas", lambda: [dict(source=PARKS["SEKI"], url=CONDITIONS.format("seki"), name=a, kind="Area closure", reason=f"On the park's map of closed areas: {why}"[:300], start=t, end=None, geometry=g)
                      for a, why, t, g in _seki(data(SEKI_SHUT.format(2), PARKS["SEKI"], "features", _GEO), now)])

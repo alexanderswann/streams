@@ -264,6 +264,12 @@ ok([x["name"] for x in r] == ["Beech Bottom Falls Trail", "Twin Falls Trail"] an
 ok(c.jocassee(sc(card(warn, "group")), NOW, HOME) == [], "a card the public isn't shown")
 changed(lambda: c.jocassee(dict(values=dict(layout={})), NOW, HOME), "an empty page")
 
+nc = lambda *t: html("<div>Skip to main content</div>" + "".join(f"<div>{h}</div><p>{b}</p>" for h, b in t) + "<div>Previous Pause Play Next</div><p>Old Mill Trail is closed.</p>")
+r = by(c.nc_park(nc(("Some facilities at South Mountains State Park are closed.", "The entirety of High Shoals Falls Trail is closed. Waterfall viewing areas remain closed."), ("Be advised", "The section of Upper Falls Trail between Raven Rock Trail and Headquarters Trail is closed."),
+        ("All state parks will be closed on Christmas Day.", "Ridge Trail is open."), ("Park Closed", "Summit Road is closed due to incoming severe weather conditions.")), "south-mountains", NOW))
+ok(set(r) == {"High Shoals Falls Trail", "Upper Falls Trail"} and r["Upper Falls Trail"]["frm"] == "Raven Rock Trail" and r["High Shoals Falls Trail"]["near"][0] == -81.6, f"the trails its notices close, not the rest of the page or the day's weather: {set(r)}")
+changed(lambda: c.nc_park(html("<h1>South Mountains</h1>"), "south-mountains", NOW), "a page without the notices")
+
 # ---------------------------------------------------------------- areas
 g = dict(type="Polygon", coordinates=[[[-110.7, 43.7], [-110.6, 43.7], [-110.6, 43.8], [-110.7, 43.7]]])
 w = lambda name, days, **k: dict(geometry=g, properties=dict(dict(NAME=name, CLOSURE_DATE=days, STATUS="Closed", ACTIVITY="Active", SPECIES="Ungulates"), **k))
@@ -271,6 +277,10 @@ with contextlib.redirect_stdout(io.StringIO()) as say:
     r = c.grte_areas(dict(features=[w("Snake River", "December 15 - March 31"), w("Willow Flats", "May 15 - July 15"), w("Off", "December 1 - April 30", ACTIVITY="Inactive"), w("Nest", "until the young fly")]), NOW)
 ok([a["name"] for a in r] == ["Snake River"] and (r[0]["start"], r[0]["end"]) == (D(2026, 12, 15), D(2027, 3, 31, 23, 59)), "the winter closure now in force, not May's")
 ok("its days not read" in say.getvalue(), "days that can't be read are said")
+z = lambda n, st, days, adm="Bridger-Teton NF (Jackson RD)": dict(geometry=g, properties=dict(NAME=n, TravelStat=st, DATES=days, Admin=adm, NonMotor="Prohibited", WhyBecuz="Deer+Elk"))
+r = c.travel_zones(dict(features=[z("Pritchard Creek", "Closed", "December 1 - May 1 (6:00 AM)"), z("Heart Six", "Open", "December 1 - May 1 (6:00 AM)"), z("Teton Park", "Closed", "December 15 - April 30", "Grand Teton NP")]), NOW)
+ok([a["name"] for a in r] == ["Pritchard Creek"] and r[0]["end"] == D(2027, 5, 1, 23, 59) and "unofficial" in r[0]["reason"] and "on foot: prohibited" in r[0]["reason"], "the closed zones, called unofficial")
+ok(c.travel_zones(dict(features=[z("Pritchard Creek", "Closed", "December 1 - May 1 (6:00 AM)")]), D(2026, 7, 15)) == [], "not in July")
 line = dict(type="LineString", coordinates=[[-118.9, 36.7], [-118.8, 36.7]])
 s = lambda **k: dict(geometry=line, properties=dict(dict(MapLabel="North Boundary Trail, Closed Beginning Oct 17", Notes="Burn Unit 1", IsVisible="Yes", IsPublic="Yes", GDB_To_Date=None), **k))
 r = c._seki(dict(features=[s(), s(), s(MapLabel="Congress Trail", IsVisible="No"), s(MapLabel="Old Trail", GDB_To_Date=1.6e12)]), NOW)
