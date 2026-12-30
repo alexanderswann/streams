@@ -175,15 +175,17 @@
       if (!started) map.triggerRepaint();
       if (!e.sourceId) return;
       broken.add(e.sourceId);
+      if (rec && e.sourceId === rec.key + "/vt" && !missing) map.triggerRepaint();       // (a failed tile asks for no frame, so no "idle": creeksIn)
       const t = twins.get(e.sourceId.replace(/\/vt$/, ""));
       if (t && t.shown) { t.shown = false; countrySync(); }          // the country's rivers again, where the region's don't come
     });
     map.on("sourcedata", e => { if (e.tile && broken.has(e.sourceId) && e.tile.hasData()) broken.delete(e.sourceId); });
     // the connection is back: what didn't come is asked for again
     if (window.StreamsOffline && StreamsOffline.onNet) StreamsOffline.onNet(on => {
-      if (!on || !broken.size) return;
-      const ids = [...broken]; broken.clear(); failed.clear();
-      quiet(() => ids.forEach(id => { const k = id.replace(/\/vt$/, ""); if (twins.has(k)) twinDrop(k, true); else if (map.getSource(id) && map.refreshTiles) map.refreshTiles(id); }));
+      if (!on) { quiet(() => setTimeout(creeksIn, 300)); return; }
+      if (!broken.size) return;
+      const ids = [...broken], bare = new Set(ids.filter(headless)); broken.clear(); failed.clear();
+      quiet(() => ids.forEach(id => { const k = id.replace(/\/vt$/, ""); if (twins.has(k)) twinDrop(k, true); else if (map.getSource(id)) { const s = map.getSource(id); if (bare.has(id) && s.setUrl) s.setUrl(s.url); else map.refreshTiles(id); } }));
       twinSync();
     }, null);
     if (FLAT) map.touchZoomRotate.disableRotation();
@@ -194,6 +196,7 @@
     map.on("move", ahead);
     map.on("moveend", rest_);
     map.on("click", tap);
+    map.on("idle", creeksIn);
     return map;
   }
   // ---- the mouse wheel: one kind and one direction a gesture (the user, 2026-12-02: "sometimes when im scrolling in 3d
@@ -514,6 +517,24 @@
   // the zoom at which a region just fits the map (flat, whatever the tilt)
   const my = lat => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2; };
   const fitZ = a => { const c = map.getContainer(); return Math.log2(Math.min(c.clientWidth / ((a.v[2] - a.v[0]) / 360 * 512), c.clientHeight / ((my(a.v[1]) - my(a.v[3])) * 512))); };
+  // The view of all the areas with their boxes and names whole on the screen: {center, zoom}. A name stands on its area's
+  // middle, 9 em wide at most ("om-area" below), so far out wider than the area. Per axis every item (place on the world 0..1,
+  // px it needs before and after it) must fit: the scale is the smallest that a pair of them allows
+  function whole() {
+    const c = document.getElementById("map"), W = c.clientWidth, H = c.clientHeight, pad = narrow() ? [20, 80, 40] : [40, 40, 40];      // sides, top, bottom
+    const ink = document.createElement("canvas").getContext("2d"), X = [], Y = [], mx = lng => (lng + 180) / 360;
+    ink.font = '500 13px "Noto Sans", system-ui, sans-serif';
+    AREAS.forEach(a => {
+      const wide = t => ink.measureText(t).width * 1.12, w = Math.min(wide(a.t), Math.max(126, ...a.t.split(" ").map(wide))) / 2 + 8, h = 8 * Math.ceil(wide(a.t) / 117) + 8;
+      X.push([mx(a.b[0]), pad[0], 0], [mx(a.b[2]), 0, pad[0]], [mx((a.b[0] + a.b[2]) / 2), w, w]);
+      Y.push([my(a.b[3]), pad[1], 0], [my(a.b[1]), 0, pad[2]], [my((a.b[1] + a.b[3]) / 2), pad[1] - 20 + h, h]);
+    });
+    const scale = (I, L) => Math.min(...I.flatMap(p => I.map(q => q[0] > p[0] + 1e-9 ? (L - p[1] - q[2]) / (q[0] - p[0]) : Infinity)));
+    const s = Math.min(scale(X, W), scale(Y, H), 512 * 2 ** 9);
+    const mid = (I, L) => { const lo = Math.max(...I.map(p => p[1] - p[0] * s)), hi = Math.min(...I.map(p => L - p[2] - p[0] * s)); return (L / 2 - (lo + hi) / 2) / s; };
+    const x = mid(X, W), y = mid(Y, H);
+    return {center: [x * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI], zoom: Math.log2(s / 512)};
+  }
   const OPEN = 0.6, SHUT = 1.6;       // a region opens from this much farther out than it fits, and closes from that
   // The front page's list and regions (index.html: #om-css, #om-front, #om-areas): there on the front page itself; a
   // region's page fetches them once its own map is up. Null when it can't be had (no connection, not saved): then the
@@ -693,6 +714,23 @@
     countrySync();
   }
 
+  // Creeks of the open region that couldn't be loaded where the map is: the page then doesn't say it shows them all
+  // (map_shell.js, on "creeks-missing"), and with no connection a note says why
+  const tilesOf = id => ((map.style || {}).tileManagers || {})[id];
+  const headless = id => broken.has(id) && tilesOf(id) && !tilesOf(id)._sourceLoaded;       // not even its file's head came
+  let missing = false, noted = "";
+  function creeksIn() {
+    const k = rec && rec.up ? rec.key : null, T = k && tilesOf(k + "/vt");
+    const now = !!T && (headless(k + "/vt") || (!!T._inViewTiles && T._inViewTiles.getAllTiles().some(t => t.state === "errored")));
+    if (now !== missing) { missing = now; document.dispatchEvent(new CustomEvent("creeks-missing")); }
+    const O = window.StreamsOffline;
+    if (!now || !O || !O.say) { if (!now && O && O.net && O.net()) noted = ""; return; }
+    if (O.net() || noted === k) return;
+    noted = k;
+    const say = saved => { if (missing && !O.net() && rec && rec.key === k) O.say(map.getContainer(), saved ? "No connection: creeks are missing outside what you saved" : "No connection, and this map isn't saved: creeks are missing", 9000); };
+    O.saved(k).then(saved => quiet(() => setTimeout(say, 1200, saved)));          // (after the page's own word on the connection)
+  }
+
   // ================================================================ opening a region in the map
   const got = new Map();                 // region -> its page, fetched and read: {title, nodes, css, code}
   const scripts = new Map();             // a page's code -> the function it was made into (the same code for most regions)
@@ -742,16 +780,24 @@
     (FLAT ? "" : `,${Math.round(map.getPitch())},${Math.round(map.getBearing())}`); };
   const address = (url, push) => { try { history[push ? "pushState" : "replaceState"](null, "", url); } catch (e) { /* too many in a row */ } };
 
+  // With no connection a region that isn't saved stays shut, also where the browser has some of its files left from a visit
+  // (GitHub Pages lets it keep them 10 minutes): it opened, with creeks missing
+  async function inReach(k) {
+    const O = window.StreamsOffline;
+    return !O || !O.saved || O.net() || await O.saved(k);
+  }
   const seen = new Set();
   let busy = null, want = null;          // the region being opened; the newest wish while one is
   const failed = new Map();              // region -> when it couldn't be opened (no connection): tried again after a while
-  // how: {hash: what follows "#" (a link's), then: called once it is up, page: true for a page load if it can't open here}
+  // how: {hash: what follows "#" (a link's), then: called once it is up, step: true to have Back return to the country as it
+  // was before (go() below makes its own step)}
   async function enter(k, how = {}) {
     if (rec && rec.key === k) { if (how.then) how.then(rec); return; }
     if (busy) { want = () => enter(k, how); return; }
     busy = k;
     let s = null;
     try {
+      if (!(await inReach(k))) throw new Error(`no connection, and ${k} isn't saved`);
       const P = await prepare(k);
       if (!P) { location.assign(page(k) + "#" + (how.hash || viewPart())); return; }
       if (!how.hash && (map.isMoving() || !wished(k))) return;   // moved on meanwhile (it is asked again at rest)
@@ -765,7 +811,7 @@
       document.body.classList.add("om-wait");
       document.title = P.title;
       const h = how.hash || viewPart() + kept();
-      address(page(k) + QUERY + "#" + h);
+      address(page(k) + QUERY + "#" + h, !old && how.step);
       if (window.StreamsOffline && StreamsOffline.enter) StreamsOffline.enter(k);
       document.body.append(...P.nodes.map(n => document.importNode(n, true)));
       s.names = namesIn(P.code);
@@ -880,12 +926,13 @@
     restT = setTimeout(async () => {
       if (map.isMoving() || flying) return;
       twinSync();
-      // (the list over a phone's map: its address has no view, so a reload and Back come to the list)
-      if (!rec && !document.body.classList.contains("om-list")) address(HOME + QUERY + "#" + viewPart());
-      if (holding()) { restT = setTimeout(rest_, 700); return; }          // a card is open, or the list is over the map
       const k = pick();
+      // (the list over a phone's map: its address has no view, so a reload and Back come to the list; a view that opens a
+      // region isn't kept: Back comes to the one before it)
+      if (!rec && !k && !document.body.classList.contains("om-list")) address(HOME + QUERY + "#" + viewPart());
+      if (holding()) { restT = setTimeout(rest_, 700); return; }          // a card is open, or the list is over the map
       if (k === (rec ? rec.key : null) || busy) return;
-      if (k) enter(k); else leave();
+      if (k) enter(k, {step: true}); else leave();
     }, 160);
   }
   // while the map moves: the page and data of the region it is heading into come in ahead, and its creeks
@@ -921,8 +968,8 @@
     map.flyTo(Object.assign({duration: narrow() ? 1500 : 1800, curve: 1.3, essential: true}, to));
   }
   function all(fast) {
-    const b = AREAS.reduce((b, a) => b.extend(boxOf(a)), new maplibregl.LngLatBounds(boxOf(AREAS[0])));
-    map.fitBounds(b, {padding: narrow() ? {top: 80, bottom: 40, left: 20, right: 20} : 40, duration: fast ? 0 : 1600, essential: true, pitch: 0, bearing: 0});
+    const to = Object.assign(whole(), {pitch: 0, bearing: 0});
+    if (fast) map.jumpTo(to); else map.flyTo(Object.assign({duration: 1600, essential: true}, to));
   }
   // the menu's "Map of all areas" and "Go to another area" (map3d.html areasel): false where the list of regions isn't
   // here (no connection), and the page goes there by its address
@@ -969,7 +1016,7 @@
       if (!f || (mine.length && map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: mine}).length)) return;
     }
     // a creek of a region that isn't open: the region opens, and the tap goes to it
-    if (f) { const ll = e.lngLat; if (rec) carry(); enter(k, {hash: viewPart() + kept(), then: s => { s.held = Date.now(); again(ll); }}); return; }
+    if (f) { const ll = e.lngLat; if (rec) carry(); enter(k, {hash: viewPart() + kept(), step: true, then: s => { s.held = Date.now(); again(ll); }}); return; }
     if (!rec && a.length) go(a.sort((p, q) => (p.v[2] - p.v[0]) - (q.v[2] - q.v[0]))[0].k);
   }
   function again(ll) {
@@ -1008,7 +1055,8 @@
     const F = document.getElementById("om-front");
     const cards = () => $$(".om-a", F);
     $("#om-top", F).addEventListener("click", listShow);
-    $(".om-tomap", F).addEventListener("click", () => { document.body.classList.remove("om-list"); address(HOME + QUERY + "#" + viewPart()); map.resize(); rest_(); });
+    // (a step: Back comes to the list again)
+    $(".om-tomap", F).addEventListener("click", () => { document.body.classList.remove("om-list"); address(HOME + QUERY + "#" + viewPart(), true); map.resize(); rest_(); });
     $(".om-near", F).addEventListener("click", () => {
       const msg = $(".om-msg", F), say = t => { msg.hidden = !t; msg.textContent = t; };
       if (!navigator.geolocation) return say("This browser can't tell where you are.");
@@ -1083,8 +1131,7 @@
     const begin = async () => {
       const J = JSON.parse(document.getElementById("om-areas").textContent), v = /^#(-?[\d.]+),(-?[\d.]+)(?:,([\d.]+))?/.exec(location.hash);
       AREAS = J.areas; ZW = J.zw; CREDIT = J.credit ? " · " + J.credit : ""; frontT = document.title;
-      const b = AREAS.reduce((b, a) => b.extend(boxOf(a)), new maplibregl.LngLatBounds(boxOf(AREAS[0])));
-      makeMap(v ? {center: [+v[2], +v[1]], zoom: v[3] ? +v[3] - 1 : 8} : {bounds: b, fitBoundsOptions: {padding: narrow() ? {top: 80, bottom: 40, left: 20, right: 20} : 40}});
+      makeMap(v ? {center: [+v[2], +v[1]], zoom: v[3] ? +v[3] - 1 : 8} : whole());
       ownControls();
       frontP = Promise.resolve(true);
       frontPanel();
@@ -1094,7 +1141,7 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", begin, {once: true}); else begin();
   }
 
-  window.StreamsOne = {regionMap, bases: BASES, flat: FLAT, tileFile, protocol, archive, goTo, enter, go, all, leave, front,
+  window.StreamsOne = {missing: () => missing, regionMap, bases: BASES, flat: FLAT, tileFile, protocol, archive, goTo, enter, go, all, leave, front,
                        // map3d.html: a region opened from the map takes the kept layers, colours and filters, not the kept search or focus
                        entering: () => !!(rec && rec.still),
                        first: name => !seen.has(name) && !!seen.add(name),      // once a visit, not once a region

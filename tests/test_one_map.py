@@ -55,6 +55,13 @@ def test_page_takes_part():
     assert page.index('lib/streams/onemap.js" data-one') < page.index('lib/streams/load.js"></script>')
 
 
+def test_no_creeks_said():
+    """A region whose creeks couldn't be loaded never says it shows them all, and one not saved stays shut with no connection."""
+    one, shell = read("scripts/web/lib/streams/onemap.js"), read("scripts/map_shell.js")
+    assert "if (!(await inReach(k))) throw" in one and 'CustomEvent("creeks-missing")' in one
+    assert shell.count("all creeks shown") == 1 and shell.count('addEventListener("creeks-missing"') == 2
+
+
 def test_published():
     """overview.pmtiles goes wherever index.html goes: the site, the phone copies, a saved map, the gate, the test site."""
     assert "overview.pmtiles" in weblib.ROOT_FILES

@@ -2,11 +2,18 @@
 map pages read their vector tiles (map.pmtiles, detail.pmtiles, land.pmtiles: tiles.py) a few KB at a time by range,
 and http.server (Python 3.11) answers a range request with the whole file, which the pmtiles reader refuses. For the
 previews of output/ and phone/ (.claude/launch.json) and any build looked at in a browser.
-Usage: serve.py <port> [--directory <folder>] [--bind <address>]"""
+Usage: serve.py <port> [--directory <folder>] [--bind <address>] [--max-age <seconds>: what a browser may keep, 600 on GitHub Pages]"""
 import argparse, functools, http.server, os, re
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    max_age = None
+
+    def end_headers(self):
+        if self.max_age is not None:
+            self.send_header("Cache-Control", f"max-age={self.max_age}")
+        super().end_headers()
+
     def send_head(self):
         m = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", "").strip())
         path = self.translate_path(self.path)
@@ -50,7 +57,9 @@ if __name__ == "__main__":
     ap.add_argument("port", type=int, nargs="?", default=8000)
     ap.add_argument("--directory", "-d", default=os.getcwd())
     ap.add_argument("--bind", "-b", default="")
+    ap.add_argument("--max-age", type=int)
     a = ap.parse_args()
+    Handler.max_age = a.max_age
     http.server.ThreadingHTTPServer.allow_reuse_address = True
     srv = http.server.ThreadingHTTPServer((a.bind, a.port), functools.partial(Handler, directory=a.directory))
     print(f"serving {a.directory} on port {a.port} (byte ranges too)", flush=True)

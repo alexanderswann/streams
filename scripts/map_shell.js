@@ -215,7 +215,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .sh-fp{flex:none;display:flex;align-items:center;gap:1px;border-radius:16px;background:#e7f0fb;color:#0b4f8a;font:600 13px system-ui,sans-serif;padding:0 0 0 11px;white-space:nowrap}
 .sh-fp button{border:0;background:none;width:32px;height:32px;padding:8px;color:#1864ab;cursor:pointer}.sh-fp .shi{width:16px;height:16px}
 .sh-fclr{flex:none;border:0;background:none;color:#1864ab;font:600 13px system-ui,sans-serif;padding:6px 4px;cursor:pointer;white-space:nowrap}
-.sh-fnone{flex:none;color:#868e96;font-size:13px;white-space:nowrap}
+.sh-fnone{flex:none;color:#868e96;font-size:13px;white-space:nowrap}.sh-miss{color:#b35c00}
 .sh-fbox{flex:none;margin:6px 0 2px;padding:8px 12px 2px;background:#f8f9fa;border-radius:12px}
 .sh-fbox .sf{margin:0;border-bottom:0;font-size:13px}.sh-fbox .sf .sfh{display:none}.sh-fbox .sf .sfr{margin:2px 0 4px}
 #shell-home.f-on{overflow-y:auto}#shell-home.f-on .sh-body{flex:none;overflow:visible;min-height:auto}
@@ -225,7 +225,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 #shell-home.cl-on .sh-more,#shell-home.cl-on .sh-body,#shell-home.cl-on .fl-box{display:none!important}
 #shell-home.cl-on{overflow:hidden;padding-bottom:0}#shell-home.cl-on.f-on{overflow-y:auto}#shell-home.cl-on.f-on .cl-box{flex:none}#shell-home.cl-on.f-on .cl-rows{overflow:visible}
 @media (max-width:640px){#shell-home.cl-on{height:52vh}#shell-home.cl-on.open{height:calc(100% - var(--top) - 60px)}
-  .sh-lbtn~.sh-fnone{display:none}
+  .sh-lbtn~.sh-fnone:not(.sh-miss){display:none}
   #shell-home.cl-on .sh-status,#shell-home.cl-on .sh-sub,#shell-home.cl-on .sh-chips,#shell-home.cl-on #shell-keys{display:none}}
 .fl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f3f5;cursor:pointer}.fl-r img{width:28px;height:28px;flex:none}
 .fl-r b{display:block;font-size:14px}.fl-r small{color:#6c757d;font-size:12.5px}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
@@ -461,7 +461,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       openFilters();
     });
     const note = $(".sfnote");
-    const filtV = () => { const t = note && !note.hidden && note.textContent.trim(); filt.querySelector(".sh-v").textContent = t ? "on" : "all creeks shown"; };
+    const filtV = () => { const t = note && !note.hidden && note.textContent.trim(); filt.querySelector(".sh-v").textContent = t ? "on" : allShown(); };
+    document.addEventListener("creeks-missing", filtV);
     if (note) new MutationObserver(filtV).observe(note, {childList: true, subtree: true, attributes: true, characterData: true});
     filtV();
     // the old section heads go; what the offline tool put in the panel moves to the menu
@@ -609,6 +610,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   // taking that one off, and "Clear all" while two or more are. The note under the search bar ("Streams filtered: …")
   // and "Filter creeks" in Map layers open the same place.
   let openFilters = () => {};
+  // with no filter on: every creek is shown, unless some here couldn't be loaded (lib/streams/onemap.js)
+  const missing = () => !!(window.StreamsOne && StreamsOne.missing && StreamsOne.missing()), allShown = () => missing() ? "creeks missing here" : "all creeks shown";
   function filters() {
     const sf = $(".sf"), bar = $(".sh-fbar", home), box = $(".sh-fbox", home), F = window.streamFilter;
     if (!sf || !F || !F.active) return;
@@ -620,7 +623,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
         `${ic("filter")}Filter creeks${a.length ? `<span class="sh-fn">${a.length}</span>` : ""}<span class="sh-fv">›</span></button>` +
         a.map((x, i) => `<span class="sh-fp">${esc(x.t)}<button type="button" data-i="${i}" aria-label="Take off ${esc(x.t)}">${ic("x")}</button></span>`).join("") +
         (a.length > 1 ? `<button type="button" class="sh-fclr">Clear all</button>` : "") +
-        (a.length ? "" : `<span class="sh-fnone">all creeks shown</span>`);
+        (a.length ? "" : `<span class="sh-fnone${missing() ? " sh-miss" : ""}">${allShown()}</span>`);
       setSheet();
     };
     const show = on => { box.hidden = !on; home.classList.toggle("f-on", on); sync(); };
@@ -632,6 +635,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (e.target.closest(".sh-lbtn")) creekList.toggle();
     });
     document.addEventListener("streamfilter", sync);
+    document.addEventListener("creeks-missing", sync);
     document.addEventListener("creeklist", sync);
     openFilters = () => {
       if (popped) popped.remove();
