@@ -183,8 +183,9 @@
     // the connection is back: what didn't come is asked for again
     if (window.StreamsOffline && StreamsOffline.onNet) StreamsOffline.onNet(on => {
       if (!on) { quiet(() => setTimeout(creeksIn, 300)); return; }
+      if (failed.size) { failed.clear(); quiet(rest_); creeksIn(); }       // the region it stands over is tried again
       if (!broken.size) return;
-      const ids = [...broken], bare = new Set(ids.filter(headless)); broken.clear(); failed.clear();
+      const ids = [...broken], bare = new Set(ids.filter(headless)); broken.clear();
       quiet(() => ids.forEach(id => { const k = id.replace(/\/vt$/, ""); if (twins.has(k)) twinDrop(k, true); else if (map.getSource(id)) { const s = map.getSource(id); if (bare.has(id) && s.setUrl) s.setUrl(s.url); else map.refreshTiles(id); } }));
       twinSync();
     }, null);
@@ -723,10 +724,16 @@
   const tilesOf = id => ((map.style || {}).tileManagers || {})[id];
   const headless = id => broken.has(id) && tilesOf(id) && !tilesOf(id)._sourceLoaded;       // not even its file's head came
   let missing = false, noted = "";
+  // the map stands over a region that couldn't be opened, the last one's panel still there
+  function overShut() {
+    const z = map.getZoom(), c = map.getCenter(), a = rec && areaOf(rec.key);
+    return !!a && !within(a.v, c, 0.02) && AREAS.some(x => x !== a && failed.has(x.k) && within(x.v, c) && z >= fitZ(x) - OPEN);
+  }
   function creeksIn() {
     const k = rec && rec.up ? rec.key : null, T = k && tilesOf(k + "/vt");
     const now = !!T && (headless(k + "/vt") || (!!T._inViewTiles && T._inViewTiles.getAllTiles().some(t => t.state === "errored")));
-    if (now !== missing) { missing = now; document.dispatchEvent(new CustomEvent("creeks-missing")); }
+    const any = now || overShut();
+    if (any !== missing) { missing = any; document.dispatchEvent(new CustomEvent("creeks-missing")); }
     const O = window.StreamsOffline;
     if (!now || !O || !O.say) { if (!now && O && O.net && O.net()) noted = ""; return; }
     if (O.net() || noted === k) return;
@@ -834,6 +841,7 @@
       await drawn(k + "/vt", 1500);
       if (s !== rec) return;
       show(s, veil);
+      failed.delete(k);
       if (how.then) how.then(s);
     } catch (e) {
       (navigator.onLine ? console.error : console.warn)(e);
@@ -841,6 +849,7 @@
       if (off && (how.hash || !failed.has(k))) StreamsOffline.say(map.getContainer(),        // said once, and when it was asked for
         `${a ? a.t : "This map"} didn't open: ${!navigator.onLine || !StreamsOffline.net() ? "no connection, and it isn't saved here" : "try again in a moment"}`);
       failed.set(k, Date.now());
+      creeksIn();
       if (s) { close(s); closeLayers(s); address(HOME + QUERY + "#" + viewPart()); frontShow(); }
     } finally {
       busy = null;

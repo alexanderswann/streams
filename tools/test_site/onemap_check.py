@@ -143,6 +143,9 @@ def main():
                     say(f"no connection: {a} opens", opened(c, a) and drawn(c, a))
                     c.js(f"StreamsOne.goTo('{b}')")
                     say(f"no connection: {b}, not saved, says so", b == a or c.until("/isn't saved here/.test((document.querySelector('.ofl-net') || {}).textContent)"))
+                    if b != a:                              # the first one's panel is still there: not a word that all is shown
+                        c.until("StreamsOne.map.loaded() && !StreamsOne.map.isMoving() && StreamsOne.missing()", 10)
+                        say(f"no connection: over {b} the panel doesn't say 'all creeks shown'", c.js("/creeks missing here/.test(document.body.innerText) && !/all creeks shown/.test(document.body.innerText)"))
                     # its page by its address: the browser may have it from the visit above, with some of its creeks
                     c.do("Page.navigate", {"url": f"{U}{b}/stream_map.html"})
                     c.read(2)
