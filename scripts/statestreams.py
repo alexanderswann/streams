@@ -31,6 +31,7 @@ SETS = {
     "ct": (("CT",), [("Connecticut's hydrography", 30.0)]),
     "ca": (("CA",), [("CAL FIRE's timber harvest hydrology", 30.0)]),
     "cari": (("CA",), [("California Aquatic Resources Inventory", 30.0)]),
+    "sc": (("SC",), [("South Carolina's water classes", 30.0)]),
 }
 STREAM = {"creek", "branch", "river", "fork", "prong", "brook", "run", "stream", "lick", "kill", "draft", "wash", "slough"}
 VALLEY = {"hollow", "canyon", "gulch", "ravine", "cove", "draw", "coulee"}

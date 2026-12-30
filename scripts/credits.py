@@ -269,6 +269,9 @@ SOURCES = [
       NAME_USE, ["st:CA"], "GNU General Public License, version 3 or later. The excerpt the maps are made with (data/state_streams_cari.json.gz: the lines "
       "near our creeks, simplified, with their names) is under the same licence.", "https://www.gnu.org/licenses/gpl-3.0.html",
       "San Francisco Estuary Institute and Aquatic Science Center 2017"),
+    S("sc_stream_names", "streams", "South Carolina 3D Hydrography lines with water classes (Watershed Atlas)", "South Carolina Department of Environmental Services",
+      "https://des.sc.gov/", "The state's lidar-derived streams with their names.", NAME_USE, ["st:SC"], "No licence stated (checked 2026-12-29).", None,
+      "South Carolina Department of Environmental Services"),
     S("tiger", "streams", "TIGER/Line state outlines (2024)", "U.S. Census Bureau",
       "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
       "The Census Bureau's boundaries of the states.",

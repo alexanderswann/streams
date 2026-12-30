@@ -33,6 +33,7 @@ LISTS = {
     "ct": [("CT-768718bc.gpkg", "Hydrography_Line", "STREAM", None)],
     "ca": [("CA-62d14462.gpkg", "Hydro_ln", "NAME", None)],
     "cari": [("CA-d9c1421f.gpkg", "L3_", "name", None)],                       # (under the GNU GPL: the file made of it is too)
+    "sc": [("SC-9e4a83e7.gpkg", "schydro_3dhp", "HYDNAME", None)],
 }
 NEAR_M, SIMPLE_M, METRES = 60.0, 4.0, 5070
 
