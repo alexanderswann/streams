@@ -492,7 +492,8 @@ gu["state_open"] = trailrules.unit_at(mid_pts.values, land, "ct").astype(bool)
 gu["game"] = trailrules.unit_at(mid_pts.values, land, "game").astype(bool)
 codes = {r_["land"]: r_["where"] for r_ in bike_rows if r_["kind"] == "park"}
 unit_ = val(np_tr, m_np, "UNITCODE")
-rec_ = (gu.official.fillna("").str.contains("National Park Service|NPS", case=False) | (m_np >= 0) & val(np_tr, m_np, "TRLFEATTYPE").fillna("").ne("Non-NPS Trail").values)
+# (not of a trail the park only draws on its map, "Non-NPS Trail": the Mountains-to-Sea Trail beyond the Blue Ridge Parkway's own land)
+rec_ = (gu.official.fillna("").str.contains("National Park Service|NPS", case=False) | (m_np >= 0)) & val(np_tr, m_np, "TRLFEATTYPE").fillna("").ne("Non-NPS Trail")
 gu["park"] = [codes.get(u_, u_) if u_ else None for u_ in park_land]
 # a park's record of a trail that the land layer has outside the park is still the park's word, unless the forest keeps the trail there
 gu["park_rec"] = rec_ & (gu.park.notna() | (m_fs < 0))
