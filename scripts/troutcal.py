@@ -69,6 +69,7 @@ score's breakdown; calendar() below is the same sum in Python, for the checks.
 """
 import os, re, json, math, datetime as dt
 import numpy as np, pandas as pd
+import hatchcharts
 
 HALF = 24
 MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -190,9 +191,16 @@ MIN_SITES = 4                                    # a WQP half-month with fewer s
 #    named hatches by side of the continent (E, W: east or west of FLY_WEST_LON, as hatch guides split them; * both),
 #    each with the water temperature it comes off at (C; ph: r while the water warms, f while it cools, s while it
 #    warms and through the summer top, * any time) and
-#    its flies: nymph, emerger, dry (null where anglers fish none). Within a group the first hatch whose window holds
-#    the reach's water names it (Quill Gordons, then March Browns, then light Cahills as the water warms).
-#  - When: the group's iNaturalist records by week in a box FLY_PAD deg round the area (fly_curves()), read at the
+#    its flies: nymph, emerger, dry (null where anglers fish none). Of a group's hatches timed by the
+#    water, the first whose window holds the reach's names it; "c" at a row's end: named only where the river's own chart lists it.
+#  - When: by the hatch charts on file, for each hatch at least hatchcharts.MIN_FAMILIES of them list on the map's side of the
+#    continent: its first and last half-month there, moved by the reach's own spring water (hatchcharts.windows()); on a river
+#    with a chart of its own, that chart's months (river_charts()). An outside check of 2026-12-29 found a main hatch of the
+#    rivers' own charts on our card in a same month in 61 % of cases; held against the 80 charts with whole rivers held back
+#    (tools/hatch_check.py), the water windows below did so in 63 %, the charts' seasons in 89 %. Two shops' charts of one
+#    river agree in 69 %. A half-month either side of a season is on where the area's samples hold the group's pupae then.
+#    For the hatches with too few charts, and the midges, as before, by
+#    the group's iNaturalist records by week in a box FLY_PAD deg round the area (fly_curves()), read at the
 #    reach's own timing (hatch_shift(), as the aquatic curve is), on where they reach their year's share and half their
 #    peak, the water within FLY_SLACK C of the hatch's window; where the box has fewer than FLY_TIMED records (most of
 #    the West's groups) or they hardly have a season (peak under FLY_PEAK x the year's share: blue-winged olives, whose
@@ -241,26 +249,31 @@ FLY_GROUPS = [
          "#18 black Elk Hair Caddis"]]),
     dict(k="quills", taxa="81975", sx=["Leptophlebiidae"], w=0.6, t="E", hab=[None, None, None, 6], v=[
         ["E", 7.5, 12, "r", "Blue Quills", "#16-18", "#18 Pheasant Tail", None, "#18 Blue Quill"],
+        ["E", 12, 19, "f", "Mahogany Duns", "#16-18", "#18 Pheasant Tail", None, "#16 Mahogany Dun"],
         ["W", 7, 14, "f", "Mahogany Duns", "#16", "#16 Pheasant Tail", None, "#16 Mahogany Dun"]]),
     dict(k="heptageniidae", taxa="48006", sx=["Heptageniidae"], w=0.85, t="E", hab=[None, None, 0.5, None], v=[
-        ["E", 8.5, 11.5, "r", "Quill Gordons", "#12-14", "#12 Hare's Ear", "#12 Quill Gordon wet fly", "#12 Quill Gordon"],
         ["E", 11, 14.5, "r", "March Browns", "#10-12", "#12 March Brown nymph", "#12 March Brown emerger",
          "#12 March Brown"],
         ["E", 12.5, 22, "s", "light Cahills", "#14-18", "#14 Hare's Ear", "#14 Cahill emerger", "#14 Light Cahill"],
-        # the West's summer clingers (Pink Alberts, pale evening duns); its spring March Browns (Rhithrogena) are the
-        # Pacific slope's, which no map has yet
+        # the West's summer clingers (pale evening duns, Heptagenia and its kin; Epeorus and Rhithrogena have groups below)
         ["W", 11, 18, "s", "Cahills", "#14-16", "#14 Hare's Ear", "#14 Cahill emerger", "#14 Light Cahill"]]),
     dict(k="ephemerella", taxa="123602", sx=["g:Ephemerella"], w=0.9, t="E", hab=[None, None, 0.3, None], v=[
         ["E", 10, 13, "r", "Hendricksons", "#14", "#14 Hendrickson nymph", "#14 Hendrickson emerger", "#14 Red Quill"],
         ["E", 12.5, 20, "s", "sulphurs", "#14-18", "#16 Pheasant Tail", "#16 sulphur emerger", "#16 Sulphur Parachute"],
         ["W", 10, 17, "s", "PMDs", "#16-18", "#16 PMD nymph", "#16 PMD emerger", "#16 PMD Sparkle Dun"]]),
     dict(k="drunella", taxa="173719", sx=["g:Drunella"], w=0.9, hab=[10, None, 0.5, None], v=[
+        ["E", 16, 19, "r", "large BWOs", "#14-16", "#14 olive Pheasant Tail", None, "#14 Parachute BWO"],
         ["W", 11, 13.5, "r", "green drakes", "#10-12", "#10 green drake nymph", "#10 green drake emerger",
          "#10 Green Drake"],
         ["W", 13.5, 17, "s", "Flavs", "#14-16", "#14 Pheasant Tail", "#14 Flav emerger", "#14 Flav"]]),
     dict(k="ephemera", taxa="173672", sx=["g:Ephemera"], w=0.95, hab=[20, None, None, 2], v=[
         ["E", 13, 18, "r", "green drakes", "#8-10", "#10 green drake nymph", "#10 green drake emerger",
          "#10 Green Drake"],
+        # the East's brown and yellow drakes are the same genus, so a sample can't say which: named only where a hatch chart of
+        # the river itself lists them ("c")
+        ["E", 15, 18, "r", "brown drakes", "#10-12", "#10 brown drake nymph", "#10 brown drake emerger",
+         "#10 Brown Drake", "c"],
+        ["E", 17, 21, "r", "yellow drakes", "#10-12", "#10 Hare's Ear", None, "#12 Yellow Drake", "c"],
         ["W", 13, 18, "r", "brown drakes", "#10-12", "#10 brown drake nymph", "#10 brown drake emerger",
          "#10 Brown Drake"]]),
     dict(k="isonychia", taxa="177635", sx=["g:Isonychia"], w=0.8, hab=[30, None, None, 4], v=[
@@ -276,7 +289,7 @@ FLY_GROUPS = [
          "#16 Parachute Adams"]]),
     dict(k="grannom", taxa="172761,174228,172831", sx=["Brachycentridae", "Glossosomatidae", "g:Chimarra"], w=0.8, t="E", hab=[None, None, 0.3, None], v=[
         ["E", 10, 14.5, "r", "black caddis", "#14-16", "#16 caddis pupa", "#16 Sparkle Pupa", "#16 dark Elk Hair Caddis"],
-        ["W", 8, 13, "r", "Mother's Day caddis", "#14-16", "#16 caddis pupa", "#16 Sparkle Pupa",
+        ["W", 8, 13, "r", "black caddis", "#14-16", "#16 caddis pupa", "#16 Sparkle Pupa",
          "#16 dark Elk Hair Caddis"]]),
     dict(k="caddis", taxa="62163", sx=["Hydropsychidae"], w=0.8, hab=[10, None, 0.3, None], v=[
         ["*", 12, 22, "*", "tan caddis", "#12-16", "#14 caddis larva", "#14 Sparkle Pupa", "#14 Elk Hair Caddis"]]),
@@ -296,6 +309,23 @@ FLY_GROUPS = [
     dict(k="salmonflies", taxa="47503", sx=["Pteronarcyidae"], w=1.0, hab=[30, None, 0.5, None], v=[
         ["W", 10, 15, "r", "salmonflies", "#4-6", "#6 Pat's Rubber Legs", None, "#4 foam salmonfly"],
         ["E", 9, 15, "r", "giant stoneflies", "#4-8", "#6 black stonefly nymph", None, "#6 Stimulator"]]),
+    # added 2026-12-29 (an outside check found them missing), each with the genus the samples name, so the tick is that insect's
+    # own and not its family's: at the end, as a sample's bits are the groups' places here (31 groups at most)
+    dict(k="epeorus", taxa="173578", sx=["g:Epeorus"], w=0.85, t="E", hab=[None, None, 0.5, None], v=[
+        ["E", 8.5, 11.5, "r", "Quill Gordons", "#12-14", "#12 Hare's Ear", "#12 Quill Gordon wet fly", "#12 Quill Gordon"],
+        ["W", 11, 17, "s", "Pink Alberts", "#14-16", "#14 Pheasant Tail", "#14 Cahill emerger", "#16 Pink Albert"]]),
+    dict(k="rhithrogena", taxa="211724", sx=["g:Rhithrogena"], w=0.8, t="W", hab=[10, None, 0.3, None], v=[
+        ["W", 6, 11, "r", "March Browns", "#12-14", "#14 March Brown nymph", "#14 March Brown emerger", "#14 March Brown"]]),
+    dict(k="siphlonurus", taxa="211528", sx=["g:Siphlonurus"], w=0.7, hab=[30, None, None, 1], v=[
+        ["W", 12, 17, "s", "gray drakes", "#10-12", "#12 gray drake nymph", None, "#12 Gray Drake spinner"]]),
+    dict(k="skwala", taxa="211508", sx=["g:Skwala"], w=0.8, t="W", hab=[50, None, 0.2, None], v=[
+        ["W", 5, 11, "r", "Skwalas", "#8-12", "#10 olive stonefly nymph", None, "#10 olive Stimulator"]]),
+    dict(k="goldendrake", taxa="123605", sx=["Potamanthidae"], w=0.7, hab=[50, None, None, 1], v=[
+        ["E", 18, 23, "s", "golden drakes", "#10-12", "#10 Hare's Ear", None, "#10 Golden Drake"]]),
+    dict(k="eurylophella", taxa="176412", sx=["g:Eurylophella"], w=0.5, t="E", hab=[None, None, None, 3], v=[
+        ["E", 13, 16.5, "r", "chocolate duns", "#16", "#16 Pheasant Tail", None, "#16 Chocolate Dun"]]),
+    dict(k="hecuba", taxa="178859", sx=["g:Timpanoga"], w=0.7, hab=[50, None, 0.2, None], v=[
+        ["W", 9, 16, "f", "hecubas", "#8-12", "#10 olive Hare's Ear", None, "#10 hecuba dun"]]),
 ]
 # The terrestrials (TERR_TAXA's groups, in their own season) and the flies for the water and the season, whatever is
 # hatching: streamers in high or cold water and for big browns at dusk; a worm in high water; an egg where trout spawn
@@ -313,14 +343,59 @@ FLY_GROUPS = [
 # and others) and California's CEDEN, each group by its families and genera (sx; midges are in every sample and the
 # Portal names them by genera this table doesn't list, so they go by the water alone). Sites within FLY_SAMPLE km km
 # of the reach, on water of about its size (drainage within dex decades; a site off the drawn streams counts by
-# distance alone): a group found there is there, before any iNaturalist count; a group not found in absent or more of
-# their whole-community samples (kick nets, Surbers, composites: not drift nets, artificial substrates or qualitative
+# distance alone): a group found there is there, before any iNaturalist count; a group none of them holds, in absent or more of
+# their whole-community samples and in so many that hardly all would have missed it (p; FLY_MISS) (kick nets, Surbers, composites: not drift nets, artificial substrates or qualitative
 # picks, which show only what is there; and not a sample that names the family of a one-genus group without its
 # genera) is not, whatever the region's records; with fewer samples the region's records decide as before. Where a group's pupae are in pupae or more of the area's samples, a half-month whose samples held
 # them (a half-month either side, at the reach's own timing) has it on, whatever the records or the water say: the
 # samples are mostly summer's (agencies sample in their summer index periods), so their pupae add half-months and
 # never take any away.
-FLY_SAMPLE = dict(km=20.0, dex=1.0, absent=3, pupae=6)
+# A group found in a sample on the creek itself lives there, whatever its hab says (hab is a rule of thumb from the
+# hatch guides: slow limestone water with a gradient under its floor holds sulphurs and Cahills all the same): a site on a
+# reach of the creek's name (benthic.py leaves out a name two creeks near each other have), or within near[0] km on water of
+# the same drainage (within near[1] decades). Each hatch the card names says in how many of the samples that could tell
+# its insect was found and how far the nearest of those is (until 2026-12-29 one line counted all samples, whichever
+# insect they held).
+# The creek's own samples go before those near it (checked on the 14 maps' own samples, places whose creek has samples elsewhere too):
+#  - missed by absent or more of the creek's own (and by chance only in p of cases), an insect isn't there where under near_p of
+#    the samples near hold it, or where its own are sure or more: where a third of those near do, 5 misses leave it 1 in 4 at the
+#    creek's next place, 11 or more 1 in 8;
+#  - found near in a share under few of what a creek that has it shows (own, FLY_MISS), of fewn samples or more: such a creek
+#    holds it itself in 1 case of 8 (a share of 12 %: half; of 35 %: 8 in 10), so it isn't named; under stray of that in the
+#    creek's own samples: a stray;
+#  - found near in many of them or more (of fewn samples): there, whatever hab says. The rule of thumb adds little to what the
+#    samples on like water say: where 35 % or more of those near hold an insect, one on the creek itself does in 72 % of cases
+#    where hab fits in the East and in 63 % where it doesn't (the West: 77 and 63).
+FLY_SAMPLE = dict(km=20.0, dex=1.0, absent=3, p=0.05, near_p=0.2, sure=11, few=0.08, fewn=20, many=0.2, stray=0.03, pupae=6, near=[2.0, 0.1])
+# How large a share of the samples hold an insect that a sample at another place of the same creek holds, and of those near it on
+# other creeks (all 14 maps' samples, by side, 2026-12-29); sample_miss() makes each map's own from its samples. 0: under 5 % of
+# all samples hold it (it lives where nets don't go, or in few creeks), so only one near that does puts it on a card, not the
+# region's records. None: a miss says nothing: the Tricos, tiny until summer, are on the charts of 4 of 7 eastern rivers whose
+# samples miss them, the fall caddis, in leaf packs, of 2 of 4 (the other groups: 3 of 55).
+FLY_MISS = dict(
+    E=dict(bwo=[0.84, 0.77], winterstones=[0.38, 0.31], quills=[0.66, 0.58], heptageniidae=[0.88, 0.81],
+           ephemerella=[0.68, 0.57], drunella=[0.47, 0.37], ephemera=[0.21, 0.14], isonychia=[0.63, 0.47], trico=None, hex=0, whitefly=0, callibaetis=0, grannom=[0.7, 0.63], caddis=[0.94, 0.9], greensedge=[0.65, 0.58],
+           fallcaddis=None, octcaddis=0, whitemiller=0, sallies=[0.69, 0.59], goldens=[0.75, 0.66],
+           salmonflies=[0.55, 0.48], epeorus=[0.73, 0.63], rhithrogena=[0.45, 0.29], siphlonurus=0, skwala=0,
+           goldendrake=0, eurylophella=[0.38, 0.32], hecuba=0),
+    W=dict(bwo=[0.95, 0.91], winterstones=[0.34, 0.25], quills=[0.72, 0.68], heptageniidae=[0.81, 0.77],
+           ephemerella=[0.58, 0.48], drunella=[0.83, 0.78], ephemera=0, isonychia=0, trico=[0.55, 0.39], hex=0,
+           whitefly=0, callibaetis=[0.25, 0.17], grannom=[0.82, 0.75], caddis=[0.82, 0.74], greensedge=[0.83, 0.77],
+           fallcaddis=0, octcaddis=[0.24, 0.1], whitemiller=0, sallies=[0.8, 0.78], goldens=[0.79, 0.7],
+           salmonflies=[0.46, 0.33], epeorus=[0.8, 0.71], rhithrogena=[0.7, 0.59], siphlonurus=0, skwala=[0.48, 0.36],
+           goldendrake=0, eurylophella=0, hecuba=0))
+FLY_MISS_N = 20                                # places: how far the side's share holds a map's own
+# On eastern limestone water (the reach's "dr") under half as many samples hold these as elsewhere (2,500-3,800 against
+# 9,000-11,700 samples on the 8 eastern maps: Epeorus 18 % against 61 %, the yellow sallies 17 against 54); there only a sample
+# on the creek itself, or its own chart, puts them on a card. In the West the samples on limestone are too few to say. Below
+# dams: the hatches seldom on the eastern tailwaters' charts (hatchcharts.scarce_below_dams()), by the same rule.
+FLY_LIMESTONE = dict(E=["winterstones", "drunella", "greensedge", "fallcaddis", "sallies", "salmonflies", "epeorus", "rhithrogena",
+                        "eurylophella"], W=[])
+FLY_END = 0.3                                  # a hatch's rank at the ends of its season, against 1 in its middle (ranks())
+# The hatches a half-month's card names, at most; the midges, which hatch all year, only while fewer than FLY_SHOW - 1 others are
+# on (an outside check, 2026-12-29: 19 of 138 of the rivers' own main hatches were on in the right month but fourth or
+# later of three, often behind the midges).
+FLY_SHOW = 4
 FLY_TERR = {"ants": "#16 black ant", "beetles": "#14 foam beetle", "hoppers": "#10 foam hopper"}
 FLY_MORE = dict(streamer=["#10 olive Woolly Bugger", "#6 sculpin streamer"], worm="#12 San Juan worm", egg="#14 egg",
                 scud="#16 scud", attractor=["#14 Parachute Adams", "#12 Stimulator", "#14 Royal Wulff"],
@@ -722,18 +797,62 @@ def fly_curves(groups, allobs, west):
     return dict(west=bool(west), g=g)
 
 
-def fly_table(fly):
-    """LBL["cal"]["fly"]: fly_curves()'s part with the rules map_calendar.js fly() reads (None: no fly lines)."""
+def sample_miss(smp, prior):
+    """{group: [own, near] or 0 or None} (FLY_MISS): how large a share of the samples on a creek hold an insect that a sample at
+    another place on the creek holds (own), and of those near it on other creeks (near), in this map's own samples: agencies
+    sample at one season (Connecticut's fall kicks hold the spring mayflies a third as often as Pennsylvania's), so what a
+    miss says differs by map. Held toward the side's own (prior) as by FLY_MISS_N places."""
+    S = [r + [None] * (9 - len(r)) for r in smp["sites"]]
+    keys = [g["k"] for g in FLY_GROUPS][:smp.get("groups", 22)]
+    if not S or "names" not in smp:
+        return prior
+    hit, able = np.zeros((len(S), len(keys))), np.zeros((len(S), len(keys)))
+    for j, r in enumerate(S):
+        n, full, k = r[4], r[4] if r[5] is None else r[5], 0
+        for i in range(len(keys)):
+            if r[3] >> i & 1:
+                hit[j, i] = r[7][k] if r[7] else n
+                k += 1
+            able[j, i] = max(hit[j, i], full - sum(c for m, c in (r[6] or []) if m >> i & 1))
+    x, y = np.array([r[0] for r in S]), np.array([r[1] for r in S])
+    la = np.array([np.nan if r[2] is None else math.log10(max(r[2], 0.1)) for r in S])
+    nm = np.array([-1 if r[8] is None else r[8] for r in S])
+    got = np.zeros((2, 2, len(keys)))
+    for j in range(len(S)):
+        d = 111.2 * np.hypot(y - y[j], (x - x[j]) * math.cos(math.radians(y[j])))
+        like = (d <= FLY_SAMPLE["km"]) & ~(np.abs(la - la[j]) > FLY_SAMPLE["dex"])
+        like[j] = False
+        own = like & (nm == nm[j]) & (nm[j] >= 0)
+        for q, w in enumerate((own, like & ~own)):
+            if w.any():
+                n = able[w].sum(0)
+                on = (hit[j] > 0) & (n > 0)
+                got[q, 0] += on * hit[w].sum(0) / np.maximum(n, 1)
+                got[q, 1] += on
+    N = FLY_MISS_N
+    return {k: p if not p else [round(float((got[q, 0, keys.index(k)] + N * p[q]) / (got[q, 1, keys.index(k)] + N)), 2) for q in (0, 1)]
+            if k in keys else p for k, p in prior.items()}
+
+
+def fly_table(fly, charts=None):
+    """LBL["cal"]["fly"]: fly_curves()'s part with the rules map_calendar.js fly() reads (None: no fly lines). fly["area"]: the
+    map, for its own rivers' hatch charts; charts: hatchcharts.charts(), all when None."""
     if fly is None:
         return None
+    side = "W" if fly.get("west") else "E"
+    win, pw = hatchcharts.windows(side == "W", charts), hatchcharts.ranks(side == "W", charts)
     smp = fly.get("samples")
     if smp:
-        fly = dict(fly, samples=None, smp=dict(FLY_SAMPLE, sites=smp["sites"], pu=smp["pupae"]))
-    return dict({k: v for k, v in fly.items() if k != "samples"},
-                groups=[dict({k: g[k] for k in ("k", "w", "wc", "t", "hab", "v") if k in g}, s=int(bool(g["sx"])))
-                        for g in FLY_GROUPS],
-                pres=FLY_PRESENT, timed=FLY_TIMED, peak=FLY_PEAK, slack=FLY_SLACK, top=FLY_TOP, terr=FLY_TERR,
-                more=FLY_MORE, spin=FLY_SPIN, c=FLY_C)
+        fly = dict(fly, samples=None, smp=dict(FLY_SAMPLE, miss=sample_miss(smp, FLY_MISS[side]), lime=FLY_LIMESTONE[side], dam=hatchcharts.scarce_below_dams(side == "W", charts), sites=smp["sites"], names=smp.get("names", []), pu=smp["pupae"]))
+    # s: the samples were read for this group (a summary saved before a group was added says nothing of it: FLY_GROUPS grows
+    # at its end only, as the samples' bits are its places)
+    looked = smp.get("groups", 22) if smp else 0
+    return dict({k: v for k, v in fly.items() if k not in ("samples", "area")},
+                groups=[dict({k: g[k] for k in ("k", "w", "wc", "t", "hab", "v") if k in g}, s=int(bool(g["sx"]) and i < looked))
+                        for i, g in enumerate(FLY_GROUPS)],
+                pres=FLY_PRESENT, timed=FLY_TIMED, peak=FLY_PEAK, slack=FLY_SLACK, top=FLY_TOP, show=FLY_SHOW, terr=FLY_TERR,
+                more=FLY_MORE, spin=FLY_SPIN, c=FLY_C, win=win, pw=pw, end=FLY_END, s0=hatchcharts.S0, smax=hatchcharts.S_MAX,
+                charts=hatchcharts.river_charts(fly.get("area"), charts))
 
 
 # ---- the horizon along each reach ----
