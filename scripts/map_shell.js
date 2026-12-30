@@ -728,6 +728,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       (prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : "") +
       ($(".lkb", tbl) ? `<button type="button" class="sh-act sh-a-like">${ic("like")}Similar</button>` : ""));
     parts.push(acts);
+    // whether the flow, the water temperature and the fish were measured on this creek or estimated (measuredwords.py): the
+    // reach's own words, else what most reaches say
+    const how = k => esc(p[k] ?? (((O.D || {}).lbl || {}).known || {})[k] ?? "");
     // the popup's own rows, in folded sections
     const sec = (title, v, rows, open) => {
       rows = rows.filter(Boolean);
@@ -753,9 +756,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const secs = [...(useS ? [stock, why] : [why, stock]),
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
-      sec("Water", "", [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Water quality"), rowOf(tbl, "Sun"),
+      sec("Water", how("hw"), [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Water quality"), rowOf(tbl, "Sun"),
                      rowOf(tbl, "Bedrock"), rowOf(tbl, "Drains"), rowOf(tbl, "Soil")]),     // 11f_bedrock.py: the rock, and its limestone share
-      sec("Trout", "", [rowOf(tbl, "Trout"), rowOf(tbl, "Species"),
+      sec("Trout", how("hf"), [rowOf(tbl, "Trout"), rowOf(tbl, "Species"),
                      rowOf(tbl, "Fish barrier downstream")])];      // 11g_barriers.py: the agencies' inventories
     if (fsr) fsr.remove();
     if (ssr) ssr.remove();
