@@ -12,7 +12,7 @@ and I-40 in Tennessee were counted as closed. So:
 Codes: PennDOT POST_STATUS C closed (82 of 101 of the nation's closed ones), A open, P/R/B posted; VDOT OPPOSTCL K closed, the national code; NCDOT
 POSTED_SV 0 tons = closed (23 of the 85 have "CLOSED" in the road's name too), 99 not posted.
 """
-import io, re
+import datetime as dt, io, re
 import numpy as np, shapely
 from closuretable import _s, _ms
 
@@ -24,19 +24,30 @@ _num = lambda v: re.sub(r"\.0$", "", str(v or "")).strip().lstrip("0")
 _tons = lambda v: None if _s(v) is None else float(v)
 # state -> its list: url, fields, read(record) -> (number, road, over, state: "closed", "open" or None where it doesn't say, inspected)
 LISTS = {
-    "PA": dict(url="https://gis.penndot.gov/arcgis/rest/services/opendata/pennsylvaniabridges/MapServer/0", fields="BRKEY,POST_STATUS,FACILITY,FEATINT,INSPDATE",
+    "PA": dict(url="https://gis.penndot.gov/arcgis/rest/services/opendata/pennsylvaniabridges/MapServer/0", fields="BRKEY,POST_STATUS,FACILITY,FEATINT,INSPDATE,SERVTYPON",
                where="POST_STATUS='C'", source="PennDOT bridge list", key="PennDOT closed bridges", page="https://gis.penndot.gov/paprojects/",
                read=lambda r: (_num(r.get("BRKEY")), _s(r.get("FACILITY")), _s(r.get("FEATINT")), {"C": "closed"}.get(_s(r.get("POST_STATUS")), "open" if _s(r.get("POST_STATUS")) else None), _ms(r.get("INSPDATE")))),
-    "VA": dict(url="https://services.arcgis.com/p5v98VHDX9Atv3l7/arcgis/rest/services/VDOT_Structures/FeatureServer/0", fields="FEDERAL_STRUCTURE_ID,OPPOSTCL,FACILITY,FEATURES_INTERSECTED,INSPDATE,ROUTE_COMMON_NAME",
+    "VA": dict(url="https://services.arcgis.com/p5v98VHDX9Atv3l7/arcgis/rest/services/VDOT_Structures/FeatureServer/0", fields="FEDERAL_STRUCTURE_ID,OPPOSTCL,FACILITY,FEATURES_INTERSECTED,INSPDATE,ROUTE_COMMON_NAME,SERVTYPON",
                where="OPPOSTCL='K'", source="VDOT bridge list", key="VDOT closed bridges",
                read=lambda r: (_num(r.get("FEDERAL_STRUCTURE_ID")), _s(r.get("FACILITY")) or _s(r.get("ROUTE_COMMON_NAME")), _s(r.get("FEATURES_INTERSECTED")), {"K": "closed", None: None, "G": None}.get(_s(r.get("OPPOSTCL")), "open"), _ms(r.get("INSPDATE")))),
-    "NC": dict(url="https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOT_Structures/MapServer/0", fields="BRDG_NBR,F_CARRIED,FTR_INTRSC,POSTED_SV",
+    "NC": dict(url="https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOT_Structures/MapServer/0", fields="BRDG_NBR,F_CARRIED,FTR_INTRSC,POSTED_SV,SERVICEON",
                where="POSTED_SV=0", source="NCDOT bridge list", key="NCDOT closed bridges",
                read=lambda r: (None, _s(r.get("F_CARRIED")), _s(r.get("FTR_INTRSC")), "closed" if _tons(r.get("POSTED_SV")) == 0 else None if "CLOSED" in str(r.get("F_CARRIED")).upper() or _tons(r.get("POSTED_SV")) is None else "open", None)),
 }
 SC = dict(url="https://www.scdot.org/content/dam/scdot-legacy/inside/pdf/planning/ClosedBridgeList.pdf", source="SCDOT closed bridge list", key="SCDOT closed bridges")
 SOURCES = {NBI["source"], SC["source"], *(x["source"] for x in LISTS.values())}
 NEAR_M = 150.0
+OLD_Y = 5            # a state's record nobody inspected for so long is of a bridge given up, not of a road closed today
+_NOROAD = re.compile(r"(?i)\babandon|\brail(?:way|road|)\b|\bpedest|\bfoot\s?(?:bridge|path)|\bscales?\b|\bramps?\b|\btrail\b|\btr$|\bparking\b|\bcsx\b|\bns ry\b")
+
+
+def for_cars(r, road, when=None):
+    """Whether a bridge record carries a road: item 42A (highway, with rail or walkers beside it, an interchange) and a name that isn't a railway's, a
+    footbridge's or a ramp's; one not inspected for OLD_Y years no longer does."""
+    on = _s(r.get("SERVTYPON") if "SERVTYPON" in r else r.get("SERVICEON"))
+    if on is not None and re.sub(r"\.0$", "", on).lstrip("0") not in ("1", "4", "5", "6", "7", "8"):
+        return False
+    return not _NOROAD.search(road or "") and (when is None or when >= dt.datetime.now() - dt.timedelta(days=365 * OLD_Y))
 
 
 def _nm(v):
@@ -90,6 +101,9 @@ def judge(nat, states, sc=None):
             rows.append(dict(source=LISTS[st]["source"] if rec else SC["source"], road=_nm(rec[2][1]) if rec and rec[2][1] else road, over=_nm(rec[2][2]) if rec and rec[2][2] else over,
                              inspected=rec[2][4] if rec else None, counts=True, geometry=g))
             continue
+        if not for_cars({}, road):
+            out["no road of its own (a ramp, a railway, a footbridge)"] = out.get("no road of its own (a ramp, a railway, a footbridge)", 0) + 1
+            continue
         if pre in ("1", "2") or re.match(r"(?i)(?:I|US|Interstate)[ -]?\d", road or ""):
             out["an interstate or US route in the national list only"] = out.get("an interstate or US route in the national list only", 0) + 1
             continue
@@ -99,15 +113,16 @@ def judge(nat, states, sc=None):
     for st, v in states.items():
         for i, (q, p) in enumerate(v or ()):
             _, road, over, said, when = LISTS[st]["read"](q)
-            if said == "closed" and (st, i) not in used and _nm(road):
+            if said == "closed" and (st, i) not in used and _nm(road) and for_cars(q, road, when):
                 rows.append(dict(source=LISTS[st]["source"], road=_nm(road), over=_nm(over), inspected=when, counts=True, geometry=p))
     keep = [x for x in rows if x["road"] and (_water(x["over"]) or re.search(r"[A-Za-z]{4,}", re.sub(r"(?i)\b(road|street|route|state|county)\b", "", x["road"])))]
     if len(keep) < len(rows):
         out["over another road, its own not named"] = len(rows) - len(keep)
-    one = {}
-    for x in keep:         # (a state's record and the nation's of one bridge, or two halves of it)
-        one.setdefault((x["road"].lower(), round(x["geometry"].x / 100), round(x["geometry"].y / 100)), x)
-    return list(one.values()), out
+    one = []
+    for x in keep:         # (a state's record and the nation's of one bridge, or the parts of a long one)
+        if not any(y["road"].lower() == x["road"].lower() and shapely.distance(x["geometry"], y["geometry"]) < 400 for y in one):
+            one.append(x)
+    return one, out
 
 
 def reason(x):

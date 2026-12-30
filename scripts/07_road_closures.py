@@ -85,7 +85,8 @@ LAST_SEASON = SEASON.replace(year=SEASON.year - 1)
 # a closure's notes that make it seasonal or a passing condition rather than damage or works (whole words, so a road
 # named Snowbird, Wintergreen or Mud Creek in the notes doesn't count)
 SEASONAL = re.compile(r"(?i)\bwinter\b|\bseasons?\b|\bseasonal(?:ly)?\b|\bsnow(?:fall|pack|mobiles?|y)?\b|\bover-?snow\b"
-                      r"|\bannual(?:ly)?\b|\bmuddy\b|\bmud season\b|\bicy\b|\bweather\b")
+                      r"|\bannual(?:ly)?\b|\bmuddy\b|\bmud season\b|\bicy\b|\bweather\b|\b(?:upcoming|approaching|expected) (?:rain|storms?)\b"
+                      r"|\bstorm (?:event|watch|warning)\b")
 _MON = r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?" \
        r"|nov(?:ember)?|dec(?:ember)?)(?![a-z])\.?"
 END_WORDS = re.compile(rf"(?i)\b(?:to|until|till|through|thru)\s+(?:(mid|early|late)[\s-]*)?{_MON}\s*(\d{{1,2}})?(?!\d)"
@@ -226,6 +227,7 @@ def caltrans(l, still_closed=None):
     if side or not (full or (conv and pd.notna(lanes) and lanes <= LANE_MAX)):
         return
     line, placed = route(p, q)
+    long_ = c["typeOfClosure"] == "Full" and not side and (indefinite or end - start > dt.timedelta(days=14))
     rows.append(dict(
         source="Caltrans", road=f"{b['beginRoute']} ({l['location']['travelFlowDirection']})",
         from_=b["beginLocationName"], to=e["endLocationName"],
@@ -238,7 +240,8 @@ def caltrans(l, still_closed=None):
         end="indefinite" if end is None else end.strftime("%Y-%m-%d %H:%M"),
         when="active now" if start <= NOW else "upcoming (7 days)",
         long_term=indefinite or (end is not None and end - start > dt.timedelta(days=7)),
-        t0=start, t1=end, placed=placed, geometry=line, _ends=None if conv else (p, q)))
+        # (the highway itself shut for weeks stands wherever it is: SR-1 by Point Mugu lies on the flat shore; the rest only by the mountains)
+        always=bool(long_), t0=start, t1=end, placed=placed, geometry=line, _ends=None if conv or long_ else (p, q)))
 
 
 def in_area(l):
@@ -1149,7 +1152,7 @@ def season_rule(r):
         return True, f"counted (in force until {t1:%b} {t1.day}, {t1.year})", None
     if pd.notna(r.t0) and r.t0 <= LAST_SEASON:
         return True, f"counted (in force since {r.t0:%b %Y}, last mid-July included)", None
-    if SEASONAL.search(text):
+    if SEASONAL.search(text) and not text.startswith("Bridge closed"):          # (one over "Wet Weather Stream" is closed for good)
         return False, "not counted (seasonal or weather closure, by its notes)", f"{r.road} closed{kind}"
     return True, "counted (no end date)", None
 
