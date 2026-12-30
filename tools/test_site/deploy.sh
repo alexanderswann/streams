@@ -133,6 +133,16 @@ placed_same() { # placed_same <map> <folder>: the root's map is that folder's
   local f
   for f in map3d_data.js map.pmtiles calendar.json stream_reaches_ranked.csv; do cmp -s $2/output/$1/$f $ROOT/output/$1/$f || return 1; done
 }
+placed_here() { [[ -s $PLACED ]] && grep -q "^$1 " $PLACED; }   # placed_here <map>: is it on the list?
+placed_acts() { # placed_acts <what plan.py wants done> ...: a map from the list always gets its pages from this deploy's code: they came with
+                # it, written by the code it was built with, and plan.py, which compares this root's code with its last, finds nothing to do
+  local a out=()
+  # (no single file swapped into pages another code wrote: they are written whole)
+  for a in $@; do [[ $a == none || $a == inline:* || $a == page:* ]] || out+=($a); done
+  [[ " $out " == *" run:06p_pages "* || " $out " == *" pages:06p_pages "* ]] || out+=(pages:06p_pages)
+  [[ " $out " == *" copy:profiles.html "* || " $out " == *" run:12_profiles "* ]] || out+=(copy:profiles.html)
+  print -- $out
+}
 placed_maps() { # placed_maps put|check: put them in where the root has another map; check: stop where one isn't there. A run that
                 # stops on the way leaves no .test_site_built, and the next one starts from a fresh clone of the baseline: it
                 # showed the old maps again without a word (2026-12-30)
@@ -201,7 +211,9 @@ rebuild_maps() { # 2. per map
     say "2. $m: $plan[1]$([[ -n ${FROM:-} ]] && echo " (FROM=$FROM given)")"
     for l in ${plan[2,-1]}; do [[ $l == note* ]] && say "   NOTE ${l#note } (the test map keeps that step's old output)"; done
     run=(); done_=(); ws=$($PY $S/settings.py get $m WATER_SUMMERS); ws=${ws:-off}
-    for act in ${=plan[1]#do}; do
+    acts=(${=plan[1]#do})
+    placed_here $m && acts=($(placed_acts $acts))
+    for act in $acts; do
       [[ $act == none ]] && continue
       # (page_settings.txt: the map's data stays as it is, built elsewhere or kept: the pages alone)
       [[ " $PAGES_ONLY " == *" $m "* && $act == run:06_map ]] && { say "   06_map not run on $m (PAGES_ONLY)"; continue; }

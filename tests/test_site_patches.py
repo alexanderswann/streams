@@ -50,5 +50,12 @@ with tempfile.TemporaryDirectory() as t:
     assert read("data/raw/vt/_shared/flow/gauges_daily.csv.gz") == "new flow" and not os.path.exists(f"{R}/output/vt/today_data.js") and open(f"{D}/output/vt/today_data.js").read() == "new"
     open(f"{R}/output/vt/today_data.js", "w").write("made here"); assert go("put") == "done\n" and read("output/vt/today_data.js") == "made here"
     os.remove(f"{D}/output/vt/calendar.json"); assert "STOP: placed: no whole map" in go("put")
+    # ... and always with pages written by the deploy's own code (2026-12-30: "nothing it shows changed", the laptop's pages stayed)
+    acts = lambda *a: subprocess.run(["zsh", "-c", f"{head}\n{fn('placed_acts')}\n{here_}\nplaced_acts {' '.join(a)}; placed_here vt && print yes; placed_here v || print no"], capture_output=True, text=True).stdout.split("\n")
+    here_ = re.search(r"^placed_here\(\) .*$", sh, re.M).group(0)
+    assert acts("none")[:3] == ["pages:06p_pages copy:profiles.html", "yes", "no"], acts("none")
+    assert acts("run:06_map", "run:06p_pages", "copy:profiles.html")[0] == "run:06_map run:06p_pages copy:profiles.html"
+    assert acts("run:06p_pages", "run:12_profiles")[0] == "run:06p_pages run:12_profiles" and acts("inline:map_shell.js", "page:map3d.html")[0] == "pages:06p_pages copy:profiles.html" and acts("run:06_map")[0] == "run:06_map pages:06p_pages copy:profiles.html"
+assert "placed_here $m && acts=($(placed_acts $acts))" in sh
 assert re.search(r"^placed_maps put\nrebuild_maps\nassemble$", sh, re.M) and re.search(r"tiles_check failed\"; \}\n  placed_maps check\n", sh)
 print("test_site_patches: ok")
