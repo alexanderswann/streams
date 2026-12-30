@@ -137,6 +137,8 @@ def _hatch_charts():
 STATE_USE = ("Read along each drawn creek as NHD's class is: where it maps a creek wetter than NHD does, it raises the "
              "creek's class (never lowers it); where it maps it drier, or flags fish, the popup says so and nothing "
              "changes.")
+NAME_USE = ("Names for creeks that the federal register of names, NHD and OpenStreetMap leave without one, and, for a creek still "
+            "without one, the hollow or canyon it lies in.")
 SOURCES = [
     # ---- streams ----
     S("3dep", "streams", "3D Elevation Program (3DEP), 1/3 arc-second elevation", "U.S. Geological Survey",
@@ -232,8 +234,8 @@ SOURCES = [
     S("nc_atlas", "streams", "North Carolina ATLAS Hydrography 2.1",
       "North Carolina Department of Transportation and Department of Environmental Quality",
       "https://www.ncdot.gov/",
-      "North Carolina's lidar-derived streams, modelled to flow at least three months a year.",
-      STATE_USE, ["st:NC"], "NCDOT's disclaimer: no liability for errors; not a legal "
+      "North Carolina's lidar-derived streams, with the names and index numbers of its water quality classes.",
+      NAME_USE, ["st:NC"], "NCDOT's disclaimer: no liability for errors; not a legal "
       "document.", None,
       "North Carolina Department of Transportation (ATLAS)"),
     S("tiger", "streams", "TIGER/Line state outlines (2024)", "U.S. Census Bureau",

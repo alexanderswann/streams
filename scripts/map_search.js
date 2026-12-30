@@ -126,6 +126,7 @@ window.streamSearch = (function () {
           else continue;
         }
       }
+      if (/^Unnamed creek in /.test(E[i][1])) s -= 15;            // (a creek of that name comes first)
       const d = dist2(E[i], c);
       s += BONUS[E[i][0]] + (d <= r2 ? 3 : d <= 16 * r2 ? 1.5 : 0);
       out.push([s, i]);
@@ -217,8 +218,8 @@ window.streamSearch = (function () {
   let isolated = false;
   function isoSpec(e) {
     if (e[0] === "l") return {lake: e[6], d: null};
-    const [w, s, ea, n] = e[5], P = 0.002;
-    return {d: null, m: ["all", ["in", ["get", "n"], ["literal", [e[1], e[1] + " (side channel)"]]],
+    const [w, s, ea, n] = e[5], P = 0.002, va = e[1].replace(/^Unnamed creek in /, "");      // (mapsearch.py IN)
+    return {d: null, m: ["all", va !== e[1] ? ["all", ["==", ["get", "va"], va], ["!", ["to-boolean", ["get", "n"]]]] : ["in", ["get", "n"], ["literal", [e[1], e[1] + " (side channel)"]]],
       [">=", ["get", "xi"], Math.floor((w - P) * 1e5)], ["<=", ["get", "xi"], Math.ceil((ea + P) * 1e5)],
       [">=", ["get", "yi"], Math.floor((s - P) * 1e5)], ["<=", ["get", "yi"], Math.ceil((n + P) * 1e5)]]};
   }

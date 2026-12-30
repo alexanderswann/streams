@@ -1,0 +1,175 @@
+"""The names on the states' own stream lines, for creeks that have none in the federal register, on NHD's lines or in OpenStreetMap.
+Read along the map's reaches by 05_score.py.
+
+SETS lists the lines, a set per state or pair of states, the most trusted list of a set first. They were read once from the agencies'
+services and lie on the external drive; what the maps need of them is in git (data/state_streams_<set>.json.gz, made by
+tools/state_streams.py): the lines near a creek of our maps, joined and simplified, with their names cleaned (clean()). A reach outside
+the ground a file covers gets a NOTE: read that ground and make the file again.
+
+  - A state's name never replaces one the map has.
+  - A list's hollow, canyon, gulch or cove is no creek's name: the creek stays unnamed and its card says where it is ("Unnamed creek in
+    Volcano Canyon"), so no list of stocked or closed creeks goes by it. Where another list of the set writes "Dry Hollow Run", that is
+    the name.
+  - Some lists write a creek's name on its tributaries too: at a junction a name goes up one way only (settle()).
+  - A name with a word the Board on Geographic Names has struck is never taken (gnisnames.offensive).
+
+What an unnamed creek runs into, which some lists say too ("UT 22 to Raven Fork"), is not read: our own lines and NHD's network tell it
+better (nextwater.py; of 14,232 unnamed reaches where North Carolina's lines say it, one is left that nothing else tells)."""
+import functools, gzip, json, os, re
+import numpy as np, shapely
+from gnisnames import offensive
+from waternames import same_water
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+# the set: its states; its lists, the most trusted first: (who, how near a reach runs on its lines, metres)
+SETS = {
+    "nc": (("NC",), [("North Carolina's stream map (ATLAS)", 20.0)]),
+}
+STREAM = {"creek", "branch", "river", "fork", "prong", "brook", "run", "stream", "lick", "kill", "draft", "wash", "slough"}
+VALLEY = {"hollow", "canyon", "gulch", "ravine", "cove", "draw", "coulee"}
+SHORT = {"cr": "Creek", "crk": "Creek", "ck": "Creek", "br": "Branch", "riv": "River", "fk": "Fork"}
+LETTERS = dict(n="North", s="South", e="East", w="West", m="Middle", l="Left", r="Right")
+SIDES = {*LETTERS, "north", "south", "east", "west", "middle", "left", "right"}
+FORKS = {a.upper() + b: f"{x} {y}" for a, x in LETTERS.items() for b, y in dict(F="Fork", B="Branch", P="Prong").items()}
+_ARTICLE = re.compile(r"(los|las|el|la|rio|arroyo|arroyo (los|las|el|la))$", re.I)
+_TRIBUTARY = re.compile(r"^\s*(u\.?n?\.?t\.?|unn?amed|trib\w*)(?=[\s.#(\d]|$)|\btrib(utary|s)?\.?$", re.I)
+
+
+def clean(label):
+    """What a list's label says: ("is", name) for a creek with a name, ("in", name) for one in a hollow or canyon, else None. Index numbers
+    and remarks go ("Alarka Creek (2-69-(2.5))", "Mill Creek - hillsgrove"); names turned round are turned back ("Buffalo Creek, NF",
+    "Alamos Creek, Los"); capitals and short forms are written out ("NORTH TOE RIVER", "Clear Cr")."""
+    if not isinstance(label, str) or _TRIBUTARY.search(label):
+        return None
+    x = re.sub(r"\[.*", "", label.replace('"', " "))
+    while re.search(r"\([^()]*\)", x):
+        x = re.sub(r"\([^()]*\)", " ", x)
+    x = re.sub(r"\(.*$|\s+-\s.*$", "", x)
+    if "," in x:
+        a, b = (q.strip() for q in x.split(",", 1))
+        if b.upper() not in FORKS and not _ARTICLE.match(b):
+            return None                              # "Tuckasegee River Arm of Fontana Lake, Little Tennessee River, below ..."
+        x = f"{FORKS.get(b.upper(), b)} {a}"
+    words = x.split()
+    if x.upper() == x:
+        words = [w[:1] + w[1:].lower() if w.lower() not in ("of", "the") or not i else w.lower() for i, w in enumerate(words)]
+    words = [SHORT.get(w.lower().strip("."), w) for w in words]
+    first = words[0].lower().strip(".") if words else ""
+    if first in LETTERS and (first in "nsew" or words[1:2] and words[1].lower() in ("fork", "branch", "prong")):
+        words[0] = LETTERS[first]                    # "S Fork Deer Creek", "E Gaddis Creek"
+    x, last = " ".join(words), words[-1].lower() if words else ""
+    if len(words) < 2 or last not in STREAM | VALLEY and words[0] not in ("Arroyo", "Rio") or re.search(r"\barm of\b|\band\b|[/&#\d]|ditch|canal|channel|lateral", x, re.I) or offensive(x):
+        return None
+    if all(w.lower() in SIDES | {"fork", "branch", "prong", "hand"} for w in words):
+        return None                                  # "South Branch": of what?
+    return ("in" if last in VALLEY else "is"), x
+
+
+def path(key):
+    return os.path.join(ROOT, f"state_streams_{key}.json.gz")
+
+
+@functools.lru_cache(None)
+def lines(key, crs):
+    """(names, kinds ("is" or "in"), number of the list, lines in `crs`, the ground the file covers) of a set."""
+    from pyproj import Transformer
+    turn = Transformer.from_crs(4326, crs, always_xy=True).transform
+    with gzip.open(path(key), "rt", encoding="utf-8") as f:
+        d = json.load(f)
+    name, kind, which, xy, n = [], [], [], [], []
+    for label, k, w, parts in d["lines"]:
+        for p in parts:
+            q = np.cumsum(np.asarray(p).reshape(-1, 2), axis=0) / 1e5
+            xy.append(q); n.append(len(q)); name.append(label); kind.append(k); which.append(w)
+    x, y = turn(*np.concatenate(xy).T)
+    g = shapely.linestrings(np.column_stack([x, y]), indices=np.repeat(np.arange(len(n)), n))
+    ground = shapely.union_all([shapely.segmentize(shapely.box(*b), 0.01) for b in d["boxes"]])
+    ground = shapely.transform(ground, lambda c: np.column_stack(turn(c[:, 0], c[:, 1])))
+    shapely.prepare(ground)
+    return np.array(name, object), np.array(kind, object), np.array(which), g, ground
+
+
+def read(geoms, crs, states, names=None, area=None):
+    """(names, valleys) for the reaches `geoms`: what the states' lists call each, and for one without a name the hollow or canyon it lies
+    in. A list's word for a reach is the one two of its three quarter points agree on, read on the nearest line; the first list of a set
+    that has a name is taken. names, area: the reaches' names on the map (None: unnamed) and their drainage: given, only unnamed reaches get
+    one, and a name that is another creek's there is refused (settle())."""
+    n = len(geoms)
+    out, valley = np.full(n, None, object), np.full(n, None, object)
+    if not n:
+        return out, valley
+    P = np.concatenate([shapely.line_interpolate_point(geoms, f, normalized=True) for f in (0.25, 0.5, 0.75)])
+    for key, (of, lists) in SETS.items():
+        if not set(of) & set(states) or not os.path.exists(path(key)):
+            continue
+        name, kind, which, g, ground = lines(key, str(crs))
+        away = ~shapely.contains_xy(ground, shapely.get_x(P), shapely.get_y(P)).reshape(3, -1).all(axis=0)
+        if away.any():
+            print(f"NOTE: the ground of {away.sum():,} of {n:,} reaches was not read for the streams' names of {'/'.join(of)} (tools/state_streams.py)")
+        for w, (who, near) in enumerate(lists):
+            mine = np.flatnonzero(which == w)
+            (i, j), _ = shapely.STRtree(g[mine]).query_nearest(P, max_distance=near, return_distance=True, all_matches=False)
+            at = np.full(len(P), -1)
+            at[i] = mine[j]
+            for r in range(n):
+                v = [(kind[k], name[k]) for k in at[[r, r + n, r + 2 * n]] if k >= 0]
+                top = max(v, key=v.count) if len(v) > 1 else None
+                if top and v.count(top) > 1:
+                    to = valley if top[0] == "in" else out
+                    if to[r] is None:
+                        to[r] = top[1]
+    if names is not None:
+        out = np.array(settle(out, names, below(geoms), area), object)
+        valley[[isinstance(a, str) or isinstance(b, str) for a, b in zip(names, out)]] = None
+    return out, valley
+
+
+def below(geoms):
+    """The reach each reach runs into (-1: none in this table): the one that starts where it ends."""
+    first = {tuple(p): i for i, p in enumerate(shapely.get_coordinates(shapely.get_point(geoms, 0)).round(1))}
+    return np.array([first.get(tuple(p), -1) for p in shapely.get_coordinates(shapely.get_point(geoms, -1)).round(1)])
+
+
+def settle(said, names, down, area):
+    """Which of the names a state's lines give to unnamed reaches are the reaches' own. Some lists write a creek's name on its tributaries
+    too (Virginia's wild trout streams: "Doyles River" on Jones Run). At a junction a creek's name goes up one way: the way that has it
+    on our map; else the biggest of those the list gives it to, and not that one either where the list writes the name on a bigger creek
+    there that we know by another name. What is refused at a junction is refused all the way up.
+    said: the state's names (None: none); names: the map's (None: unnamed); down: the reach below each (-1: none); area: their drainage."""
+    n = len(said)
+    down, area = np.asarray(down), np.nan_to_num(np.asarray(area, float))
+    said = [x if isinstance(x, str) else None for x in said]
+    has = [x if isinstance(x, str) else None for x in names]
+    alike = functools.lru_cache(None)(lambda a, b: a == b or same_water(a, b))
+    into = {}
+    for i, k in enumerate(down):
+        if k >= 0:
+            into.setdefault(int(k), []).append(i)
+    out, no = list(has), [False] * n          # out: the name a reach goes by now; no: the state's name for it was refused
+    seen, order = np.zeros(n, bool), []
+    for i in range(n):                        # each reach after the one below it (a loop is cut where it closes)
+        way = []
+        while i >= 0 and not seen[i]:
+            seen[i] = True
+            way.append(i)
+            i = down[i]
+        order += way[::-1]
+    for i in order:
+        if has[i] or not said[i]:
+            continue
+        k, junctions = down[i], [(i, down[i])]
+        while k >= 0 and len(junctions) < 6 and not out[k] and not said[k]:          # over a few reaches that nobody names
+            junctions.append((k, down[k]))
+            k = down[k]
+        if k >= 0 and no[k] and alike(said[k], said[i]):
+            no[i] = True
+            continue
+        if not (k >= 0 and out[k] and alike(out[k], said[i])):
+            junctions.pop()                   # another water comes next: whatever else joins there is no rival
+        for a, k in junctions:
+            for j in into.get(int(k), []):
+                if j != a and (has[j] and alike(has[j], said[i]) or area[j] > area[a] and said[j] and alike(said[j], said[i])):
+                    no[i] = True
+        if not no[i]:
+            out[i] = said[i]
+    return [None if has[i] else out[i] for i in range(n)]

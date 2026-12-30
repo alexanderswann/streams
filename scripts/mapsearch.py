@@ -18,7 +18,8 @@ The list is in order of weight (a stream's miles, a lake's area, a place's land)
 good matches.
 
 A stream is every named reach of one name that touches another (union of reaches whose lines come within TOUCH_DEG):
-two creeks of one name in different places are two entries, each with its drainage to tell them apart.
+two creeks of one name in different places are two entries, each with its drainage to tell them apart. An unnamed creek in a hollow or
+canyon that a state's lines name ("va", statestreams.py) is found by that.
 A stream is also found by the names the federal register of names holds for it beside today's (older_names()): "o" gives
 them as numbers (key()), never as words, because some were changed for being offensive; the result says "found by another
 name" and shows today's.
@@ -34,6 +35,7 @@ from shapely.geometry import shape
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+IN = "Unnamed creek in "  # a creek without a name, by the hollow or canyon it lies in (map_specs.js title(); map_search.js isoSpec)
 SCRAP_MI = 0.2          # a piece of a stream this short ...
 SCRAP_DEG = 0.03        # ... this near (about 2 mi) a longer stretch of its name goes with it
 LAKE_Z = 8               # the lakes' first zoom in the tiles (tiles.py TILED)
@@ -142,7 +144,8 @@ def streams(D, minzoom, lines=None):
     n0 = len(S)
     by = defaultdict(list)
     for i, f in enumerate(S + L):
-        n = f["properties"].get("n")
+        p = f["properties"]
+        n = p.get("n") or (IN + p["va"] if p.get("va") else None)
         if n and f.get("geometry"):
             by[SIDE.sub("", n)].append(i)
     import tiles

@@ -1748,6 +1748,8 @@ props = pd.DataFrame({
            for v in pd.to_numeric(s_show["carb_ws"])],
     "so": [t if isinstance(t, str) else None for t in s_show["soil_text"]],      # 11g_soils.py
     "pu": un_prof,                                # an unnamed creek's profile (above)
+    # the hollow or canyon an unnamed creek lies in (statestreams.py): "Unnamed creek in Volcano Canyon"
+    "va": [v if isinstance(v, str) and not isinstance(n, str) else None for n, v in zip(s_show["name"].values, s_show["valley"] if "valley" in s_show else [None] * len(s_show))],
     # "Flows into ...", where the card's drainage and fork don't name that water already
     "nw": [nextwater.card(n_, d_, k_, *NEXT_WATER.get(sid_, (None, ""))) for n_, d_, k_, sid_ in
            zip(s_show["name"].values, s_show.drainage, s_show.fork, s_show.sid)]})
@@ -2284,7 +2286,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "hw", "hf", "nw"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc", "nw" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "hw", "hf", "nw", "va"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc", "nw", "va" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))

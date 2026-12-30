@@ -35,6 +35,8 @@ window.streamSpecs = (function () {
   const has = v => v !== undefined && v !== null && v !== "" && !Number.isNaN(+v);
   const FLAT = 0.05;                                         // %: a gradient shown 0.0 is under this
 
+  // a creek's name on its card; for one without a name the hollow or canyon it lies in, where a state's lines tell it (statestreams.py)
+  const title = p => p.n || (p.va ? `Unnamed creek in ${p.va}` : "Unnamed creek");
   // the next water the creek flows into (nextwater.py), under the drainage's name in the popup's head, where our lines know it and the
   // drainage's name doesn't say it
   const into = p => p.nw ? `<div class="nw">Flows into ${esc(p.nw)}</div>` : "";
@@ -251,5 +253,5 @@ window.streamSpecs = (function () {
       ".panel>.lknote{max-width:none;margin:7px -3px 0;box-shadow:none}";
     document.head.appendChild(s);
   }
-  return {row, text, vel, into, init, start, clear, test, expr, on, part, parse, recount: render, state: () => st};
+  return {row, text, vel, into, title, init, start, clear, test, expr, on, part, parse, recount: render, state: () => st};
 })();

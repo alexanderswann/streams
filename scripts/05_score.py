@@ -14,6 +14,7 @@ ARTIFICIAL_PATH = artificial_path()     # NHD artificial paths: "other" on a map
 import areaclip
 import gnisnames
 import statehydro
+import statestreams
 
 MAP_MIN_KM2 = 1.0   # draw every channel draining >= 1 km^2 ...
                     # ... and down to STREAM_KM2 (config.py: 03b_stitch.py's channel start) where NHD maps the creek
@@ -1284,7 +1285,7 @@ _cls = _fl[_fl.fcode.isin([46006, 46003])]
 _per = name_by_share(_Gw[_cand], _cls[_cls.fcode.eq(46006)], col="flow", min_share=PERENNIAL_SHARE)
 _most = name_by_share(_Gw[_cand], _cls, col="flow")
 # States' own stream maps (statehydro.py: Vermont's VHD, Virginia DCR's perennial streams, Oregon ODF's surveyed
-# permanence, BLM's flow regime, North Carolina's ATLAS) read along the reach the same way raise its class as NHD's does,
+# permanence, BLM's flow regime) read along the reach the same way raise its class as NHD's does,
 # never lower it ("never show a wet creek as dry"); flow_by names the map that raised it. What they say drier than the
 # reach's class, and fish presence they found on the ground, go to the popup (state_words) and change nothing
 # (2026-12-10).
@@ -1352,6 +1353,16 @@ if os.path.exists(osm_wp):
     osm_vote = _ov.to_numpy(object)
     s["name"] = s["name"].fillna(_ov)
     print(f"names: NHD {nhd_named}, OpenStreetMap {s['name'].notna().sum() - nhd_named} more, of {len(s)} links")
+# ... and what no map of the country names, by the state's own stream lines (statestreams.py); and the hollow or canyon an unnamed creek
+# lies in by them, for its card alone ("valley": no list of streams goes by it)
+_st, _valley = statestreams.read(s.geometry.values, CRS, AREA_STATES, s["name"].to_numpy(object), full_km2)
+_sf = pd.notna(_st)
+s["name"] = s["name"].where(~_sf, _st)
+s["valley"] = _valley
+if _sf.any() or pd.notna(_valley).any():
+    _mi = lambda m: s.geometry[m].length.sum() / 1609.344
+    print(f"names by the state's own stream lines: {_sf.sum()} reaches, {_mi(_sf):.1f} mi, {len(set(_st[_sf]))} names; "
+          f"unnamed creeks in a hollow or canyon they name: {pd.notna(_valley).sum()} reaches, {_mi(pd.notna(_valley)):.1f} mi")
 
 # A reach between two reaches of one river (its largest upstream reach and the reach below, passing over unnamed reaches)
 # is that river, if the vote gave it no name or the name of a much smaller stream: every other reach of that name within
