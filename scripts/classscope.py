@@ -37,6 +37,7 @@ BESIDE_M = 75.0         # ... lying this near (both within 30 m of a line drawn 
 WIDE_M = 500.0          # a polygon wider than this is an area (a watershed), not creeks drawn 25 m to each side with a lake among them
 NEAR_M = 1000           # past a gap the list's line must run on this near our own (500 m did for 31 of 43 gaps; the Teton took 750, the Snake 1,000)
 SCRAP_M, SCRAP = 400.0, 0.25    # a class of another name along less than a quarter mile of a creek, and less than a quarter of the creek, may be a scrap
+DRAWN_M = 25.0          # a list's line is drawn this wide to each side
 SEE_M = 2000.0          # how far round a scrap the list's line is followed, to see which way it goes
 TOUCH_M = 5             # two parts of a list's line this near are one line
 MEET_M = 15.0           # a reach's end lies this near the start of the reach it flows into
@@ -234,7 +235,7 @@ def scraps(c, sure, wide, side, creek, into, called, g, seg, geom):
     creek, lies along less than SCRAP_M of it and less than SCRAP of it, and
       - a creek of the class's name that has it is drawn within NEAR_M (the list's line is that creek's), or
       - another creek that has it runs beside the stretch along BESIDE of it (its mouth), or
-      - most of the list's line round here (SEE_M) goes elsewhere, and the water our creek flows into has not the class: it came down a side
+      - most of the list's line round here (SEE_M) goes elsewhere, less than SCRAP_M of it stays with our creek, and the water our creek flows into has not the class: it came down a side
         creek. (Where it has, the class runs up our creek from there, as a trout population does.)
     A line that stays with our creek is its own, under whatever name and however short; and a list that speaks for side creeks in its own words
     (side: the row's text; side_creeks) holds on every piece of one that flows into its water."""
@@ -271,7 +272,8 @@ def scraps(c, sure, wide, side, creek, into, called, g, seg, geom):
         parts = shapely.get_parts(shapely.make_valid(shapely.clip_by_rect(geom.loc[sorted({j for js in v.js for j in js})].values, x0 - SEE_M, y0 - SEE_M, x1 + SEE_M, y1 + SEE_M)))
         parts = shapely.union_all(parts[shapely.dwithin(parts, here, BESIDE_M)])
         ours = shapely.union_all(shapely.clip_by_rect(g[creek == k], x0 - SEE_M, y0 - SEE_M, x1 + SEE_M, y1 + SEE_M))
-        out[i] = shapely.area(shapely.intersection(parts, shapely.buffer(ours, BESIDE_M))) < BESIDE * parts.area
+        stays = shapely.area(shapely.intersection(parts, shapely.buffer(ours, BESIDE_M)))
+        out[i] = stays < min(BESIDE * parts.area, 2 * DRAWN_M * SCRAP_M)
     return out
 
 
