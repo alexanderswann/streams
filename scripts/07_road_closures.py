@@ -954,6 +954,8 @@ for s_ in closuretable.take(closuretable.GATES, STATES_):
 if "NC" in STATES_:      # the NC national forests' seasonal road closures (closuretable.nfsnc_rows)
     n0 = len(rows)
     nf_ = closuretable.nfsnc_rows((W_, S_, E_, N_))
+    if not nf_:
+        MISSED.add("National Forests in North Carolina")
     if nf_:
         gs_ = gpd.GeoSeries([x[3] for x in nf_], crs=4326).to_crs(CRS)
         for (road_, why_, gate_, _), g in zip(nf_, gs_):
@@ -1059,6 +1061,25 @@ if orders:
 elif os.path.exists(f"{MAP_OUT}/closure_orders.gpkg"):
     os.remove(f"{MAP_OUT}/closure_orders.gpkg")
 
+# a list that couldn't be read and has no kept copy keeps what the last build read of it, dated: 90 gates of Oregon's forestry department were gone the
+# day its server was down, and their roads open to cars (2026-12-30). Only what has no end yet to come: a gate, a closed road
+_last = f"{MAP_OUT}/road_closures.gpkg"
+_miss = MISSED - READ
+if _miss and os.path.exists(_last):
+    _b4 = gpd.read_file(_last).to_crs(CRS)
+    _src = _b4.source.map(roadclosures.source)
+    for r in _b4[_src.isin(_miss)].to_dict("records"):
+        t1_ = roadclosures.moment(r["end"])
+        if t1_ is not None and t1_ < NOW:
+            continue
+        read_ = pd.Timestamp(r["fetched"])
+        rows.append(dict(source=r["source"] + ("" if "(as of " in r["source"] else f" (as of {read_:%b} {read_.day})"), road=r["road"], from_=r["from"], to=r["to"], severity=r["severity"], reason=r["reason"],
+                         start=r["start"], end=r["end"], when=r["when"], long_term=True, always=True, t0=roadclosures.moment(r["start"]), t1=t1_, placed=bool(r["placed"]), gate=r.get("gate") or None,
+                         url=r.get("url"), counts=False if str(r.get("times")).startswith("not counted (a bridge") else None, geometry=r["geometry"]))
+    if not _src.eq("National Forests in North Carolina").any():
+        MISSED.discard("National Forests in North Carolina")          # (none of its roads on this map)
+    print("kept from the last build, their lists not read: " + (", ".join(f"{n_} of {s_}" for s_, n_ in _src[_src.isin(_miss)].value_counts().items()) or "none"))
+
 COLS = ["source", "road", "from_", "to", "severity", "work", "reason", "start", "end", "when", "long_term", "always", "t0", "t1",
         "placed", "gate", "url", "counts", "geometry"]
 cl = gpd.GeoDataFrame(rows, crs=CRS) if rows else gpd.GeoDataFrame({c: [] for c in COLS[:-1]}, geometry=[], crs=CRS)
@@ -1138,6 +1159,8 @@ def season_rule(r):
     if r.gate == "closed":         # closuretable.py's gated roads and gates: shut in mid-July, no dates
         return True, "counted (an agency's gate or road closed to public vehicles)", None
     if r.counts is False:
+        if "likely closed" in text:
+            return False, "not counted (a bridge its state's list allows no weight on, without saying that it is closed)", None
         over_ = re.search(r"(Bridge closed to all traffic.*?) \(", text)
         return False, "not counted (" + ("a bridge the national list of last year alone has closed" if over_ else "closed on some days or in part") + ")", \
             f"{r.road}: {over_[1][0].lower() + over_[1][1:]} on the national list of {closedbridges.YEAR}" if over_ else f"{r.road} closed on some days or in part"

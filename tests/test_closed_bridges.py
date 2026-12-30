@@ -26,6 +26,10 @@ assert [(r["road"], r["source"]) for r in rows] == [("THOMPSON RD", B.NBI["sourc
 sc = [(nbi("SC", "1", "S-39-277", "TWELVE MILE CR"), P(0)), (nbi("SC", "2", "S-37-19", "CHAUGA RIVER"), P(900))]
 rows, _ = B.judge(sc, {}, [("S-39-277", "TWELVE MILE CREEK"), ("S-37-168", "LITTLE CHOESTOEA CREEK")])
 assert [(r["source"], r["counts"]) for r in rows] == [(B.SC["source"], True), (B.NBI["source"], False)] and "not on the list" in B.reason(rows[1])
+nc0 = lambda road, over="ELK CREEK": dict(BRDG_NBR="1", F_CARRIED=road, FTR_INTRSC=over, POSTED_SV=0, SERVICEON="1")
+rows, _ = B.judge([(nbi("NC", "5", "SR1344", "ELK CREEK"), P(0))], {"NC": [(nc0("SR1344"), P(4)), (nc0("NC197(CLSD)"), P(3000)), (nc0("SR2783"), P(6000)), (nc0("I 40 EAST BOUND", "NC215"), P(9000))]})
+assert {r["road"]: r["counts"] for r in rows} == {"SR1344": True, "NC197": True, "SR2783": False}, rows          # 0 tons alone is said, not counted; an interstate's isn't even that
+assert "so likely closed" in B.reason(rows[-1])
 nc, va = B.LISTS["NC"]["read"], B.LISTS["VA"]["read"]
 assert nc(dict(F_CARRIED="SR1344", POSTED_SV=0))[3] == "closed" and nc(dict(F_CARRIED="NC9", POSTED_SV=99))[3] == "open" and nc(dict(F_CARRIED="NC211(CLOSED)", POSTED_SV=99))[3] is None
 assert va(dict(OPPOSTCL="K"))[3] == "closed" and va(dict(OPPOSTCL="A"))[3] == "open" and va(dict(OPPOSTCL=None))[3] is None

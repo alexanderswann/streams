@@ -10,7 +10,8 @@ and I-40 in Tennessee were counted as closed. So:
     federal or other), not on a state highway; never on an interstate or a US route, which don't stay shut for years unheard
   - it closes its own road only (roadclosures.spot_roads)
 Codes: PennDOT POST_STATUS C closed (82 of 101 of the nation's closed ones), A open, P/R/B posted; VDOT OPPOSTCL K closed, the national code; NCDOT
-POSTED_SV 0 tons = closed (23 of the 85 have "CLOSED" in the road's name too), 99 not posted.
+POSTED_SV 0 tons = closed (23 of the 85 have "CLOSED" in the road's name too, 30 are closed in the national list), 99 not posted; one of 0 tons that
+neither says so may be a bridge not open yet (I-40 East over NC 215): it is said, not counted.
 """
 import datetime as dt, io, re
 import numpy as np, shapely
@@ -51,7 +52,7 @@ def for_cars(r, road, when=None):
 
 
 def _nm(v):
-    return re.sub(r"(?i)\s*\(closed\)|['\"]", "", str(v or "")).strip() or None
+    return re.sub(r"(?i)\s*\((?:closed|clsd)\)|['\"]", "", str(v or "")).strip() or None
 
 
 def _water(over):
@@ -98,6 +99,9 @@ def judge(nat, states, sc=None):
         if said == "closed":
             if rec:
                 used.add((st, rec[1]))
+            if not for_cars(states[st][rec[1]][0] if rec else {}, rec[2][1] if rec else road):
+                out["no road of its own (a ramp, a railway, a footbridge)"] = out.get("no road of its own (a ramp, a railway, a footbridge)", 0) + 1
+                continue
             rows.append(dict(source=LISTS[st]["source"] if rec else SC["source"], road=_nm(rec[2][1]) if rec and rec[2][1] else road, over=_nm(rec[2][2]) if rec and rec[2][2] else over,
                              inspected=rec[2][4] if rec else None, counts=True, geometry=g))
             continue
@@ -113,8 +117,11 @@ def judge(nat, states, sc=None):
     for st, v in states.items():
         for i, (q, p) in enumerate(v or ()):
             _, road, over, said, when = LISTS[st]["read"](q)
+            if re.match(r"(?i)\s*(?:I|Interstate)[ -]?\d", road or ""):
+                continue                       # (I-40 East over NC 215, 0 tons in NCDOT's list: a new bridge, the traffic on another)
+            sure = st != "NC" or bool(re.search(r"(?i)\bCLO?SE?D\b", road or ""))
             if said == "closed" and (st, i) not in used and _nm(road) and for_cars(q, road, when):
-                rows.append(dict(source=LISTS[st]["source"], road=_nm(road), over=_nm(over), inspected=when, counts=True, geometry=p))
+                rows.append(dict(source=LISTS[st]["source"], road=_nm(road), over=_nm(over), inspected=when, counts=sure, unsure=not sure, geometry=p))
     keep = [x for x in rows if x["road"] and (_water(x["over"]) or re.search(r"[A-Za-z]{4,}", re.sub(r"(?i)\b(road|street|route|state|county)\b", "", x["road"])))]
     if len(keep) < len(rows):
         out["over another road, its own not named"] = len(rows) - len(keep)
@@ -128,6 +135,8 @@ def judge(nat, states, sc=None):
 def reason(x):
     """The words of a closed bridge's row."""
     over = f" over {x['over'].title()}" if x["over"] else ""
+    if x.get("unsure"):
+        return f"Bridge{over}: no weight allowed on it in {x['source'].replace(' bridge list', chr(39) + 's bridge list')}, so likely closed to all traffic"
     w = x["inspected"]
     when = f", inspected {w:%b %Y}" if hasattr(w, "year") else f", inspected {'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[int(w[:2]) - 1]} 20{w[2:]}" if w else ""
     return f"Bridge closed to all traffic{over} (national bridge list of {YEAR}{when}; {'not on the list of closed bridges of' if x.get('unlisted') else 'no word of'} the state's own)" if x["source"] == NBI["source"] else \
