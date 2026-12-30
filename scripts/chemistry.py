@@ -27,6 +27,8 @@ Marked down (scoring.acid_factor, x ACID_FACTOR), the same rule on every map:
     stream where only the named creek is mapped: Shoup Run's UNT 2 reads 4.0, Shoup Run 6.9), and from there down the
     same stream until the drainage is CARRY times the station's (a tributary as big as the creek doubles it and dilutes
     the acid) or a station reads PH_OK or more, whichever comes first. Never upstream: above a discharge the creek can be clean
+  - of the map's reaches on such a flowline only those that drain about what it does (_own, the readings' rule): a brook NHDPlus
+    doesn't map carries the number of the river below it, and nobody measured the brook
   - not a reach with trout evidence of its own (scoring.trout_signs: a survey, a designation, stocking): water that
     holds trout is no fishless water, whatever a station nearby reads
 On the card, not in the score (its "Water quality" line, card(); 2026-12-29):
@@ -304,8 +306,8 @@ class Creeks:
 
 
 def acid_comids(st, listed=None):
-    """{comid: (pH, station name, by)}: the NHDPlus flowlines acid by the rule above, from the stations st; by: "probe", or
-    "list" where a kit's reading is backed by the state's listing alone. listed(): the units the states list
+    """{comid: (pH, station name, by, km2)}: the NHDPlus flowlines acid by the rule above, from the stations st, and what each
+    drains; by: "probe", or "list" where a kit's reading is backed by the state's listing alone. listed(): the units the states list
     (waterlists.lines), asked for only when a kit's reading needs them."""
     st = st[st.n >= MIN_READS]
     if not len(st):
@@ -338,7 +340,7 @@ def acid_comids(st, listed=None):
                 break
             c = net.cid[h]
             if c not in out or (by != "probe", ph) < (out[c][2] != "probe", out[c][0]):
-                out[c] = (round(float(ph), 2), str(x["name"]), by)
+                out[c] = (round(float(ph), 2), str(x["name"]), by, float(net.ta.get(h, np.nan)))
     return out
 
 
@@ -521,23 +523,29 @@ REACH_M = 30             # a station on no NHDPlus flowline reads the drawn reac
 
 
 def compute(mine, acid, read=None, off=None):
-    """The measured marks of one range's reaches mine (with comid): sid, acid_ph, acid_site, acid_by; and READING, the
-    reading its card shows (read: shown()'s flowlines), where the reach drains about what the flowline does (a brook
-    NHDPlus doesn't map is matched to the river it joins: not its water). off: shown()'s stations on creeks NHDPlus doesn't
+    """The measured marks of one range's reaches mine (with comid): sid, MARKS; and READING, the reading its card shows (read:
+    shown()'s flowlines); both only where the reach drains about what the flowline does (a brook NHDPlus doesn't map is
+    matched to the river it joins: not its water. Until 2026-12-30 only the readings asked that, not the marks). off: shown()'s stations on creeks NHDPlus doesn't
     map or draws elsewhere (Rocky Brook's of 2023): the reach within REACH_M of one gets its reading."""
     c = pd.to_numeric(mine["comid"], errors="coerce") if "comid" in mine else pd.Series(np.nan, index=mine.index)
     hit = [acid.get(int(x)) if pd.notna(x) else None for x in c]
-    return pd.DataFrame({"sid": mine.sid.values,
-                         "acid_ph": [h[0] if h else np.nan for h in hit],
-                         "acid_site": [h[1] if h else "" for h in hit],
-                         "acid_by": [h[2] if h else "" for h in hit]}).assign(**_reading(mine, c, read or {}, off))
+    hit = [h if h and _own(h[3], a) else (np.nan, "", "", np.nan) for h, a in zip(hit, _drains(mine))]
+    return pd.DataFrame({"sid": mine.sid.values, **{k: [h[i] for h in hit] for i, k in enumerate(MARKS)}}).assign(**_reading(mine, c, read or {}, off))
+
+
+def _drains(mine):
+    return next((pd.to_numeric(mine[k], errors="coerce") for k in ("area_full_km2", "area_km2") if k in mine), pd.Series(np.nan, index=mine.index))
+
+
+def _own(line, reach):
+    """Is a flowline that drains `line` km2 the reach's own, which drains `reach`? (not known: yes)"""
+    return not (line > SNAP_SPAN * reach or reach > SNAP_SPAN * line)
 
 
 def _reading(mine, comid, read, off=None):
-    km2 = next((pd.to_numeric(mine[k], errors="coerce") for k in ("area_full_km2", "area_km2") if k in mine),
-               pd.Series(np.nan, index=mine.index))
+    km2 = _drains(mine)
     got = [read.get(int(x)) if pd.notna(x) else None for x in comid]
-    got = [d if d and not (d["km2"] > SNAP_SPAN * a or a > SNAP_SPAN * d["km2"]) else {} for d, a in zip(got, km2)]
+    got = [d if d and _own(d["km2"], a) else {} for d, a in zip(got, km2)]
     if off is not None and len(off) and len(mine):
         import shapely
         pts = gpd.GeoSeries(gpd.points_from_xy(off.lon, off.lat), crs=4326).to_crs(CRS).values
@@ -557,7 +565,7 @@ def _reading(mine, comid, read, off=None):
 
 
 _acid = _read = None
-MARKS = ["acid_ph", "acid_site", "acid_by"]
+MARKS = ["acid_ph", "acid_site", "acid_by", "acid_km2"]       # (acid_km2: what the marked flowline drains)
 
 
 def _shown():
@@ -572,7 +580,8 @@ def attach(s, dirs):
     """s (06_map.py's reaches, any CRS, with comid) with MARKS, READING and listings from each range's chem_streams.csv,
     made or made again here when missing, older than the range's streams_scored.gpkg, of other reaches, or without the
     columns of today's (acid_by, 2026-12-29: before it a colour kit's reading alone could mark a creek; ph_n, the same
-    day: before it no reading of 5.0 or more was kept, and the listings were EPA's alone).
+    day: before it no reading of 5.0 or more was kept, and the listings were EPA's alone; acid_km2, 2026-12-30: before it a
+    brook NHDPlus doesn't map had the mark of the river it joins).
     A failure to read the chemistry leaves the range unmarked, with a NOTE (its last marks stay where only the readings
     are missing); one to read the listings leaves them out. Neither is kept, so the next build reads them."""
     global _acid
@@ -590,7 +599,7 @@ def attach(s, dirs):
         read = True
         marks = (t is not None and set(t.sid) == set(mine.sid) and "acid_by" in t
                  and not (os.path.exists(src) and os.path.getmtime(p) < os.path.getmtime(src)))
-        if not (marks and "ph_n" in t):
+        if not (marks and "ph_n" in t and "acid_km2" in t):
             old = t
             try:
                 if _acid is None:
@@ -599,8 +608,8 @@ def attach(s, dirs):
             except Exception as e:     # noqa: BLE001 (no chemistry: nothing marked)
                 netfetch.note(f"{region}: no water chemistry ({netfetch._short(e)}); "
                               + ("its last marks stay, no reading on the cards" if marks else "no creek marked acid"))
-                t = (old[["sid", *MARKS]] if marks else pd.DataFrame({"sid": mine.sid.values, "acid_ph": np.nan, "acid_site": "",
-                                                                      "acid_by": ""})).assign(**{c: np.nan for c in READING})
+                t = (old.reindex(columns=["sid", *MARKS]) if marks else pd.DataFrame({"sid": mine.sid.values, "acid_ph": np.nan, "acid_site": "",
+                                                                      "acid_by": "", "acid_km2": np.nan})).assign(**{c: np.nan for c in READING})
                 read = False
             if read:
                 t.to_csv(p, index=False)
@@ -624,7 +633,7 @@ def attach(s, dirs):
         frames.append(t[["sid", *MARKS, *READING, "listings"]])
     s = s.drop(columns=[c for c in [*MARKS, *READING, "listings"] if c in s])
     if not frames:
-        return s.assign(acid_ph=np.nan, acid_site="", acid_by="", **{c: np.nan for c in READING}, listings="")
+        return s.assign(acid_ph=np.nan, acid_site="", acid_by="", acid_km2=np.nan, **{c: np.nan for c in READING}, listings="")
     s = s.merge(pd.concat(frames, ignore_index=True), on="sid", how="left")
     for c in ("acid_site", "acid_by", "listings"):
         s[c] = s[c].fillna("")
