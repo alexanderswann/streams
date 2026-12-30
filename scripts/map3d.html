@@ -94,7 +94,7 @@
   .pp table { border-collapse: collapse; margin: 4px 0 6px; }
   .pp td { padding: 1px 8px 1px 0; vertical-align: top; } .pp td:first-child { color: #7a828c; white-space: nowrap; }
   .warn { color: #a61e4d; }
-  .shut { color: #a61e4d; font-weight: 600; margin: 5px 0; } .shut a { display: block; font-weight: 400; font-size: 12px; color: #1864ab; }
+  .shut { color: #a61e4d; font-weight: 600; margin: 5px 0; } .shut a, .shut span { display: block; font-weight: 400; font-size: 12px; color: #1864ab; } .shut span { color: #5c636a; }
   #err { display: none; position: absolute; inset: 0; z-index: 9; background: #fff; padding: 40px; font-size: 14px; }
 </style>
 </head>
@@ -1281,8 +1281,12 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   // land closed to entry (closedwaters.py, 06_map.py: p.shut, its place in lbl.shut: the sentence, whose word it is, its
   // address): said right under the creek's name, and the card offers no way in, or only the parking outside (p.th)
   const SHUT = p => p.shut == null ? null : ((D.lbl || {}).shut || [])[+p.shut] || null;
-  const shutLine = p => { const s = SHUT(p); return s ? `<div class="shut">${esc(s.t)}<a href="${esc(s.u)}" target="_blank" rel="noopener" title="${esc(s.s)}">Source: ${esc(s.s.split(/[,:;]/)[0])} ↗</a></div>` : ""; };
-  window.shutLine = shutLine;        // the falls' and drops' cards too (map_shell.js)
+  // a waterfall's rule (placerules.py, 06_map.py: p.ru, its place in lbl.fall_rules: private land, no swimming, closed), with the day it was read
+  const RULE = p => SHUT(p) || (p.ru == null ? null : ((D.lbl || {}).fall_rules || [])[+p.ru] || null);
+  const shutLine = p => { const s = RULE(p); if (!s) return "";
+    const src = `Source: ${esc(s.s.split(/[,:;]/)[0])}${s.d ? `, read ${esc(s.d)}` : ""}`;
+    return `<div class="shut">${esc(s.t)}${s.u ? `<a href="${esc(s.u)}" target="_blank" rel="noopener" title="${esc(s.s)}">${src} ↗</a>` : `<span title="${esc(s.s)}">${src}</span>`}</div>`; };
+  window.shutLine = shutLine; window.fallRule = RULE;        // the falls' and drops' cards and the falls' list too (map_shell.js)
   function streamPop(p) {
     // a side channel opens its river's profile, and the link is given only where the creek's long profile passes this
     // reach (p.np: a named reach no profile of its name passes, 06_map.py); a reach no source names links its unnamed

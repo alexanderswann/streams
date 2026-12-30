@@ -395,6 +395,35 @@ A map that says where the state's limestone is (classes, or units with a rock na
 Water that comes in from outside a map brings the rock of the watershed units above it (WBDHU12 in the NHD files), and a
 share is written only where the rock of 80 % of the watershed is known: an empty share means unknown, never "no limestone".
 
+## Waterfalls and swimming holes with a rule (2026-12-29)
+
+A place that is private, closed or no place to swim says so first on its card (`scripts/placerules.py`, read by
+`06_map.py`). For a new state or map:
+
+- a guide or agency with a field for the owner, for closing or for swimming is read by that field, not only for its
+  points; what it says goes into `data/falls_rules.csv` (or a file of its own, `data/falls_rules_<source>.csv`), a row a
+  place, with its page and the day it was read. A city or park that bans swimming in all its water is one outline in
+  `data/falls_rules_areas.geojson`.
+- a place closed for a time gets `since` and a short `ask_days`; only the managing agency's own page or data puts it in.
+  `audit/scripts/falls_rules.py` (part of `run_all.sh`) lists what is due; `--ask` asks the Forest Service's list.
+- the words of the notes are read by `from_note()`. Every word it learns gets a line in `tests/test_place_rules.py`, with
+  the sentence that must not set it off.
+- check a new source's "private" against PAD-US's public land before it goes in: that found a neighbour's note on four
+  Georgia falls and a 2006 survey's "possibly private" on National Park Service land.
+
+## What a fall's source says, and what it doesn't (2026-12-30)
+
+`scripts/fallnotes.py`, read by `06_map.py`, says what a source's figure or name is worth. For a new list of falls:
+
+- is its "height" a height? Compare it with lidar's drop at the same falls: `audit/scripts/falls_rules.py` prints it for
+  every list and marks one that most likely wrote lengths. Read the survey's remarks, then put it into
+  `agencyfalls.LENGTHS`: the Forest Service's survey after Helene wrote how far a stretch of cascades runs (1,640 ft).
+- is its "name" a name? A survey's code ("MF44.9a", "Reach RM 1.24") or remark ("Excessive Gradient") goes into the small
+  print, and the fall is "Falls, unnamed" (a riffle or a steep stretch that stops fish: "Barrier to fish, unnamed"). A new kind of code gets a line in `tests/test_fall_notes.py`, with a real name
+  that looks like it and must stay.
+- does it say how exact its points are? An approximate place says so on its card.
+- a guide's field that is no rule (the swimming skill it asks for) goes into the `also` column of its `falls_rules_*.csv`.
+
 ## Sources only a person can open (the user, 2026-12-10)
 
 A source behind a CAPTCHA, a sign-up, a request form, an emailed data request, a key or a paid

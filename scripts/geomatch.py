@@ -40,6 +40,38 @@ def _emptied(url):
         return False
 
 
+def _around(ask, off, n, url, most=5):
+    """The n features from off of a layer whose server answers any page with one of them in it with an error: asked for in
+    ever smaller pages, down to the record it can't write out, which is left out and said (2026-12-30: one road of 6 feet
+    among the Pennsylvania Game Commission's 3,924 closed ones, and the whole layer was missing on Central PA).
+    -> (features, where to go on), or None: more than `most` such records, or a server that answers nothing."""
+    feats, bad, at, end, size = [], [], off, off + n, max(n // 2, 1)
+    while at < end:
+        try:
+            js = ask(at, size)
+        except (requests.RequestException, ValueError):
+            js = {}
+        if "features" in js:
+            batch = js["features"]
+            feats += batch
+            if not netfetch.more(js, len(batch), size):
+                at = max(end, at + len(batch))          # (the last of them: the next page is empty, and ends the layer)
+                break
+            at, size = at + len(batch), min(size * 2, max(end - at - len(batch), 1))
+        elif size > 1:
+            size //= 2
+        else:
+            bad.append(at)
+            at += 1
+            if len(bad) > most:
+                return None
+        netfetch.wait(1, url)
+    if bad:
+        netfetch.note(f"{re.sub(r'.*/services/', '', url)}: its server fails on {len(bad)} of its records (number "
+                      f"{', '.join(str(b + 1) for b in bad)}): left out, the others are read")
+    return feats, at
+
+
 def esri(url, bbox, fields, where="1=1", file_as=None, pause=0, may_empty=False):
     """All features of an ArcGIS layer in a lon/lat box (EPSG:4326 out), paging through the server's record limit.
     A layer that can't be read is its last good copy (netfetch.py: a dated NOTE); one never read stops the step.
@@ -52,15 +84,18 @@ def esri(url, bbox, fields, where="1=1", file_as=None, pause=0, may_empty=False)
     points of interest, 0 in the whole country); `may_empty` for a list of what holds now, as closures, which may be."""
     def fetch():
         feats, off, page, short = [], 0, 1000, False
+
+        def ask(at, n):
+            r = netfetch.get(f"{url}/query", headers=UA, timeout=300, params=dict(
+                where=where, geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
+                spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson",
+                resultOffset=at, resultRecordCount=n))
+            return r.json()
         while True:
             js = {}
             for attempt in range(4):
                 try:
-                    r = netfetch.get(f"{url}/query", headers=UA, timeout=300, params=dict(
-                        where=where, geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
-                        spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson",
-                        resultOffset=off, resultRecordCount=page))
-                    js = r.json()
+                    js = ask(off, page)
                     if "features" in js:
                         break
                 except (requests.RequestException, ValueError):
@@ -69,7 +104,12 @@ def esri(url, bbox, fields, where="1=1", file_as=None, pause=0, may_empty=False)
                 if attempt < 3:                 # for again smaller: DCNR's lake depth bands, 979 polygons of ~85 KB
                     netfetch.wait(10 * (attempt + 1), url)    # each, fail 1,000 at a time and answer 200 (2026-12-03)
             if "features" not in js:    # a server that is down is not a layer with nothing in the box: stop, don't return less
-                raise netfetch.FetchError(f"{url}: no usable answer after 4 tries ({str(js)[:200]})")   # a network failure (netretry.sh)
+                got = _around(ask, off, page, url) if "error" in js else None
+                if got is None:
+                    raise netfetch.FetchError(f"{url}: no usable answer after 4 tries ({str(js)[:200]})")   # a network failure (netretry.sh)
+                feats += [f for f in got[0] if f.get("geometry")]
+                off, page, short = got[1], 250, True
+                continue
             batch = js["features"]
             feats += [f for f in batch if f.get("geometry")]
             if not netfetch.more(js, len(batch), page):
