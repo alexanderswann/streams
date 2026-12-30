@@ -62,7 +62,7 @@ for name, r in dict(plain=reach(), around=reach(low_from="map", low_cfs=0.8), la
                     scaled=reach(flow_src="scaled")).items():
     said = page["flow_row"](r)
     assert M.flow(r) == M.GUESS and said.startswith("estimated from ") and "measured here" not in said and "on this creek" not in said, (name, said)
-assert "and flows USGS measured on creeks around here · " in page["flow_row"](reach(low_from="map", low_cfs=0.8))
+assert "and flows measured on creeks around here · " in page["flow_row"](reach(low_from="map", low_cfs=0.8))
 for name, r in dict(dam=reach(flow_from="dam", low_cfs=np.nan, low_cfs_dry=np.nan, flow_dam="High Lake"),
                     lake=reach(water_class="reservoir"),
                     none=reach(water_rule="no estimate", dry_cfs=np.nan, low_cfs=np.nan)).items():

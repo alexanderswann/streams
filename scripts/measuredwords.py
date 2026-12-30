@@ -16,7 +16,7 @@ import numpy as np, pandas as pd
 
 HERE, CREEK, GUESS, NONE = "measured here", "measured on this creek", "estimated", ""
 AWAY = re.compile(r"\d mi (?:up|down) this creek")          # handflow.words(): the place it tells of is off the stretch
-GAUGED = ("gauge", "hand", "short", "stat")                 # handflow.py's low_from: the figure goes by a place measured
+GAUGED = ("gauge", "hand", "short", "state", "stat")        # handflow.py's low_from: the figure goes by a place measured
 
 
 def _text(r, c):
@@ -35,7 +35,7 @@ def flow(r):
     if _text(r, "water_class") == "reservoir" or _text(r, "flow_from") == "dam":
         return NONE
     note = _text(r, "low_note")
-    if note:                                                # handflow.py: what USGS found on this stretch, or up or down the creek
+    if note:                                                # handflow.py: what was found on this stretch, or up or down the creek
         return CREEK if AWAY.search(note) else HERE
     if _text(r, "flow_from") == "gauge" or _text(r, "gauge_name") and pd.notna(getattr(r, "gauge_share", None)):
         return CREEK                                        # its creek's gauge (05b_flow.py: at most 4 km away, about its drainage)
@@ -62,7 +62,7 @@ def flow_words(r, natural, gauge):
         return k
     src = "a model of natural flow" if natural else "rainfall and this area's gauges"
     if _text(r, "low_from") in ("map", "like"):         # (handflow.py: by the places around, or half by what all maps' taught)
-        src = src.replace(" and ", ", ") + " and flows USGS measured on creeks " + ("like it" if _text(r, "low_from") == "like" else "around here")
+        src = src.replace(" and ", ", ") + " and flows measured on creeks " + ("like it" if _text(r, "low_from") == "like" else "around here")
     return f"{GUESS} from {src}"
 
 

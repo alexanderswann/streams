@@ -1,0 +1,128 @@
+"""The low flows other agencies' crews measured (data/state_flows.csv.gz) as places of handflow.py: each on the creek its
+station's name gives, or nowhere; none where USGS has one; no copy of USGS's own figure, no flood, no "0" of an agency that
+writes whole cfs; below a dam for its own stretch only; one day alone dries no creek; and nothing the score reads changes."""
+import contextlib, io, os, sys, tempfile
+import numpy as np, pandas as pd, geopandas as gpd
+
+os.environ.setdefault("AREA", "ne_ct")
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, f"{HERE}/../scripts")
+src = open(f"{HERE}/test_handflow.py").read()
+ns = {"__file__": f"{HERE}/test_handflow.py"}
+exec(src[:src.index("def made(")] + src[src.index("def made("):].split("\n\n\n")[0], ns)
+H, made, CRS = ns["H"], ns["made"], ns["CRS"]
+
+# ---- the creek a station's name gives
+gives = lambda station, reach: (lambda k, w: bool(k) and (H._of(w, H.creek(reach)) or H._spelled(w, H.creek(reach)) if k == "creek" else H._coded(w, H.creek(reach))))(*H.its_creek(station))
+for station, reach in (("Fishing Creek Lower", "Fishing Creek"), ("Nans Branch Site 1", "Nans Branch"), ("White Oak Run (lower)", "Whiteoak Run"),
+                       ("MILL LANE BRIDGE OVER VALLEY CREEK", "Valley Creek"), ("CLOV15.7", "Clover Creek"), ("KTTL 23.5", "Kettle Creek"),
+                       ("MRW23 - GREYS RIVER", "Greys River"), ("Lower Pacific Creek at Bridge", "Pacific Creek"), ("S TOE RIV AT SR 1168", "South Toe River"),
+                       ("East Fork Sinnemahoning", "East Fork Sinnemahoning Creek"), ("CARTOOGACHAYE CRK AT US 441", "Cartoogechaye Creek")):
+    assert gives(station, reach), (station, reach, H.its_creek(station))
+for station, reach in (("Little Fishing Creek", "Fishing Creek"), ("Fishing Creek Left Branch", "Fishing Creek"), ("UNT Lick Run", "Lick Run"),
+                       ("Trib Naaman Creek @ Foulk Rd.", "Naaman Creek"), ("Rt. 701 Br. at Cooks Creek Park", "Cooks Creek"), ("ROUTE 11 BRIDGE", "Cooks Creek"),
+                       ("RT. 60 AT BENT CREEK", "Bent Creek"), ("Darby Creek", "Dick Creek"), ("North Fork Potts Creek", "South Fork Potts Creek"),
+                       ("Mill Run", "Hill Run"), ("MILL 2.6", "Moosic Lake Creek"), ("ABOVE ALL MINES", "Contrary Creek"), ("", "Fishing Creek"), (np.nan, "Fishing Creek")):
+    assert not gives(station, reach), (station, reach, H.its_creek(station))
+print("a station stands on the creek its name gives: OK")
+
+# ---- a made-up map (test_handflow.py's), its creeks named, and a table of the states' days
+d, s, low = made()
+s["name"] = ["Big River"] * 2 + [f"{a}{b}er Run" for a in ("Al", "Bo", "Ced", "Dra", "El") for b in ("d", "f", "g", "k", "l", "m", "n", "p")]
+s["q_ann_cfs"] = s.dry_cfs * 8.0
+hand = pd.read_csv(f"{d}/{H.HAND}", dtype={"site_no": str})
+days = sorted(hand.date.unique())[:12]              # (days the gauges ran near their usual low)
+at = lambda i, off=0: gpd.GeoSeries([s.geometry[i + 2].interpolate(1000 + off)], crs=CRS).to_crs(4326)[0]
+
+
+def table(*places):
+    """places: (id, creek i, station's name or None for the creek's own, flows, more) -> the file's rows"""
+    rows = []
+    for k, i, name, flows, *more in places:
+        p, m = at(i), more[0] if more else {}
+        for day, v in zip(m.get("days", days), flows):
+            rows.append(dict(place=k, map="x", name=name or s["name"][i + 2], lat=p.y, lon=p.x, date=day, cfs=v,
+                             how=m.get("how", "measured"), source=m.get("source", "Some State Water Board  (State)"), drainage_sqmi=np.nan))
+    f = f"{tempfile.mkdtemp()}/state_flows.csv.gz"
+    pd.DataFrame(rows).to_csv(f, index=False)
+    return f
+
+
+def cards(f, s=s, d=d):
+    was, H.STATES = H.states.__defaults__, f
+    H.states.__defaults__ = (f,)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            return H.on_cards(s, d).set_index("sid"), said.getvalue()
+    finally:
+        H.states.__defaults__ = was
+
+
+none, _ = cards("/no/such/file")
+z, said = cards(table(("A", 33, None, [low[33]] * 5), ("B", 34, "Trib of Bolder Run", [9, 9, 9]), ("C", 3, None, [low[3] * 4] * 5),
+                      ("D", 35, None, [60.0] * 4), ("E", 36, None, [low[36]] * 4, dict(how="estimated")), ("F", 37, "Route 9 Bridge", [low[37]] * 4)))
+a = z.loc["a:c33"]
+assert a.low_from == "state" and abs(np.log(a.low_cfs / low[33])) < np.log(1.5), (a.low_from, a.low_cfs, low[33])        # (the days ran up to x1.35 off the usual)
+assert a.low_note.startswith("measured by the Some State Water Board on 5 summer days, ") and "(" not in a.low_note, a.low_note
+for k in ("a:c34", "a:c3", "a:c35", "a:c36", "a:c37"):
+    assert z.low_from[k] != "state" and "Water Board" not in str(z.low_note[k]), (k, z.loc[k])
+assert "1 other agencies' crews did" in said and "2 (their names don't say which creek)" in said and "1 (measured only while it ran over its yearly mean)" in said and "1 (USGS measured there)" in said, said
+same = [c for c in s.columns if c not in ("sid", "low_cfs", "low_cfs_dry", "geometry")]
+pd.testing.assert_frame_equal(pd.DataFrame(z[same]), pd.DataFrame(s.set_index("sid")[same]), check_like=True)
+print("a state's place speaks for its creek; a tributary, a road, a flood, a guess and USGS's own place don't: OK")
+
+# ---- a copy of USGS's figure of the day is no measurement: a gauge's own flow, read off for a water sample
+g = pd.read_csv(f"{d}/gauges_daily.csv.gz", dtype={"site_no": str})
+g = g[g.site_no.eq("01000001")].set_index("date").cfs
+p = gpd.GeoSeries([s.geometry[1].interpolate(500)], crs=CRS).to_crs(4326)[0]
+f = table(("G", 33, "Big River above Town", [g[x] for x in days[:4]]))
+t = pd.read_csv(f).assign(lat=p.y, lon=p.x)
+t.to_csv(f, index=False)
+z, said = cards(f)
+assert "1 (every day of it is USGS's own figure)" in said and not z.low_from.eq("state").any(), said
+t.assign(cfs=t.cfs * 1.2).to_csv(f, index=False)
+assert "own figure" not in cards(f)[1]
+print("a copy of USGS's figure is left out: OK")
+
+# ---- two stations of one spot are one place, by both names
+z, said = cards(table(("A", 33, None, [low[33]] * 3), ("A2", 33, None, [low[33]] * 2, dict(days=days[3:5], source="River Commission"))))
+assert "1 other agencies' crews did" in said and "the Some State Water Board and the River Commission on 5 summer days" in z.low_note["a:c33"], z.low_note["a:c33"]
+print("stations of one spot are one place: OK")
+
+# ---- an agency that writes whole cfs: its 0 is no dry creek, its 40 is a flow
+z, said = cards(table(("W", 33, None, [0, 0, 1, 0, 0, 1]), ("W2", 1, "Big River", [3, 4])))
+assert "1 (too little water for flows written in whole cfs)" in said and z.low_from["a:c33"] != "state" and z.low_note.isna()["a:c33"], said
+print("whole cfs say nothing of a small creek: OK")
+
+# ---- one day alone never brings a card under 0.1 cfs; days enough may
+one = cards(table(("Z", 33, None, [0.0]), ("Q", 34, None, [0.123])))[0].loc["a:c33"]
+assert one.low_cfs >= H.DRY - 0.005 and "on one summer day" in one.low_note and one.low_note.endswith("no flow"), (one.low_cfs, one.low_note)
+more = cards(table(("Z", 33, None, [0.0] * 5), ("Q", 34, None, [0.123])))[0].loc["a:c33"]
+assert H.LEAST <= more.low_cfs < H.DRY and more.water_class == "year-round", more.low_cfs
+print("one day alone dries no creek: OK")
+
+# ---- below a dam it speaks for its own stretch and for no other
+x = s.copy()
+its = [f"a:c{i}" for i in range(32, 38)]
+x.loc[x.sid.isin(its), "below_dam"] = "at High Lake"
+q = lambda f, s: cards(f, s)[0]
+f = table(*[(f"A{i}", i, None, [low[i] / 4] * 6) for i in range(32, 38)])
+z, w = q(f, x), q("/no/such/file", x)
+assert z.low_from[its].eq("state").all() and np.allclose(z.low_cfs.drop(its), w.low_cfs.drop(its)), "a place below a dam moves other creeks"
+z = q(f, s)
+assert (z.low_cfs[["a:c30", "a:c31", "a:c38", "a:c39"]] < none.low_cfs[["a:c30", "a:c31", "a:c38", "a:c39"]]).all(), "a free creek's place tells nothing of the others"
+print("a place below a dam speaks for its own stretch only: OK")
+
+# ---- the learned flow is judged by places its trees never saw: a state's place they weren't grown with has no say
+t = pd.DataFrame(dict(kind=["hand"] * 40 + ["state"] * 5, free=True, learned=[0.0] * 40 + [np.nan] * 5, learned_sq=[0.0] * 40 + [np.nan] * 5, est=0.0, ours=1.0, ln_ka=3.0, carb=0.0,
+                      path=np.arange(45.0), x=np.arange(45) * 5e4, y=0.0, ka=20.0, n=5, keep=0.0, dam="|", spread=np.nan))
+on, rows = H.gate_learned(t, False, False)
+assert on and [r[0] for r in rows] == ["river", "whole square", "alone"] and all(r[1] == 40 for r in rows), rows
+far = t.assign(learned_sq=t.learned + 3.0)          # (no gain with the square hidden: not used)
+assert not H.gate_learned(far, False, False)[0]
+print("the learned flow has to win with whole rivers and whole squares hidden: OK")
+
+# ---- days that lie far apart weigh less
+v = H.per_visit(pd.DataFrame(dict(n=[5, 5, 5, 1], spread=[0.1, 1.5, np.nan, np.nan])))
+assert v[0] < H.HP["visit"] < v[1] and v[2] == v[3] == H.HP["visit"]
+print("a place whose days agree weighs more: OK")

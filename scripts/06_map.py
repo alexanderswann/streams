@@ -402,7 +402,7 @@ for d_ in dirs:
         if "gauge_site" in _t:
             _gsite.update(zip(_t.sid, _t.gauge_site))
 s_ll = cardflow.on_cards(s_ll, _gsite, MAP_OUT, has("tnc_flows"))
-# ... and elsewhere the model's low flow corrected by what USGS measured, by hand and at its gauges (handflow.py), with
+# ... and elsewhere the model's low flow corrected by what USGS and the states' crews measured (handflow.py), with
 # the words for the place measured on the stretch. The class and the score go on reading dry_cfs
 import handflow
 s_ll = handflow.on_cards(s_ll, f"{SHARED}/flow")
@@ -968,7 +968,7 @@ def low_line(r):
     if how in measuredwords.GAUGED and note:
         return f"{figs}: {note}"
     # (a place measured too little to go by alone: the figure is the model's, which the row's first words don't say then)
-    return figs + (f", by the flow model{' and flows USGS measured on creeks ' + ('like it' if how == 'like' else 'around here') if how in ('map', 'like') else ''}; {note}" if note else "")
+    return figs + (f", by the flow model{' and flows measured on creeks ' + ('like it' if how == 'like' else 'around here') if how in ('map', 'like') else ''}; {note}" if note else "")
 
 
 def flow_row(r):
