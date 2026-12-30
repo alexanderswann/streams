@@ -1231,7 +1231,7 @@ def sev_label(v, src=None):
 import watertemp
 _wt = watertemp.fit_record() or {}
 WT_FROM = " and ".join(watertemp.TERM_WORDS[t] for t in _wt.get("terms", []))
-WT_HOW = (f"estimated from {WT_FROM}" + f", ± {degf_diff(_wt.get('rmse_loo', 3))}") if _wt.get("ok") else ""
+WT_HOW = (f"estimated from {WT_FROM}" + f", ± {degf_diff(_wt.get('rmse_loo', 3))} for about two creeks in three") if _wt.get("ok") else ""
 # with watertemp.py's SUMMERS on: which summers the figure is for, how far off the estimate is where no thermometer
 # stands (its mean miss with whole creeks left out), and on a thermometer's own reach who measured, when and how often
 WT_FOR = ""
@@ -1762,7 +1762,7 @@ PROFILES = creekprofiles.ProfileLines(pd.concat(_nhd, ignore_index=True) if _nhd
 # passes within link_m of its point or of both its ends.
 # how each reach's summer water temperature is known: a thermometer on the reach (watertemp.measured_on()'s meas_*; else a site
 # on the creek's line that the map's fit was made on), or the map's estimate
-if "meas_c" not in s_show:
+if not watertemp.ON:
     s_show["temp_site"] = measuredwords.thermometers(s_show, pd.read_csv(watertemp.NEAR) if os.path.exists(watertemp.NEAR)
                                                      and "near" in _wt else None)
 _mid_m = gpd.GeoSeries(gpd.points_from_xy(mid_ll.x.round(5), mid_ll.y.round(5)), crs=4326).to_crs(EPSG).values
@@ -1782,7 +1782,7 @@ print(f"stream popups' profile links: {int(_nm.sum()) - no_prof.notna().sum():,}
 un_prof = pd.Series(_pu, index=s_show.index, dtype=object)
 print(f"unnamed creeks' profiles: {len(PROFILES.unnamed):,}; reaches no source names linking one: {un_prof.notna().sum():,} "
       f"of {int((~_nm).sum()):,}")
-wt_how_all = [measuredwords.temperature_words(r, wt_guess(r), degf, mi, WT_FOR) for r in s_show.itertuples()]
+wt_how_all = [measuredwords.temperature_words(r, wt_guess(r), degf, mi, WT_FOR or "an average summer of 1991–2020") for r in s_show.itertuples()]
 props = pd.DataFrame({
     "n": [f"{n_} (side channel)" if (sd_ or lk_) and isinstance(n_, str) else n_ if isinstance(n_, str) else None
           for n_, sd_, lk_ in zip(s_show["name"].values, _side, _lk)],
@@ -1812,7 +1812,7 @@ props = pd.DataFrame({
                 f"August air averages {degf(a)}" if pd.notna(a) else "",
                 f"summer water about {degf(w)} ({how})"
                 + (f"; {degf_diff(-CARB_C * cw)} cooler for the limestone in its watershed"   # watertemp.py's credit
-                   if CARB_C and pd.notna(cw) and cw >= DRAINS_MIN and -CARB_C * cw >= 0.3 else "")
+                   if CARB_C and pd.notna(cw) and cw >= DRAINS_MIN and -CARB_C * cw >= 0.3 and not how.startswith(measuredwords.HERE) else "")
                 + (f"; about {degf(wo)} over its first {ft(round(om * FT_PER_M / 50) * 50 / FT_PER_M)}, just below a lake"
                    if pd.notna(wo) and pd.notna(om) else "")      # scoring.py's water_outlet: the reach is scored as a whole
                 + (f"; no warm-water mark: {why}" if isinstance(why, str) else "")                  # (scoring.no_mark)

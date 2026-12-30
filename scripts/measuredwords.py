@@ -77,6 +77,9 @@ def temperature(r):
     return CREEK if getattr(r, "temp_site", False) == True else GUESS
 
 
+OLD = 2005                  # a logger's record that ended before this year is said to be old
+
+
 def temperature_words(r, how, degf, mi, summers=""):
     """How the reach's summer water temperature is known, for the brackets after the figure. how: how the map's estimate is
     made ("estimated from elevation and stream size, ± 3 °F"); summers: which summers the figure stands for."""
@@ -88,8 +91,14 @@ def temperature_words(r, how, degf, mi, summers=""):
     if k == CREEK:
         return f"{CREEK}: the figure goes by that and by {made}"
     n, y = int(r.meas_n), int(r.meas_summers)
-    when = f"{y} summers, {int(r.meas_y0)}–{int(r.meas_y1)}" if y > 1 else f"summer {int(r.meas_y0)}"
+    when = f"{y} summers, {int(r.meas_y0)}–{int(r.meas_y1)}" if y > 1 else f"{'one summer only,' if r.meas_logger else 'summer'} {int(r.meas_y0)}"
+    when += ", none since" if r.meas_logger and r.meas_y1 < OLD else ""
     what = f"{n:,} {'day' if r.meas_logger else 'reading'}{'s' if n > 1 else ''}, {when}, {r.meas_by}"
+    if pd.notna(getattr(r, "meas_read", None)):             # (WATER_SUMMERS off: a logger's stretch, watertemp.loggers())
+        k = float(r.meas_rel)                               # (watertemp._logger_weight(): an old record, or one summer, says less)
+        part = (f"; the figure is {k:.0%} this and {1 - k:.0%} the map's estimate, as the record is {'old' if k < .85 else 'short'}"
+                if min(abs(r.water_aug - r.meas_c), abs(r.water_aug - r.meas_read)) * 1.8 >= 1 else "")
+        return f"{HERE}: {degf(r.meas_read)} over {what}{on}{part}"
     if r.meas_use:
         return f"{HERE}: {what}{on}"
     if pd.notna(getattr(r, "meas_logger_rel", None)):       # (a logger on the same river speaks for a stretch read by hand)
