@@ -87,10 +87,6 @@ LAST_SEASON = SEASON.replace(year=SEASON.year - 1)
 SEASONAL = re.compile(r"(?i)\bwinter\b|\bseasons?\b|\bseasonal(?:ly)?\b|\bsnow(?:fall|pack|mobiles?|y)?\b|\bover-?snow\b"
                       r"|\bannual(?:ly)?\b|\bmuddy\b|\bmud season\b|\bicy\b|\bweather\b|\b(?:upcoming|approaching|expected) (?:rain|storms?)\b"
                       r"|\bstorm (?:event|watch|warning)\b")
-_MON = r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?" \
-       r"|nov(?:ember)?|dec(?:ember)?)(?![a-z])\.?"
-END_WORDS = re.compile(rf"(?i)\b(?:to|until|till|through|thru)\s+(?:(mid|early|late)[\s-]*)?{_MON}\s*(\d{{1,2}})?(?!\d)"
-                       r"(?:st|nd|rd|th)?(?:,?\s*(20\d\d))?")
 
 
 def line_of(g):
@@ -99,22 +95,10 @@ def line_of(g):
 
 
 def text_end(text):
-    """The reopening a closure's own notes give ("closed November 1 to April 30", "Seasonal Closure ... Through May31",
-    "until mid-May") as (the day, the words to show); (None, None) if they give none. Without a year it is the next
-    such day, or the last one if that was under two months ago (notes not yet updated after the reopening date)."""
-    m = END_WORDS.search(str(text or ""))
-    if not m:
-        return None, None
-    part, mon = (m.group(1) or "").lower(), "jan feb mar apr may jun jul aug sep oct nov dec".split().index(m.group(2)[:3].lower()) + 1
-    last = (dt.date(2001, mon % 12 + 1, 1) - dt.timedelta(days=1)).day
-    day = int(m.group(3)) if m.group(3) and 1 <= int(m.group(3)) <= last else {"early": 5, "mid": 15, "late": 25}.get(part, last)
-    if m.group(4):
-        end = dt.datetime(int(m.group(4)), mon, day, 23, 59)
-    else:
-        end = min(d for d in (dt.datetime(y, mon, day, 23, 59) for y in (NOW.year - 1, NOW.year, NOW.year + 1))
-                  if d >= NOW - dt.timedelta(days=60))
-    name = dt.date(2001, mon, 1).strftime("%b")
-    return end, (f"{part}-{name}" if part and not m.group(3) else f"{name} {day}" if m.group(3) else name)
+    """The reopening a closure's own notes give, as (the day, the words to show); (None, None) if they give none (roadclosures.text_end)."""
+    return roadclosures.text_end(text, NOW)
+
+
 # Every Caltrans district, every state route and interstate inside the map (until 2026-12-02: LA's districts 6, 7, 8 and
 # 12 and a list of LA's mountain highways, so the Sierra, Shasta and Feather maps got no Caltrans closures at all). On a
 # conventional highway a full closure counts, and a lane closure where the road has two lanes or fewer (one-way traffic

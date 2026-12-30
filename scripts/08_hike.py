@@ -232,7 +232,7 @@ if closed is not None:     # the closed stretches themselves, ridden (5 m past t
     _rows, _parts = roadclosures.closed_parts(roads.geometry.values, closed, roads=_kind(roads), said=said, refs=_ar)
     closed_roads = roads.iloc[_rows].assign(geometry=_parts)
 if len(_fs):               # ... and the Forest Service's, which the cars above don't use
-    _sm = roads[roads.highway.isin(["service", "unclassified"])]
+    _sm = roads[roadclosures.fs_ridden(roads)]
     _rows, _parts = roadclosures.closed_parts(_sm.geometry.values, _fs.geometry.values)
     closed_roads = pd.concat([closed_roads, _sm.iloc[_rows].assign(geometry=_parts)])
 gated = roads[roads.access.isin(roadclosures.SHUT_TAGS) | roads.motor_vehicle.isin(roadclosures.SHUT_TAGS - {"private"}) | (roads.highway == "track")]
