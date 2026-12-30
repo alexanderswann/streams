@@ -822,10 +822,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       pop.on("close", () => mk.remove());
     }
     // the note without what the card says elsewhere: its rule (06_map.py begins the note with it) and its other names
-    const rule = window.fallRule ? fallRule(p) : null, aka = (/(?:^| )Also called (.+?)\.$/.exec(p.note || "") || [])[1];
+    const rule = window.fallRule ? fallRule(p) : null, aka = (/(?:^| )Also called (.+?)\.(?= [A-Z][a-z]+:|$)/.exec(p.note || "") || [])[1];
     let note = String(p.note || "");
     if (rule && note.startsWith(rule.t)) note = note.slice(rule.t.length).trim();
-    if (aka) note = note.replace(/(?:^| )Also called .+?\.$/, "");
+    if (aka) note = note.replace(/(?:^| )Also called .+?\.(?= [A-Z][a-z]+:|$)/, "").trim();
     const kind = String(p.kind || "waterfall").replace(/^./, m => m.toUpperCase());
     const name = String(p.name || kind).replace(/^./, m => m.toUpperCase());
     const a = p.akm != null ? +p.akm * SQ : null, aTxt = a == null ? "" : a >= 100 ? Math.round(a) : a >= 1 ? a.toFixed(1) : a.toFixed(2);

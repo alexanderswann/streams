@@ -21,7 +21,7 @@ area needs no list. Registered into agencyfalls.py's tables on import (URL, FIEL
   World Waterfall Database (wwd_rows) and USGS waterfalls and rapids V2.0 (usgs_rows): their hosts refuse Claude's
     agents by name, so both read only the files the user saves under user-fetched/ (USER_FETCHED); none saved, none read.
 """
-import io, json, re, zipfile
+import html, io, json, re, zipfile
 import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 import os
 import glob
@@ -218,7 +218,7 @@ def wwd_rows(bbox, states, kind_from_name):
             u_ = re.search(r'href="(https://www.worldwaterfalldatabase.com/waterfall/[^"]+)"', pm)
             pts.append([n_.group(1).strip() if n_ else None, s_.group(1) if s_ else None, u_.group(1) if u_ else None, lon, lat])
         for n_, s_, u_, lon, lat in pts:
-            n_ = re.sub(r"&amp;", "&", n_ or "").strip()
+            n_ = html.unescape(n_ or "").strip()
             if not n_:
                 continue
             ok = (s_ or "").lower().startswith("confirm")

@@ -139,6 +139,9 @@ assert "Private &lt;land&gt;" in h and "Source: A &#39;guide&#39;, read Dec 29, 
 fall = lambda name, k, note: dict(type="Feature", properties=dict(name=name, kind=k, note=note, ic="fall"), geometry=dict(type="Point", coordinates=[-84.1, 34.7]))
 rows = mapsearch.falls(dict(falls=dict(features=[fall("Little Rock Creek Falls", "waterfall", "66 ft. Also called High Falls, The Falls."), fall("Devil's Pool", "pool", "No swimming here.")])))
 assert [(r[0], r[1]) for r in rows] == [("f", "Little Rock Creek Falls"), ("f", "High Falls"), ("f", "The Falls"), ("f", "Devil's Pool")], rows
+aka = lambda note: [r[1] for r in mapsearch.falls(dict(falls=dict(features=[fall("X", "waterfall", note)])))][1:]
+assert aka("a fall; closed at times. Also called Stoddard Canyon Falls. Point: Google Maps listing (hiking area, 4.6). Terrain: near.") == ["Stoddard Canyon Falls"]
+assert aka("Also called McCloud Falls (Lower, Middle, Upper), Middle Falls, N. Trout Branch Falls, x.") == ["McCloud Falls (Lower, Middle, Upper)", "Middle Falls", "N. Trout Branch Falls"] and aka("no name") == []
 assert rows[1][2] == "Waterfall · Little Rock Creek Falls on this map" and rows[1][3:] == rows[0][3:]
 
 # ---- the pages ----

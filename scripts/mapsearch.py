@@ -172,10 +172,10 @@ def falls(D):
         out.append([k, name, what, r5(x), r5(y), 14, j, 0])
         # a fall's other names (02f_known_falls.py's "Also called ..."): USGS's High Falls stands on the map as Little Rock Creek Falls, and
         # under its official name nobody could find it
-        aka = re.search(r"(?:^| )Also called (.+?)\.$", p.get("note") or "")
-        for other in dict.fromkeys(aka[1].split(", ") if aka else []):
-            if other.strip() and other.strip().lower() != name.lower():
-                out.append([k, other.strip(), f"{what} · {name} on this map", r5(x), r5(y), 14, j, 0])
+        aka = re.search(r"(?:^| )Also called (.+?)\.(?= [A-Z][a-z]+:|$)", p.get("note") or "")
+        for other in dict.fromkeys(o.strip(" ,") for o in re.split(r", (?![^(]*\))", aka[1])) if aka else ():
+            if other and other.lower() != name.lower():
+                out.append([k, other, f"{what} · {name} on this map", r5(x), r5(y), 14, j, 0])
     return out
 
 

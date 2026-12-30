@@ -20,7 +20,7 @@ kml = ("<kml><Document>"
        "<Placemark><name>Ainsworth Falls</name><styleUrl>#Confirmed</styleUrl><description><a href=\"https://www.worldwaterfalldatabase.com/waterfall/Ainsworth-Falls-38768\">x</a></description>"
        "<Point><coordinates>-72.57,44.08,0</coordinates></Point></Placemark>"
        "<Placemark><name>Far Falls</name><Point><coordinates>-100.0,30.0,0</coordinates></Point></Placemark>"
-       "<Placemark><name>Ben &amp; Jerry Falls</name><styleUrl>#Cataloged</styleUrl><Point><coordinates>-72.5,44.1</coordinates></Point></Placemark>"
+       "<Placemark><name>Ben &amp; Jerry&#039;s Falls</name><styleUrl>#Cataloged</styleUrl><Point><coordinates>-72.5,44.1</coordinates></Point></Placemark>"
        "</Document></kml>")
 buf = io.BytesIO()
 with zipfile.ZipFile(buf, "w") as z:
@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as d:
     os.makedirs(f"{d}/vt/wwd")
     open(f"{d}/vt/wwd/Vermont.kmz", "wb").write(buf.getvalue())
     rows, notes = A2.wwd_rows(box, {"VT"}, kfn)
-    assert [r["name"] for r in rows] == ["Ainsworth Falls", "Ben & Jerry Falls"], rows
+    assert [r["name"] for r in rows] == ["Ainsworth Falls", "Ben & Jerry's Falls"], rows
     assert rows[0]["onstream"] is True and rows[1]["onstream"] is False and "Confirmed" in rows[0]["note"] and rows[0]["src"] == "WWD"
     assert A2.wwd_rows(box, {"ZZ"}, kfn)[0] == []                     # a state it has no file name for
 

@@ -1,7 +1,7 @@
 """Combine every scored region into one interactive Leaflet map plus merged CSV/GPX exports.
 Hillshades stay as separate PNGs next to the map (output/<region>/hillshade.png) to keep the HTML small."""
 import json, os, re, colorsys, shapely, numpy as np, pandas as pd, geopandas as gpd, folium
-from html import escape as hesc
+from html import escape as hesc, unescape as hunesc
 from branca.element import MacroElement, Template
 import shapely.ops
 from geomutil import xy_points
@@ -2520,7 +2520,7 @@ for c in ("note", "kind", "url"):     # ranges scored before 02f_known_falls.py 
 # names and notes quoted from the sources keep their words, with feet (or miles) in brackets after each metric figure:
 # CDFW's surveyors write "2.5 meters [8.2 ft] wide by 2.5 feet high" (units.py)
 known_falls["name"] = known_falls.name.map(imperial_text)
-known_falls["note"] = known_falls.note.map(imperial_text)
+known_falls["note"] = known_falls.note.map(lambda n_: hunesc(imperial_text(n_)) if isinstance(n_, str) else n_)      # ("Lohr&#039;s Falls")
 # A place with a rule (placerules.py: private land, no swimming, closed), said first on its card with whose word it is and the
 # day it was read: it stays on the map as a waterfall, never as a place to swim, and no way in is given where nobody may go in
 import placerules
