@@ -153,7 +153,7 @@ def usfs_site(r):
     if re.search(r"(?i)no longer exists|should be deleted", r.get("operational_hours") or ""):
         return {**out, "k": "in", "t": "No longer there: the Forest Service's own list says so."}
     if st.startswith("CLOSED FOR SEASON"):
-        return {**out, "k": "in", "t": "Closed for the season."}
+        return {**out, "k": "care", "t": "Closed for the season."}          # (a winter closure: the day it was read stands under it)
     if st.startswith("CLOSED"):
         return {**out, "k": "in", "t": f"Closed: {why}." if why else FS_CLOSED}
     if re.fullmatch(r"(?i)\s*closed\W*", r.get("operational_hours") or ""):
@@ -197,7 +197,12 @@ def osmb(r):
         # its note can say more than the word: "Mongold Day use is open", "Hand launch is available", "Paddlecraft may launch from shore"
         part = note and re.search(r"(?i)\b(?:is|remains?|will remain) (?:now )?open\b|\bhand launch is available\b|\bpaddlecraft (?:may|can)\b", note)
         said_ = note if note and re.search(r"(?i)\bclos", note) else f"Closed. {note or ''}".strip()
-        out.update(k="care" if part else "in", t=said_)
+        # "closed for the season", "closed for winter": a season's word, true of the day it was read (its card says which), no closure that shuts the ramp in July
+        winter = re.search(r"(?i)\bfor (?:the )?(?:season|winter)\b", said_)
+        due = r.get("oa_antopendt")
+        if isinstance(due, (int, float)) and not re.search(r"\b20\d\d\b", said_):
+            said_ += f" It is expected to open {datetime.datetime.fromtimestamp(due / 1000, datetime.timezone.utc):%B %Y}."
+        out.update(k="care" if part or winter else "in", t=said_)
     elif st == "Update" and note:
         out.update(k="care", t=note)
     return words(**out)
@@ -249,12 +254,12 @@ def wa_dnr(r):
     st = {"CP": "Closed for good.", "CT": "Closed for now.", "Closed - Permanent": "Closed for good.", "Closed - Temporary": "Closed for now."}.get(s_(r.get("SITE_STATUS")))
     if s_(r.get("SITE_STATUS")) in ("P", "Planned"):
         return {"drop": "planned, not built"}
-    return words(own="agency", permit="Discover Pass needed on the vehicle", k="in" if st else None, t=st)
+    return words(own="agency", permit="Discover Pass needed on the vehicle", k=None if not st else "care" if "season" in st else "in", t=st)
 
 
 def odf(r):
     st = {"1": "Closed for the season.", "2": "Closed for forest work."}.get(str(r.get("facilitystatus")))
-    return words(own="agency", season={"1": "Mid-May to early October", "2": "April to October"}.get(str(r.get("season"))), k="in" if st else None, t=st)
+    return words(own="agency", season={"1": "Mid-May to early October", "2": "April to October"}.get(str(r.get("season"))), k=None if not st else "care" if "season" in st else "in", t=st)
 
 
 VA_TABLES = {"Stocked_Trout_Reaches": "stocked", "Stocked_Trout_Lakes_featNHDWaterbody": "stocked", "Lake_Centroids_featNHDWaterbody": "stocked", "publicFishingAreas_DNR_200204_ll83": "stocked"}
@@ -287,7 +292,7 @@ layer("USFS", "US", f"{EDW}/EDW_RecInfraRecreationSites_02/MapServer/0", ("publi
 layer("USFS", "US", f"{EDW}/EDW_RecreationOpportunities_01/MapServer/0", ("recareaname",), usfs_page, "recareaname,recareaurl,openstatus,open_season_start,open_season_end,operational_hours,feedescription",
       "markeractivity IN ('Trailhead','Boating - Motorized','Boating - Non-Motorized','Lake and Pond Fishing','River and Stream Fishing')")
 layer("Oregon State Marine Board", "OR", "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Boating_Access_Sites_OA/FeatureServer/0", ("name",), osmb,
-      "name,owner,manager,operating_dates,operating_hours,facility_type,launch_type,USEFEE,oa_status,oa_note")
+      "name,owner,manager,operating_dates,operating_hours,facility_type,launch_type,USEFEE,oa_status,oa_note,oa_antopendt")
 for _u, _n in (("NCWRC_Boating_Access_Areas_view/FeatureServer/0", "BAA_Name"), ("NCWRC_Public_Fishing_Areas_view/FeatureServer/0", "PFA_Name")):
     layer("NCWRC", "NC", f"https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services/{_u}", (_n,), ncwrc, f"{_n},Water_Access,Site_Status,Owner")
 layer("TWRA", "TN", "https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/AllAccessSites/FeatureServer/0", ("Name",), twra, "Name,Owner,Manager,AccessFee,OpenYearRound,ClosedMonths,Comments")
@@ -393,15 +398,20 @@ def ncwrc_page(page):
 
 
 def table(path=None):
-    """data/access_rules.csv: [{name, lat, lon, near_m, w}]: rows still in force (a day in `until` ends one by itself)."""
+    """data/access_rules.csv: the rows still in force (a day in `until` ends one by itself). A row is tied to the map in one of three ways: a place
+    (lat, lon and near_m: the points of that name there, and the one at the very spot), a creek (`creek`: the reaches of that name there), or a
+    piece of land (`land`: a pattern its holding's name on the land layer fits, "name @ owner"): all creeks, lakes and places in it. kind: in, ask,
+    care (placerules.py), or permit: a line on the cards of the land's places only, nothing an angler with a license needs to be told."""
     out, p = [], path or f"{DATA}/access_rules.csv"
     if os.path.exists(p):
         with open(p, newline="", encoding="utf-8") as f:
             for r in csv.DictReader(f):
                 if r["until"] and r["until"] < datetime.date.today().isoformat():
                     continue
-                out.append(dict(src=r["source"], name=r["name"], lat=float(r["lat"]), lon=float(r["lon"]), read=r["read"], ask_days=r["ask_days"], near=float(r["near_m"] or 200), creek=r.get("creek") or None,
-                                w=words(k=r["kind"], t=r["words"], s=r["source"], u=r["url"], d=r["read"], z=r["until"])))
+                at = lambda k: float(r[k]) if r[k] else None
+                w = dict(permit=r["words"]) if r["kind"] == "permit" else dict(k=r["kind"], t=r["words"], s=r["source"], u=r["url"], d=r["read"], z=r["until"])
+                out.append(dict(src=r["source"], name=r["name"], lat=at("lat"), lon=at("lon"), read=r["read"], ask_days=r["ask_days"], url=r["url"], words=r["words"], kind=r["kind"], near=at("near_m") or 200.0,
+                                creek=r.get("creek") or None, land=r.get("land") or None, w=words(**w)))
     return out
 
 

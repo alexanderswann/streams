@@ -494,7 +494,7 @@ def popup(r, approach, profile=None):
     # the agency's own name for it, where it differs (Wyoming Game & Fish; NCWRC's "Calderwood Reservoir")
     who = r.name_who if isinstance(getattr(r, "name_who", None), str) else {"Wyoming Game & Fish": "Game & Fish"}.get(r.agency, r.agency) if isinstance(r.agency, str) else "agency"
     html = (f"<div class='pp'><b>{hesc(nm)}</b>" + (f"<div class='dw'>Also called {hesc(alt)} ({hesc(who)})</div>" if alt else "")
-            + "".join(f"<div class='shut'>{hesc(n_)}: {hesc(t_[0].lower() + t_[1:])}<span>Source: {hesc(s_)}</span></div>" for n_, t_, s_ in (getattr(r, "site_shut", None) or []))
+            + "".join(f"<div class='shut'>{hesc(n_)}{hesc(' is c' + t_[1:] if t_.startswith('Closed') else ': ' + t_)}<span>Source: {hesc(s_)}</span></div>" for n_, t_, s_ in (getattr(r, "site_shut", None) or []))
             + "<table>" + "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in rows) + "</table>"
             + ("".join(f"<div class='warn'>{hesc(x)}</div>" if x in (r.conflict, r.water_note, r.private_shore) else
                        f"<div class='dw'>{hesc(x)}</div>" for x in note))
@@ -516,13 +516,15 @@ def popup(r, approach, profile=None):
     return cls, html, tip, short
 
 
-def add(m, X3D, done, approach, profile=None, places=None, order_of=None):
+def add(m, X3D, done, approach, profile=None, places=None, order_of=None, starts=None):
     """Add the lake layers to the folium map and X3D; write lakes.csv and lakes.gpx. Returns the lakes or None.
     profile: the outlet profile link (popup)."""
     lk = load(done, places)
     if lk is None or not len(lk):
         return None
     lk["oc"] = order_of(lk.geometry.values) if order_of is not None else None        # the closed areas and rules it lies in (accesssites.py)
+    if starts is not None:          # what the way in's start says of itself: at a closed place, in closed land, at a seasonal gate, by an unnamed road (accesssites.starts)
+        starts(lk)
     out = [popup(r, approach, profile) for r in lk.itertuples()]
     _n_out = int(lk.outlet_name.notna().sum()) if "outlet_name" in lk else 0
     print(f"lake popups' profile links: {sum('profiles.html' in o[1] for o in out)} of {_n_out} lakes with a named "

@@ -17,6 +17,8 @@ import accesswords
 from placerules import NO_WAY, when
 
 JOIN_M, NAME_M, PAGE_M, ONE_M, SITE_M, SAME_M = 60, 400, 30000, 150, 300, 40      # words to their point; by its name; one mark within ONE_M (two lists' access points within SITE_M), any kinds within SAME_M
+FAR_M = 900                       # two agencies' marks of one ramp: the Forest Service's points lie up to half a mile from the state's ("Astoria", "Sheep Gulch")
+BOAT, STILL = ("boat ramp", "hand launch"), re.compile(r"(?i)\b(?:lake|pond|reservoir)\b")
 START_M = 90                      # a start point this near a closed site starts at it
 KINDS = ("access", "trailhead", "parking")
 WHO = {"USFS": "the Forest Service", "NPS": "the National Park Service", "TVA": "the Tennessee Valley Authority", "PFBC": "the Pennsylvania Fish and Boat Commission", "DNREC": "Delaware DNREC", "DNREC Parks": "Delaware State Parks",
@@ -179,7 +181,7 @@ def join(pk, said, crs, rules=None):
         for i in range(n):
             if c and x["src"] in srcs[i] and bare(pk["name"].iloc[i]) == c:
                 out[i] = merge({**x["w"], "s": by(x["src"], "its page of closed areas"), "d": when(x["w"].get("d"))}, {k: v for k, v in out[i].items() if k not in ("k", "t", "s", "u", "d", "z")})
-    rules = rules or []
+    rules = [x for x in rules or [] if x["lat"] is not None]
     for x, p in zip(rules, to(rules)):
         c, w = core(x["name"]), {**x["w"], "d": when(x["w"].get("d"))}
         for i in tree.query(p, predicate="dwithin", distance=x["near"]):
@@ -222,7 +224,9 @@ def _poly(polys):
 
 
 def ground(folder, lon, lat):
-    """What the land layer says at each point: "private", "tribal", "closed", "public", or None (no land layer, or nothing there)."""
+    """What the land layer says at each point: "private" (a private owner's parcel, or a holding recorded as private), "unlisted" (the layer's
+    private land that only no public list has: often the agency's own strip, as at Colter Bay in Grand Teton National Park or West Thompson Dam),
+    "tribal", "closed", "public", or None (no land layer, or nothing there)."""
     out = [None] * len(lon)
     land = _read(f"{folder}/land_data.js")
     if land is None or not len(lon):
@@ -231,7 +235,7 @@ def ground(folder, lon, lat):
     a, b = shapely.STRtree([_poly(p["r"]) for p in land["f"]]).query(pts, predicate="intersects")
     for i, j in zip(a, b):
         p = land["f"][j]
-        out[i] = "closed" if p.get("a") == "XA" else ("public", "public", "tribal", "private")[p["c"]]
+        out[i] = "closed" if p.get("a") == "XA" else ("public", "public", "tribal", "private" if p.get("n") is not None or p.get("o") is not None else "unlisted")[p["c"]]
     land = _read(f"{folder}/parcels_data.js")
     if land is not None:
         a, b = shapely.STRtree([_poly(f[0]) for f in land["f"]]).query(pts, predicate="intersects")
@@ -241,7 +245,7 @@ def ground(folder, lon, lat):
 
 
 WHAT = {"access": "Public access", "trailhead": "Public trailhead", "parking": "Public parking"}
-AROUND = {"private": "The land around it is private: ask the owner before you cross it.", "tribal": "It lies on tribal land: the tribe's rules apply.",
+AROUND = {"private": "The land around it is private: ask the owner before you cross it.", "unlisted": "The land around it is on no public list: take it as private unless signs say otherwise.", "tribal": "It lies on tribal land: the tribe's rules apply.",
           "closed": "The land around it is listed as closed to the public: keep to the site."}
 
 
@@ -258,7 +262,8 @@ def whose(src, kind, w, land):
     s, name = src0(src), WHO.get(src0(src))
     if w.get("made"):
         return ("No built access here: a point Virginia's inventory of 2021 put on a stretch " + ("the state stocks with trout" if w["made"] == "stocked" else "listed for fishing") + "."
-                + (" The land here is private: fish only where signs open the bank, or ask the owner." if land == "private" else ""))
+                + (" The land here is private: fish only where signs open the bank, or ask the owner." if land == "private" else
+                   " The land here is on no public list: fish only where signs open the bank." if land == "unlisted" else ""))
     if name is None:
         return None
     around, own, body = AROUND.get(land, ""), w.get("own") or ("agency" if s in OWN else None), w.get("body")
@@ -286,8 +291,9 @@ def _one(pk, w, cores):
 
     def rank(i):          # which of two stays: an access point with a kind of its own, then the trailhead, a bare "walk-in access", parking; an agency's before a list's; the closed one
         k = KINDS.index(kinds[i]) if not (kinds[i] == "access" and (ty[i] in (None, "walk-in access", "stocked stretch") and srcs[i] in LIST)) else 1.5
-        return (k, srcs[i] == "OSM", srcs[i] in LIST, not w[i].get("k"), i)
-    a, b = shapely.STRtree(pts).query(pts, predicate="dwithin", distance=SITE_M)
+        # (02e_access.py calls a Forest Service boating site a hand launch where its name says no ramp: the state's list, which says which, goes before it)
+        return (k, srcs[i] == "OSM", srcs[i] in LIST, not w[i].get("k"), kinds[i] == "access" and ty[i] in (None, "walk-in access"), srcs[i] == "USFS" and ty[i] == "hand launch", i)
+    a, b = shapely.STRtree(pts).query(pts, predicate="dwithin", distance=FAR_M)
     for i, j in sorted((i, j) for i, j in zip(a, b) if i < j):
         if not cores[i] or cores[i] != cores[j] or cores[i].isdigit():
             continue
@@ -297,6 +303,9 @@ def _one(pk, w, cores):
         if "stocked stretch" in (ty[i], ty[j]) and not both:
             continue
         near = SITE_M if both and kinds[i] == "access" and srcs[i] != srcs[j] else ONE_M if "parking" in (kinds[i], kinds[j]) or both else SAME_M
+        if both and kinds[i] == "access" and not set(str(pk.source.iloc[i]).split(", ")) & set(str(pk.source.iloc[j]).split(", ")) and "fishing pier" not in (ty[i], ty[j]) \
+                and "stocked stretch" not in (ty[i], ty[j]) and (ty[i] in BOAT and ty[j] in BOAT or not STILL.search(f"{pk['name'].iloc[i]} {pk['name'].iloc[j]}")):
+            near = FAR_M          # (a lake's ramp and its bank are two places)
         if d > near:
             continue
         ri, rj = i, j
@@ -374,7 +383,7 @@ def clean(pk, said, crs, folder=None, rules=None):
     pk["own_line"] = pd.Series([whose(s, k, x, l) for s, k, x, l in zip(pk.source, pk.kind, w, land)], dtype=object)
     k = pd.Series([x.get("k") for x in w], dtype=object)
     print(f"places: {len(pk)} marks, {int((k == 'in').sum())} closed, {int((k == 'ask').sum())} not for everyone, {int((k == 'care').sum())} with a warning, {sum('season' in x for x in w)} with a season, "
-          f"{sum(x.get('fee') not in (None, 'no') for x in w)} with a fee, {sum('permit' in x for x in w)} with a permit; {sum(o is not None and l == 'private' and x.get('k') != 'in' for o, l, x in zip(pk.own_line, land, w))} official ones on private land say whose they are")
+          f"{sum(x.get('fee') not in (None, 'no') for x in w)} with a fee, {sum('permit' in x for x in w)} with a permit; {sum(o is not None and l in ('private', 'unlisted') and x.get('k') != 'in' for o, l, x in zip(pk.own_line, land, w))} official ones on private land say whose they are")
     return pk
 
 
@@ -406,10 +415,10 @@ def features(pk, lbl):
         if ru is not None and ru not in said:
             said.append(ru)
         note = r.note if isinstance(r.note, str) and not (ru and ru["k"] == "in" and r.note.upper() == r.note) else None          # (the source's code for why it is closed)
-        q = {"k": r.kind, "n": r.name if isinstance(r.name, str) else None, "u": r.url if isinstance(r.url, str) else None, "no": note, "fee": w.get("fee"), "cap": str(r.capacity) if r.capacity is not None and r.capacity == r.capacity else None,
+        q = {"k": r.kind, "n": r.name if isinstance(r.name, str) else None, "u": r.url if isinstance(r.url, str) else None, "no": note, "fee": w.get("fee"), "cap": re.sub(r"\.0$", "", str(r.capacity)) if r.capacity is not None and r.capacity == r.capacity else None,
              "p": int(bool(r.parking)) if r.parking == r.parking and r.parking is not None else 0, "src": r.source, "st": "closed" if ru and ru["k"] in NO_WAY else None, "t": r.atype, "w": r.water if isinstance(r.water, str) else None,
              "ru": None if ru is None else said.index(ru), "ow": r.own_line, "se": w.get("season"), "hr": w.get("hours"), "pm": w.get("permit"), "pl": r.park}
-        out.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(r.geometry.x, 6), round(r.geometry.y, 6)]}, "properties": {k: v for k, v in q.items() if v is not None or k == "k"}})
+        out.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(r.geometry.x, 6), round(r.geometry.y, 6)]}, "properties": {k: v for k, v in q.items() if v is not None and v == v or k == "k"}})          # (v == v: no NaN, which a column with gaps gives)
     return {"type": "FeatureCollection", "features": out}
 
 
@@ -423,6 +432,19 @@ def shut_list(pk, lbl):
         if ru not in said:
             said.append(ru)
         out.append([round(r.geometry.y, 5), round(r.geometry.x, 5), r.name if isinstance(r.name, str) else f"the {r.kind} there", said.index(ru), r.kind[0]])
+    return out
+
+
+def shut_starts(lbl, ll, crs, land):
+    """The starts [(lat, lon)] that lie in closed land, as rows of shut_list(): the page gives no directions to them."""
+    said, out = lbl.setdefault("place_rules", []), []
+    ll = sorted(set(ll))
+    for (la, lo), x in zip(ll, land(gpd.GeoSeries(gpd.points_from_xy([b for _, b in ll], [a for a, _ in ll]), crs=4326).to_crs(crs).values) if ll else []):
+        if x:
+            ru = {k: v for k, v in dict(t=x["t"] + ("" if x["t"].endswith(".") else "."), s=x["s"], u=x.get("u"), k="in").items() if v}
+            if ru not in said:
+                said.append(ru)
+            out.append([round(la, 5), round(lo, 5), "This road", said.index(ru), "t"])
     return out
 
 
@@ -508,11 +530,40 @@ def within(geoms, areas, share=0.5):
     return [",".join(map(str, x)) or None for x in out]
 
 
+def on_land(folder, rows, crs):
+    """[(row, outline in crs)] of the rows of accesswords.table() tied to a piece of land by its name, from the land layer (land_data.js)."""
+    rows, land = [x for x in rows if x.get("land")], _read(f"{folder}/land_data.js") if rows else None
+    if not land:
+        return []
+    s = land["s"]
+    named = [(f"{s[p['n']]} @ {s[p['o']] if isinstance(p.get('o'), int) else ''}".lower(), p) for p in land["f"] if isinstance(p.get("n"), int) and p["n"] < len(s)]
+    out = []
+    for x in rows:
+        g = [_poly(p["r"]) for n, p in named if re.search(x["land"], n)]
+        if g:
+            out.append((x, shapely.make_valid(gpd.GeoSeries([shapely.union_all(g)], crs=4326).to_crs(crs).iloc[0])))
+    return out
+
+
+def land_permits(pk, lands, crs):
+    """The permit that land asks of everyone (kind permit), on the cards of the places in it; returns how many."""
+    n, pts = 0, pk.geometry.to_crs(crs).values
+    for x, g in lands:
+        if x["kind"] != "permit":
+            continue
+        for i in np.flatnonzero(shapely.intersects(g, pts)):
+            w = pk.w.iloc[i]
+            if w.get("k") not in NO_WAY and not w.get("permit"):
+                pk.at[pk.index[i], "w"] = {**w, **x["w"]}
+                n += 1
+    return n
+
+
 def on_creeks(names, geoms, rows, crs):
     """[(rule, reaches it is said on)]: the rows of accesswords.table() that name a creek, on the reaches of that name around their point."""
     out, geoms = [], np.asarray(geoms, dtype=object)
     for x in rows:
-        if not x.get("creek") or not len(geoms):
+        if not x.get("creek") or x["lat"] is None or not len(geoms):
             continue
         p = gpd.GeoSeries(gpd.points_from_xy([x["lon"]], [x["lat"]]), crs=4326).to_crs(crs).iloc[0]
         i = np.flatnonzero(np.array([isinstance(n, str) and n.lower() == x["creek"].lower() for n in names]) & (shapely.distance(geoms, p) <= x["near"]))
@@ -522,11 +573,43 @@ def on_creeks(names, geoms, rows, crs):
 
 
 # ---- the way in: where a route starts (06_map.py's reaches and drops: th_lat, th_lon, th_road, th_closed) ----
-def starts(d, places, crs, roads=None, gates=None):
-    """What a start says besides: th_closed gains the closed place it stands at and an agency's seasonal gate on its road; th_near a named
-    road near a start on a road without a name. Returns (starts at a closed place, starts at such a gate, starts named so), in rows."""
+def shut_land(pts, areas, ways, near_m=30):
+    """The closed area (closedwaters.areas) each point lies in, or None: a city's drinking water, military land. Not on a public road or trail
+    that runs through it (closedwaters.ways), which stays open."""
+    import closedwaters
+    pts = np.asarray(pts, dtype=object)
+    got = closedwaters.inside(pts, areas) if len(pts) else []
+    i = [k for k, x in enumerate(got) if x]
+    if i and ways is not None and len(ways):
+        w = np.asarray(ways, dtype=object)
+        near = set(shapely.STRtree(w).query(pts[i], predicate="dwithin", distance=near_m)[0].tolist())
+        for n, k in enumerate(i):
+            if n in near:
+                got[k] = None
+    return got
+
+
+def in_shut_land(pk, crs, land):
+    """The places inside such an area say so and give no directions; an agency's own site on land only PAD-US lists as closed says both. Returns
+    how many. land(points in crs) -> its row or None each (shut_land)."""
+    n = 0
+    for i, x in enumerate(land(pk.geometry.to_crs(crs).values)):
+        w = pk.w.iloc[i]
+        if not x or w.get("k") in NO_WAY:
+            continue
+        ours = "place" in x or src0(pk.source.iloc[i]) not in WHO          # (a row of data/closed_waters.geojson: the owner's own rule)
+        pk.at[pk.index[i], "w"] = {**{k: v for k, v in w.items() if not (ours and k in ("season", "hours", "fee"))}, "k": "in" if ours else "care", "t": x["t"] + ("" if x["t"].endswith(".") else "."), "s": x["s"], "u": x.get("u"), "d": None}
+        pk.at[pk.index[i], "own_line"] = None if ours else pk.own_line.iloc[i]
+        n += 1
+    return n
+
+
+def starts(d, places, crs, roads=None, gates=None, land=None):
+    """What a start says besides: th_closed gains the closed place it stands at, the closed land it lies in and an agency's seasonal gate on
+    its road; th_near a named road near a start on a road without a name. Returns (starts at a closed place, starts at such a gate, starts
+    named so, starts in closed land), in rows."""
     if "th_lat" not in d or not len(d):
-        return 0, 0, 0
+        return 0, 0, 0, 0
     if "th_closed" not in d:
         d["th_closed"] = None
     at = d[["th_lat", "th_lon"]].round(5).apply(tuple, axis=1)
@@ -547,11 +630,12 @@ def starts(d, places, crs, roads=None, gates=None):
         (i, j) = shapely.STRtree(q.geometry.values).query_nearest(pts, max_distance=1609, all_matches=False)
         for a, b in zip(i, j):
             near[a] = q["name"].iloc[b]
-    m = {k: (a, b, c) for k, a, b, c in zip(one, say, gate, near)}
-    got = [m.get(k, (None, None, None)) for k in at]
-    for n in (0, 1):
+    shut = [x and f"its start is {x['t'][0].lower()}{x['t'][1:]}" for x in land(pts)] if land is not None and len(one) else [None] * len(one)
+    m = {k: v for k, *v in zip(one, say, gate, near, shut)}
+    got = [m.get(k, (None,) * 4) for k in at]
+    for n in (0, 3, 1):
         new = pd.Series([x[n] for x in got], index=d.index, dtype=object)
         old_ = [o if isinstance(o, str) and o else None for o in d.th_closed]
         d["th_closed"] = pd.Series([f"{o} \u00b7 {x}" if o and x else x or o for o, x in zip(old_, new)], index=d.index, dtype=object)
     d["th_near"] = pd.Series([x[2] for x in got], index=d.index, dtype=object).where(~d.th_road.map(lambda x: isinstance(x, str)) & d.th_lat.notna(), None)
-    return sum(x[0] is not None for x in got), sum(x[1] is not None for x in got), int(d.th_near.notna().sum())
+    return sum(x[0] is not None for x in got), sum(x[1] is not None for x in got), int(d.th_near.notna().sum()), sum(x[3] is not None for x in got)

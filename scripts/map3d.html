@@ -1667,7 +1667,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         if (id === "streams") streamPopup = ps;
         if (id === "unmapped" && !p.html) p.html = findProfile(p, lngLat);      // its card's link to the creek profile
         mapShell.popup(ps, {id, p, fid, lngLat, point});
-        if (routes && id === "streams" && !p.__err) routes.show(fid, ps);
+        if (routes && id === "streams" && !p.__err && !(window.placeSay && placeSay.noWay(p, D))) routes.show(fid, ps);      // (no way drawn into an area closed today)
         if (window.gaugeLive) gaugeLive.fill(ps.getElement());
         return;
       }

@@ -424,6 +424,25 @@ A place that is private, closed or no place to swim says so first on its card (`
 - does it say how exact its points are? An approximate place says so on its card.
 - a guide's field that is no rule (the swimming skill it asks for) goes into the `also` column of its `falls_rules_*.csv`.
 
+## Access sites, trailheads and parking: what their agencies say of them (2026-12-30)
+
+A state's layer of ramps or parking lots is read for more than its points. `scripts/accesswords.py` holds one entry a
+layer (`layer(source, states, url, name fields, function, fields)`); `11c_land.py` runs them at every build and
+`scripts/accesssites.py` puts their words on the cards. For a new source:
+
+- read the whole field list and the domains, not a sample: is there a status, a reason, a season, hours, a fee, a permit,
+  an owner? Codes come as codes ("CT", 6): the domain in the layer's own description gives their words.
+- is every point of the list a place built for the public? A plan of future sites (`drop`) and a list whose points are
+  only stretches of a stocked creek (`made`) stood on the maps as walk-in access.
+- does the agency have a page of closures, alerts or news beside the layer? It outranks the layer: a table goes into
+  `PAGES`, a few sentences go into `data/access_rules.csv`, a row a place, with the page and the day it was read. A
+  creek's own rule (a landowner permit, a posted stretch) goes there too, with the creek's name.
+- whose is the site? An agency's own name goes into `WHO` (and `OWN` where every site on the list is its own), so that its
+  card says so where the ground around is private. A private person's name is never written: `body()` keeps the names of
+  public bodies, companies and trusts only.
+- nobody said anything of a place: nothing is written. "No closure" is no answer.
+- `audit/scripts/access_says.py` (part of `run_all.sh`) checks the built maps and lists the rows due to be read again.
+
 ## Sources only a person can open (the user, 2026-12-10)
 
 A source behind a CAPTCHA, a sign-up, a request form, an emailed data request, a key or a paid
