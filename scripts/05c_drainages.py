@@ -45,24 +45,11 @@ ARTIFICIAL = re.compile(r"aqueduct|canal|ditch|diversion|drain\b|conduit|spreadi
 # Errata of NHD names, each keyed by the ground it lies on, never a map or box name (2026-12-03): a lon/lat box (west,
 # south, east, north) around where it was found; a box of any map that overlaps it takes it (the user kept them as
 # errata, 2026-12-02: "Keep as errata"). Until 2026-12-03 they were keyed by the box they were found in.
-# drainages whose lower reaches have no NHD name, so the trunk rule lands on a tributary
-NAME_FIX = {((-118.95, 34.0, -118.45, 34.17), "Garapito Creek"): "Topanga Creek",
-            # the basin above Pyramid Lake: Gorman Creek comes in beside the dam and took the vote from Piru Creek
-            ((-118.9, 34.39, -118.47, 34.86), "Gorman Creek"): "Piru Creek",
-            # the Santa Clara River valley stretch of the Piru box; a short wash near the outlet won the name vote
-            ((-118.9, 34.39, -118.47, 34.86), "Real Wash"): "Santa Clara River",
-            # Cuddy Creek runs into Castac Lake at Lebec, which spills to Grapevine Creek: one drainage, as before
-            # the boxes were routed together (then the box edge cut Cuddy Creek off above the lake)
-            ((-118.9, 34.39, -118.47, 34.86), "Cuddy Creek"): "Grapevine Creek",
-            # the Toccoa is the Ocoee once it is over the Tennessee line, where NHD's name won the vote in the box
+# A drainage goes by the line at its outlet since 2026-12-29 (drainnames.py). That made six of the eight names once mended here right
+# without them (Topanga, Piru, Santa Clara, Grapevine, Big Rock Creek, the Little Tennessee in Fontana Lake); what is left:
+NAME_FIX = {# the Toccoa is the Ocoee once it is over the Tennessee line, where NHD's name won the vote in the box
             # that holds its last few kilometres; it is the Toccoa to anyone fishing it in Georgia
             ((-84.98, 34.41, -84.34, 35.02), "Ocoee River"): "Toccoa River",
-            # the Little Tennessee's arm of Fontana Lake in the Smokies' le_conte box: the lake's centreline carries no
-            # river name there, so the one named creek in the basin, Fishtrap Branch, won the vote, and 06_map.py
-            # passed the name up the Little Tennessee, Alarka, Burningtown and Tellico creeks across the box edges
-            ((-83.64, 35.41, -83.22, 35.87), "Fishtrap Branch"): "Little Tennessee River",
-            # the box reaches the desert floor, where the creek is mapped as a wash
-            ((-118.47, 34.13, -117.54, 34.52), "Big Rock Wash"): "Big Rock Creek",
             # Bouquet Canyon's stretch through the box's north-west corner, on its way from the Sierra Pelona to the
             # Santa Clara; its channel has no NHD name, so the tributary Texas Canyon won the vote
             ((-118.47, 34.13, -117.54, 34.52), "Texas Canyon"): "Bouquet Canyon"}
@@ -73,10 +60,7 @@ FORK_FIX = {
             # lower Bouquet Canyon (with Haskell Canyon), from where it enters the Piru box to the Santa Clara at
             # Saugus; its channel has no NHD name. Joins the stretch upstream in the San Gabriel box (NAME_FIX)
             ((-118.9, 34.39, -118.47, 34.86), "Santa Clara River", "Santa Clara River, unnamed fork"): "Bouquet Canyon",
-            ((-117.54, 34.05, -116.65, 34.37), "Mojave River", "Mojave River"): "Deep Creek",
-            # the Little Tennessee's own stretch through Fontana Lake in the le_conte box (NAME_FIX above)
-            ((-83.64, 35.41, -83.22, 35.87), "Little Tennessee River", "Fishtrap Branch"): "Little Tennessee River",
-            ((-117.54, 34.05, -116.65, 34.37), "Mojave River", "Deep Creek"): "Upper Deep Creek"}
+            ((-117.54, 34.05, -116.65, 34.37), "Mojave River", "Mojave River"): "Deep Creek"}
 def _here():
     """This box (REGION) in lon/lat, for the errata above."""
     import shapely, geopandas as gpd
