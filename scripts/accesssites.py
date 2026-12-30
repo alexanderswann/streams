@@ -392,10 +392,10 @@ def features(pk, lbl):
         if ru is not None and ru not in said:
             said.append(ru)
         note = r.note if isinstance(r.note, str) and not (ru and ru["k"] == "in" and r.note.upper() == r.note) else None          # (the source's code for why it is closed)
-        q = {"k": r.kind, "n": r.name if isinstance(r.name, str) else None, "u": r.url if isinstance(r.url, str) else None, "no": note, "fee": w.get("fee"), "cap": str(r.capacity) if r.capacity is not None and r.capacity == r.capacity else None,
+        q = {"k": r.kind, "n": r.name if isinstance(r.name, str) else None, "u": r.url if isinstance(r.url, str) else None, "no": note, "fee": w.get("fee"), "cap": re.sub(r"\.0$", "", str(r.capacity)) if r.capacity is not None and r.capacity == r.capacity else None,
              "p": int(bool(r.parking)) if r.parking == r.parking and r.parking is not None else 0, "src": r.source, "st": "closed" if ru and ru["k"] in NO_WAY else None, "t": r.atype, "w": r.water if isinstance(r.water, str) else None,
              "ru": None if ru is None else said.index(ru), "ow": r.own_line, "se": w.get("season"), "hr": w.get("hours"), "pm": w.get("permit"), "pl": r.park}
-        out.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(r.geometry.x, 6), round(r.geometry.y, 6)]}, "properties": {k: v for k, v in q.items() if v is not None or k == "k"}})
+        out.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(r.geometry.x, 6), round(r.geometry.y, 6)]}, "properties": {k: v for k, v in q.items() if v is not None and v == v or k == "k"}})          # (v == v: no NaN, which a column with gaps gives)
     return {"type": "FeatureCollection", "features": out}
 
 

@@ -74,6 +74,8 @@ assert "hurricane" in rule("Penland")["t"] and "closed" in F["Penland"]["st"] an
 # nobody said anything: nothing is written, no "no closure"
 assert F["Open Ramp"].get("ru") is None and not F["Open Ramp"].get("st") and F["Open Ramp"]["fee"] == "$5 per vehicle" and F["Open Ramp"]["pm"] == "A permit is needed"
 assert "no closure" not in json.dumps([lbl, F])
+F2 = S.features(c.assign(atype=pd.Series([float("nan"), "boat ramp", None, None], dtype=object), capacity=[5.0, None, float("nan"), "12"]), {})["features"]
+assert all(v == v for f in F2 for v in f["properties"].values()) and [f["properties"].get("cap") for f in F2] == ["5", None, None, "12"], F2
 # the words themselves: a year gone by is no season, "open all year" none, a date reads as English
 assert W.season("Year-round") is None and W.season("2019 Season: May 1 - Sep 1") is None and W.season("May") == "Opens in May" and W.season("July 1") == "Opens July 1"
 assert W.hours("Open 24 hours") is None and W.hours("day use only, 6:00 a.m. to 10:00 p.m").endswith("p.m.")
