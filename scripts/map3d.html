@@ -1368,7 +1368,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       if (id.startsWith("poi-")) return placeSay.tip(p, D);       // an access site, a trailhead, a parking lot (map_places.js)
       if (id.startsWith("road-core-")) {
         const LV = {1: "closed / custodial", 2: "high-clearance vehicles", 3: "passenger cars", 4: "moderate comfort", 5: "high comfort"};
-        return `<b>${esc(p.n || "Unnamed road")}</b><div class="dw">${ROAD[p.c][0]}</div>` +
+        return `<b>${esc(p.n || "Unnamed road")}</b><div class="dw">${p.pv && p.c === "bike" ? "Closed to cars, private" : ROAD[p.c][0]}</div>` +
           [p.fs ? `USFS road ${esc(p.fs)}${p.lv ? ` · maintenance level ${p.lv} (${LV[p.lv] || ""}${p.lx || ""})` : ""}` : "",
            p.sf ? "Surface: " + esc(p.sf) : "", p.tt ? `Track grade ${esc(String(p.tt).replace("grade", ""))} of 5` : "",
            p.sm ? "Smoothness: " + esc(String(p.sm).replace(/_/g, " ")) : "",

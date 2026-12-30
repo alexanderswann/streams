@@ -2419,6 +2419,7 @@ if os.path.exists(f"{SHARED}/access_roads.gpkg"):
                                "mv": getc("mvum"), "od": getc("open_dates").map(roadrules.words_open),
                                "cw": getc("closed_why").where(open_land, pd.Series([x and x["t"] for x in in_shut], index=ar.index, dtype=object)),
                                "ln": getc("list_note"),                                 # what a state's or an agency's list says of it (roadlists.py)
+                               "pv": getc("whose").map(lambda x: 1 if x == "private" else None),      # ... which has it as private: no word that bikes may
                                "src": getc("source").where(lambda x: x != "OSM")},     # "USFS records only" (02e)
                               geometry=shapely.set_precision(ar.geometry.simplify(0.00004).values, 1e-5), crs=4326)
     print("access roads:")

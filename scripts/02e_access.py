@@ -270,7 +270,7 @@ rd = rd[keep].copy()
 rd["name"] = rd["name"].fillna(rd.fs_id.map(lambda v: f"USFS road {v}" if isinstance(v, str) else None))
 rd = rd.rename(columns={"access:conditional": "access_conditional"})
 cols = ["osm_id", "name", "ref", "highway", "cls", "surface", "tracktype", "smoothness", "fs_id", "fs_level", "seasonal",
-        "access_conditional", "mvum", "open_dates", "closed_why", "source", "car", "fs_paved", "list_note", "geometry"]
+        "access_conditional", "mvum", "open_dates", "closed_why", "source", "car", "fs_paved", "list_note", "whose", "geometry"]
 rd[[c for c in cols if c in rd]].to_crs(4326).to_file(f"{SHARED}/access_roads.tmp.gpkg")
 os.replace(f"{SHARED}/access_roads.tmp.gpkg", f"{SHARED}/access_roads.gpkg")    # 08_hike.py may be reading it
 km = rd.length / 1000

@@ -56,4 +56,12 @@ cls, car = R.classes(rd)
 assert cls.tolist()[:2] == ["high_clearance", "bike"] and car.tolist()[:2] == ["yes", "no"] and car[4] == "yes" and car[5] == "" and cls[3] == "paved", (cls.tolist(), car.tolist())
 assert R.classes(rd.assign(motor_vehicle="yes"))[1][1] == "yes"            # OpenStreetMap's mappers say cars may
 assert L.join(rd, None, R.marks).notna().sum().sum() == 0
+# what the map's road cards (06_map.py) and the ways in (08_hike.py) read of the road layer is what 02e_access.py writes there: a column left out fails nothing, it
+# only never says anything ("whose" was, 2026-12-30)
+import re
+src = lambda f: open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", f), encoding="utf-8").read()
+wrote = set(re.findall(r'"(\w+)"', re.search(r'\ncols = \[(.*?)\]', src("02e_access.py"), re.S)[1]))
+block = src("06_map.py"); block = block[block.index("getc = lambda c: ar[c] if c in ar"):block.index('print("access roads:")')]
+read = set(re.findall(r'getc\("(\w+)"\)', block)) | set(re.findall(r'"(\w+)" in ar\b', src("08_hike.py")))
+assert {"whose", "list_note"} <= read and read <= wrote, read - wrote
 print("test_road_lists: OK")
