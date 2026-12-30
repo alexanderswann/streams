@@ -279,6 +279,15 @@ pad = pad[pad.FeatClass.isin(["Fee", "Easement"]) | (pad.FeatClass.eq("Proclamat
     pad.Own_Type.eq("TRIB") | pad.Mang_Type.eq("TRIB") | pad.Mang_Name.eq("DOD")))].reset_index(drop=True)
 pad["geometry"] = polys(pad.geometry.values)
 pad = pad[pad.area > 1].reset_index(drop=True)
+# a right on the land filed as the land itself, by its own name (32 sq mi of North Carolina's conservation agreements were "public land"):
+# an easement, held by the recorded owner; who owns the land it doesn't say
+_right = pad.FeatClass.eq("Fee") & pad.Own_Type.ne("PVT") & pad.Unit_Nm.fillna("").str.contains(landwords.RIGHT_ON)
+if _right.any():
+    print(f"land rules: {int(_right.sum()):,} records of an easement or agreement filed as owned land")
+    pad.loc[_right, "EsmtHldr"] = pad.loc[_right, "Loc_Own"]
+    pad.loc[_right, "EHoldTyp"] = pad.loc[_right, "Mang_Type"] = pad.loc[_right, "Own_Type"]
+    pad.loc[_right, "Mang_Name"] = pad.loc[_right, "Own_Name"]
+    pad.loc[_right, ["FeatClass", "Own_Type", "Own_Name", "Loc_Own", "Des_Tp"]] = ["Easement", "UNK", None, None, "CONE"]
 FC = pad.FeatClass.values
 fee, ease, procl = FC == "Fee", FC == "Easement", FC == "Proclamation"
 own = pad.Own_Type.fillna("UNK").values

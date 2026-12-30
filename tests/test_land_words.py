@@ -46,6 +46,7 @@ for a, b in {"FERNVALE, TOWN OF": "Town of Fernvale", "FERNVALE TOWN OF": "Town 
     assert w.owner_name(a, "PA") == b, (a, w.owner_name(a, "PA"))
 assert w.unit_name("Fernvale-Moss Forest (Owned By Fernvale University)") == ("Fernvale-Moss Forest", "Fernvale University")
 assert w.unit_name("Fernvale Field Office") == ("", "") and w.unit_name("FERNVALE STATE FOREST")[0] == "Fernvale State Forest"
+assert w.RIGHT_ON.search("NC Land and Water Fund Conservation Agreement") and w.RIGHT_ON.search("Fernvale Easement #12") and not w.RIGHT_ON.search("Fernvale Conservation Area")
 assert all(w.NO_ONE.match(x) for x in ("Land Trusts", "a city or town", "a local government", "County/Local government", "Joint Ownership")) and not w.NO_ONE.match("Fernvale Land Trust")
 
 # ---- parcels: a public body, a base, a tribe ----

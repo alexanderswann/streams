@@ -83,8 +83,8 @@ SOURCES = [
                   holder="Bureau of Land Management", htype="FED", mang="FED", mang_code="BLM")),
     S("CDFW lands", "CA", "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3092_fpu/FeatureServer/0",
       "Name,PROP_TYPE,ACCESS,CDFW_OWN",
-      # CDFW_OWN "No": a conservation easement on somebody else's land, most of them closed (387 of 530 parcels). Until 2026-12-30 they were
-      # filed as the state's own, and 31 sq mi of private ranches were drawn as public land, open to the public
+      # CDFW_OWN "No": a conservation easement on somebody else's land, most of them closed (387 of 525). Until 2026-12-30 they were
+      # filed as the state's own, and 34 sq mi of private land were drawn as public land, open to the public
       lambda r: H(*(("Fee", "STAT", "California Department of Fish and Wildlife") if _s(r.get("CDFW_OWN")) == "Yes" else ("Easement", "PVT", None)),
                   _s(r.get("Name")), access="XA" if re.search(r"(?i)closed|no public", _s(r.get("ACCESS")) or "") else
                   "OA" if re.search(r"(?i)open", _s(r.get("ACCESS")) or "") else "RA",

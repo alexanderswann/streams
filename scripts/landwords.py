@@ -117,6 +117,8 @@ NO_ONE = re.compile(r"(?i)^(?:land trusts?|county ?/ ?local government|local(?: 
                     r"unknown .*|unnamed(?: site)?|a (?:non-profit|city or town|county|local government|federal agency)|u\.?s\.? federal government|government|municipal|e)$")
 # an office that runs land from afar isn't the name of a piece of it
 OFFICE_UNIT = re.compile(r"(?i)\bfield office\b|\bdistrict office\b|\bregional office\b")
+# a record filed as owned land whose own name says it is a right on somebody else's ("NC Land and Water Fund Conservation Agreement")
+RIGHT_ON = re.compile(r"(?i)\b(?:easements?|conservation agreement|deed restrict\w*|preservation restriction)\b")
 OWNED_BY = re.compile(r"(?i)\s*\(owned by ([^)]+)\)")
 
 
