@@ -405,7 +405,7 @@ fcum, ftb, drop, fmsum, fvia = footlayer.on_foot(cumf, order, walk_cost.ravel(),
 del order, walk_cost
 if shut_land.any():
     _in = footlayer.inside(shut_land.ravel(), fcum, ftb, drop, fmsum, fvia, free_cost.ravel(), H, W, offs.astype(np.int64), lens, float(RES), lake_cells.ravel())
-    print(f"{LABEL}: {int((_in & ~shut_land.ravel()).sum()):,} cells outside closed land are only reached across it or across water")
+    print(f"{LABEL}: {int((_in & ~barred.ravel()).sum()):,} cells of open land are only reached across closed land or water")
     del free_cost, _in
 print(f"{LABEL}: on foot {time.time() - t_:.0f} s; median minutes over terrain {np.nanmedian(fcum[np.isfinite(fcum)]):.0f}, "
       f"{np.mean(drop != np.arange(H * W)):.0%} of cells walked to past the bike")
