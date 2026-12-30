@@ -24,7 +24,7 @@ KEEP = ("n", "k", "d", "a", "gr", "el", "x", "y", "fx", "cz", "sp", "spn", "dr",
 
 def reaches(folder):
     """The drawn reaches as the pages have them (map3d_data.js, both layers), each with its id (sid: the reach of
-    streams_drawn.gpkg whose middle is its x, y; None where a lake shore cut the drawn line)."""
+    streams_drawn.gpkg its middle, x and y, lies on; the pieces a lake shore cuts share one)."""
     s = open(f"{folder}/map3d_data.js").read()
     d, _ = json.JSONDecoder().raw_decode(s[s.index("{"):])
     out = [{k: f["properties"][k] for k in KEEP if f["properties"].get(k) is not None}
@@ -32,13 +32,13 @@ def reaches(folder):
     p = f"{folder}/streams_drawn.gpkg"
     if os.path.exists(p):
         import geopandas as gpd
-        import numpy as np
-        from scipy.spatial import cKDTree
         g = gpd.read_file(p)
-        m = g.to_crs(g.estimate_utm_crs()).geometry.interpolate(0.5, normalized=True).to_crs(4326)
-        far, i = cKDTree(np.c_[m.x, m.y]).query([(r["x"], r["y"]) for r in out])
-        for r, f, j in zip(out, far, i):
-            r["sid"] = g.sid.iloc[j] if f < 2e-4 else None
+        g = g.to_crs(g.estimate_utm_crs())
+        pt = gpd.GeoDataFrame(geometry=gpd.points_from_xy([r["x"] for r in out], [r["y"] for r in out]), crs=4326).to_crs(g.crs)
+        j = gpd.sjoin_nearest(pt, g, how="left", max_distance=60.0, distance_col="far").sort_values("far")
+        sid = j[~j.index.duplicated()].sid
+        for i, r in enumerate(out):
+            r["sid"] = sid.get(i) if isinstance(sid.get(i), str) else None
     return out
 
 
@@ -65,10 +65,13 @@ def run(rows, cal, script=SCRIPT, half=range(24)):
 
 
 def when(hs):
-    """Half-months in words: "May 16 - Jun 15"."""
-    out = []
-    for h in hs:
-        if out and out[-1][1] == h - 1:
+    """Half-months in words: "May 16 - Jun 15" (over the new year too)."""
+    out, hs = [], sorted(hs)
+    if len(hs) == 24:
+        return "all year"
+    k = next((i for i, h in enumerate(hs) if (h - 1) % 24 not in hs), 0)
+    for h in hs[k:] + hs[:k]:
+        if out and (out[-1][1] + 1) % 24 == h:
             out[-1][1] = h
         else:
             out.append([h, h])
@@ -116,11 +119,13 @@ def main():
             e = by.setdefault((x["name"], x["sz"]), dict(shown=[], left=[], x=x, tb={}))
             e["shown" if any(y["k"] == x["k"] and y["name"] == x["name"] for y in v["show"]) else "left"].append(h)
             e["tb"].setdefault(x["tb"], []).append(h)
-    how = dict(w="water", i="water and dated records", p="pupae in samples", c="the river's chart")
+    how = dict(a="charts of the region and water", w="water", i="water and dated records", p="pupae in samples", c="the river's chart")
     for (n, sz), e in sorted(by.items(), key=lambda kv: min(kv[1]["shown"] + kv[1]["left"])):
         print(f"{n} {sz}: shown {when(e['shown']) or 'never'}" + (f"; on but left off {when(e['left'])}" if e["left"] else "")
               + (f" | ✓ {e['x']['smp']}" if e["x"].get("smp") else " | no tick")
               + " | timed by " + ", ".join(f"{how.get(k, k)} ({when(v)})" if len(e["tb"]) > 1 else how.get(k, k) for k, v in e["tb"].items()))
+    for w in dict.fromkeys(v["words"] for v in o["h"].values() if v.get("words")):
+        print("the card: " + w)
     if o["off"]:
         print("not here: " + "; ".join(f"{k} ({v})" for k, v in o["off"].items()))
 

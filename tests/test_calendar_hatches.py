@@ -1,13 +1,14 @@
 """The hatches on the calendar's card (map_calendar.js fly(), benthic.py's sample table): each insect's tick counts the samples
 that hold that insect, of those that could tell, and the distance is the nearest's that holds it; a sample on the creek itself
 goes before the size and slope rule; four names at most, the midges only where fewer than three others are on; one line says
-what the times come from. The reach is made up: its water is 57 F all through May."""
+what the times come from. Its seasons come from the hatch charts on file (hatchcharts.py), a river's own chart before the
+region's. The reach is made up: its water is 57 F all through May."""
 import json, os, sys, tempfile
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "scripts"), os.path.join(HERE, "..", "tools")]
 import troutcal as tc
-import hatch_card
+import hatch_card, hatchcharts
 
 G = [g["k"] for g in tc.FLY_GROUPS]
 bit = lambda *ks: sum(1 << G.index(k) for k in ks)
@@ -19,9 +20,9 @@ AREA = dict(water=water, gauges=[[2.0, 41.8, -72.0, [1.0] * 24, "1"]], ice={}, c
             hatch=flat, tz=-5, dst=True)
 
 
-def cal(sites=None, names=(), groups=len(G), records=()):
+def cal(sites=None, names=(), groups=len(G), records=(), area=None):
     """The tables of a map with these samples, and region's records (all year alike) of these groups."""
-    fly = dict(west=False, g={k: dict(n=100, rel=[1.0] * 24) for k in records})
+    fly = dict(west=False, area=area, g={k: dict(n=100, rel=[1.0] * 24) for k in records})
     if sites is not None:
         fly["samples"] = dict(sites=sites, names=list(names), groups=groups, pupae={})
     return json.loads(json.dumps(tc.table(**AREA, fly=fly)))
@@ -76,19 +77,82 @@ assert len(card(c, gr=1.5)["h"]["9"]["on"]) > 4
 few = cal([], records=["midges", "caddis"])
 assert list(shown(few, gr=1.5)) == ["tan caddis", "midges"] and list(shown(few, 1, gr=1.5)) == ["midges"]
 
+# --- what the samples of the creek itself, and those near it, say of an insect none of them, or few, hold
+own_miss = lambda n, near: cal([full(1, tan, n, 0, [n], 0), full(9, sul | tan, 20, 0, [near, 20], 1)], ["Test River", "Other Creek"])
+sulphurs = lambda c: (card(c, gr=1.0)["off"].get("ephemerella"), "sulphurs" in shown(c, gr=1.0))
+assert sulphurs(own_miss(5, 3)) == ("not in 5 samples on this creek", False)        # few near hold it either
+assert sulphurs(own_miss(5, 10)) == (None, True)                                    # half of those near do: 5 can miss it
+assert sulphurs(own_miss(12, 10)) == ("not in 12 samples on this creek", False)     # 12 don't
+assert sulphurs(cal([full(9, tan, 60, 0, [60]), full(12, sul | tan, 1, 0, [1, 1])])) == ("in only 1 of 61 samples near", False)
+# the East's Tricos: charts list them on rivers whose samples miss them, so a miss says nothing (FLY_MISS None)
+assert "Tricos" in shown(cal([full(3, tan, 60, 0, [60])], records=["trico"]), 14)
+# an insect samples seldom find needs one near that holds it, whatever the region's records (0)
+assert card(cal([full(3, tan)], records=["callibaetis"]), 12)["off"]["callibaetis"] == "seldom found by samples, and by none near"
+# limestone water and tailwaters: the insects scarce there need a sample on the creek itself
+sal = bit("sallies")
+near_, own_ = [full(9, sal | tan, 5, 0, [5, 5], 0)], [full(9, sal | tan, 5, 0, [5, 5], 0)]
+for kw in (dict(dr="60% of its watershed on limestone or dolomite"), dict(fx=REACH["fx"] + " w")):
+    assert "yellow sallies" in shown(cal(near_, ["Other Creek"]), 10, gr=1.0)
+    x = card(cal(near_, ["Other Creek"]), 10, gr=1.0, **kw)
+    assert x["off"]["sallies"].startswith("scarce") and "in no sample on this creek" in x["off"]["sallies"], x["off"]
+    assert "yellow sallies" in shown(cal(own_, ["Test River"]), 10, gr=1.0, **kw)
+# how much a miss says is the map's own samples' to tell: here every other sample on a creek holds what another there does
+q = tc.sample_miss(dict(sites=[full(k, sul, 2, 0, [1], 0) for k in range(0, 15)], names=["Test River"], groups=len(G)), tc.FLY_MISS["E"])
+assert tc.FLY_MISS["E"]["ephemerella"][0] > q["ephemerella"][0] > 0.5 and q["trico"] is None and q["hex"] == 0, q
+
+# --- the charts on file: insects the card knows, dates in order, seasons that make sense
+cs = hatchcharts.charts()
+E = {v[4] for g in tc.FLY_GROUPS for v in g["v"] if v[0] in "E*"}
+W = {v[4] for g in tc.FLY_GROUPS for v in g["v"] if v[0] in "W*"}
+for c in cs:
+    assert c["on"] and set(c["on"]) <= (W if c["side"] == "west" else E) | {"caddis"}, (c["chart"], set(c["on"]) - E - W)
+    assert c["kind"] in ("table", "text", "region") and c["url"].startswith("https://") and c["source"]
+assert len({c["chart"] for c in cs}) == len(cs) and set(r["chart"] for r in hatchcharts._rows("hatch_charts.csv")) == {c["chart"] for c in cs}
+w = hatchcharts.windows(False, cs)
+order = [w[k][0][0] for k in ("Quill Gordons", "Hendricksons", "March Browns", "green drakes", "Isonychia", "Tricos", "white flies", "fall caddis")]
+assert order == sorted(order), order
+assert all(x[0] <= x[2] for v in w.values() for x in v) and w["Quill Gordons"][0][1] < 0      # earlier on warmer water
+# a chart family is one voice, and too few leave a hatch to the water
+f = lambda fam, b, e, s="50": dict(side="east", family=fam, spring_water_f=s, river="", tailwater="", map="m", kind="region", on={"sulphurs": [(b, e)]})
+assert hatchcharts.windows(False, [f("a", 8, 11), f("b", 8, 11)]) == {}
+v = hatchcharts.windows(False, [f("a", 8, 11), f("b", 8, 11), f("c", 9, 12)] + [f("d", 2, 3)] * 20)["sulphurs"][0]
+assert v[4] == 4 and v[0] == 8 and v[2] == 11, v
+
+# --- the river's own chart: its months, its insects, and its name on the card
+rc = lambda **k: dict(dict(chart="t", map="m", side="east", river="Test River", source="A Shop", url="https://x", kind="table", family="t",
+                           west="-72.1", south="41.7", east="-71.9", north="41.9", min_sq_mi="10", tailwater="", spring_water_f="51"), **k)
+insects = {"sulphurs": [(12, 13)], "Hendricksons": [(6, 7)], "BWOs": [(4, 6)], "Tricos": [(14, 15)], "black caddis": [(6, 7)],
+           "tan caddis": [(8, 14)], "March Browns": [(8, 9)], "brown drakes": [(9, 9)]}
+one = hatchcharts.river_charts("m", [rc(on=insects)])
+two = hatchcharts.river_charts("m", [rc(on=insects), rc(chart="u", source="B Shop", on={"sulphurs": [(10, 11)]})])
+assert one[0]["full"] == 1 and one[0]["g"]["sulphurs"] == [[12, 13]] and two[0]["g"]["sulphurs"] == [[11, 12]] and len(two) == 1
+assert hatchcharts.river_charts("other", [rc(on=insects)]) == []
+c = cal([full(9, sul | tan | bit("goldens"), 5, 0, [5, 5, 5], 0)], ["Other Creek"])
+c["fly"]["charts"] = one
+o = card(c, 12, gr=1.0)
+at12 = {x["name"]: x["tb"] for x in o["h"]["12"]["on"]}
+assert at12["sulphurs"] == "c" and at12["tan caddis"] == "c" and "golden stones" not in at12, at12
+assert o["off"]["goldens"] == "not on this river's hatch chart"
+assert "sulphurs" not in shown(c, 9, gr=1.0) and "brown drakes" in shown(c, 9, gr=1.0)     # the chart's months; an insect only charts can tell
+assert o["h"]["12"]["words"] == "Hatch times are from Test River's own hatch chart (A Shop).", o["h"]["12"]["words"]
+assert "sulphurs" in shown(c, 9, gr=1.0, n="Another River") and "sulphurs" in shown(c, 9, gr=1.0, a=20.0)     # not another river, nor its small head
+
 # --- the words of the times
 import subprocess
 src = open(os.path.join(HERE, "..", "scripts", "map_calendar.js")).read()
 i = src.index("  const listed = "); j = src.index("  const flyLines", i)
 js = src[i:j] + """
-const t = (...v) => timeWords(v.map(([name, tb]) => ({name, tb})));
-print(t(["sulphurs", "w"], ["BWOs", "w"])); print(t(["sulphurs", "w"], ["tan caddis", "i"], ["sallies", "i"]));
-print(t(["tan caddis", "i"])); print(t(["tan caddis", "p"], ["BWOs", "w"]));"""
+const t = (ch, west, ...v) => timeWords(v.map(([name, tb]) => ({name, tb})), ch, west), R = {n: "Penns Creek", src: ["A", "B"]};
+print(t(null, false, ["midges", "w"])); print(t(null, false, ["sulphurs", "a"], ["BWOs", "a"])); print(t(null, true, ["PMDs", "a"], ["Hex", "i"]));
+print(t(R, false, ["sulphurs", "c"])); print(t(R, false, ["sulphurs", "c"], ["Tricos", "c"], ["midges", "w"], ["tan caddis", "a"]));"""
 o = subprocess.run([hatch_card.JSC, "-e", js], capture_output=True, text=True)
-E = "Hatch times are worked out from our estimated water temperature"
 assert o.stdout.strip().split("\n") == [
-    f"{E}.", f"{E}, tan caddis and sallies also from dated sightings in the region.", f"{E} and dated sightings in the region.",
-    f"{E}, tan caddis from pupae in samples."], o.stdout + o.stderr
+    "Hatch times are worked out from our estimated water temperature.",
+    "Hatch times are worked out from hatch charts of eastern trout rivers and our estimated water temperature.",
+    "Hatch times are worked out from hatch charts of western trout rivers, dated sightings in the region and our estimated water temperature.",
+    "Hatch times are from Penns Creek's own hatch charts (A; B).",
+    "Times of sulphurs and Tricos are from Penns Creek's own hatch charts (A; B); the rest are worked out from hatch charts of eastern "
+    "trout rivers and our estimated water temperature."], o.stdout + o.stderr
 
 # --- benthic.py's table: whole-community samples and others apart, how many hold each group, the creek's name
 import datetime as dt

@@ -110,6 +110,7 @@ GENERA = {
     "Perlidae": "Acroneuria Agnetina Anacroneuria Attaneuria Beloneuria Calineuria Claassenia Doroneuria Eccoptura "
                 "Hansonoperla Hesperoperla Neoperla Paragnetina Perlesta Perlinella",
     "Pteronarcyidae": "Pteronarcella Pteronarcys",
+    "Potamanthidae": "Anthopotamus Potamanthus",
 }
 FAMILY_OF = {g: f for f, gs in GENERA.items() for g in gs.split()}
 # the family of each genus a hatch group counts by itself (FLY_GROUPS' "g:" taxa): a sample naming that family but
@@ -118,7 +119,8 @@ GENUS_FAMILY = {"Ephemerella": "Ephemerellidae", "Drunella": "Ephemerellidae", "
                 "Hexagenia": "Ephemeridae", "Isonychia": "Isonychiidae", "Tricorythodes": "Leptohyphidae",
                 "Ephoron": "Polymitarcyidae", "Callibaetis": "Baetidae", "Chimarra": "Philopotamidae",
                 "Rhyacophila": "Rhyacophilidae", "Pycnopsyche": "Limnephilidae", "Dicosmoecus": "Limnephilidae",
-                "Nectopsyche": "Leptoceridae", "Isoperla": "Perlodidae"}
+                "Nectopsyche": "Leptoceridae", "Isoperla": "Perlodidae", "Skwala": "Perlodidae",
+                "Siphlonurus": "Siphlonuridae", "Eurylophella": "Ephemerellidae", "Timpanoga": "Ephemerellidae"}
 COUNTED = set(GENERA) | set(GENUS_FAMILY.values())     # the families whose genera the groups read
 
 
