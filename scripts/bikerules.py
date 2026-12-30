@@ -187,6 +187,7 @@ def decide(d, rows=()):
     fire, path = s("kind").eq("fire road"), s("highway").eq("cycleway")
     osm_yes, osm_no = tag.isin(OK), tag.isin(NOT)
     norm = lambda x: re.sub(r"[^a-z0-9]|\btrail\b", "", x.lower())
+    # a record under another name than the way's own is another trail's, that shares it (the Mid State Trail's, on the Lower Trail)
     lent = pd.Series([bool(a) and bool(c) and norm(a) != norm(c) for a, c in zip(s("own_name") if "own_name" in d else name, s("off_name"))], index=d.index)
     rail = name.str.contains(r"(?i)\brail[- ]?trail\b|\brails[- ]to[- ]|\btowpath\b|\bbike(?:way| path)\b")
     own = (path | tag.eq("designated") | rail & (osm_yes | off.eq("Y"))) & ~osm_no                     # the path's own yes
@@ -221,8 +222,7 @@ def decide(d, rows=()):
     add(csp.eq("N") & ~path, "no", "State Parks: no bikes")
     add(inv.eq("N") & ~path, "no", "NPS: hikers / horses only")
     add(use.eq("N") & park & ~path & ~inv.eq("Y"), "no", "the park lists it for " + s("uses_park").where(s("uses_park").ne(""), "walkers") + " only")
-    add(off.eq("N") & ~own, "no", "agency: no bikes")
-    add(off.eq("N") & own & ~path & ~lent & ~rail, "no", "agency: no bikes")
+    add(off.eq("N") & ~path & ~(own & (lent | rail)), "no", "agency: no bikes")
     add(b("blue") & ~off.eq("Y") & ~path & ~tag.eq("designated") & ~rail, "no", "a blue-blazed trail: walkers only, except where it shares a wider trail")
     add(path, "yes", "bike path")
     add(fs.eq("Y"), "yes", "Forest Service: bikes allowed")
