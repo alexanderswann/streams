@@ -856,8 +856,10 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
 - `10_sun.py` (per range): hours of direct sun on the water on July 15, from horizons traced in 36 directions out to
   3 km, and `northness`, the aspect of the mountainside within 1 km. Trees aren't in it; `11_context.py` adds them.
 - `11_context.py`: fire perimeters since 2016 (CAL FIRE in California with WFIGS for this year's; elsewhere NIFC's
-  history and WFIGS's all-years wildfires, the history being thin after 2019; else the Forest Service BAER map's
-  outline), each reach's burn severity (BAER's soil burn severity, its live layer and raster archive since 2017, else LANDFIRE's annual disturbance, whose CONUS
+  history and WFIGS's all-years wildfires; then on every map the fires those lack from the Forest Service's final
+  perimeters, MTBS and the BAER maps: `firelist.py`, one list with each fire once, its acres measured on its outline),
+  the fire each card names (the one that burned most of the land above the reach, with its share and severity, MTBS's for
+  2016–2019; `FIRES_ONLY=1 AREA=<map> python 11_context.py` makes the fire columns alone again), each reach's burn severity (BAER's soil burn severity, its live layer and raster archive since 2017, else LANDFIRE's annual disturbance, whose CONUS
   zips for 2020 on are kept in `data/raw/_national/landfire_dist`) and the USGS post-fire debris-flow hazard
   below burns of the last 4 years, USFS tree canopy cover (NLCD TCC, latest year), USGS real-time gauges against the
   daily percentiles for today's date (and CDEC's two Piru Creek gauges in LA), wilderness and land ownership, critical

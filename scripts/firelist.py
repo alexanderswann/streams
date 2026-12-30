@@ -41,7 +41,7 @@ STRETCH_MIN = 0.05
 SEV_MIN = 0.3        # a severity is told where this much of the burned ground has one (as 11_context.py's burn_sev)
 
 # ---- names ----
-_KEEP_LOW = {"of", "the", "and", "on", "at", "in", "de", "la", "del", "to", "a"}
+_KEEP_LOW = {"of", "the", "and", "on", "at", "in", "to", "a"}
 _ABBR = {"mtn", "mtns", "rd", "st", "hwy", "mt", "dr", "ln", "ct", "ft", "pk", "nd", "th", "crk", "ck", "spg", "spgs", "blvd",
          "rdg", "br", "tr", "fk", "n", "s", "e", "w", "no", "sw", "nw", "se", "ne", "lk", "pt", "sq", "jr", "sr"}
 
