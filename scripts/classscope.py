@@ -11,6 +11,10 @@ found 6 with a neighbour's class (2026-12-29). speaks() keeps a class on a reach
            own text does (Virginia DEQ: "upstream including all named and unnamed tributaries"), and the reach flows into the creek of
            the class; or the class is drawn as an area (CDFW's "Piru Creek, including tributaries") and the reach lies inside it.
 
+A scrap is not the creek's: a class of another name along less than SCRAP_M of a creek, and less than SCRAP of it, where the list's line has only its last
+piece over the bigger water it flows into, or crosses the creek (scraps(); 2026-12-30: Pheasanty Run's wild rainbow trout on 130 ft of the
+Cowpasture River, Back Creek's class on 270 ft of the James). A reach cut short at the mouth passed the rule of the line, which asks for half of the reach.
+
 fill() then closes the gaps: a piece whose own creek has a class above it and below it has it too, where the list's line runs on from the
 one to the other and only lies off ours between them (the braided Snake and Teton rivers, a bend cut on Piute Creek). Where the list's
 line stops and starts again, as at a rule's two sections, the piece between has none.
@@ -32,6 +36,9 @@ BESIDE = 0.5            # of the stretch where a class runs along a reach: anoth
 BESIDE_M = 75.0         # ... lying this near (both within 30 m of a line drawn 25 m wide, one on each side)
 WIDE_M = 500.0          # a polygon wider than this is an area (a watershed), not creeks drawn 25 m to each side with a lake among them
 NEAR_M = 1000           # past a gap the list's line must run on this near our own (500 m did for 31 of 43 gaps; the Teton took 750, the Snake 1,000)
+SCRAP_M, SCRAP = 400.0, 0.25    # a class of another name along less than a quarter mile of a creek, and less than a quarter of the creek, may be a scrap
+DRAWN_M = 25.0          # a list's line is drawn this wide to each side
+SEE_M = 2000.0          # how far round a scrap the list's line is followed, to see which way it goes
 TOUCH_M = 5             # two parts of a list's line this near are one line
 MEET_M = 15.0           # a reach's end lies this near the start of the reach it flows into
 NO_TROUT = r"^No trout present"       # a class by which the state says that a creek holds none (Wyoming's "clear")
@@ -70,6 +77,21 @@ def names_it(a, b):
     if not (isinstance(a, str) and isinstance(b, str) and a.strip() and b.strip()):
         return False
     return same_water(a, b) or a.strip().lower() == b.strip().lower()
+
+
+_NOT_IT = re.compile(r"(?i)\b(?:fork|branch|prong|arm|tributar(?:y|ies)|trib|unt)\b(?! of )|-\d+T$")
+_AND_SIDE = re.compile(r"(?i)^\W*(?:&|and\b)(?: all| its)?(?: named| unnamed)* tributaries\W*$")
+
+
+def its_own(a, b):
+    """Whether a class's name b is the creek a's, or that of a part of it, or its and its side creeks': "Little River Upper 2", "Cascades
+    Creek & Tributaries", "Nantahala River Arm of Fontana Lake". Not "Little River Tributaries" nor "Murphy Creek, North Fork"."""
+    if names_it(a, b):
+        return True
+    if not (isinstance(a, str) and isinstance(b, str) and a.strip()) or not re.match(re.escape(a.strip()) + r"\b", b.strip(), re.I):
+        return False
+    rest = b.strip()[len(a.strip()):]
+    return bool(_AND_SIDE.search(rest)) or not _NOT_IT.search(rest)
 
 
 def flows_into(s):
@@ -198,6 +220,9 @@ def speaks(t, gdf, key, buf, waters, line, listed=None):
         there = [k for k in by.get((c.des[i], c.nam[i]), ()) if creek[k] != c.creek[i] and shapely.distance(g[k], seg[i]) < BESIDE_M]
         beside = shapely.length(shapely.intersection(seg[i], shapely.buffer(shapely.union_all(g[there]), BESIDE_M))) / c.on[i] if there else 0.0
         sure[i] = beside < BESIDE
+    km2 = np.array([gdf.area_km2.to_numpy(float)[k].max() for k in pieces]) if "area_km2" in gdf else np.zeros(len(g))
+    last = (into >= 0) & (creek[into] == creek) & (km2[into] >= SIDE_X * km2)     # (a side creek's last piece under the river's name: its list is its own)
+    sure &= ~scraps(c, sure & ~last[c["at"].to_numpy()], wide, side, creek, into, called, g, seg, geom)
     # by its list's words: a side creek that flows into the creek of the class
     has = set(zip(c["at"][sure], c.des[sure], c.nam[sure]))
     for i in np.flatnonzero(~sure & ~wide):
@@ -205,6 +230,55 @@ def speaks(t, gdf, key, buf, waters, line, listed=None):
         sure[i] = bool(side[i] or side_creeks(d)) and into[a] >= 0 and (into[a], d, c.nam[i]) in has and not otherwise(g[a], called[a], d, listed, buf)
     good = set(zip(c["at"][sure], c.des[sure], c.nam[sure]))
     return keep | np.array([k in good for k in zip(at, des, nam)], bool)
+
+
+def scraps(c, sure, wide, side, creek, into, called, g, seg, geom):
+    """Which rows of c (speaks(): a class on a line) are scraps, among those that speak by their line (sure): the class has another name than the
+    creek, lies along less than SCRAP_M of it and less than SCRAP of it, and
+      - a creek of the class's name that has it is drawn within NEAR_M (the list's line is that creek's), or
+      - another creek that has it runs beside the stretch along BESIDE of it (its mouth), or
+      - most of the list's line round here (SEE_M) goes elsewhere, and the water our creek flows into has not the class: it came down a side
+        creek. (Where it has, the class runs up our creek from there, as a trout population does. And where the list or our creek has no name,
+        one line of it that stays with our creek for SCRAP_M is our creek's.)
+    A line that stays with our creek is its own, under whatever name and however short; and a list that speaks for side creeks in its own words
+    (side: the row's text; side_creeks) holds on every piece of one that flows into its water."""
+    out = np.zeros(len(c), bool)
+    long = pd.Series(shapely.length(g)).groupby(creek).sum()
+    own = np.array([its_own(called[a], n) for a, n in zip(c["at"], c.nam)], bool) | c.keep.to_numpy()
+    own = pd.Series(own).groupby([c.creek.to_numpy(), c.des.to_numpy(), c.nam.to_numpy()]).transform("any").to_numpy(bool)
+    may = sure & ~own & ~wide & (c.run < SCRAP_M).to_numpy() & (c.run < SCRAP * c.creek.map(long)).to_numpy()
+    if not may.any():
+        return out
+    homes = {k: v.index.to_numpy() for k, v in c[sure & ~may].groupby(["des", "nam"])}
+    for (d, n, k), v in c[may].groupby(["des", "nam", "creek"]):
+        i = v.index.to_numpy()
+        here = shapely.union_all(seg[i])
+        there = homes.get((d, n), np.zeros(0, int))
+        there = there[c.creek.to_numpy()[there] != k]
+        a, seen = v["at"].iloc[0], set()
+        while a >= 0 and creek[a] == k and a not in seen:
+            seen.add(a)
+            a = into[a]
+        below = a >= 0 and creek[a] in set(c.creek.to_numpy()[there])        # (the water our creek flows into has it)
+        if below and (side[i].any() or side_creeks(d)):
+            continue
+        ln = g[c["at"].to_numpy()[there]]
+        near = there[shapely.dwithin(ln, here, NEAR_M)]
+        by = ln[shapely.dwithin(ln, here, BESIDE_M)]
+        if n and any(names_it(called[x], n) for x in c["at"].to_numpy()[near]) or len(by) and shapely.length(
+                shapely.intersection(here, shapely.buffer(shapely.union_all(by), BESIDE_M))) >= BESIDE * here.length:
+            out[i] = True
+            continue
+        if below:
+            continue
+        x0, y0, x1, y1 = here.bounds
+        parts = shapely.get_parts(shapely.make_valid(shapely.clip_by_rect(geom.loc[sorted({j for js in v.js for j in js})].values, x0 - SEE_M, y0 - SEE_M, x1 + SEE_M, y1 + SEE_M)))
+        parts = shapely.union_all(parts[shapely.dwithin(parts, here, BESIDE_M)])
+        ours = shapely.union_all(shapely.clip_by_rect(g[creek == k], x0 - SEE_M, y0 - SEE_M, x1 + SEE_M, y1 + SEE_M))
+        stays = shapely.area(shapely.intersection(shapely.get_parts(parts), shapely.buffer(ours, BESIDE_M)))        # (of each line for itself)
+        nameless = not n or not isinstance(called[v["at"].iloc[0]], str)
+        out[i] = stays.sum() < BESIDE * parts.area and not (nameless and stays.max(initial=0) >= 2 * DRAWN_M * SCRAP_M)
+    return out
 
 
 def fill(t, gdf, key, buf, waters, line):

@@ -45,6 +45,31 @@ assert read([("u", None, 5, [(0, 2000), (0, 0)])], [(CLASS_A, "Sandy Run", drawn
 beside = [("b", "Side Run", 5, [(-400, 1600), (-400, 45), (-40, 45), (0, 0)])]
 assert "b" not in read(muddy + beside, [(GREEN, "Muddy Creek", line)])
 
+# ---- scraps: a side creek's list whose last piece lies over the river, on a reach of the river cut short there (Pheasanty Run's on 130 ft of the Cowpasture) ----
+RUN = "Wild trout stream, class II (rainbow trout) (VA DWR)"
+river = [("r1", "Cowpasture River", 490, [(-4000, 0), (-20, 0)]), ("r2", "Cowpasture River", 496, [(-20, 0), (20, 0)]), ("r3", "Cowpasture River", 497, [(20, 0), (4000, 0)])]
+run = [("p1", "Pheasanty Run", 5, [(0, 3000), (0, 120)]), ("p2", "Pheasanty Run", 6, [(0, 120), (0, 0)])]
+over = drawn((0, 3000), (0, 0), (120, 0))
+assert read(river + run, [(RUN, "Pheasanty Run", over)]) == {"p1": ["Pheasanty Run"], "p2": ["Pheasanty Run"]}         # (its own mouth stays)
+# ... under no name, where the run is drawn, and where it is too small for the map: the list's line goes up another way
+assert set(read(river + run, [(RUN, "", over)])) == {"p1", "p2"}
+assert read(river, [(RUN, "", over)]) == read(river, [(RUN, "Pheasanty Run", over)]) == {}
+# ... the run's last piece under the river's name is still the run's mouth
+assert set(read(river + [run[0], ("p2", "Cowpasture River", 6, [(0, 120), (0, 0)])], [(RUN, "Pheasanty Run", over)])) == {"p1", "p2"}
+# ... the river's own list stays: by its name, whatever stands after it, and by a line that stays with the river, however short
+piece = drawn((-150, 0), (150, 0))
+for own_ in ("Cowpasture River", "Cowpasture River Upper 2", "Cowpasture River & Tributaries", "Bullpasture Section"):
+    assert "r2" in read(river + run, [(RUN, own_, piece)]), own_
+assert C.its_own("Nantahala River", "Nantahala River Arm of Fontana Lake") and not C.its_own("Murphy Creek", "Murphy Creek, North Fork")
+assert not C.its_own("Little River", "Little River Tributaries") and not C.its_own("Back Creek", "Little Back Creek") and not C.its_own(None, "Back Creek")
+# ... and a side creek's, along a quarter mile of the river or more
+assert {"r2", "r3"} <= set(read(river + run, [(RUN, "Pheasanty Run", drawn((0, 3000), (0, 0), (2500, 0)))]))
+# ... a population that runs up a creek from the river it flows into, not the river's line at the mouth
+assert "p2" in read(river + [("p1", "Pheasanty Run", 5, [(0, 3000), (0, 380)]), ("p2", "Pheasanty Run", 6, [(0, 380), (0, 0)])], [(RUN, "", drawn((-4000, 0), (0, 0), (4000, 0)).union(drawn((0, 330), (0, 0))))])
+# ... a list that speaks for side creeks holds on both pieces of one, as far as it is read there
+TR = "Trout waters, class Tr (NC DEQ)"
+assert {"p1", "p2"} <= set(read(river + run, [(TR, "Cowpasture River", drawn((-4000, 0), (0, 0), (0, 150), (0, 0), (4000, 0)))]))
+
 # ---- a piece between two pieces of its creek that have the class ----
 flat = [("f1", "Flat Creek", 20, [(0, 2000), (0, 1100)]), ("f2", "Flat Creek", 21, [(0, 1100), (0, 1000)]), ("f3", "Flat Creek", 22, [(0, 1000), (0, 900)]),
         ("f4", "Flat Creek", 23, [(0, 900), (0, 0)]), ("arm", None, 1, [(60, 1100), (60, 900)])]
