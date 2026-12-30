@@ -87,6 +87,15 @@ def osm_height(h, unit, lidar):
 
 # ---- names
 UNNAMED = {"cascade": "Cascade, unnamed", "rapids": "Rapids, unnamed", "gorge": "Gorge, unnamed", "swimming hole": "Swimming hole, unnamed"}
+
+
+def unnamed(kind, words):
+    """What a fall without a name is called, by the survey's words for it: a riffle, a steep stretch or a row of boulders that stops fish is no fall."""
+    if re.search(r"riffle|gradient|\blimit\b|habitat|boulders?\b|cobbles?\b|log ?jam|low[- ]flow barrier", words, re.I) and not re.search(r"falls?\b|waterfalls?\b|cascade|chute|plunge", words, re.I):
+        return "Barrier to fish, unnamed"
+    return UNNAMED.get(kind, "Falls, unnamed")
+
+
 _NONE = re.compile(r"\s*(?:un-?named|no name|unknown|n/?a)(?: (?:water)?falls?| cascades?| rapids?| swimming hole)?\s*", re.I)
 # a survey's code: a river mile (RM 1.24), a creek's letters and mile after a dash (MF44.9a, R5.2, 5L0.2), a barrier's number, a running number
 _CODE = re.compile(r"\bRM ?\d+(?:\.\d+)?|- ?[A-Z0-9]{0,5}\d+\.\d+[a-z]?\b|\b[A-Z]{1,4}\d+\.\d+[a-z]?\b|#\d{2,}\b|\b[A-Z]{2}-\d{1,3}\b|(?<=[a-z])-\d\d\b")

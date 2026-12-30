@@ -419,7 +419,7 @@ A place that is private, closed or no place to swim says so first on its card (`
   every list and marks one that most likely wrote lengths. Read the survey's remarks, then put it into
   `agencyfalls.LENGTHS`: the Forest Service's survey after Helene wrote how far a stretch of cascades runs (1,640 ft).
 - is its "name" a name? A survey's code ("MF44.9a", "Reach RM 1.24") or remark ("Excessive Gradient") goes into the small
-  print, and the fall is "Falls, unnamed". A new kind of code gets a line in `tests/test_fall_notes.py`, with a real name
+  print, and the fall is "Falls, unnamed" (a riffle or a steep stretch that stops fish: "Barrier to fish, unnamed"). A new kind of code gets a line in `tests/test_fall_notes.py`, with a real name
   that looks like it and must stay.
 - does it say how exact its points are? An approximate place says so on its card.
 - a guide's field that is no rule (the swimming skill it asks for) goes into the `also` column of its `falls_rules_*.csv`.
