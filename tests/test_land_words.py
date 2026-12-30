@@ -73,7 +73,7 @@ assert [w.right_words(*x) for x in (("CONE",), ("AGRE",), ("OTHE",), (None,), (N
 src = {s["key"]: s for s in accessareas.SOURCES}
 yale = src["CT areas open for hunting"]["fn"]({"HuntAName": "Fernvale Forest (Owned By Fernvale University)", "Property_Type": "Permit-Required Area"})
 assert yale["Pub_Access"] == "H" and yale["EsmtHldr"] is None and "hunters" in yale["deal"]
-assert src["CT areas open for hunting"]["fn"]({"HuntAName": "Fernvale State Forest", "Property_Type": "State Forest"})["Pub_Access"] == "OA"
+assert src["CT areas open for hunting"]["fn"]({"HuntAName": "Fernvale State Forest", "Property_Type": "State Forest"})["says"] == 0
 assert src["IDFG Access Yes!"]["fn"]({"fishing": 1})["Pub_Access"] == "RA" and src["IDFG Access Yes!"]["fn"]({"fishing": 0})["Pub_Access"] == "H"
 assert not src["Vermont ANR lands"]["fn"]({"SOVInterest": "Fee"})["says"]                       # its access is only what such land usually is
 cdfw = lambda own, acc: src["CDFW lands"]["fn"]({"Name": "Fernvale Conservation Easement", "CDFW_OWN": own, "ACCESS": acc})

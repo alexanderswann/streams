@@ -111,7 +111,8 @@ SOURCES = [
       lambda r: (H("Easement", "PVT", None, _s(r.get("HuntAName")), access="H", deal="Open to hunters with a permit, on Connecticut DEEP's "
                    "list of hunting areas") if re.search(r"(?i)private|permit|co-op", _s(r.get("Property_Type")) or "")
                  else None if re.search(r"(?i)federal|MDC|flood", _s(r.get("Property_Type")) or "")
-                 else H("Fee", "STAT", "Connecticut Department of Energy and Environmental Protection", _s(r.get("HuntAName"))))),
+                 # (a list of hunting areas: that the state's own land is open to all is DEEP's property layer's to say, land_sources.csv)
+                 else H("Fee", "STAT", "Connecticut Department of Energy and Environmental Protection", _s(r.get("HuntAName")), says=False))),
     S("CT DEEP encumbrances", "CT", "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/DEEP_LAND_REGISTRY_ENCUMBRANCES_AGOLHost/FeatureServer/0",
       "Name,Type,GRANTEE,Public_Acc",
       lambda r: H("Easement", "PVT", None, _s(r.get("Name")),

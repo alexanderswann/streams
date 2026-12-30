@@ -14,6 +14,7 @@ rows = [r for r in csv.DictReader(l for l in open(f"{S}/county_viewers.csv", enc
 ACCOUNT = re.compile(r"(?i)\baccount\b|arcgis online|@|\b\w*_\w+\b|\b[a-z]+\d+[a-z]*\b")
 for r in parcelsrc.sources() + landsrc.sources():
     assert r["publisher"] and not ACCOUNT.search(r["publisher"]), (r["key"], r["publisher"])
+    assert not re.search(r"\b[0-9a-f]{32}\b", r["name"]), (r["key"], r["name"])          # an item's number tells a visitor nothing
 assert ACCOUNT.search("Fern County, PA (ArcGIS Online account jdoe2_ferncounty)") and ACCOUNT.search("jdoe2") and not ACCOUNT.search("City of Fernvale GIS (data from Fern County)")
 
 # ---- every parcel layer has its licence, on its card and on the credits page; the export holds no parcel ----
