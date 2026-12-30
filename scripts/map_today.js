@@ -442,6 +442,17 @@
     if (q == null || !(q >= 0) || !(R.sq > 0)) return 2;
     const v = q * 10 ** Math.max(R.rise || 0, 0) / R.sq ** W[2];
     return v >= W[1] ? 2 : v >= W[0] ? 1 : 0; };
+  // a brook too small for its high water to be dangerous, on a map that knows no flow in cfs there: under SMALL[0] sq mi, and SMALL[1] times
+  // its mean flow (the map's own, at least SMALL[2] cfs a sq mi) by today's standing at the gauges near stays under the second line.
+  // At 31 gauges under 1 sq mi, each by its neighbours alone, that held on 20 of 100 high days; the day's mean was then never over the second
+  // line, and none of the 93 yearly peaks over it fell on such a day (tools/today_test/small_brooks.py; 26 of the 31 in the West, one in
+  // Vermont). In doubt no: another day than today, a gauge or dam on the creek, a side arm, a lake, water taken out or led in, springs or
+  // limestone (they carry more than their land gives), a flood (SMALL[3] times the typical day's water at the gauges near), June to September
+  // (SMALL[4], [5]): a cloudburst on one slope isn't seen by the gauges near it (Englesby Brook, VT, July 18, 2000: 158 cfs from 0.9 sq mi)
+  const SMALL = [1, 10, 1.2, 10, 10, 18];
+  const tiny = (R, p) => !!p && !X.ql && !R.mine && R.k === 0 && R.src === "near" && !R.held && R.kind !== "spring" && R.kind !== "partly" && !/limestone|dolomite/.test(p.dr || "") && !/\b(River|Canal|Ditch|Springs?)\b/i.test(p.n || "") && R.i < X.D.n0 &&
+    p.a * 0.386102 < SMALL[0] && R.sq < SMALL[0] * 1.1 && +p.q > 0 && !/^a (side channel|second outlet)/.test(p.dq || "") && !quietAt(R.i, halfOf(R.day)) && R.big < SMALL[3] && !(R.h >= SMALL[4] && R.h < SMALL[5]) &&
+    SMALL[1] * Math.max(+p.q, SMALL[2] * R.sq) * R.big * 10 ** Math.max(R.rise || 0, 0) < X.P.wade[1] * R.sq ** X.P.wade[2];
   // ... and water that isn't high for the date (wade(R) is false) but takes the creek over the first line, which its usual flow stays
   // under: 1 with care, 2 where the range or the rise reaches the second line. Not asked of a creek that is always over it (a big
   // river). At Lexington's gauges on 3 days in 100; on USGS's visits on such days the first line was passed in 73 of 100 (wading.py)
@@ -549,6 +560,7 @@
     const big = bigAt(R.i, halfOf(R.day), p, R), V = riverOf(R), vk = !V ? -1 : wade(V.R) ? big ? 2 : wadeRisk(V.R) : wadeMore(V.R) && !big ? 1 : -1;
     if (vk >= 0) return [1, `${!wade(V.R) ? "More water than usual" : V.R.hi < 0.6 ? "Very high water" : "High water"}${V.R.rise > 0.08 ? ", and rising," : ""} at the gauge on this ${water(p)}, ${away(V.mi)}: ${["look before you wade", "wade only with care, and keep children out", "wading is dangerous"][vk]}.`];
     if (!V && wade(R)) { const k = big ? 2 : wadeRisk(R), up = R.rise > 0.08;
+      if (!big && tiny(R, p)) return [1, `${R.hi < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""} for this brook${up ? ", and rising" : ""}: likely cloudy and hard to fish. Stay out of fast water.`];
       return [1, `${R.hi < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""}${k ? up ? " and rising" : "" : ` for this creek${up ? ", and rising" : ""}`}${["", ": wade only with care, and keep children out", ": wading is dangerous"][k]}.`]; }
     if (big) { const more = R.src !== "usual" && R.ratio >= 1.1 && rank(R) > 60; return [more ? 1 : 0, bigWords(big, more, p)]; }
     if (mayBeHigh(R)) return [1, `The water may be ${glance ? "high today" : "much higher than this"}: that springs feed this creek rests on ${X.rs[R.i][0] > 1 ? "two stations that disagree" : "one station"}. Look before you wade.`];
@@ -798,7 +810,7 @@
   const scored = (score, id) => { if (!on || !L || !applied || score == null) return null; const R = rate(id); return R ? Math.min(100, score * R.rating / 100) : null; };
 
   window.troutToday = {scored, init: (m, cb) => { map = m; done = cb; }, set, again, expr, card, key, on: () => on, day: () => asof, half: () => halfOf(day0()), ready: () => !!cal() && !!window.troutCal,
-                       core: {unpack, digest, rate, stand, near, usualRate, bigAt, quietAt, riverOf, waterWarn, careLine, headBox, look, withL, get PK() { return PK; }, get L() { return L; }, get X() { return X; }, html}};
+                       core: {unpack, digest, rate, stand, near, usualRate, bigAt, quietAt, riverOf, waterWarn, tiny, careLine, headBox, look, withL, get PK() { return PK; }, get L() { return L; }, get X() { return X; }, html}};
 
   if (typeof document !== "undefined" && !document.getElementById("td-style")) {
     const st = document.createElement("style");
