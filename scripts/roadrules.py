@@ -250,7 +250,7 @@ _CLOCK = re.compile(r"(?i)^(\d\d?:\d\d|dusk|dawn|sunset|sunrise) ?- ?(\d\d?:\d\d
 
 
 def conditions(text):
-    """OpenStreetMap's access:conditional read: [(closed?, windows or None, words)], or [] where it is not one of the plain kinds: a season
+    """OpenStreetMap's access:conditional read: [(closed?, windows or None, words, the day it is over (y, m, d) or None)], or [] where it is not one of the plain kinds: a season
     ("no @ (Nov 15-Apr 30)"), hours of the day ("no @ (dusk-07:00)"), a stretch of one year ("no @ (2026 Apr 01-2026 Apr 30)")."""
     t = " ".join(str(text or "").split())
     m = re.fullmatch(r"(?i)(no|private|yes|permissive|designated) @ ?\(?([^()@]+)\)?", t)
@@ -273,7 +273,7 @@ def conditions(text):
         spans.append((x, y))
         whole = not s[3] and not s[6]
         say.append((MONTHS[a - 1] + (f" to {MONTHS[b - 1]}" if b != a else "") if whole else _say([(x, y)])) + (f", {year}" if s[1] or s[4] else ""))
-    return [(shut, None if year or not spans else spans, " and ".join(say), int(year) if year else None)]
+    return [(shut, None if year or not spans else spans, " and ".join(say), (int(year), *spans[-1][1]) if year else None)]
 
 
 def words_shut(text, today=None):
@@ -282,8 +282,9 @@ def words_shut(text, today=None):
     c = conditions(text)
     if not c:
         return None
-    shut, _, say, year = c[0]
-    if year and year < (today or pd.Timestamp.now()).year:
+    shut, _, say, last = c[0]
+    now = today or pd.Timestamp.now()
+    if last and last < (now.year, now.month, now.day):
         return None
     return f"{'closed' if shut else 'open'} {say}"
 

@@ -37,21 +37,18 @@ Writes data/raw/_shared/access_roads.gpkg and data/raw/_shared/parking_trailhead
 Map attribution: (c) OpenStreetMap contributors (ODbL), USFS.
 """
 import os, re, html, json, time, numpy as np, pandas as pd, geopandas as gpd, shapely
-from config import REGIONS, CRS, ROOT, SHARED, SHARED_DERIVED, has
+from config import REGIONS, CRS, ROOT, SHARED, SHARED_DERIVED, has, raw_dir
 from areaterrain import min_relief_m
 MIN_RELIEF_M = min_relief_m()     # worked out from the map's own creeks' relief (areaterrain.py)
 from geomatch import overpass, esri, relief_at, follow, wilderness_path
 import netfetch
-import trailrules, accesspoints, accesstable
+import trailrules, accesspoints, accesstable, roadrules, drivenet
+from roadrules import marks
 
 EDW = "https://apps.fs.usda.gov/arcx/rest/services/EDW"
 TAGS = ["name", "ref", "highway", "service", "surface", "tracktype", "smoothness", "4wd_only", "access",
         "motor_vehicle", "motorcar", "bicycle", "foot", "seasonal", "access:conditional"]
-PAVED = {"paved", "asphalt", "concrete", "concrete:plates", "chipseal", "paving_stones", "sett", "metal", "wood"}
-UNPAVED = {"unpaved", "gravel", "fine_gravel", "compacted", "dirt", "earth", "ground", "grass", "sand", "rock",
-           "pebblestone", "mud", "woodchips"}
 SERVICE_SKIP = {"driveway", "parking_aisle", "drive-through", "alley", "emergency_access"}
-NO = {"no", "private", "agricultural", "forestry", "delivery"}
 OK = {"yes", "permissive", "designated"}
 
 boxes = {k: gpd.GeoSeries([shapely.box(*r["bbox"])], crs=CRS).to_crs(4326).total_bounds for k, r in REGIONS.items()}
@@ -108,9 +105,15 @@ def stack(parts, key):
         return gpd.GeoDataFrame(geometry=[], crs=CRS)
     return gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=4326).pipe(lambda d: d.drop_duplicates(key) if key in d else d[~d.geometry.to_wkb().duplicated()]).to_crs(CRS) \
         .reset_index(drop=True)
-fields = "objectid,id,name,oper_maint_level,surface_type,openforuseto"
-fs_open = stack([esri(f"{EDW}/EDW_RoadBasic_01/MapServer/0", bb, fields) for bb in boxes.values()], "objectid")
-fs_closed = stack([esri(f"{EDW}/EDW_RoadBasic_01/MapServer/1", bb, fields) for bb in boxes.values()], "objectid")
+fields = "objectid,id,name,oper_maint_level,surface_type,openforuseto,seg_length"
+def fs_roads(layer):
+    """The layer with each record's own length (seg_length: roadrules.marks finds the lines drawn on other roads too by it); offline, where only a copy
+    from before 2026-12-30 is kept, that one, without it."""
+    try:
+        return stack([esri(f"{EDW}/EDW_RoadBasic_01/MapServer/{layer}", bb, fields) for bb in boxes.values()], "objectid")
+    except (netfetch.FetchError, netfetch.NetworkDown):
+        return stack([esri(f"{EDW}/EDW_RoadBasic_01/MapServer/{layer}", bb, fields.replace(",seg_length", "")) for bb in boxes.values()], "objectid")
+fs_open, fs_closed = fs_roads(0), fs_roads(1)
 print(f"USFS roads: {len(fs_open)} open, {len(fs_closed)} closed to the public")
 # Forest Service roads OSM lacks (the user, 2026-11-25: "Draw and ride them"; trailrules.usfs_only): the pieces no way
 # the maps have covers, inside the map's boxes and not an offset copy of an OSM way, join the roads as ways of their
@@ -139,41 +142,51 @@ mv_fields = ("objectid,id,name,mvum_symbol_name,surfacetype,seasonal,passengerve
              "highclearancevehicle,highclearancevehicle_datesopen")
 mvum = stack([esri(f"{EDW}/EDW_MVUM_02/MapServer/1", bb, mv_fields) for bb in boxes.values()], "objectid")
 print(f"MVUM roads: {len(mvum)}")
-m_open, m_closed = follow(rd, fs_open), follow(rd, fs_closed)
+# the streets and service roads the basemap draws, that this step's own download leaves out, where a Forest Service road runs along them: its number, its
+# closure and its season are the drives' business though the road isn't drawn (North Fork Fall Creek Road; 2026-12-30)
+rd["drawn"] = True
+near_fs = [g for d in (fs_open, fs_closed, mvum) if len(d) for g in d.geometry.values]
+if near_fs:
+    tree_ = shapely.STRtree(np.asarray(near_fs, dtype=object))
+    more_ = []
+    for r in REGIONS:
+        p_ = f"{raw_dir(r)}/osm_roads.gpkg"
+        if os.path.exists(p_):
+            o_ = gpd.read_file(p_).to_crs(CRS)
+            o_ = o_[~o_.highway.isin(["track"]) & o_.geom_type.eq("LineString")]
+            more_.append(o_.iloc[np.unique(tree_.query(o_.geometry.values, predicate="dwithin", distance=roadrules.MATCH_M)[0])])
+    more_ = pd.concat(more_, ignore_index=True) if more_ else gpd.GeoDataFrame(geometry=[], crs=CRS)
+    if len(more_):
+        more_ = more_[~more_.geometry.to_wkb().duplicated().values]
+        more_ = more_[drivenet.attach(more_.geometry.values, osm_here) < 0]
+        rd = pd.concat([rd, more_[["highway", "name", "access", "motor_vehicle", "geometry"]].assign(source="OSM", drawn=False)], ignore_index=True)
+        print(f"streets and service roads by a Forest Service road: {len(more_)} looked at too, not drawn")
+# whose record each road has (roadrules.py: by where it lies, its name and its number)
+(m_open, s_open), (m_closed, s_closed), (m_mv, _) = marks(rd, fs_open), marks(rd, fs_closed, closing=True), marks(rd, mvum)
 pick = lambda df, m, c: [df[c].iat[i] if i >= 0 else None for i in m]
 rd["fs_id"] = [a or b for a, b in zip(pick(fs_open, m_open, "id"), pick(fs_closed, m_closed, "id"))]
-rd["fs_level"] = pd.to_numeric(pd.Series(pick(fs_open, m_open, "oper_maint_level")).str[:1], errors="coerce").values
+if len(fs_open):          # the level that is what it takes to get up it: the lowest that holds on a quarter of the road
+    lv_ = roadrules.along(rd, m_open, fs_open, "oper_maint_level")
+    lv_["v"] = pd.to_numeric(lv_.v.astype(str).str[:1], errors="coerce")
+    rd["fs_level"] = pd.Series(range(len(rd)), index=rd.index).map(lv_[lv_.v.notna() & (lv_.share >= roadrules.SHARE_LOW)].groupby("w").v.min())
+else:
+    rd["fs_level"] = np.nan
 rd["fs_surface"] = pick(fs_open, m_open, "surface_type")
-rd["fs_closed"] = (m_closed >= 0) | pd.Series(pick(fs_open, m_open, "openforuseto")).eq("ADMIN").values
-m_mv = follow(rd, mvum)
+rd["fs_closed"] = (m_closed >= 0) & (s_closed >= s_open) | pd.Series(pick(fs_open, m_open, "openforuseto")).eq("ADMIN").values
 mvcol = lambda c: pd.Series(pick(mvum, m_mv, c) if c in mvum else [None] * len(rd), index=rd.index)
-mv_car, mv_hc = mvcol("passengervehicle").eq("open"), mvcol("highclearancevehicle").eq("open")
+rd["mv_car"], rd["mv_hc"] = mvcol("passengervehicle").eq("open"), mvcol("highclearancevehicle").eq("open")
+rd["mv_surface"] = mvcol("surfacetype")
 rd["mvum"] = mvcol("mvum_symbol_name")
 dates = lambda v: v if isinstance(v, str) and v.strip() else None
 rd["open_dates"] = [("cars " + a) if dates(a) else ("high-clearance " + b) if dates(b) else None
                     for a, b in zip(mvcol("passengervehicle_datesopen"), mvcol("highclearancevehicle_datesopen"))]
 rd["fs_id"] = rd.fs_id.fillna(mvcol("id"))
 
-# ---- classify ----
-surf = rd.surface.fillna("")
-fs_paved = rd.fs_surface.fillna("").str.match(r"^(AC|BST|PCC|P)\b")
-unpaved = surf.isin(UNPAVED) | (rd.highway == "track") & ~surf.isin(PAVED) | rd.tracktype.notna() & ~surf.isin(PAVED) \
-    | rd.fs_surface.fillna("").str.match(r"^(NAT|AGG|IMP)\b")
-osm = rd.source.eq("OSM")             # OSM's untagged roads are paved; a USFS road is paved only where USFS says so
-paved = ~unpaved & (surf.isin(PAVED) | fs_paved | (rd.highway != "track") & (surf == "") & osm)
-closed_cars = rd.motor_vehicle.isin(NO) | rd.motorcar.isin(NO) | \
-    (rd.access.isin({"no", "private"}) & ~rd.motor_vehicle.isin(OK)) | rd.fs_closed | \
-    rd.highway.eq("cycleway") & ~rd.motor_vehicle.isin(OK)              # cycleways are closed to cars by default
+# ---- classify (roadrules.classes: the order of the evidence and why) ----
 bikes_barred = rd.bicycle.isin({"no", "private", "dismount"})
 private = rd.access.eq("private") & ~rd.bicycle.isin(OK) & rd.fs_id.isna()
 wild = gpd.read_file(wilderness_path()).to_crs(CRS).union_all()   # downloaded here if 08_hike.py hasn't yet
 in_wild = rd.geometry.interpolate(0.5, normalized=True).within(wild)
-smooth = rd.smoothness.fillna("")
-four = rd["4wd_only"].eq("yes") | rd.tracktype.eq("grade5") | smooth.isin({"horrible", "very_horrible", "impassable"})
-high = rd.tracktype.isin({"grade3", "grade4"}) | smooth.isin({"bad", "very_bad"}) | rd.fs_level.eq(2)
-graded = rd.tracktype.isin({"grade1", "grade2"}) | surf.isin({"gravel", "fine_gravel", "compacted"}) | rd.fs_level.ge(3)
-# the Motor Vehicle Use Map designation wins on forest roads it covers; OSM tags and USFS levels decide elsewhere
-mv_paved = mvcol("surfacetype").fillna("").str.match(r"^(AC|BST|PCC|P)\b")
 # current fire closures (LA County's Eaton Fire layer: roads closed, or closed to vehicles only; closure areas written
 # by 02d_trails.py): closed roads go in their own class, roads closed to vehicles only are bike roads
 LAC_ = "https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer"
@@ -183,19 +196,32 @@ e_status = pd.Series(pick(eaton, follow(rd, eaton), "Status") if len(eaton) else
 areas_p = f"{SHARED}/closure_areas.gpkg"
 areas = gpd.read_file(areas_p).to_crs(CRS).union_all() if __import__("os").path.exists(areas_p) else shapely.Polygon()
 in_area = rd.geometry.interpolate(0.5, normalized=True).within(areas)
-fire_closed = e_status.eq("Closed") | in_area
+rd["fire_closed"], rd["fire_cars"] = e_status.eq("Closed") | in_area, e_status.eq("Closed Vehicles")
 rd["closed_why"] = np.where(e_status.eq("Closed"), "Eaton Fire closure (LA County / USFS)",
                             np.where(in_area, "inside the Eaton Fire closure area",
                                      np.where(e_status.eq("Closed Vehicles"), "Eaton Fire: closed to vehicles", None)))
-closed_cars = closed_cars | e_status.eq("Closed Vehicles")
-rd["cls"] = np.select([fire_closed, mv_car & mv_paved, mv_car, mv_hc, closed_cars, paved, four, high, graded],
-                      ["closed", "paved", "graded", "high_clearance", "bike", "paved", "4wd", "high_clearance", "graded"],
-                      "dirt")
+rd["cls"], rd["car"] = roadrules.classes(rd)
 drop = private | (rd.cls.eq("bike") & (bikes_barred | in_wild)) | \
     (rd.cls.eq("paved") & rd.highway.isin({"residential", "service"}))   # town streets: the basemap has them
 # a bike path is a road closed to cars only where OSM names it a road or it is a USFS road; the trail layer (02d) has
 # the others it keeps, so they aren't drawn twice
 trail_cyc = rd.highway.eq("cycleway") & ~rd["name"].fillna("").str.contains(trailrules.ROAD_NAME, case=False) & rd.fs_id.isna()
+# what the ways in and the drives need to know of a road beyond its OpenStreetMap class (drivenet.py), of the undrawn ones too: whether cars may use it in
+# mid-July and why not, how it is kept, its season
+named_ = rd["name"].fillna(rd.fs_id.map(lambda v: f"USFS road {v}" if isinstance(v, str) else None))
+rd["say"] = [roadrules.season(n if isinstance(n, str) else "An unnamed road on the way", d, q, z) for n, d, q, z in zip(named_, rd.open_dates, rd["access:conditional"], rd.seasonal)]
+july = [roadrules.open_on(d, q) is False for d, q in zip(rd.open_dates, rd["access:conditional"])]
+rd["why"] = np.where(rd.car.ne("no"), None, np.where(rd.fire_closed | rd.fire_cars, "fire closure", np.where(rd.fs_closed & ~rd.mv_car & ~rd.mv_hc, "closed to the public by the Forest Service",
+                     np.where(july, "not open to cars in mid-July", "closed to cars in OpenStreetMap"))))
+f_ = rd[rd.fs_id.notna() | rd.car.eq("no") | rd.say.notna() | rd.cls.isin(["high_clearance", "4wd", "closed"])].assign(
+    name=named_, drawn=(rd.drawn & ~drop & ~trail_cyc)).rename(columns={"access:conditional": "access_conditional"})
+f_ = f_[f_.geom_type.eq("LineString")][drivenet.FACTS + ["geometry"]]
+f_.to_file(f"{SHARED}/road_facts.tmp.gpkg")
+os.replace(f"{SHARED}/road_facts.tmp.gpkg", f"{SHARED}/road_facts.gpkg")
+m_ = f_.length / 1609.344
+print("road facts:", len(f_), "ways | mi closed to cars in mid-July, by why:", m_[f_.car.eq("no")].groupby(f_.why[f_.car.eq("no")]).sum().round().to_dict(),
+      "| kept up for cars (level 3-5):", round(m_[f_.fs_level.ge(3) & f_.car.eq("yes")].sum()), "| with a season:", round(m_[f_.say.notna()].sum()))
+drop |= ~rd.drawn
 rd = rd[~drop & ~trail_cyc].copy()
 rel = relief_at(rd.geometry.interpolate(0.5, normalized=True), REGIONS, ROOT)
 # Paved roads only in mountain terrain or on USFS roads: the basemap draws the others. Dirt roads and tracks on flat
@@ -212,13 +238,16 @@ rd = rd[keep].copy()
 rd["name"] = rd["name"].fillna(rd.fs_id.map(lambda v: f"USFS road {v}" if isinstance(v, str) else None))
 rd = rd.rename(columns={"access:conditional": "access_conditional"})
 cols = ["osm_id", "name", "ref", "highway", "cls", "surface", "tracktype", "smoothness", "fs_id", "fs_level", "seasonal",
-        "access_conditional", "mvum", "open_dates", "closed_why", "source", "geometry"]
+        "access_conditional", "mvum", "open_dates", "closed_why", "source", "car", "geometry"]
 rd[[c for c in cols if c in rd]].to_crs(4326).to_file(f"{SHARED}/access_roads.tmp.gpkg")
 os.replace(f"{SHARED}/access_roads.tmp.gpkg", f"{SHARED}/access_roads.gpkg")    # 08_hike.py may be reading it
 km = rd.length / 1000
 print("access roads:", len(rd), "ways,", round(km.sum()), "km | km by class:",
       km.groupby(rd.cls.values).sum().round().to_dict(), "| USFS records only, km by class:",
       km[rd.source.ne("OSM").values].groupby(rd.cls.values[rd.source.ne("OSM").values]).sum().round().to_dict())
+
+if os.environ.get("ROADS_ONLY") == "1":     # the roads made again and nothing else: parking_trailheads.gpkg stays as it is (offline, a dozen of its sources have no copy)
+    raise SystemExit(0)
 
 # ---- parking and trailheads ----
 p = gpd.GeoDataFrame(list(pts.values()), crs=4326).to_crs(CRS)

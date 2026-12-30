@@ -355,18 +355,18 @@ function initDrainageMap(map, ctrl) {
   const ROAD = {
     paved:          ["Paved: any car", "#ffffff", "#7a828c", null, 10, false],
     graded:         ["Graded dirt: car OK when dry", "#f3d9a4", "#8a6d3b", null, 10, true],
-    high_clearance: ["Rough dirt: high clearance", "#ffc078", "#b35900", null, 10, true],
+    high_clearance: ["Rough dirt: high clearance advised", "#ffc078", "#b35900", null, 10, true],
     "4wd":          ["Very rough: 4WD only", "#ffa8a8", "#a51d2d", [3, 2], 10, true],
     bike:           ["Closed to cars, open to bikes", "#b2f2bb", "#2b8a3e", [3, 2], 10, true],
     dirt:           ["Dirt road, condition unknown", "#e9ecef", "#7a828c", [1.5, 2], 11, true],
-    closed:         ["Closed: fire closure", "#ffc9c9", "#c92a2a", [2, 2], 10, true],
+    closed:         ["Closed to the public", "#ffc9c9", "#c92a2a", [2, 2], 10, true],
   };
   const LEVEL = {1: "closed / custodial", 2: "high-clearance vehicles", 3: "passenger cars", 4: "moderate comfort",
                  5: "high comfort"};
   const roadGroups = {}, roadLayers = {}, roadOverlays = [];
   const rw = () => Math.max(1.2, Math.min(4, 1.2 + (map.getZoom() - 10) * 0.55));
   const rtip = p => `<b>${esc(p.n || "Unnamed road")}</b><div class="dw">${ROAD[p.c][0]}</div>` +
-    [p.fs ? `USFS road ${esc(p.fs)}${p.lv ? ` · maintenance level ${p.lv} (${LEVEL[p.lv] || ""})` : ""}` : "",
+    [p.fs ? `USFS road ${esc(p.fs)}${p.lv ? ` · maintenance level ${p.lv} (${LEVEL[p.lv] || ""}${p.lx || ""})` : ""}` : "",
      p.sf ? "Surface: " + esc(p.sf) : "", p.tt ? `Track grade ${esc(String(p.tt).replace("grade", ""))} of 5` : "",
      p.sm ? "Smoothness: " + esc(String(p.sm).replace(/_/g, " ")) : "",
      p.se === "yes" ? "<span class='warn'>Seasonal road</span>" : "", p.ac ? "Restrictions: " + esc(p.ac) : "",

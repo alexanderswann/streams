@@ -2344,10 +2344,19 @@ if os.path.exists(f"{SHARED}/access_roads.gpkg"):
     ar = gpd.read_file(f"{SHARED}/access_roads.gpkg")
     ar = areaclip.cut(ar[ar.intersects(study_ll)])
     getc = lambda c: ar[c] if c in ar else pd.Series(None, index=ar.index)
-    r_feat = gpd.GeoDataFrame({"n": ar["name"], "c": ar.cls, "sf": getc("surface"), "tt": getc("tracktype"),
-                               "sm": getc("smoothness"), "fs": getc("fs_id"), "lv": getc("fs_level"),
-                               "se": getc("seasonal"), "ac": getc("access_conditional"),
-                               "mv": getc("mvum"), "od": getc("open_dates"), "cw": getc("closed_why"),
+    import drivenet, roadrules
+    # a road on land closed to the public (a city's drinking water, military land), off the public roads through it: whose rule it is, not "open to bikes"
+    in_shut = drivenet.land_rows(ar.to_crs(CRS), _closed)
+    open_land = np.array([x is None for x in in_shut], bool)
+    r_cls, lv_ = ar.cls.where(open_land, "closed"), pd.to_numeric(getc("fs_level"), errors="coerce")
+    # where a road's class goes by better evidence than how it is kept up (roadrules.classes), the card says so instead of contradicting itself
+    lx_ = pd.Series(np.select([lv_.eq(2) & r_cls.eq("paved"), lv_.eq(2) & r_cls.eq("graded"), lv_.ge(3) & r_cls.isin(["high_clearance", "4wd"])],
+                              ["; but it is paved", "; but OpenStreetMap's mappers found it smooth", "; but OpenStreetMap's mappers found it rough"], ""), index=ar.index)
+    r_feat = gpd.GeoDataFrame({"n": ar["name"], "c": r_cls, "sf": getc("surface"), "tt": getc("tracktype"),
+                               "sm": getc("smoothness"), "fs": getc("fs_id"), "lv": getc("fs_level"), "lx": lx_.where(lx_ != "", None),
+                               "se": getc("seasonal"), "ac": getc("access_conditional").map(roadrules.words_shut),
+                               "mv": getc("mvum"), "od": getc("open_dates").map(roadrules.words_open),
+                               "cw": getc("closed_why").where(open_land, pd.Series([x and x["t"] for x in in_shut], index=ar.index, dtype=object)),
                                "src": getc("source").where(lambda x: x != "OSM")},     # "USFS records only" (02e)
                               geometry=shapely.set_precision(ar.geometry.simplify(0.00004).values, 1e-5), crs=4326)
     print("access roads:")
