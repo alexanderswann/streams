@@ -4,15 +4,15 @@ measure: audit/scripts/barrier_options.py), so a build stops when this step fail
   - the barriers within 50 m (165 ft) of a drawn reach, placed on it: output/context/barriers.gpkg, the map's "Fish
     barriers" layer (06_map.py; off when the map opens)
   - per reach (output/<area>/<range>/barriers_streams.csv): bd, the popup's "Fish barrier downstream" line (the nearest
-    complete or partial barrier below the reach's middle, how far down, and how many crossings not assessed lie
+    barrier below the reach's middle, how far down, and how many crossings not assessed lie
     before it); bd_mi its distance (mi); nat_c, a complete natural barrier (a fall, a cascade, an agency's natural
     barrier) lies downstream; c_norec, the nearest complete barrier downstream has no trout record on any reach above
     it (a survey's or a record's trout, a designated trout water, stocking); n_norec, the same for the nearest
     complete natural barrier; nat_found, a trout native to the map's states was found above that barrier (a survey, a
     sighting, a DNA test, each at its own place; never a stocking list); nat_h and nh_norec, the same two with an unrated fall of 10 ft or more counted as
     complete (for the options' measure only)
-A barrier removed or a passage restored (the inventories' removals, the Forest Service's completed passage work) is on
-the layer and blocks nothing; a passable one is on the layer and blocks nothing.
+A barrier removed or a passage restored (the inventories' removals, the Forest Service's completed passage work) and a
+breached dam are on the layer and block nothing; a passable one is on the layer and blocks nothing.
 """
 import os, re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
@@ -201,7 +201,7 @@ def native_above(k):
     r = int(b.reach[k])
     return bool(nat_in[r] or nat_at[r] < b.t[k])
 
-BLOCK = {"complete", "partial"}
+BLOCK = {"complete", "partial", "barrier"}
 on_reach = {}
 for k, r in b.iterrows():
     on_reach.setdefault(int(r.reach), []).append((float(r.t), k))
@@ -258,7 +258,7 @@ def from_middle(i, F, count_unknown=False):
     return j, dd + 0.5 * L, u + unk
 
 
-STATUS = {"complete": "complete barrier", "partial": "partial barrier", "unknown": "passage not assessed",
+STATUS = {"complete": "complete barrier", "partial": "partial barrier", "barrier": "barrier, how bad is not known", "breached": "breached", "unknown": "passage not assessed",
           "passable": "passable", "removed": "removed or passage restored", "planned": "passage work planned"}
 
 
