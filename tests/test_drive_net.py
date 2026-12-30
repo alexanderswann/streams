@@ -41,7 +41,8 @@ with tempfile.TemporaryDirectory() as d:
     base = dict(type="Feature", properties=dict(FeatClass="Fee", Own_Type="FED", Mang_Name="DOD", Des_Tp="MIL", Pub_Access="XA", Unit_Nm="Camp Nine"),
                 geometry=mapping(box(X - 9400, Y - 3000, X - 7000, Y + 3000)))
     with gzip.open(f"{shared}/netcache/land-x.json.gz", "wt") as f:
-        json.dump({"fetched": "2026-12-01T00:00:00", "what": "PAD-US land", "data": [pub, base]}, f)
+        line_ = dict(type="Feature", properties=dict(Own_Type="FED", FeatClass="Proclamation", Pub_Access="XA"), geometry=mapping(box(X - 50, Y - 500, X + 9800, Y + 2000)))
+        json.dump({"fetched": "2026-12-01T00:00:00", "what": "PAD-US land", "data": [pub, base, line_]}, f)
     lots = [Point(X + 7290, Y + 430)]
     r, out = D.build(roads, shared, CRS, lots=lots, quiet=True)
     by = lambda n: r[r["name"].eq(n)]

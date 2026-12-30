@@ -138,13 +138,14 @@ def pieces(lines):
 # ---- whose road is it ----
 def public_land(folder):
     """The land a public list has (PAD-US as 11c_land.py last read it: owned by the federal, a state's or a local government, or open to all whoever owns
-    it, as a land trust's preserve; not an easement), or None."""
+    it, as a land trust's preserve or an easement for the public; not a forest's outer line or a scenic river's, with private land inside), or None."""
     feats = closedwaters.padus(folder)
     if feats is None:
         return None
     own = {"FED", "STAT", "LOC", "DIST", "JNT", "TERR"}
-    g = [shapely.geometry.shape(f["geometry"]) for f in feats
-         if f.get("geometry") and (f["properties"].get("Own_Type") in own or f["properties"].get("Pub_Access") == "OA") and f["properties"].get("FeatClass") != "Easement"]
+    p = lambda f: tuple(f["properties"].get(k) for k in ("FeatClass", "Own_Type", "Pub_Access"))
+    here = lambda cls, who, access: cls == "Fee" and who in own or cls in ("Fee", "Easement") and access == "OA"
+    g = [shapely.geometry.shape(f["geometry"]) for f in feats if f.get("geometry") and here(*p(f))]
     return shapely.make_valid(np.asarray(g, dtype=object)) if g else np.zeros(0, object)
 
 
