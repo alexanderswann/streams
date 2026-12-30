@@ -13,7 +13,8 @@ def block(start):
     a = src.index("\n" + start) + 1
     m = re.compile(r"\n(?=[^\s)\]}])").search(src, src.index("\n", a) if src[a:a + 3] == "def" else a)
     return src[a:m.start()]
-for start in ("SEASONAL = ", "_MON = ", "END_WORDS = ", "def text_end(", "def season_rule("):
+g["roadclosures"] = rc
+for start in ("SEASONAL = ", "def text_end(", "def season_rule("):
     exec(block(start), g)
 row = lambda **k: types.SimpleNamespace(**{**dict(road="X Road", reason="", placed=True, gate=None, counts=None, t0=pd.NaT, t1=pd.NaT), **k})
 says = lambda **k: g["season_rule"](row(**k))
@@ -23,6 +24,13 @@ assert says(t0=D(2025, 12, 24), reason="Emergency Work · Full closure")[0] and 
 assert not says(t1=D(2027, 5, 14), reason="closed for the season (open 5/14–10/11 this year)")[0] and "until May 14" in says(t1=D(2027, 5, 14), reason="closed for the season")[2]
 assert not says(reason="Upcoming Storm")[0] and not says(reason="EMERGENCY CLOSURE STORM EVENT · Full closure")[0] and not says(reason="The highway is closed for the season.")[0]
 assert says(reason="Wash Out Due To Storms")[0] and says(reason="Storm damage")[0]                                  # what a storm broke stays broken
+# the end by its own words: what is said of the closure, not what is open meanwhile; the last of several days
+teton = "closed to cars: over-snow travel only \u00b7 Groomed road is open to skiing, snowshoeing, and hiking from mid-December to mid-March. The Teton Park Road is closed to vehicles Nov. 1-Apr. 30 (Taggart Lake Trailhead to Signal Mountain Lodge)."
+ends = lambda t: g["text_end"](t)[1]
+assert ends(teton) == "Apr 30" and ends(teton + " \u00b7 Seasonal Closure Nov1 to May1.") == "May 1" and "Apr 30" in says(reason=teton)[2], (ends(teton), says(reason=teton))
+assert ends("closed November 1 until mid-May based on conditions") == "mid-May" and ends("Seasonal Closure End of Winter Use Through May31.") == "May 31" and ends("not open until late June") == "late-Jun"
+assert ends("Open May 1 to October 31.") is None and ends("Closed from Exit 5 to Marion and through Augusta") is None and ends("Closed to Junction Road") is None
+assert ends("Closed through January 2027") == "Jan" and rc.said_end(teton, g["NOW"]) == dt.datetime(2027, 4, 30, 23, 59)
 # a bridge: a state's list counts, whatever creek it crosses; the national one alone on a small road only
 assert says(reason="Bridge closed to all traffic over Wet Weather Stream (VDOT bridge list, inspected Jul 2025)")[0]
 no = says(road="SR 73", counts=False, reason="Bridge closed to all traffic over Little River (national bridge list of 2025, inspected Oct 2023; no word of the state's own)")
