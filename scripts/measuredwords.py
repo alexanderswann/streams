@@ -61,8 +61,8 @@ def flow_words(r, natural, gauge):
     if k != GUESS:
         return k
     src = "a model of natural flow" if natural else "rainfall and this area's gauges"
-    if _text(r, "low_from") == "map":
-        src = src.replace(" and ", ", ") + " and flows USGS measured on creeks around here"
+    if _text(r, "low_from") in ("map", "like"):         # (handflow.py: by the places around, or half by what all maps' places taught)
+        src = src.replace(" and ", ", ") + " and flows USGS measured on creeks " + ("like it" if _text(r, "low_from") == "like" else "around here")
     return f"{GUESS} from {src}"
 
 

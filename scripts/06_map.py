@@ -973,7 +973,7 @@ def low_line(r):
     if how in measuredwords.GAUGED and note:
         return f"{figs}: {note}"
     # (a place measured too little to go by alone: the figure is the model's, which the row's first words don't say then)
-    return figs + (f", by the flow model{' and flows USGS measured on creeks around here' if how == 'map' else ''}; {note}" if note else "")
+    return figs + (f", by the flow model{' and flows USGS measured on creeks ' + ('like it' if how == 'like' else 'around here') if how in ('map', 'like') else ''}; {note}" if note else "")
 
 
 def flow_row(r):
