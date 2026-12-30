@@ -29,13 +29,17 @@ OPEN_ACCESS = OPEN_TAGS | {"public", "destination"}
 FACTS = ["osm_id", "name", "highway", "cls", "car", "why", "fs_id", "fs_level", "open_dates", "access_conditional", "seasonal", "say", "source", "drawn"]
 
 
+def known(shared):
+    """Has 02e_access.py written what is known of this map's roads?"""
+    return os.path.exists(f"{shared}/road_facts.gpkg")
+
+
 def facts(shared, crs):
     """02e's facts about the roads, or None where the road layer was made before them."""
-    p = f"{shared}/road_facts.gpkg"
-    if not os.path.exists(p):
+    if not known(shared):
         print("NOTE no road_facts.gpkg: 02e_access.py hasn't run since 2026-12-30; the drives go by OpenStreetMap's tags alone")
         return None
-    return gpd.read_file(p).to_crs(crs)
+    return gpd.read_file(f"{shared}/road_facts.gpkg").to_crs(crs)
 
 
 # ---- the same road in two files ----
