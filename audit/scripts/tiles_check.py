@@ -36,6 +36,9 @@ for area in AREAS:
         p = dict(f["properties"])
         if i >= n0:
             p["lk"] = 1
+        # whose land the banks are (tiles.land_letter, the public access filter): made with the tiles and not in the data; tiles from before it have none
+        if "ld" in df.columns and tiles.land_letter(p):
+            p["ld"] = tiles.land_letter(p)
         if i not in df.index:
             continue
         row = df.loc[i]
