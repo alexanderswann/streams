@@ -4976,7 +4976,7 @@ def _tn_uses():
     r = pd.read_csv(TN_USES, dtype=str, keep_default_na=False)
     _county_area("TN", "x")                       # (loads the county file once)
     if _CTY_GEOM is False or not len(_named_lines()):
-        return []
+        return [], []
     tn = _CTY_GEOM.geometry[_CTY_GEOM.STUSPS == "TN"].union_all().buffer(200)
     nl = _named_lines()
     nl = nl[nl.intersects(tn)]
@@ -5012,11 +5012,11 @@ def _tn_uses():
         print(f"Tennessee's trout streams: {len(rows)} drawn, {sum(w != NOT_HERE for *_, w in lost)} not: "
               + "; ".join(f"{s} ({t}: {w})" for s, t, _, w in lost if w != NOT_HERE))
     if not rows:
-        return []
+        return [], []
     g = gpd.GeoDataFrame(dict(name=[x[0] for x in rows], use=[x[1] for x in rows]), geometry=[x[2] for x in rows], crs=CRS)
     ts, nr = g[g.use == "TS"], g[g.use == "NRTS"]
     _class_waters(ts, ts["name"], "Trout stream (TDEC use class)")
-    return [_waters(nr, nr["name"], "Naturally reproducing trout stream (TDEC use class)")] if len(nr) else []
+    return [], [_waters(nr, nr["name"], "Naturally reproducing trout stream (TDEC use class)")] if len(nr) else []
 
 
 def _tn_name(x):
@@ -5030,7 +5030,7 @@ def _tn_name(x):
 def _tn():
     _west("TN")
     _tn_more()          # TWRA's schedule and report tables, archived PDFs, small layers: read by _settle
-    ev, wa = [], _tn_uses()
+    ev, wa = [], []
     # the stocking sites of TWRA's current program (its fishing map's layer; no dates in it)
     # (with each site's NumStocked, 2026-12-03: TWRA's yearly number for the site, no date; set on about 3 sites in 5)
     s = _try("tn_stocking_n", f"{TWRA}/TWRA_Trout_Stocking_Locations/FeatureServer/0",
@@ -7311,7 +7311,7 @@ _BY_SOURCE = (("cdfw_trout", _ca_plan), ("ct_trout", _ct), ("vt_trout", _vt), ("
               ("or_trout", _or_deq), ("wa_trout", _wa_rules), ("cdfw_trout", _ca_uses), ("wy_trout", _wy_classes), ("wy_trout", _yct), ("id_trout", _yct), ("cdfw_trout", _lct), ("nv_trout", _lct),
               ("cdfw_trout", _ca_rules), ("ct_trout", _ct_broodstock), ("nj_trout", _nj_zone), ("or_trout", _or_more), ("edna", _edna), ("nc_trout", _nc_genetics), ("cdfw_trout", _socal_refuge), ("ma_trout", _ma_brook), ("wsr", _wsr), ("mt_trout", _mt), ("co_trout", _co), ("ut_trout", _ut), ("nv_trout", _nv),
               ("wv_trout", _rated), ("id_trout", _id_spawning), ("vt_trout", _vt_catches),
-              ("ga_trout", _ga_catches), ("or_trout", _blm_or), ("wa_trout", _blm_or), ("tn_trout", _twra_restored),
+              ("ga_trout", _ga_catches), ("or_trout", _blm_or), ("wa_trout", _blm_or), ("tn_trout", _twra_restored), ("tn_trout", _tn_uses),
               ("nm_trout", _nm), ("az_trout", _az), ("nh_trout", _nh), ("ky_trout", _ky),
               ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
 _done = None
@@ -7319,7 +7319,7 @@ def _load():
     global _done
     if _done is None:
         ev, wa = [], []
-        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _classes[:], _plans[:], _notices[:], _fish[:], _missing[:], _dna[:]
+        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _classes[:], _listed[:], _plans[:], _notices[:], _fish[:], _missing[:], _dna[:]
         for src, fn in _BY_SOURCE + (("streamnet", _streamnet), ("streamnet", _streamnet_counts), ("wqp_fish", _wqp), ("nfhp_fish", _nfhp),
                                       ("usgs_bkt", _usgs_bkt), ("edi_fish", _edi), ("cdfw_lakes", _cdfw_lakes),
                                       ("shen_fish", _shen_fish), ("usgs_shen_valley", _usgs_shen_valley),
@@ -7329,7 +7329,7 @@ def _load():
                                                                              else any(has(x) for x in _SN_STATES) if src == "streamnet"
                                                                              else has("cdfw_trout")):
                 before, k0, s0, w0, f0 = netfetch.stale_names(), len(_stk), len(_sal_ev), len(_sal_wa), len(_fish)
-                marks = [len(x) for x in (_lists, _events, _classes, _plans, _notices)]
+                marks = [len(x) for x in (_lists, _events, _classes, _listed, _plans, _notices)]
                 try:
                     e, w = fn() or ([], [])
                 except (netfetch.FetchError, requests.RequestException, netfetch.NetworkDown) as ex:
@@ -7342,7 +7342,7 @@ def _load():
                     print(f"NOTE: SOURCE NOT READ: {src} ({fn.__name__.strip('_')}): {why}; left out of this build")
                     for x_, n_ in zip((_stk, _sal_ev, _sal_wa, _fish), (k0, s0, w0, f0)):
                         del x_[n_:]
-                    for x_, n_ in zip((_lists, _events, _classes, _plans, _notices), marks):
+                    for x_, n_ in zip((_lists, _events, _classes, _listed, _plans, _notices), marks):
                         del x_[n_:]
                     st_ = fn.__name__.strip("_").split("_")[0].upper()
                     _missing.append(dict(state=st_ if len(st_) == 2 else "", source=src, reason=why))
