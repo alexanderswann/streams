@@ -66,7 +66,7 @@ if (( r2 != 99 )); then
   # folders of many small files: the drive gives every file 1 MB at least (12,000 files of 4 GB took 12 GB and more on
   # 2026-12-28, with 16 GB left), so each of those goes over as one archive below
   guarded $COMMON --delete --exclude '/baselines/' --exclude '/.venv/' --exclude '/numba/' --exclude '/local/fishing-*/' \
-    --exclude '/local/recv-*/' --exclude '/local/scratch-saved-*/' --exclude '/publish/streams-site/' \
+    --exclude '/local/recv-*/' --exclude '/local/work.noindex/' --exclude '/local/scratch-saved-*/' --exclude '/publish/streams-site/' \
     --exclude '/publish/alexanderswann.github.io/' \
     --exclude '/data/raw/' --exclude '/output/*/context/stored/' $T/ "$X/project-copy/"; r1=$?
   for d in $T/local/scratch-saved-*(N/); do
