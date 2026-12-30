@@ -135,7 +135,8 @@ def park_use(v):
 
 
 def table(path=RULES):
-    """data/bike_rules.csv: rows of dict(kind, where, match, bike, whole, words, ebike, when, source, url, read)."""
+    """data/bike_rules.csv: rows of dict(kind, where, match, bike, whole, words, ebike, when, source, url, read). match: a pattern for a trail's names, or for
+    "(fire road)". bike: "Y" the trails are open; "part" as far as their old road goes; "posted" where a sign or a pavement says so (OpenStreetMap has it)."""
     with open(path, encoding="utf-8", newline="") as f:
         return [r for r in csv.DictReader(f)]
 
@@ -194,7 +195,8 @@ def decide(d, rows=()):
     fs, csp, inv, use = s("fs_bike"), s("csp"), s("inv"), s("park_use")
     pl = d["park_list"] if "park_list" in d else pd.Series([None] * n, index=d.index, dtype=object)
     on = pd.Series([isinstance(x, dict) and x["bike"] == "Y" for x in pl], index=d.index)
-    onpart = pd.Series([isinstance(x, dict) and x["bike"] == "part" for x in pl], index=d.index) & (osm_yes | path | fire)     # opened as far as its gravel goes: where the map has it so
+    half = lambda w: pd.Series([isinstance(x, dict) and x["bike"] == w for x in pl], index=d.index)
+    onpart = half("part") & (osm_yes | path | fire) | half("posted") & (osm_yes | path)     # opened as far as its gravel goes: where the map has it so
     unlisted = pd.Series([isinstance(x, dict) and x["bike"] == "N" for x in pl], index=d.index)
     park = s("park").ne("") | b("park_rec")
     agency = s("official")

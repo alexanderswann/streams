@@ -475,7 +475,9 @@ gu["winter"] = None
 sn_ = np.flatnonzero(gu.get("snow_trail", pd.Series(False, index=gu.index)).fillna(False).to_numpy(bool))
 if len(sn_):
     m_sn = follow(gu.iloc[sn_], fs_tr[fs_snow]) if fs_snow.any() else np.full(len(sn_), -1)
-    gu.iloc[sn_, gu.columns.get_loc("winter")] = [fs_kind[np.flatnonzero(fs_snow)[i]]["winter"] if i >= 0 else "snow trail" for i in m_sn]
+    # (not one the Forest Service also has a summer record of, with its uses: Swan's Mill, a bike trail in summer)
+    gu.iloc[sn_, gu.columns.get_loc("winter")] = [None if w_ else fs_kind[np.flatnonzero(fs_snow)[i]]["winter"] if i >= 0 else "snow trail"
+                                                  for i, w_ in zip(m_sn, gu.fs_bike.iloc[sn_].notna())]
 m_np = follow(gu, np_tr)
 gu["park_use"] = [bikerules.park_use(v) for v in val(np_tr, m_np, "TRLUSE")]
 gu["uses_park"] = [None if not isinstance(v, str) else "walkers and horses" if re.search(r"(?i)pack|saddle|horse", v) else "walkers" for v in val(np_tr, m_np, "TRLUSE")]
@@ -503,7 +505,7 @@ gu["park"] = [codes.get(u_, u_) if u_ else None for u_ in park_land]
 gu["park_rec"] = rec_ & (gu.park.notna() | (m_fs < 0))
 gu["park"] = gu.park.where(gu.park.notna(), unit_.where(gu.park_rec, None))
 gu["park_use"] = gu.park_use.where(gu.park_rec | gu.park.notna(), "")
-gu["park_list"] = bikerules.lists(bike_rows, gu.park, zip(gu["name"], gu.off_name, val(np_tr, m_np, "TRLNAME"), val(nps, m_nps, "NAME1")))
+gu["park_list"] = bikerules.lists(bike_rows, gu.park, zip(gu["name"], gu.off_name, val(np_tr, m_np, "TRLNAME"), val(nps, m_nps, "NAME1"), "(" + gu.kind + ")"))
 
 e_status = val(eaton, follow(gu, eaton), "Status").fillna("")
 in_area = mid_pts.within(eaton_areas.union_all()) if len(eaton_areas) else pd.Series(False, index=gu.index)

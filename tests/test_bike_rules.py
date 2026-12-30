@@ -19,7 +19,7 @@ def one(**k):
     if "own_name" not in d:
         d["own_name"] = d["name"]
     if "park" in d:
-        d["park_list"] = B.lists(rows, d.park, [(d.name.iat[0] if isinstance(d.name, pd.Series) else None, d["name"].iat[0])])
+        d["park_list"] = B.lists(rows, d.park, [(d["name"].iat[0], f"({d['kind'].iat[0]})")])
     r = B.decide(d, rows).iloc[0]
     return r
 
@@ -66,7 +66,7 @@ assert one(**nps, name="Schuylkill River Trail", highway="cycleway", park="VAFO"
 assert one(**nps, name="C&O Canal Towpath", highway="cycleway", park="CHOH").bike == "yes"                   # a bike path stays one where the park says nothing
 assert one(**nps, name="Gatlinburg Trail", park="GRSM").bike == "yes" and one(**nps, name="Alum Cave Trail", park="GRSM", bicycle="yes").bike == "no"
 assert one(**nps, name="Deep Creek Trail", park="GRSM", kind="fire road", highway="track").bike == "yes" and one(**nps, name="Deep Creek Trail", park="GRSM").bike == "no"      # as far as its gravel
-assert one(**nps, park="BLRI", bicycle="designated").bike == "no" and one(**nps, park="SHEN", kind="fire road", highway="track").bike == "unlikely"
+assert one(**nps, park="BLRI", bicycle="designated").bike == "no" and one(**nps, park="BLRI", kind="fire road", highway="track").bike == "unlikely"
 assert one(name="Lost Trail", park="SHEN", bicycle="yes").bike == "no"                                      # inside a park's land, not in its records
 
 # ---- 3. the long trails, by route and by every name the records give them; not what only leads to one ----
@@ -146,11 +146,21 @@ fsr = gpd.GeoDataFrame(dict(trail_name=["OAK", "OAK", "OA K"]), geometry=[z(lamb
 assert T.by_name(w3, [-1] * 4, fsr, ("trail_name",)).tolist()[2] in (1, 2) and T.by_name(w3, [-1, -1, 0, -1], fsr, ("trail_name",)).tolist() == [-1, -1, 0, -1]
 assert trailtable.copied_by_ndt("Connecticut Department of Energy and Environmental Protection") and not trailtable.copied_by_ndt("U.S. Forest Service")
 
+# ---- parks whose list opens a trail only where a sign or a surface says so, or all their old roads ----
+in_park = lambda unit, name, **k: one(name=name, park=unit, **k)
+assert in_park("SHEN", "Rapidan Road", kind="fire road", bicycle="yes").bike == "yes" and in_park("SHEN", "Rapidan Road", kind="fire road").bike == "unlikely"
+assert in_park("SHEN", "Weakley Hollow Fire Road", kind="fire road").bike == "no"
+assert in_park("CHAT", "Cochran Shoals - Trail System", bicycle="yes").bike == "yes" and in_park("CHAT", "Cochran Shoals - Trail System").bike == "no"
+assert in_park("CHAT", "Gold Branch - Trail System", bicycle="yes").bike == "no"
+assert in_park("HOFU", "Horse-Shoe Trail", bicycle="yes").bike == "yes" and in_park("HOFU", "Raccoon Trail", bicycle="yes").bike == "no"
+assert in_park("FRST", "", kind="fire road", highway="track").bike == "yes" and in_park("FRST", "Buzzards Trail").bike == "no"
+assert in_park("NERI", "Glade Creek Trail").bike == "yes" and in_park("NERI", "Glade Creek Falls Trail").bike == "no" and in_park("NERI", "Brooklyn Miner's Connector Trail").bike == "yes"
+
 # ---- the table: every rule has its page and day ----
 for x in rows:
     assert x["source"] and x["url"].startswith("https://") and x["read"][:3] == "202" and x["words"], x
 assert B.lists(rows, ["VAFO", "VAFO", "SHEN", None], [("Chapel Trail",), ("Knox Trail",), ("x",), ("Chapel Trail",)])[0]["bike"] == "Y"
-assert [x and x["bike"] for x in B.lists(rows, ["VAFO", "SHEN"], [("Knox Trail",), ("x",)])] == ["N", None]
+assert [x and x["bike"] for x in B.lists(rows, ["VAFO", "BLRI"], [("Knox Trail",), ("x",)])] == ["N", None]
 
 # ---- 10. a ride along what our own label forbids carries the warning ----
 src = page("08_hike.py")
