@@ -7,23 +7,81 @@ two junctions, a closed bridge). "Along" is measured on the closure (the distanc
 on it), so a road that only meets or crosses the closure stays open. Cutting BUF_M around the closure out of every road
 severed the roads it met: Teton Park Road where the Jenny Lake Loop joins it, Lower Gros Ventre Road at the foot of
 Mormon Row (2026-11-22).
-A spot closure (07 draws a point closure as a ring SPOT_R m round it) closes every road through the ring, as before:
-which road at the point is closed isn't known.
+A spot closure (07 draws a point closure as a ring 60 m round it: a bridge, a gate) closes one road at the point, not every road through the
+ring (it did until 2026-12-30: a bridge of MLK Jr. Drive shut the Schuylkill Expressway beside it, a town bridge Vermont's Route 12): the road
+it names, by name or number; else the nearest small road without a number; none where all are bigger. An agency's gate stands at the mouth of its
+own service road, and shuts neither a street nor the public road it opens on (spot_roads).
 """
 import datetime as dt, re
-import numpy as np, shapely
+import numpy as np, shapely, shapely.ops
 
 BUF_M, ALONG_M, MOST = 25.0, 100.0, 0.8
+RING_M = 85.0         # a ring's reach: its 60 m and BUF_M
 SPOT_MAX = 400.0      # 07's rings are 2 pi x 60 m = 377 m round; a closed loop shorter than this is a spot closure
+
+
+def ring(g):
+    """07's ring round a point closure, as a line, or None. (GeoPackages of mixed layers give it back as a multi-line of one part.)"""
+    if g is not None and g.geom_type == "MultiLineString" and shapely.get_num_geometries(g) == 1:
+        g = shapely.get_geometry(g, 0)
+    return g if g is not None and g.geom_type in ("LineString", "LinearRing") and g.is_ring and g.length < SPOT_MAX else None
 
 
 def is_spot(g):
     """True for 07's ring round a point closure."""
-    return g is not None and g.geom_type == "LineString" and g.is_ring and g.length < SPOT_MAX
+    return ring(g) is not None
 
 
-def closing(lines, closures):
-    """For each road line of `lines`: the indices of the `closures` (lines) that close it, by the module's rule."""
+_BIG = {f"{c}{x}" for c in ("motorway", "trunk", "primary", "secondary") for x in ("", "_link")}
+_SMALL = {"service", "track", "path", "footway", "cycleway", "bridleway"}
+_TYPES = re.compile(r"(?i)\b(?:state game lands?|road|rd|street|st|avenue|ave|drive|dr|lane|ln|highway|hwy|parkway|pkwy|route|rte|rt|trail|bridge|gate|the|north|south|east|west|[nsew]|"
+                    r"closed|state|county|township|twp|town|forest|service|co|sr|cr|us|tr|fs|fr|over|near|jr|sr)\b\.?")
+
+
+def words_of(name):
+    """The words of a road's name that tell it from another ("T-328 CREPS ROAD" -> {"creps"}), and its numbers ("SR 1456" -> {"1456"})."""
+    t = re.sub(r"\([^)]*\)", " ", str(name or "")).lower()
+    return {w for w in re.findall(r"[a-z]{3,}", _TYPES.sub(" ", t))}, set(re.findall(r"\d+", t))
+
+
+def spot_roads(p, road, gate, lines, cand, names, classes, refs=None):
+    """The road lines (of `cand`, indices into lines) a spot closure at p closes. refs: 02e's roads near by (name, ref, geometry), which carry the
+    numbers a range's own roads don't."""
+    cand = [i for i in cand if lines[i] is not None and not lines[i].is_empty]
+    if not cand:
+        return []
+    far = {i: shapely.distance(lines[i], p) for i in cand}
+    want, nums = words_of(road)
+    name = lambda i: names[i] if isinstance(names[i], str) else ""
+    # by name: every line of that name through the ring
+    hit = [i for i in cand if want and want & words_of(name(i))[0] and len(want & words_of(name(i))[0]) >= min(len(want), len(words_of(name(i))[0]))]
+    if not hit and nums and not gate and refs is not None and len(refs):      # by number
+        for r in refs[refs.ref.notna() & refs.geometry.distance(p).lt(RING_M)].itertuples():
+            if nums & set(re.findall(r"\d+", str(r.ref))) and ("interstate" in str(road).lower() or not re.match(r"I[ -]?\d", str(r.ref))):
+                hit += [i for i in cand if same_road(lines[i], r.geometry, p)]
+    if hit:
+        return sorted(set(hit))
+    if gate:
+        near = [i for i in cand if classes[i] in _SMALL or classes[i] == "unclassified" and not name(i)]
+    else:
+        numbered = refs[refs.ref.notna()].geometry.values if refs is not None and len(refs) else []
+        near = [i for i in cand if classes[i] not in _BIG and not any(same_road(lines[i], g, p) for g in numbered)]
+    if not near:
+        return []
+    k = min(near, key=lambda i: far[i])
+    # ... and the other pieces and copies of that road (a way is split at its bridges; two ranges carry the same one)
+    return [i for i in near if i == k or same_road(lines[i], lines[k], p) or name(k) and name(i) == name(k)]
+
+
+def same_road(a, b, p, tol=3.0):
+    """True where two lines are the same road at p: the nearest point of either lies on the other."""
+    q = shapely.line_interpolate_point(a, shapely.line_locate_point(a, p)) if a.geom_type == "LineString" else shapely.ops.nearest_points(a, p)[0]
+    return shapely.distance(b, q) < tol and shapely.distance(p, q) < RING_M
+
+
+def closing(lines, closures, roads=None, said=None, refs=None):
+    """For each road line of `lines`: the indices of the `closures` (lines) that close it, by the module's rule. roads: (names, classes) of the
+    lines; said: (road, gate) of the closures; refs: see spot_roads. Without roads and said a spot closes every road through its ring."""
     lines = np.asarray(lines, dtype=object)
     out = [[] for _ in range(len(lines))]
     if not len(lines):
@@ -32,8 +90,11 @@ def closing(lines, closures):
     for j, cg in enumerate(np.asarray(closures, dtype=object)):
         if cg is None or cg.is_empty:
             continue
-        if is_spot(cg):
-            for i in tree.query(cg.buffer(BUF_M), predicate="intersects"):
+        if (rg := ring(cg)) is not None:
+            hit = tree.query(shapely.Polygon(rg).buffer(BUF_M), predicate="intersects")
+            if roads is not None and said is not None:
+                hit = spot_roads(shapely.Polygon(rg).centroid, said[0][j], said[1][j], lines, hit, roads[0], roads[1], refs)
+            for i in hit:
                 out[i].append(j)
             continue
         hit = {}
@@ -57,29 +118,55 @@ def closing(lines, closures):
 
 def buffers(closures):
     """The BUF_M buffer of each closure: the stretch of a road it closes is the part inside it."""
-    return [g.buffer(BUF_M) if g is not None and not g.is_empty else shapely.Polygon() for g in np.asarray(closures, dtype=object)]
+    return [shapely.Polygon() if g is None or g.is_empty else (g if ring(g) is None else shapely.Polygon(ring(g))).buffer(BUF_M) for g in np.asarray(closures, dtype=object)]
 
 
-def cut(lines, closures):
+def cut(lines, closures, roads=None, said=None, refs=None):
     """The road lines with the stretches their closures close taken out (other lines unchanged)."""
     lines = np.asarray(lines, dtype=object).copy()
     bufs = buffers(closures)
-    for i, js in enumerate(closing(lines, closures)):
+    for i, js in enumerate(closing(lines, closures, roads, said, refs)):
         if js:
             lines[i] = lines[i].difference(shapely.union_all([bufs[j] for j in js]))
     return lines
 
 
-def closed_parts(lines, closures, pad=5.0):
+def closed_parts(lines, closures, pad=5.0, roads=None, said=None, refs=None):
     """(row indices, the closed stretch of each of those lines, `pad` m longer at the ends)."""
     lines = np.asarray(lines, dtype=object)
     bufs = buffers(closures)
     rows, geoms = [], []
-    for i, js in enumerate(closing(lines, closures)):
+    for i, js in enumerate(closing(lines, closures, roads, said, refs)):
         if js:
             rows.append(i)
             geoms.append(lines[i].intersection(shapely.union_all([bufs[j].buffer(pad) for j in js])))
     return np.array(rows, dtype=int), geoms
+
+
+# ---- the roads no visitor's car may use in mid-July, whatever closure lists say ----
+SHUT_TAGS = {"no", "private", "forestry", "agricultural", "permit", "official", "emergency", "delivery"}        # OSM's access and motor_vehicle
+
+
+def open_on(dates, md="07-15"):
+    """True where the Forest Service's vehicle map opens a road to cars on the day md ("cars 04/01-12/15,..."; a window may run over New Year),
+    False where not, None where it gives no dates or a stub of a few days ("01/01-01/02"), which says nothing."""
+    m = re.match(r"cars ([\d/,\- ]+)$", str(dates or "").strip())
+    w = re.findall(r"(\d\d)/(\d\d)-(\d\d)/(\d\d)", m[1]) if m else []
+    if not w:
+        return None
+    w = [(f"{a}-{b}", f"{c}-{d}") for a, b, c, d in w]
+    day = lambda x: (int(x[:2]) - 1) * 30.4 + int(x[3:])
+    if sum((day(b) - day(a)) % 365 for a, b in w) < 10:
+        return None
+    return any(a <= md <= b if a <= b else md >= a or md <= b for a, b in w)
+
+
+def fs_shut(ar):
+    """The Forest Service's roads (02e's access_roads.gpkg) shut to cars in mid-July: on its record of roads closed to the public (class "bike"
+    there), or open by its vehicle map in other months only. Its small roads: not a street or a highway it also has a number for."""
+    fs = ar.fs_id.notna().to_numpy() & ~ar.highway.isin(_BIG | {"tertiary", "tertiary_link", "residential", "living_street", "cycleway"}).to_numpy()
+    off = np.array([open_on(d) is False for d in ar.open_dates], bool) if "open_dates" in ar else np.zeros(len(ar), bool)
+    return ar[fs & (ar.cls.eq("bike").to_numpy() | off)]
 
 
 # ---- what a closure's words say of its road (06_map.py; 07_road_closures.py asks named_in) ----
