@@ -58,6 +58,11 @@ with tempfile.TemporaryDirectory() as d:
     # a driveway, and the branch beside the way to the lot, start nothing; the way to the lot, a named or opened one, one on public land do
     svc = r[r.highway.eq("service")]
     assert [(round(g.coords[-1][0] - X), bool(q)) for g, q in zip(svc.geometry, svc.doubt)] == [(8000, True), (7000, False), (7300, False), (6700, True), (2000, False), (2500, False), (9000, False)]
+    # a road a state's list calls private: no way in starts there, though a drive to a public place beyond may take it at its pace; nor a town road's own list-less neighbour
+    facts3 = pd.concat([facts, gpd.GeoDataFrame([fact(roads.geometry[10], name="Church Lane", highway="service", whose="private"), fact(roads.geometry[13], name="Highway 9", highway="secondary", whose="private")], crs=CRS)])
+    facts3.to_file(f"{shared}/road_facts.gpkg")
+    r3 = D.build(roads, shared, CRS, lots=lots, quiet=True)[0].set_index("name")
+    assert r3.loc["Church Lane", ["doubt", "slow"]].tolist() == [True, False] and not r3.doubt["Highway 9"]
     # an ordinary road that is rough dirt: driven, and said; with the switch off it is ridden
     facts2 = pd.concat([facts, gpd.GeoDataFrame([fact(roads.geometry[13], highway="secondary", name="Highway 9", fs_level=2.0, cls="high_clearance")], crs=CRS)])
     facts2.to_file(f"{shared}/road_facts.gpkg")

@@ -56,7 +56,7 @@ local = gpd.GeoDataFrame(local[~local.geometry.to_wkb().duplicated().values], cr
 _lots = gpd.read_file(f"{SHARED}/parking_trailheads.gpkg").to_crs(CRS).geometry.values if os.path.exists(f"{SHARED}/parking_trailheads.gpkg") else []
 local, shut_roads = drivenet.build(local, SHARED, CRS, lots=_lots)
 roads = gpd.GeoDataFrame(pd.concat([major[["highway", "name", "geometry"]], local], ignore_index=True), crs=CRS)
-roads["rough"], roads["doubt"] = roads.rough.fillna(False).astype(bool), roads.doubt.fillna(False).astype(bool)
+roads["rough"], roads["slow"] = roads.rough.fillna(False).astype(bool), roads.slow.fillna(False).astype(bool)
 says = [s for s in dict.fromkeys(roads.say) if isinstance(s, str)]          # the seasons of the roads, in words
 names = [s for s in dict.fromkeys(roads.name) if isinstance(s, str)]        # ... and their names
 roads["name_i"] = roads.name.map({s: i + 1 for i, s in enumerate(names)}).fillna(0).astype(int)
@@ -112,13 +112,13 @@ for j, nd in enumerate(_named):
 # graph: every vertex is a node (shared coordinates join ways); edge weight = minutes
 xs, ys, a_idx, b_idx, mins, dist = [], [], [], [], [], []
 coords, masks, saids, roughs, called = [], [], [], [], []
-for geom, cls, js, own_kmh, doubt, say_i, rough, name_i in zip(roads.geometry, roads.highway, along, roads.kmh, roads.doubt, roads.say_i, roads.rough, roads.name_i):
+for geom, cls, js, own_kmh, slow, say_i, rough, name_i in zip(roads.geometry, roads.highway, along, roads.kmh, roads.slow, roads.say_i, roads.rough, roads.name_i):
     c = np.round(np.asarray(geom.coords)[:, :2], 1)
     if len(c) < 2:
         continue
     seg = np.hypot(*np.diff(c, axis=0).T)
     crow = np.hypot(*(c[-1] - c[0]))
-    v = (DOUBT_KMH if doubt else own_kmh if own_kmh == own_kmh and own_kmh else KMH.get(cls, 30)) * (WINDING_FACTOR if crow > 0 and seg.sum() / crow > WINDING and seg.sum() > 500 else 1)
+    v = (DOUBT_KMH if slow else own_kmh if own_kmh == own_kmh and own_kmh else KMH.get(cls, 30)) * (WINDING_FACTOR if crow > 0 and seg.sum() / crow > WINDING and seg.sum() > 500 else 1)
     coords.append(c)
     mk = np.zeros(len(c) - 1, np.int64)
     for j in js:

@@ -9,7 +9,8 @@ roadrules.py): whether cars may use it in mid-July, its maintenance level, its s
   forest roads       a track, or a road only the Forest Service has, that it keeps up for passenger cars (level 3 to 5), nothing says is closed and no
                      mapper found rough: driven at FOREST_KMH. One that meets no other driven road is not; one only the Forest Service has is joined to
                      the road it starts from (JOIN_M). Level 2 roads stay out: high clearance is advised there
-  whose road is it   a road a state's list calls private (roadlists.py), and an unnamed service road without a number, on land no public list has, is a driveway, a farm's or a timber company's road: where
+  whose road is it   a road a state's list calls private (roadlists.py) is; and an unnamed service road without a number, on land no public list has, is a
+                     driveway, a farm's or a timber company's road: where
                      OpenStreetMap's mappers wrote down who may use one, 92 % of them in the Oregon Cascades and 82 % in northeastern Connecticut are closed
                      to visitors (of those marked driveways 98 % and 94 %; 2026-12-30). No way in starts there (`doubt`): the drive ends at the last public
                      road, unless the road leads to a public parking lot, a trailhead or an official access site, or its tags open it
@@ -264,13 +265,14 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False):
         r = r[~loose].reset_index(drop=True)
     r["kmh"] = np.where(r.added, r.lv.map(FOREST_KMH).fillna(FOREST_KMH[3]).astype(float), np.nan)
     r["rough"] = r.cls.isin(["high_clearance", "4wd"])
-    r["doubt"] = doubtful(r, public_land(f"{shared}/netcache"), lots) | private(r)
+    r["slow"] = doubtful(r, public_land(f"{shared}/netcache"), lots)      # (09_drive.py: no short cut; a company's main road that a list calls private is driven at its pace)
+    r["doubt"] = r.slow | private(r)
     if not quiet:
         mi = lambda d: f"{d.length.sum() / 1609.344:,.0f} mi"
         k = out[out.why.notna()]
         print(f"roads a car uses: {len(r):,}, {mi(r)} | closed to cars by our own layer: {mi(k)} | good forest roads added: {mi(r[r.added])} | "
               f"unnamed service roads on private land, where no way in starts: {int(r.doubt.sum()):,}, {mi(r[r.doubt])}")
-    keep = ["name", "highway", "kmh", "say", "rough", "added", "doubt", "geometry"]
+    keep = ["name", "highway", "kmh", "say", "rough", "added", "doubt", "slow", "geometry"]
     out = gpd.GeoDataFrame(out, geometry="geometry", crs=roads.crs)
     return r[keep], out[["name", "highway", "cls", "why", "ride", "geometry"]].reset_index(drop=True)
 
