@@ -24,7 +24,7 @@ FT_PER_M = 3.28084
 _AWAY = r"(?!\s*(?:away|off|upstream|downstream|up|down|from|below|above|along|north|south|east|west|wide|long|across|deep|of (?:trail|road|creek|path))\b)"
 _HEIGHT = [re.compile(r"(\d+(?:\.\d+)?)[- ](?:ft|foot|feet)[- ](?:tall |high |double |triple |two-tiered |tiered )?"
                       r"(?:fall|falls|waterfall|cascade|cascades|drop|slide|plunge)\b", re.I),
-           re.compile(r"(\d+(?:\.\d+)?)\s?(?:ft|foot|feet) (?:high|tall)\b", re.I),
+           re.compile(r"(\d+(?:\.\d+)?)\s?(?:ft|foot|feet|['’]) (?:high|tall)\b", re.I),
            re.compile(r"(?<!terrain )\b(?:drops?|falls|plunges) (?:about |some |nearly )?(\d+(?:\.\d+)?)\s?(?:ft|feet)\b" + _AWAY, re.I)]
 _HEIGHT_M = re.compile(r"(\d+(?:\.\d+)?)\s?(?:m|meters?|metres?) (?:high|tall)\b", re.I)
 # a length survey's figure (agencyfalls.LENGTHS) in the notes written before 2026-12-30: 02f_known_falls.py writes own_words' words itself since
@@ -143,7 +143,7 @@ def no_swim_name(name):
 
 
 # ---- places
-_ROUGH = re.compile(r"\bPoint: .{0,400}?; approximate\b", re.I | re.S)
+_ROUGH = re.compile(r"\bPoint: .{0,400}?(?:; |\()approximate\b", re.I | re.S)
 GUIDE_ROUGH = {"AP": "Approximate place: swimmingholes.org gives this spot only roughly.", "GN": "Approximate place: swimmingholes.org gives only the general area."}
 
 

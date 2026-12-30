@@ -14,7 +14,7 @@ page = lambda f: open(os.path.join(SCRIPTS, f), encoding="utf-8").read()
 feet = lambda t: (lambda h: h and round(h * N.FT_PER_M))(N.listed_height(t))
 
 # ---- heights, and distances that are none ----
-for t, want in (("40-ft fall on Rock Creek", 40), ("60 ft high, (gawaterfalls.com; on Jacks River)", 60), ("waterfall drops about 90 ft into a pool", 90), ("5 meters high", 16), ("8 ft and 13 ft high, impassable", 13),
+for t, want in (("40-ft fall on Rock Creek", 40), ("60 ft high, (gawaterfalls.com; on Jacks River)", 60), ("waterfall drops about 90 ft into a pool", 90), ("5 meters high", 16), ("Approximately 12' tall waterfall with sheeting", 12), ("8 ft and 13 ft high, impassable", 13),
                 ("a 6-ft plunge 0.1 mi upstream", 6), ("lower falls 9 ft, upper falls 6 ft", 9)):
     assert feet(t) == want, (t, feet(t))
 for t in ("our nearest drawn creek (South Fork Darby Creek) is 125 ft away; nearest terrain drop 420 ft.", "Terrain: a drawn creek 20 ft away, a drop 90 ft away.", "so it joins OSM's and GNIS's Flat Creek Falls 260 ft away.",
@@ -84,7 +84,7 @@ one = lambda **p: {"falls": {"features": [{"properties": p, "geometry": {"coordi
 assert mapsearch.falls(one(name="Falls, unnamed", kind="waterfall")) == [] and len(mapsearch.falls(one(name="Drift Falls", kind="waterfall"))) == 1          # nobody looks for "unnamed"
 
 # ---- places and falls that are gone ----
-assert N.rough_note("Point: Google Maps listing ((10); the water is very cold), looked up by hand 2026-11-30; approximate. Nearest NHD stream line") and not N.rough_note("combined drop of approximately 100 ft") and not N.rough_note(None)
+assert N.rough_note("Point: Google Maps listing ((10); the water is very cold), looked up by hand 2026-11-30; approximate. Nearest NHD stream line") and N.rough_note("Point: VRC site map (approximate).") and not N.rough_note("combined drop of approximately 100 ft") and not N.rough_note(None)
 assert "under water" in N.gone("(World Waterfall Database, Inundated)", "Bull Falls")[0] and "historical" in N.gone(None, "Cascades (historical)")[0] and N.gone("(World Waterfall Database, Confirmed)", "Bull Falls") is None
 line = lambda y, x0, x1: LineString([(x0, y), (x1, y)])
 L = np.array([line(0, 0, 700), line(0, 700, 1400), line(200, 0, 900), line(5000, 0, 1400)], dtype=object)

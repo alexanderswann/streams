@@ -149,7 +149,7 @@ assert rows[1][2] == "Waterfall · Little Rock Creek Falls on this map" and rows
 
 # ---- the pages ----
 sh, h = page("map_shell.js"), page("map3d.html")
-assert "plunge pool" not in sh.lower() and sh.index("shutLine(p) : \"\"}${found}${swim") > 0
+assert "plunge pool" not in sh.lower() and sh.index("shutLine(p) : \"\"}${p.nb ?") > 0 and sh.index("${found}${swim") > 0
 if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     cut = lambda s, a, b: s[s.index(a):s.index(b, s.index(a))]
     js = """var window = globalThis;
