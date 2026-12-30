@@ -776,6 +776,8 @@
       if (s !== rec) return;
       s.still = false;
       s.up = true;
+      const ids = new Set();                                     // a style of the region's code that is there already
+      document.querySelectorAll("style[id]").forEach(e => { if (ids.has(e.id)) e.remove(); else ids.add(e.id); });
       fillGo();
       if (old) rests.set(old.key, old);
       settle(s, old);
