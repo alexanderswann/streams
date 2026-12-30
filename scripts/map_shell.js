@@ -48,6 +48,7 @@
     msg: '<path d="M4 5h16v11H9l-5 4z"/>',
     map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    sat: '<rect x="9.2" y="9.2" width="5.6" height="5.6" rx="1" transform="rotate(45 12 12)"/><path d="M8.6 8.6L5 5M4 8l4-4 2.5 2.5L6.5 10.5zM15.4 15.4L19 19M13.5 17.5l4-4L20 16l-4 4zM5 15a4.5 4.5 0 004 4"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     filter: '<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>',
@@ -83,6 +84,7 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 .sh-fab,#shell-fabs .maplibregl-ctrl-group{width:46px;height:46px;border-radius:23px!important;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2)!important;
   border:0;display:flex;align-items:center;justify-content:center;color:#343a40;font:700 14px system-ui,sans-serif;text-decoration:none;cursor:pointer;overflow:hidden}
 #shell-fabs .maplibregl-ctrl-group button{width:46px;height:46px;border:0}
+.sh-sat.on{background:#1864ab;color:#fff}
 .sh-sheet{position:fixed;z-index:6;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -3px 16px rgba(0,0,0,.18);
   padding:0 14px calc(12px + env(safe-area-inset-bottom));font:14px/1.4 system-ui,-apple-system,sans-serif;color:#1d2329;max-height:calc(100% - var(--top) - 60px);display:flex;flex-direction:column}
 .sh-grab{flex:none;height:22px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
@@ -689,6 +691,19 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       const d = make("a", "sh-fab");
       mirror(d, () => { d.textContent = O.FLAT ? "3D" : "2D"; d.title = O.FLAT ? "3D map" : "Flat map"; });
       f.appendChild(d);
+    }
+    // the satellite picture and back to the map as it was, in one tap (of Andrew's wishes, 2026-12-30); all the backgrounds stay in Map layers
+    const pics = $$("input[name=base]"), sat = pics.find(r => r.value === "sat");
+    if (sat) {
+      const b = make("button", "sh-fab sh-sat", ic("sat")); let was = "";
+      const look = () => { b.classList.toggle("on", sat.checked); b.setAttribute("aria-pressed", String(sat.checked)); b.title = sat.checked ? "Back to the map" : "Satellite picture";
+        b.setAttribute("aria-label", b.title); };
+      b.type = "button";
+      b.addEventListener("click", () => { const now = pics.find(r => r.checked);
+        if (!sat.checked) was = now ? now.value : "";
+        (sat.checked ? pics.find(r => r.value === was && r !== sat) || pics.find(r => r !== sat) : sat).click(); look(); });
+      pics.forEach(r => r.addEventListener("change", look));
+      look(); f.appendChild(b);
     }
     const geo = $(".maplibregl-ctrl-geolocate");
     if (geo) f.appendChild(geo.closest(".maplibregl-ctrl-group") || geo);
