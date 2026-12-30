@@ -611,12 +611,21 @@ parking test still use them; on flat ground (under the area's relief
 within 1 km), a way that is unnamed, on no route and follows no official trail, unless it runs along the water (half
 its length within 150 m of a reach the map draws or of a lake: `trailrules.py`, the user's choice of 2026-11-25); private
 fire roads unless walking is allowed. Unnamed OSM paths that follow no official trail or route are "possibly
-unofficial" (use trails, firebreaks), dotted and shown only from zoom 13; an unnamed bike path is not. **Mountain
-bikes**, first rule that applies: none in wilderness, on the PCT, where OSM says no or where the trail is closed; then
-the agencies' designations (USFS trails: no under an order in `bicycle_restricted`, yes when `allowed_terra_use`
-contains 3, "N/A" meaning no information, not a ban; State Parks routes; the NPS Santa Monica Mountains inventory);
-then OSM bicycle tags; fire roads outside wilderness; state-park singletrack "probably not"; other Forest Service
-trails "likely" (open to bikes unless an order closes them). LA County's Eaton Fire layer closes the trails and roads
+unofficial" (use trails, firebreaks), dotted and shown only from zoom 13; an unnamed bike path is not. NDT's winter
+trails (type "Snow Trail": the forests' ski and snowmobile routes) name no path either; where nothing else has a path
+they are drawn for what they are, and no way in uses them. **Mountain bikes** (`bikerules.py`, the first rule that
+applies): none in land closed to everybody (`closedwaters.py`), in a wilderness, on the Pacific Crest, the Appalachian
+and Vermont's Long Trail (by route, and by the names the Forest Service gives them: "PCT SECTION 21", "ANST"), where
+OSM says no, or where the trail is closed (an agency's record of its bikes goes before OSM's "private"); then the
+land's owner: the Forest Service's record (an order in `bicycle_restricted`, uses in `allowed_terra_use`, with the
+months and e-bikes it gives; "N/A" is no information, not a ban), a national park's own list of bike routes
+(`data/bike_rules.csv`: each rule with its page and the day it was read) or the uses its trail layer lists, else no
+bikes unless posted; State Parks routes; Connecticut's blue-blazed trails for walkers only. A rail trail, bike path or
+signed bike route keeps its own yes where a hiking route shares it. Then OSM's bicycle tags and the states' records.
+A fire road nobody has a rule for is "likely" (a rule of thumb), and so are other Forest Service trails; state-park
+singletrack and Pennsylvania's game lands off their posted routes "probably not". A piece of a trail nobody speaks of
+takes the word of the rest of it. The card says who says the opposite, the months and whose rule it is
+(`map_trails.js`); `audit/scripts/trails_say.py` checks the built layer. LA County's Eaton Fire layer closes the trails and roads
 it lists, and everything inside its closure areas. **Not used:** AllTrails, Gaia GPS, CalTopo, the Strava heatmap,
 Wikiloc and Hiking Project (their terms forbid it), and Ventura County's trail layer (internal use only); Gaia's
 trails are largely the same open sources. OSM data is ODbL: credit it, and share-alike applies if you publish the
@@ -871,6 +880,12 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   organizations with no contact and the counties with no viewer. The look is the user's pick of three iPhone mockups:
   public land solid green, conservation land teal, tribal land violet, private land red stripes, with a key in plain
   words and names written on the land once zoomed in.
+  Its words are the rules of `scripts/landwords.py` (2026-12-30): military land (by its holder, never the Army Corps'
+  lakes) is closed unless the base says otherwise, drawn with the private stripes in grey; tribal land follows the
+  tribe's rules and may ask for its permit; land filed under a government whose owner or unit is a club, an association
+  or a firm by name is "ask first"; where two records of one piece disagree the card gives the more careful word and
+  names both; each piece names its own source and that source's day. `audit/scripts/land_says.py` (in `run_all.sh`)
+  fails when a built map breaks one of these.
 - `11d_parcels.py` (after `11c_land.py`): **owners' names for the private parcels beside the water**
   (`parcels_data.js`, loaded by `map_land.js` once zoomed in to 13 with the land layer on). It takes every parcel on
   the land layer's private land that touches a drawn stream or a lake's shore within 30 m, from the official parcel
@@ -878,7 +893,8 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   openly with no reuse terms stated (the user's choice, 2026-11-25). Never one whose terms restrict or forbid reuse,
   never a data broker. The servers are asked only for parcels near the water (an ArcGIS distance query along the
   streams and lake shores, a cell at a time) and only for the owner fields. A name a source withholds by law shows as
-  withheld. Each popup gives the owner, the source and its date, and the county's official record; never a mailing
+  withheld. A public body's parcel, a base's and a tribe's are told by the owner's name (`scripts/publicowner.py`), and
+  a parcel under a conservation easement says who holds it. Each popup gives the owner, the source and its date, and the county's official record; never a mailing
   address. A source that can't be read leaves its counties without names (a NOTE), and its last good copy is used
   offline. Each layer is on the credits page with its licence.
 - **Trout evidence** (`context/trout_evidence.gpkg`): in LA CDFW Heritage & Wild Trout Program surveys (trout found
@@ -1086,7 +1102,7 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   record (in LA the three aqueducts and the named flood channels). A natural name stays as it is, concrete or not
   (the Los Angeles River, Tujunga Wash).
 
-- **big rivers (a proposal, off: `scoring.RIVER_SCORE`, the user to choose):** "a": shade and the valley's side keep their full weight on a stream
+- **big rivers (`scoring.RIVER_SCORE`, "ab" since 2026-12-30: the user chose both changes):** "a": shade and the valley's side keep their full weight on a stream
   draining 10 sq mi or less and have none from 100 sq mi on (evenly by its logarithm between), and the water's temperature takes what they lose: they
   can no longer cool a wide river. A river's side arms are sized as the river (`11_context.py`'s `stream_size`). "ab": besides, the state's own class
   of trout water closes a part of what is left to 100 (`CLASS_LIFT`): half for the best (Wyoming's blue ribbon, Pennsylvania's Class A, Virginia's

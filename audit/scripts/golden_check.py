@@ -29,13 +29,20 @@ Row columns:
                  area_max_sqmi no reach matching `name` within near_m drains more than the value (square miles)
                  cfs_min       the nearest one's typical July-October low flow is at least the value (cfs)
                  layer_lacks   regex absent from every property of every feature of a layer: layer=regex (value)
+               and what the cards of the other layers say (land, access sites, roads, closures, trails, waterfalls): golden_kinds.py
   value, tol   the frozen value; tol for numbers (0.10 = 10 %)
   was, must    what was wrong; what must hold now
   since        the change that fixed it
+  ask_by, ask_at   for a row that holds only for a time (a road closed today, a season): the day by which its source (ask_at, an address) must
+               be asked again. After that day the row is DUE, whatever the map shows: work to do, no failure. Ask, then set a new day, or
+               take the row out when the place is open again
+A row of the kind `no_fishing` that doesn't hold is "tracked" until closed_fishing.py's switch is on: no failure either.
 """
-import csv, json, os, re, sys
+import csv, datetime, json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *          # SITE_DIR, TABLES, epsg, load_map, NAMES
+import closed_fishing, drawnmap
+from golden_kinds import KINDS
 
 ROWS = os.environ.get("GOLDEN_ROWS", f"{ROOT}/audit/golden_places.csv")
 SQMI = 2.58999
@@ -132,6 +139,19 @@ def holds(row, got):
     return False
 
 
+FINE = ("holds", "due", "tracked")          # run_all.sh names the others in run_all_status.json, and the publish gate refuses their maps
+
+
+def status(row, ok, got, today=None):
+    """What a row comes to: holds, broken, not found; due where its source must be asked again; tracked (no_fishing, its switch off)."""
+    today = today or datetime.date.today()
+    if row.get("ask_by") and today > datetime.date.fromisoformat(row["ask_by"]):
+        return "due"
+    if row["check"] == "no_fishing" and not ok and not closed_fishing.FAILS:
+        return "tracked"
+    return "not found" if got is None else "holds" if ok else "broken"
+
+
 def read_rows(areas):
     with open(ROWS, newline="") as f:
         return [r for r in csv.DictReader(f, skipinitialspace=True)      # rows of an archived area (config.py's
@@ -160,19 +180,29 @@ def main(args):
             for r in (r for r in rows if r["area"] == area):
                 out.append(dict(row=r["id"], area=area, status="no map", got=None))
             continue
-        g, d = lines(area)
-        for r in (r for r in rows if r["area"] == area):
-            got, top = measure(g, d, area, r)
-            st = "not found" if got is None else ("holds" if holds(r, got) else "broken")
-            where = (f"{top['y']}, {top['x']} {top.get('n') or top.get('d')}" if top is not None else "")
+        g = d = m = None                                   # (each read when the first row asks for it, one let go before the other: memory)
+        for r in sorted((r for r in rows if r["area"] == area), key=lambda r: r["check"] in KINDS):
+            if r["check"] in KINDS:
+                g = d = None
+                m = m or drawnmap.Map(area)
+                got, ok, where = KINDS[r["check"]](m, r)
+            else:
+                if d is None:
+                    g, d = lines(area)
+                got, top = measure(g, d, area, r)
+                ok, where = holds(r, got), (f"{top['y']}, {top['x']} {top.get('n') or top.get('d')}" if top is not None else "")
+            st = status(r, ok, got)
             out.append(dict(row=r["id"], area=area, check=r["check"], expected=r["value"], got=got, status=st, at=where))
             if freeze:
                 print(f"{r['id']},{area},{r['check']}: shows {got!r} at {where}")
+            elif r["check"] in KINDS or st == "due":
+                print(f"{st.upper() if st != 'holds' else 'holds':9s} {r['id']:28s} {area:15s} {r['check']:15s} shows: {str(got)[:170]}" + (f" | {where}" if where else "")
+                      + (f" | must: {r['must']}" if st not in ("holds",) else "") + (f" | ask again: {r['ask_at']}" if st == "due" else ""))
             else:
-                print(f"{st.upper() if st != 'holds' else 'holds':9s} {r['id']:28s} {area:15s} {r['check']:11s} "
+                print(f"{st.upper() if st != 'holds' else 'holds':9s} {r['id']:28s} {area:15s} {r['check']:15s} "
                       f"expected {r['value']!s:18.18} got {got!s:18.18} {where}")
-            bad += st != "holds"
-        del g, d
+            bad += st not in FINE
+        del g, d, m
     if not freeze:
         os.makedirs(TABLES, exist_ok=True)
         with open(f"{TABLES}/golden_check.json", "w") as f:
@@ -181,7 +211,9 @@ def main(args):
             w = csv.DictWriter(f, fieldnames=["row", "area", "check", "expected", "got", "status", "at"])
             w.writeheader()
             w.writerows(out)
-        print(f"golden places: {len(out) - bad} of {len(out)} hold" + (f"; {bad} broken or not found" if bad else ""))
+        n = {k: sum(o["status"] == k for o in out) for k in FINE}
+        print(f"golden places: {n['holds']} of {len(out)} hold" + (f"; {bad} broken or not found" if bad else "")
+              + (f"; {n['due']} due to be asked again" if n["due"] else "") + (f"; {n['tracked']} tracked, not shown yet" if n["tracked"] else ""))
     return 1 if bad and not freeze else 0
 
 

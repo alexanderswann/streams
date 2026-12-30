@@ -160,7 +160,7 @@ rows_ = [dict(lon=LON, lat=LAT, near=4000.0, creek="Mossy Creek", land=None, kin
 (r_, i_), = S.on_creeks(["Mossy Creek", "Mossy Creek", "Other"], [line, far, line], rows_, CRS)
 assert list(i_) == [0] and r_["k"] == "care"
 tab = W.table()
-assert not [r for r in tab if r["kind"] not in ("in", "care", "ask", "permit") or (r["w"].get("k") or "permit") != r["kind"]]
+assert not [r for r in tab if r["kind"] not in ("in", "care", "ask", "permit", "land") or (r["w"].get("k") or ("land" if r["kind"] == "land" else "permit")) != r["kind"]]
 assert all(r["read"] and r["src"] and r["url"].startswith("https://") and int(r["ask_days"]) and (r["land"] or r["lat"]) and (not r["land"] or r["lat"] is None) for r in tab), tab
 # a rule of a piece of land, by its holding's name: on the creek in it (ten anglers at a time), a licence for everyone on the places' cards alone
 with tempfile.TemporaryDirectory() as d:

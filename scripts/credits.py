@@ -1116,7 +1116,7 @@ SOURCES = [
       hosts=("news.delaware.gov", "data.delaware.gov", "documents.dnrec.delaware.gov", "enterprise.firstmap.delaware.gov", "dnrec.delaware.gov", "services2.arcgis.com/JSw5FPLGACZknOZv"),
       also=("trails",)),
     S("ncwrc", "trout", "North Carolina Wildlife Resources Commission", "North Carolina Wildlife Resources Commission",
-      "https://www.ncwildlife.gov/fishing/where-fish/public-mountain-trout-waters",
+      "https://www.ncwildlife.gov/fishing/where-fish",
       "Public Mountain Trout Waters (streams and impoundments, by class), boating access areas and public fishing "
       "areas.",
       "Trout waters and their classes, trout lakes NHD lacks, and lake access; the boating access and public fishing "
