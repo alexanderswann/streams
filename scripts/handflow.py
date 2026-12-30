@@ -796,7 +796,10 @@ MOST = np.log(5.0)          # no figure moves by more than this, but where the s
 # (Tried 2026-12-29 for Jackson's low foothill creeks, which the trend takes too far down, and not built: the reach's elevation in
 # the trend, or one river basin, each side of the Tetons its own. 572 places on 7 maps, rivers hidden: rms 0.921 as it is, 0.920 with
 # the elevation, 0.926 with the basin, and three of the four creeks stayed as low. All 13 places that teach Jackson's trend lie from
-# 6,590 to 8,075 ft up. A second `near` over 40 mi gave 0.905, with or without the elevation, and did nothing for those creeks.)
+# 6,590 to 8,075 ft up. A second `near` over 40 mi gave 0.905, with or without the elevation, and did nothing for those creeks. Not built
+# either: two maps lose by it (central_vt, or_cascades: worse in 99 of 100 resamples), and by gate()'s rule only Jackson would take it, on
+# 13 places, 5 of them on Pilgrim Creek. A pass on so few means nothing: given 10 to 16 neighbouring places of a map with many, it made
+# the rest worse in 117 of 200 draws and better in 74, and worse in 6 of the 7 where the rule had passed it.)
 SHARE = 0.8                 # of the trend is used: USGS measured some places because they run low. At 187 places nobody
                             # fitted (state agencies' and river commissions' visits, EPA's sites drawn at random), the
                             # model reads x2.12 high before, x0.83 with the whole trend and x1.00 with 0.8 of it (the
