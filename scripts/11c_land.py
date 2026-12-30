@@ -277,7 +277,10 @@ def told(xp):
     word = lambda s: s.where(s.isin(["OA", "RA", "XA"]), "").values
     same = (xp.FeatClass.values[xi] == have.FeatClass.values[pi]) & ((word(xp.Pub_Access)[xi] == word(have.Pub_Access)[pi]) | (word(xp.Pub_Access)[xi] == ""))
     xi, pi = xi[same], pi[same]
-    out[xi[shapely.area(shapely.intersection(g[xi], p[pi])) >= 0.95 * shapely.area(g[xi])]] = True
+    if len(xi):
+        (ux, ix), (up, ip) = np.unique(xi, return_inverse=True), np.unique(pi, return_inverse=True)
+        a, b = polys(g[ux]), polys(p[up])            # (valid, on one grid, and cut to the map)
+        out[xi[shapely.area(shapely.intersection(a[ix], b[ip], grid_size=GRID_M)) >= 0.95 * np.maximum(shapely.area(a[ix]), 1)]] = True
     return out
 
 
