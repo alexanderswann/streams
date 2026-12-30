@@ -1,6 +1,6 @@
 kind,link,saw,day,replacement,note
-pattern,http://apps.wdfw.wa.gov/fishpassagephotos/Reports/992268_Report.pdf,404 (1 of 99 asked),2026-12-30,,"Washington Fish and Wildlife's reports on fish passage barriers. The others can't be asked: the host is closed to us. If a person finds they open, make this an address row"
-pattern,http://apps.wdfw.wa.gov/fishpassagephotos/Reports/SCWC19_Report.pdf,404 (1 of 2 asked),2026-12-30,,as the row above
+address,http://apps.wdfw.wa.gov/fishpassagephotos/Reports/992268_Report.pdf,404,2026-12-30,,"A report on a fish passage barrier. The other reports stay on the cards: they weren't asked, because the host is closed to us, and may open for a person"
+address,http://apps.wdfw.wa.gov/fishpassagephotos/Reports/SCWC19_Report.pdf,404,2026-12-30,,"A report on a fish passage barrier. The other reports stay on the cards: they weren't asked, because the host is closed to us, and may open for a person"
 address,https://www.ncwildlife.gov/fishing/where-fish/public-mountain-trout-waters,404,2026-12-30,https://www.ncwildlife.gov/fishing/where-fish,NCWRC's public mountain trout waters: their search and map are on its Where to Fish page
 pattern,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=122,404 (3 of 52 asked),2026-12-30,,"Virginia's old lake pages. A lake without a row of its own here has no sure page on the state's list of lakes, https://dwr.virginia.gov/lakes/"
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=8,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/albemarle-lake/,the lake's page on the state's list of lakes
