@@ -267,7 +267,7 @@ if shutil.which("osascript"):          # (a Mac's; the Linux builder has none)
     assert "Penland, where the way in starts" in ramp and "sh-go" in ramp and "Directions to the creek" in ramp and "shut" not in plain and "sh-go" in plain and area == none == ""
     assert "Lot, where the way in starts: McKenzie Bridge Campground is closed." in own, own          # (an agency's own sentence keeps its capitals)
     # a road closure's state comes from its dates on the day it is looked at
-    assert a["road"][1] == "Over since Dec 20, by its dates" and a["road"][2].startswith("Planned from Jan 10") and a["road"][3] == "In force until Feb 1" and "upcoming" not in " ".join(a["road"]), a["road"]
+    assert a["road"][1] == "Over since Dec 20, by its dates" and a["road"][2].startswith("Planned from Jan 10") and a["road"][3] == "Closed since Dec 1, until Feb 1" and "upcoming" not in " ".join(a["road"]), a["road"]
 # ---- 9. the audit's check on a built map: directions into a closed water supply break it; a start that says so, or on a public road, doesn't ----
 sys.path.insert(0, os.path.join(HERE, "..", "audit", "scripts"))
 import access_says as Q

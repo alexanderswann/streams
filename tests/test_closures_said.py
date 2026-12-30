@@ -132,7 +132,7 @@ if shutil.which("osascript"):
     js = open(os.path.join(HERE, "..", "scripts", "map_places.js"), encoding="utf-8").read()
     D = dict(lbl=dict(orders=[a, dict(t="FR 3N17 is open to cars Apr 1 to Dec 15 only.", s="Forest Service", k="care", y=["12-16", "03-31"]), dict(t="Three times a year.", s="X", k="care", y=["01-16", "03-31", "05-17", "09-30"])]))
     C = dict(works=dict(severity="lane / one-way", start="2026-12-15 05:56", end="2027-01-04 14:00", est=0, read="2026-12-18"), chaney=dict(road="Chaney Tr", severity="full closure", start="2026-01-01 00:00", end="2026-12-31 00:00", est=1, read="2026-12-18", source="LA County DPW", u="https://dpw.lacounty.gov/roadclosures/", reason="Fire", mi=1.41),
-             sr39=dict(severity="full closure", start="2012-11-14 05:01", end="", est=0, read="2026-12-18"), brp=dict(road="Parkway", severity="full closure", start="", end="", wx=1, read="2026-12-17", mi=16.36, cut=1))
+             inyo=dict(severity="full closure", start="", end="", read="2026-12-18"), sr39=dict(severity="full closure", start="2012-11-14 05:01", end="", est=0, read="2026-12-18"), brp=dict(road="Parkway", severity="full closure", start="", end="", wx=1, read="2026-12-17", mi=16.36, cut=1))
     run = 'var window = globalThis; window.PLACES_DAY = "%s"; ' + js + "\nconst D = " + json.dumps(D) + ", C = " + json.dumps(C) + """, P = placeSay;
     JSON.stringify({way: P.wayLines({wn: "0,1"}, D), two: P.wayLines({wn: "2"}, D), none: P.wayLines({}, D), when: Object.fromEntries(Object.entries(C).map(([k, c]) => [k, P.closureWhen(c)])),
       card: P.closureCard(C.chaney), brp: P.closureCard(C.brp), roads: P.wayRoads("Drive 5 min → bike 9 min on a road closed to cars → hike 2 min · Closed to cars on the way: Smith Creek Road 1.6 mi · Gate at the start: X · ⚠ Y closed (as of Dec 1)"),
@@ -145,6 +145,7 @@ if shutil.which("osascript"):
     assert p["when"]["works"] == "Since Dec 15, until Jan 4" and q["when"]["works"].startswith("Over since"), (p["when"], q["when"])
     assert p["when"]["chaney"].startswith("Closed since Jan 1") and "until Dec 31 as planned" in p["when"]["chaney"] and q["when"]["chaney"].startswith("Was to end Dec 31") and "Look it up" in q["when"]["chaney"], (p["when"], q["when"])
     assert p["when"]["sr39"] == "Closed since Nov 14, 2012; still so on Dec 18, no end given" and p["when"]["brp"].startswith("Closed for weather when read, Dec 17"), p["when"]
+    assert p["when"]["inyo"] == "Closed when its list was read, Dec 18, no end given", p["when"]["inyo"]
     assert "dpw.lacounty.gov" in p["card"] and "read Dec 18" in p["card"] and "1.4 mi" in p["card"] and "the map shows the part inside its edge" in p["brp"] and "16 mi in all" in p["brp"], p["card"]
     assert p["roads"].count("way-note") == 2 and "⚠" not in p["roads"] and "January 2026" in p["eaton"]
 print("ok")

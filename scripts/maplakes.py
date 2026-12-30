@@ -473,7 +473,7 @@ def popup(r, approach, profile=None):
     shut, site = getattr(r, "closed", None), lakeaccess.on_site(r)
     shut = shut if isinstance(shut, dict) else None
     land, warn = lakeaccess.land(r, landnames.lake_land(r.land) if isinstance(getattr(r, "land", None), str) else None)
-    acc = approach(r, getattr(r, "th_left", "")) + (f" · route about {mi(r.route_km)}" if pd.notna(r.route_km) else "")
+    acc = (approach(r, r.th_left) if hasattr(r, "th_left") else approach(r)) + (f" · route about {mi(r.route_km)}" if pd.notna(r.route_km) else "")
     rows = [("Type", hesc(f"{kind} · {_size(r.ha)}")), ("Elevation", hesc(el)),
             ("Fish", f"<b>{hesc(fish)}</b>" + ("<br>" + "<br>".join(hesc(x) for x in recs[:5]) if recs else "")
              + (f"<br>{hesc(r.survey)}" if isinstance(getattr(r, "survey", None), str) else "")

@@ -129,7 +129,9 @@
     if (now === "over") return +p.est ? `Was to end ${b}${read ? `; still on the list read ${read}` : ""}. Look it up before you go.` : `Over since ${b}, by its dates`;
     if (now === "ahead") return `Planned from ${a}${b ? " to " + b : ""}`;
     if (+p.wx) return `Closed for weather when read, ${read}. Look it up before you go.`;
-    return (part ? "Since" : "Closed since") + ` ${a || "a day its list doesn't give"}` + (b ? `, until ${b}${+p.est ? " as planned" : ""}` : read ? `; still so on ${read}, no end given` : "");
+    const end = b ? `, until ${b}${+p.est ? " as planned" : ""}` : "";
+    if (!a) return (read ? `${part ? "So" : "Closed"} when its list was read, ${read}` : "On the list of closures") + (end || ", no end given");
+    return (part ? "Since " : "Closed since ") + a + (end || (read ? `; still so on ${read}, no end given` : ", no end given"));
   }
   // what is shown: not a job or an event that is over; a closure that "was to end" stays, pale, until its list is read again
   const over = () => ["all", ["has", "end"], [">", ["length", ["to-string", ["get", "end"]]], 9], ["<", ["to-string", ["get", "end"]], stamp()]];
