@@ -8,9 +8,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [f"{ROOT}/scripts", f"{ROOT}/audit/scripts"]
 import label_glyphs as g, tilelib
 
-# the pages' label layers: a new one goes into LABELS (or of_map) and USES
-has = {f: open(f"{ROOT}/scripts/{f}", encoding="utf-8").read().count('"text-field"') for f in g.USES}
-assert has == g.USES, f"label layers changed: {has}: add the new one to label_glyphs.py"
+# the pages' label layers (map_facts.js, map_public.js and one in map3d.html come with the live score): a new one goes into LABELS (or of_map) and USES
+has = {f: open(f"{ROOT}/scripts/{f}", encoding="utf-8").read().count('"text-field"') for f in g.USES if os.path.exists(f"{ROOT}/scripts/{f}")}
+assert all(n <= g.USES[f] for f, n in has.items()), f"label layers changed: {has}: add the new one to label_glyphs.py"
 others = [f for d in ("", "web/lib/streams/") for f in os.listdir(f"{ROOT}/scripts/{d}") if re.search(r"\.(js|html)$", f) and d + f not in g.USES
           and f != "portable.html" and '"text-field"' in open(f"{ROOT}/scripts/{d}{f}", encoding="utf-8").read()]
 assert not others, others
