@@ -42,6 +42,10 @@ COVERAGE_GATE=${COVERAGE_GATE:-known} $PY audit/scripts/coverage_matrix.py ${=AU
 # lies in the store, a copy of a row that isn't there; 2026-12-29). "--list DIR" writes the rows, "--fix" puts them right.
 echo "== inventory_claims $(date +%H:%M:%S)"
 $PY audit/scripts/inventory_claims.py > $AUDIT_TABLES/inventory_claims.log 2>&1 || { echo "FAILED inventory_claims (see $AUDIT_TABLES/inventory_claims.log)"; failed+=inventory_claims; }
+# closed_land.py: no official access point, no state's own stocking and no unexplained public road or trail inside what the maps call closed
+# to entry, and no closed creek whose table still says a list stocks it (2026-12-29; explained cases: data/closed_known.csv)
+echo "== closed_land $(date +%H:%M:%S)"
+$PY audit/scripts/closed_land.py ${=AUDIT_AREAS} > $AUDIT_TABLES/closed_land.log 2>&1 || { echo "FAILED closed_land (see $AUDIT_TABLES/closed_land.log)"; failed+=closed_land; }
 echo "== native_trout $(date +%H:%M:%S)"
 $PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed
