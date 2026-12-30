@@ -5,12 +5,23 @@ own error log: 404s, blocked requests) of the page's own site. Failed loads of o
 flows) are listed apart and don't fail it: they are the network's, not the page's. Exit 1 when a page has an error.
 Chrome is driven over --remote-debugging-pipe (DevTools protocol, JSON messages ending in NUL on fds 3 and 4), so no
 package is needed; WebGL through SwiftShader. Each run has a fresh profile: nothing of the user's Chrome is read."""
-import json, os, shutil, subprocess, sys, tempfile, time
+import json, os, re, shutil, subprocess, sys, tempfile, time
 from urllib.parse import urlparse
 
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 SIZES = [tuple(int(v) for v in s.split("x")) for s in os.environ.get("SIZES", "375x812 1440x860").split()]
 WAIT = float(os.environ.get("WAIT", "10"))
+
+
+# MapLibre writes a load that failed to the console too ("pt: AJAXError: Internal Server Error (500): https://...", the class's short name first)
+LOAD = re.compile(r"(?:\w+: )?AJAXError: [^\n]*? \(\d+\): (https?://\S+)\s*(?:\n\s+at [^\n]*)*\s*")
+
+
+def outside(said, own):
+    """A console.error that is nothing but a failed load from another host than the page's (2026-12-30: one 500 of the elevation tiles stopped a
+    deploy). Any other words in it, or a file of the site's own, and it is the page's error."""
+    m = LOAD.fullmatch(said)
+    return bool(m) and urlparse(m[1]).netloc not in ("", own)
 
 
 class Chrome:
@@ -105,8 +116,8 @@ def check(c, url, w, h):
             d = p["exceptionDetails"]
             errs.append("uncaught: " + ((d.get("exception") or {}).get("description") or d.get("text", "")).split("\n")[0][:200])
         elif m == "Runtime.consoleAPICalled" and p.get("type") in ("error", "assert"):
-            errs.append("console." + p["type"] + ": " + " ".join(str(a.get("value", a.get("description", "")))
-                                                                for a in p.get("args", []))[:200])
+            said = " ".join(str(a.get("value", a.get("description", ""))) for a in p.get("args", []))
+            (other if outside(said, own) else errs).append("console." + p["type"] + ": " + said[:200])
         elif m == "Log.entryAdded" and p["entry"].get("level") == "error":
             u = p["entry"].get("url") or ""
             if u.endswith("/favicon.ico"):          # the browser's own ask, not the page's
