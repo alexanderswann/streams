@@ -11,11 +11,17 @@ found 6 with a neighbour's class (2026-12-29). speaks() keeps a class on a reach
            own text does (Virginia DEQ: "upstream including all named and unnamed tributaries"), and the reach flows into the creek of
            the class; or the class is drawn as an area (CDFW's "Piru Creek, including tributaries") and the reach lies inside it.
 
+fill() then closes the gaps: a piece whose own creek has a class above it and below it has it too, where the list's line runs on from the
+one to the other and only lies off ours between them (the braided Snake and Teton rivers, a bend cut on Piute Creek). Where the list's
+line stops and starts again, as at a rule's two sections, the piece between has none.
+
 An area (a catchment, a patch) is read as before: patch_own in 11_context.py. How the lines lie, measured on the 14 maps: a class of
 another name touches a creek along 50 to 150 m at its mouth, or runs along all of it; between the two, another reach runs beside the
 stretch along more than 0.9 of it (the river's own) or less than 0.3 (the creek's own line, which starts or ends on the reach)."""
 import functools, os, re
 import numpy as np, pandas as pd, shapely
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from waternames import same_water
 
@@ -25,6 +31,8 @@ STRETCH_M = 300         # ... or a stretch this long, where the class starts or 
 BESIDE = 0.5            # of the stretch where a class runs along a reach: another reach this much of it beside, and the line is that one's
 BESIDE_M = 75.0         # ... lying this near (both within 30 m of a line drawn 25 m wide, one on each side)
 WIDE_M = 500.0          # a polygon wider than this is an area (a watershed), not creeks drawn 25 m to each side with a lake among them
+NEAR_M = 1000           # past a gap the list's line must run on this near our own (500 m did for 31 of 43 gaps; the Teton took 750, the Snake 1,000)
+TOUCH_M = 5             # two parts of a list's line this near are one line
 MEET_M = 15.0           # a reach's end lies this near the start of the reach it flows into
 NO_TROUT = r"^No trout present"       # a class by which the state says that a creek holds none (Wyoming's "clear")
 TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "class_scope.csv")
@@ -103,6 +111,45 @@ def creeks(s, line):
     return np.array([root(x) for x in range(len(up))]), into
 
 
+def between(a, has, creek, into, ups):
+    """The pieces of its own creek right above and right below line a that have the class (has: the lines with it), with those from the
+    one to the other: [(the piece above, all the lines from it to the one below)]; [] where the creek has it on one side only."""
+    path, k = [a], into[a]
+    while k >= 0 and creek[k] == creek[a] and k not in path:
+        path.append(k)
+        if k in has:
+            break
+        k = into[k]
+    else:
+        return []
+    out, todo = [], [(u, [u] + path) for u in ups.get(a, ()) if creek[u] == creek[a] and u not in path]
+    while todo:
+        u, way = todo.pop()
+        if u in has:
+            out.append((u, way))
+        else:
+            todo += [(x, [x] + way) for x in ups.get(u, ()) if creek[x] == creek[a] and x not in way]
+    return out
+
+
+def runs_on(shapes, g, way, buf):
+    """Whether a list's line (shapes: drawn 25 m to each side) runs on, in one piece and never further than NEAR_M from ours, from the
+    first of the lines `way` to the last."""
+    ours = shapely.union_all(g[way])        # (with the two it lies between: the list's line is often off ours there too)
+    x0, y0, x1, y1 = ours.bounds            # (cut to the box round it first: a list's river comes whole, 80,000 points of it)
+    shapes = np.asarray(shapes, dtype=object)
+    shapes = shapes[shapely.intersects(shapes, shapely.box(x0 - NEAR_M, y0 - NEAR_M, x1 + NEAR_M, y1 + NEAR_M))]
+    shapes = shapely.make_valid(shapely.clip_by_rect(shapes, x0 - NEAR_M, y0 - NEAR_M, x1 + NEAR_M, y1 + NEAR_M))
+    parts = shapely.get_parts(shapely.intersection(shapes, ours.buffer(NEAR_M)))
+    parts = parts[~shapely.is_empty(parts)]
+    if not len(parts):
+        return False
+    x, y = shapely.STRtree(parts).query(parts, predicate="dwithin", distance=TOUCH_M)
+    one = connected_components(coo_matrix((np.ones(len(x)), (x, y)), shape=(len(parts),) * 2), directed=False)[1]
+    ends = [set(one[shapely.dwithin(parts, g[k], buf)]) for k in (way[0], way[-1])]
+    return bool(ends[0] & ends[1])
+
+
 def speaks(t, gdf, key, buf, waters, line, listed=None):
     """Which rows of t (attrs' designated waters per reach: key, index_right into waters, Designation, Name) speak for their reach, by
     the module's rules, as a boolean array. line: the reaches' links (creek_lines): a link cut at a lake's shore is measured whole, as
@@ -158,6 +205,63 @@ def speaks(t, gdf, key, buf, waters, line, listed=None):
         sure[i] = bool(side[i] or side_creeks(d)) and into[a] >= 0 and (into[a], d, c.nam[i]) in has and not otherwise(g[a], called[a], d, listed, buf)
     good = set(zip(c["at"][sure], c.des[sure], c.nam[sure]))
     return keep | np.array([k in good for k in zip(at, des, nam)], bool)
+
+
+def fill(t, gdf, key, buf, waters, line):
+    """t (attrs' rows that speak for their reach) and, marked _between, a row for each piece of a named creek that lies between two pieces
+    of it with the same class: the same list's designation, on the creek's name or on no name, or on one other name above and below.
+    No piece in a lake gets one, nor any from an area (broad) or a salmon list (_sal)."""
+    rows = np.flatnonzero(~(t["broad"].fillna(False).astype(bool) | (t["_sal"].fillna(False).astype(bool) if "_sal" in t else False)).to_numpy())
+    if not len(rows) or "name" not in gdf:
+        return t
+    ids, _ = pd.factorize(line)
+    names = gdf["name"].to_numpy(object)
+    lake = gdf["in_lake"].fillna(False).astype(bool).to_numpy() if "in_lake" in gdf else np.zeros(len(gdf), bool)
+    creek, into = creeks(gdf, ids)
+    pieces = pd.Series(range(len(gdf))).groupby(ids).agg(list)
+    called = [next((names[i] for i in k if isinstance(names[i], str)), None) for k in pieces]
+    g = np.array([gdf.geometry.values[k[0]] if len(k) == 1 else shapely.union_all(gdf.geometry.values[k]) for k in pieces], dtype=object)
+    ups, members = {}, {}
+    for a, k in enumerate(into):
+        ups.setdefault(k, []).append(a)
+        members.setdefault(creek[a], []).append(a)
+    # the lines that have each class, by creek: {(creek, designation, name or ""): {line: its row of t}}, and the names the list writes there
+    row_of, on, spelt = {k: i for i, k in enumerate(gdf[key])}, {}, {}
+    des, nam = t.Designation.astype(str).to_numpy(object), t.Name.fillna("").astype(str).to_numpy(object)
+    for r, k in zip(rows, t[key].to_numpy()[rows]):
+        a = ids[row_of[k]]
+        m = (creek[a], des[r], "" if not nam[r] or names_it(called[a], nam[r]) else nam[r])
+        on.setdefault(m, {}).setdefault(a, r)
+        spelt.setdefault(m, set()).add(nam[r])
+    wd, wn, wb = waters.Designation.astype(str).to_numpy(object), waters.Name.fillna("").astype(str).to_numpy(object), waters["broad"].fillna(False).astype(bool).to_numpy()
+    new = []
+    for m, has in on.items():
+        shapes, runs = None, {}         # (runs: whether the line runs on between two pieces, for all the pieces between them)
+        for a in members[m[0]]:
+            if a in has or not isinstance(called[a], str) or lake[pieces[a]].all():
+                continue
+            for _, way in between(a, has, creek, into, ups):
+                if shapes is None:
+                    x0, y0, x1, y1 = shapely.total_bounds(g[members[m[0]]])
+                    box = (x0 - NEAR_M, y0 - NEAR_M, x1 + NEAR_M, y1 + NEAR_M)
+                    called_ = spelt[m] | ({""} if m[2] == "" else set())
+                    js = [j for j in waters.sindex.query(shapely.box(*box)) if wd[j] == m[1] and wn[j] in called_ and not wb[j]]
+                    shapes = shapely.make_valid(shapely.clip_by_rect(waters.geometry.values[js], *box))
+                    shapes = shapes[~shapely.is_empty(shapes)]
+                ends = (way[0], way[-1])
+                if ends not in runs:
+                    runs[ends] = runs_on(shapes, g, way, buf)
+                if runs[ends]:
+                    new += [(i, has[way[-1]]) for i in pieces[a] if not lake[i]]
+                    break
+    if not new:
+        return t
+    at, src = [i for i, _ in new], [r for _, r in new]
+    add = t.iloc[src].assign(**{key: gdf[key].to_numpy()[at], "geometry": shapely.buffer(gdf.geometry.values[at], buf), "_between": True}).set_axis(gdf.index[at])
+    for c, v in (("cover", 0.0), ("_line_own", False)):      # (what the row it is copied from has of its own line)
+        if c in add:
+            add[c] = v
+    return pd.concat([t.assign(_between=False), add])
 
 
 def says_none(classes, waters, key):

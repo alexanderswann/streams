@@ -19,8 +19,9 @@ def read(reaches, waters, listed=None, line=None):
     w = gpd.GeoDataFrame(dict(Designation=[x[0] for x in waters], Name=[x[1] for x in waters], Designation_Boundary=[x[3] if len(x) > 3 else None for x in waters],
                               broad=[x[2].geom_type == "Polygon" and len(x) > 4 for x in waters]), geometry=[x[2] for x in waters], crs=CRS)
     t = gpd.sjoin(s[["sid", "geometry"]].assign(geometry=s.buffer(BUF)), w[["Designation", "Name", "broad", "geometry"]], predicate="intersects")
-    ok = C.speaks(t, s, "sid", BUF, w, s.sid if line is None else pd.Series(line), listed)
-    return {k: sorted(v.Name) for k, v in t[ok].groupby("sid")}
+    line = s.sid if line is None else pd.Series(line)
+    ok = C.speaks(t, s, "sid", BUF, w, line, listed)
+    return {k: sorted(v.Name) for k, v in C.fill(t[ok], s, "sid", BUF, w, line).groupby("sid")}
 
 
 drawn = lambda *p: LineString(p).buffer(25)
@@ -43,6 +44,36 @@ assert read([("u", None, 5, [(0, 2000), (0, 0)])], [(CLASS_A, "Sandy Run", drawn
 # ... but a creek that runs 400 m beside the river before it joins reads the river's line there, not its own
 beside = [("b", "Side Run", 5, [(-400, 1600), (-400, 45), (-40, 45), (0, 0)])]
 assert "b" not in read(muddy + beside, [(GREEN, "Muddy Creek", line)])
+
+# ---- a piece between two pieces of its creek that have the class ----
+flat = [("f1", "Flat Creek", 20, [(0, 2000), (0, 1100)]), ("f2", "Flat Creek", 21, [(0, 1100), (0, 1000)]), ("f3", "Flat Creek", 22, [(0, 1000), (0, 900)]),
+        ("f4", "Flat Creek", 23, [(0, 900), (0, 0)]), ("arm", None, 1, [(60, 1100), (60, 900)])]
+off = drawn((0, 2000), (0, 1130), (54, 1100), (54, 900), (0, 870), (0, 0))      # the list's line, 54 m off ours along f2 and f3: along the side arm
+YCT = "Yellowstone cutthroat trout population (range-wide assessment 2025)"
+assert read(flat, [(YCT, "", off)]) == {k: [""] for k in ("f1", "f2", "f3", "f4", "arm")}
+# ... the same where the line comes in parts that meet, but not where the list has two sections with a gap between them
+parts = [(YCT, "", drawn((0, 2000), (0, 1130), (54, 1100))), (YCT, "", drawn((54, 1100), (54, 900), (0, 870), (0, 0)))]
+assert {"f2", "f3"} <= set(read(flat, parts))
+two = [(YCT, "", drawn((0, 2000), (0, 1130))), (YCT, "", drawn((0, 870), (0, 0)))]
+assert set(read(flat, two)) == {"f1", "f4"}, read(flat, two)
+# ... a braided river's line may lie well off ours and out of the 30 m, but a line that runs elsewhere is not the creek's
+assert set(read(flat[:4], [(YCT, "", drawn((0, 2000), (0, 1130), (200, 1100), (200, 900), (0, 870), (0, 0)))])) == {"f1", "f2", "f3", "f4"}
+assert set(read(flat[:4], [(YCT, "", drawn((0, 2000), (0, 1130), (2000, 1100), (2000, 900), (0, 870), (0, 0)))])) == {"f1", "f4"}
+# ... also where it leaves ours 800 m above the gap (Flat Creek in Jackson: off along half of the piece above it)
+long = [("f1", "Flat Creek", 20, [(0, 3000), (0, 1100)])] + flat[1:4]
+assert set(read(long, [(YCT, "", drawn((0, 3000), (0, 1900), (200, 1850), (200, 900), (0, 870), (0, 0)))])) == {"f1", "f2", "f3", "f4"}
+# ... on the creek's own name above and no name below: one list's class all the same; and a filled piece says so
+assert read(flat[:4], [(YCT, "FLAT CREEK", drawn((0, 2000), (0, 1130), (200, 1100))), (YCT, "", drawn((200, 1100), (200, 900), (0, 870), (0, 0)))])["f3"] == [""]
+# ... nor above the class's last piece, nor on a creek whose pieces above and below have other classes
+assert set(read(flat, [(YCT, "", drawn((54, 940), (54, 900), (0, 870), (0, 0)))])) & {"f1", "f2"} == set()
+assert not {"f2", "f3"} & set(read(flat, [(YCT, "", two[0][2]), (GREEN, "", two[1][2])]))
+# ... nor a piece in a lake, nor from a catchment's area or a salmon list
+s4 = gpd.GeoDataFrame(dict(sid=[r[0] for r in flat[:4]], name=[r[1] for r in flat[:4]]), geometry=[LineString(r[3]) for r in flat[:4]], crs=CRS)
+w1 = gpd.GeoDataFrame(dict(Designation=[YCT], Name=[""], broad=[False]), geometry=[drawn((0, 2000), (0, 1130), (200, 1100), (200, 900), (0, 870), (0, 0))], crs=CRS)
+t1 = gpd.GeoDataFrame(dict(sid=["f1", "f4"], index_right=[0, 0], Designation=YCT, Name="", broad=False), geometry=s4.geometry[[0, 3]].buffer(BUF).values, index=[0, 3], crs=CRS)
+got = lambda t, s: sorted(C.fill(t, s, "sid", BUF, w1, s.sid).sid)
+assert got(t1, s4) == ["f1", "f2", "f3", "f4"] and got(t1, s4.assign(in_lake=[False, True, False, False])) == ["f1", "f3", "f4"]
+assert got(t1.assign(broad=True), s4) == got(t1.assign(_sal=True), s4) == ["f1", "f4"]
 
 # ---- a list that speaks for side creeks: those that flow into its water, not a river its water flows into ----
 trib = [(NR, "Muddy Creek", line)]
