@@ -19,6 +19,8 @@ assert stored._label(f).tolist() == ["", "Otter Creek", "", "Halnon Brook 2008",
 a = stored.along(reaches, f).set_index("sid")
 assert a["what"].to_dict() == {"a": "Otter Creek", "b": "1999", "c": ""}, a["what"].to_dict()
 assert a.n.to_dict() == {"a": 3, "b": 3, "c": 0}, a.n.to_dict()
+assert a.by.to_dict() == {"a": "HUC 1; Lake Basin 1; Streams 1", "b": "HUC 1; Lake Basin 1; Streams 1", "c": ""}, a.by.to_dict()     # each layer's own count
+assert "by" not in stored.along(reaches, f.assign(_layer="one"))         # one layer: its count says it
 
 # one layer: as before, a year beside the name, and a feature with a year alone keeps it
 g = gpd.GeoDataFrame({"FIRE_NAME": ["Station", None, "None"], "YEAR_": [2009, 2020, 2021]}, crs=32611,
@@ -26,4 +28,10 @@ g = gpd.GeoDataFrame({"FIRE_NAME": ["Station", None, "None"], "YEAR_": [2009, 20
 assert stored._label(g).tolist() == ["Station 2009", "2020", "2021"], stored._label(g).tolist()
 g.index = [7, 7, 9]                                  # an index with doubles doesn't mix the rows
 assert stored._label(g.assign(_layer=["x", "y", "x"])).tolist() == ["Station 2009", "2020", "2021"]
+# a code is no name: a wetland's class "2", a snow station's time zone "-8.0" (the real name is the next column); a year stays one
+w = gpd.GeoDataFrame({"CLASS": ["2", "1", None], "SITE": [None, None, None]}, geometry=[Point(0, 0)] * 3, crs=32611)
+assert stored._label(w).tolist() == ["", "", ""], stored._label(w).tolist()
+z = w.assign(CLASS=[-8.0, -8.0, -7.0], SITE=["Big Goose", None, "Hobbs Park"])
+assert stored._label(z).tolist() == ["Big Goose", "", "Hobbs Park"], stored._label(z).tolist()
+assert stored._label(w.assign(CLASS=["2019", "2", None])).tolist() == ["2019", "2", ""]
 print("test_stored_label OK")

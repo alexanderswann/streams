@@ -946,6 +946,9 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   the newest round), so a card says "Test calls that worked within a mile: Verizon 11 of 13 ..." under the carriers'
   claims, and the key and the log say how the tests came out where a carrier claims signal and where it doesn't: the
   check of the layer, once an FCC edition (Vermont, June 2026 edition: 89 to 93 % inside, 9 to 45 % outside).
+- `11g_barriers.py` also writes the warning below a **dam that people work** (`damrelease.py`; `barriers_streams.csv`'s `du`, the first of
+  the card's notes): "Dam 5 mi upstream (Gathright Dam, 257 ft): the water can rise quickly". From the National Inventory of Dams; the rule and
+  its test on the gauges stand at the top of `damrelease.py`. No score reads it.
 - `12_profiles.py` (after `06_map.py`): long profiles for every named creek (`profiles_index.js` and one
   `profiles_<range>.js` per range, `profilefiles.py`; with which creek each runs into, its mouth within 300 m of a
   bigger creek's profile), and the page beside them: the longest

@@ -604,6 +604,7 @@ MA-f91216da,ma_f91216da,MA,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/
 MA-8bff225f,ma_8bff225f,MA,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Wachusett_Reservoir_Shoreline_Fishing_Limit/FeatureServer,,,,Wachusett Reservoir Shoreline Fishing Limit,
 NC-71469e5f,nc_71469e5f,NC,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/NURE_stream_sed/FeatureServer,,,,NURE stream sediment geochemistry (DEQ-hosted),
 NC-3caccf50,nc_3caccf50,NC,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/North_Carolina_Post_Helene_Landslide_Inventory/FeatureServer,,,,"North Carolina Post-Helene Landslide Inventory (observations, ground ruptures, landslides)",
+NC-75dcdca9,nc_75dcdca9,NC;TN;GA,https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Hurricane_Helene_Landslide_Inventory/FeatureServer,0,,,"Hurricane Helene landslides, September 2024 (USGS preliminary points)",
 NY-1930c21d,ny_1930c21d,NY,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/LakeChamplain_wetlandcomplexes/FeatureServer,,,,LakeChamplain_wetlandcomplexes,
 NY-741ce7c2,ny_741ce7c2,NY,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NR_SAV_Individual_Species_Density/FeatureServer,,,,Niagara River SAV Individual Species Density,
 NY-b17abed1,ny_b17abed1,NY,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Overall_Sampling_Data/FeatureServer,,,,Niagara River SAV Overall Site Sampling Data,

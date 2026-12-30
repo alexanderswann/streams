@@ -30,8 +30,11 @@ with tempfile.TemporaryDirectory() as d:
     ns["names_again"]()
     t = pd.read_csv(f"{d}/t.csv.gz")
     assert t.same_what.fillna("").tolist() == ["Otter Creek", ""], t.same_what.tolist()
-    pd.testing.assert_frame_equal(t.drop(columns="same_what"), before.drop(columns="same_what"))
-    assert t.columns.tolist() == before.columns.tolist()
+    assert t.same_by.fillna("").tolist() == ["x 1; y 1", ""], t.same_by.tolist()          # ... and the counts by layer, beside them
+    pd.testing.assert_frame_equal(t.drop(columns=["same_what", "same_by"]), before.drop(columns="same_what"))
+    assert t.columns.drop("same_by").tolist() == before.columns.tolist()
+    ns["names_again"]()
+    pd.testing.assert_frame_equal(pd.read_csv(f"{d}/t.csv.gz"), t)                         # a second time: nothing new
     ns["reaches"] = reaches.iloc[::-1]
     try:
         ns["names_again"]()

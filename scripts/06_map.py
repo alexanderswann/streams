@@ -53,6 +53,7 @@ import closedwaters      # land closed to entry: said near the top of a card, an
 import soils         # the soil under each reach (11g_soils.py)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
 import drawsmooth    # creek lines smoothed for drawing, never moved more than 3 m (drawsmooth.py)
+import damrelease    # a dam upstream whose releases can raise the water here (11g_barriers.py)
 import channels      # built channels on their own evidence: NHD's canal areas, creeks under a city (channels.py)
 import usgssprings   # the words of a spring or a sinking creek on the map
 import brookpatches  # what the cards say of the brook trout patches (EBTJV's 2024 edition)
@@ -1863,7 +1864,7 @@ props = pd.DataFrame({
                 f"{h:.1f} h direct sun mid-July ({p:.0f}% shaded by terrain)" if pd.notna(h) else "",
                 f"tree canopy {cv:.0f}%" if pd.notna(cv) else "",
                 f"slope faces {'north' if n > 0.04 else 'south' if n < -0.04 else 'east/west or mixed'}" if pd.notna(n) else "",
-                f"August air averages {degf(a)}" if pd.notna(a) else "",
+                f"August air averages {degf(a)} (1991–2020)" if pd.notna(a) else "",
                 f"summer water about {degf(w)} ({how})"
                 + (f"; {degf_diff(-CARB_C * cw)} cooler for the limestone in its watershed"   # watertemp.py's credit
                    if CARB_C and pd.notna(cw) and cw >= DRAINS_MIN and -CARB_C * cw >= 0.3 and not how.startswith((measuredwords.HERE, "below ")) else "")
@@ -1896,7 +1897,8 @@ props = pd.DataFrame({
                                         s_show.trout_ev, s_show.dna_none)],
     # the state water class that is no trout designation (11_context.py's state_class; no score reads it)
     "uc": [c if isinstance(c, str) and c else None for c in s_show.state_class],
-    "flags": [" · ".join(x for x in (f"⚠ {wrl}" if isinstance(wrl, str) else "",
+    "flags": [" · ".join(x for x in (f"⚠ {du}" if du else "",                     # a dam upstream that people work (damrelease.py)
+                                     f"⚠ {wrl}" if isinstance(wrl, str) else "",
                                      pb if isinstance(pb, str) else "",
                                      f"⚠ critical habitat: {c}" if isinstance(c, str) else "",
                                      f"{w} (no bikes)" if isinstance(w, str) else "",
@@ -1909,8 +1911,8 @@ props = pd.DataFrame({
                                       "fish score × 0.2" if cw == "buried" else
                                       "built channel (aqueduct, canal or flood-control channel by name): fish score × 0.2")
                                      if ch < 1 else "") if x)
-              for wrl, pb, c, w, o, a, sh, ch, cw in zip(
-                  s_show.fishing_rule, s_show.public_bed, s_show.crit_habitat, s_show.wilderness, s_show.non_fs_land,
+              for du, wrl, pb, c, w, o, a, sh, ch, cw in zip(
+                  damrelease.on_cards(dirs, s_show.sid.values), s_show.fishing_rule, s_show.public_bed, s_show.crit_habitat, s_show.wilderness, s_show.non_fs_land,
                   s_show.cpad_access, s_show.shut, s_show.channel_factor,
                   s_show["channel_why"] if "channel_why" in s_show else [None] * len(s_show))],
     # the water's chemistry: the pH reading we hold, too acid for trout (scored), what the state lists it for (words only)

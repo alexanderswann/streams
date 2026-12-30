@@ -10,7 +10,8 @@ lies along each reach:
                            feature layer of the service), where, fields, note
   MAP_OUT/context/stored/<key>.gpkg   the layer's features inside the study area (EPSG:4326), every attribute as served
   MAP_OUT/stored_reach.csv.gz         per reach (sid): <key>_n features within TOUCH_M of it, <key>_what the nearest one's
-                                      name and year as its layer calls them
+                                      name and year as its layer calls them, <key>_by how many of each layer
+                                      where the source has several
   MAP_OUT/stored_manifest.csv         per layer: features read, reaches touched, when, or why not (the inventory's evidence)
 
 Nothing here changes a score or a drawn line. A layer that can't be read is a NOTE and a row in the manifest saying
@@ -722,9 +723,14 @@ def whole(s):
     return s.str.replace(r"^(-?\d+)\.0(?= \d{4}$|$)", r"\1", regex=True)
 
 
+def _coded(c):
+    """Is this column's every value a bare code (a station's time zone "-8.0", a wetland's class "2")? No name for a reader. A year is no code."""
+    return pd.to_numeric(c[_filled(c)], errors="coerce").abs().lt(1000).all()
+
+
 def _label_layer(g):
     cols = [c for c in g.columns if c not in ("geometry", "_layer")]
-    nc = next((c for c in cols if NAME_RE.search(c) and _filled(g[c]).any()), None)
+    nc = next((c for c in cols if NAME_RE.search(c) and _filled(g[c]).any() and not _coded(g[c])), None)
     yc = next((c for c in cols if YEAR_RE.search(c) and _filled(g[c]).any()), None)
     nm = g[nc].astype(str).str.strip().str[:40].where(_filled(g[nc]), "") if nc else pd.Series("", index=g.index)
     if yc is not None:
@@ -791,20 +797,28 @@ def _cut_large(f, bounds):
 
 def along(reaches, feats):
     """Per reach (sid): how many features lie within TOUCH_M, and the nearest one's label (where several are as near, the
-    first that has one: basins lie one over another, and a nameless one must not hide the name)."""
+    first that has one: basins lie one over another, and a nameless one must not hide the name). Where the features are of
+    several layers, also `by`: how many of each ("DFIRM Floodways 1; Soils - Hydric 4"). One count of all of them said nothing:
+    Vermont's wetland service holds flood zones, soils, wetlands and vernal pools (2026-12-30)."""
     if not len(feats):
         return pd.DataFrame({"sid": reaches.sid, "n": 0, "what": ""})
     f = feats.to_crs(reaches.crs)
+    kind = feats["_layer"].astype(str).to_numpy(object) if "_layer" in feats and feats["_layer"].nunique() > 1 else None
     f = f.assign(_label=_label(feats).values)[["_label", "geometry"]]
+    kind = kind if kind is None else kind[~f.geometry.is_empty.to_numpy()]
     f = _cut_large(f[~f.geometry.is_empty], reaches.total_bounds)
     j = gpd.sjoin_nearest(reaches[["sid", "geometry"]], f, how="inner", max_distance=TOUCH_M, distance_col="_d")
-    cnt = gpd.sjoin(reaches[["sid", "geometry"]].assign(geometry=reaches.geometry.buffer(TOUCH_M)), f, how="inner",
-                    predicate="intersects").groupby("sid")._f.nunique()
+    by = gpd.sjoin(reaches[["sid", "geometry"]].assign(geometry=reaches.geometry.buffer(TOUCH_M)), f, how="inner",
+                   predicate="intersects")[["sid", "_f"]].drop_duplicates()
+    cnt = by.groupby("sid")._f.size()
     j["_blank"] = j._label == ""
     nearest = j.sort_values(["_d", "_blank", "_f"]).drop_duplicates("sid").set_index("sid")["_label"]
     out = pd.DataFrame({"sid": reaches.sid.values})
     out["n"] = out.sid.map(cnt).fillna(0).astype(int)
     out["what"] = out.sid.map(nearest).fillna("")
+    if kind is not None:
+        by = by.assign(k=kind[by._f.to_numpy()]).groupby(["sid", "k"]).size().reset_index(name="c")
+        out["by"] = out.sid.map((by.k + " " + by.c.astype(str)).groupby(by.sid).agg("; ".join)).fillna("")
     return out
 
 

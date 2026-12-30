@@ -12,14 +12,15 @@ measure: audit/scripts/barrier_options.py), so a build stops when this step fail
     it (a survey's or a record's trout, a designated trout water, stocking); n_norec, the same for the nearest
     complete natural barrier; nat_found, a trout native to the map's states was found above that barrier (a survey, a
     sighting, a DNA test, each at its own place; never a stocking list); nat_h and nh_norec, the same two with an unrated fall of 10 ft or more counted as
-    complete (for the options' measure only)
+    complete (for the options' measure only); du, the warning below a dam that people work, whose releases can raise the
+    water here (damrelease.py; no score reads it)
 A barrier removed or a passage restored (the inventories' removals, the Forest Service's completed passage work) and a
 breached dam are on the layer and block nothing; a passable one is on the layer and blocks nothing.
 """
 import os, re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 from config import REGIONS, CRS, SHARED, MAP_OUT, AREA, AREA_STATES, WORKED_OUT, out_dir
-import areaclip, barriers as B, troutspecies
+import areaclip, barriers as B, damrelease, troutspecies
 
 MI = 1609.344
 HIGH_FT = 10      # an unrated fall this high counts as complete in the options' measure (FH below), not on the map
@@ -136,7 +137,7 @@ parts = []
 for r in REGIONS:
     p = f"{out_dir(r)}/streams_scored.gpkg"
     if os.path.exists(p):
-        g = gpd.read_file(p, columns=["sid", "area_km2", "name"]).to_crs(CRS)
+        g = gpd.read_file(p, columns=["sid", "area_km2", "name", "in_lake"]).to_crs(CRS)
         q = f"{out_dir(r)}/area_streams.csv"                  # the whole drainage, past the map's edge and over dams (05c)
         g["area_full_km2"] = (g.sid.map(pd.read_csv(q, usecols=["sid", "area_full_km2"]).drop_duplicates("sid").set_index("sid").area_full_km2)
                               if os.path.exists(q) else np.nan)
@@ -375,6 +376,11 @@ def line(i):
     return t if ka in (k, -1) else f"{t}; {STATUS[st[ka]].split(',')[0]} {far(da_)} down"
 
 
+# a dam upstream that people work (damrelease.py)
+du = damrelease.lines(B.layer("nid_high", (W, S, E, N), SHARED).to_crs(CRS), s, into, at)
+has = np.array([t is not None for t in du])
+print(f"reaches below a dam whose releases can raise the water: {int(has.sum()):,} ({length[has].sum() / MI:,.0f} mi): "
+      + ("; ".join(sorted({re.sub(r"^.*?\(|\).*$", "", t) for t in du if t})) or "none"))
 rows = []
 for i in range(len(s)):
     k, dd, _ = FA.below(i, 0.5)
@@ -382,7 +388,7 @@ for i in range(len(s)):
     rows.append(dict(sid=s.sid[i], bd=line(i), bd_mi=round(dd / MI, 2) if k >= 0 else None,
                      nat_c=int(kn >= 0), nat_found=int(kn >= 0 and native_above(kn)), c_norec=int(kc >= 0 and not rec_up[int(b.reach[kc])]),
                      n_norec=int(kn >= 0 and not rec_up[int(b.reach[kn])]),
-                     nat_h=int(kh >= 0), nh_norec=int(kh >= 0 and not rec_up[int(b.reach[kh])])))
+                     nat_h=int(kh >= 0), nh_norec=int(kh >= 0 and not rec_up[int(b.reach[kh])]), du=du[i]))
 out = pd.DataFrame(rows)
 region_of = s.sid.str.split(":").str[0]
 for r in REGIONS:

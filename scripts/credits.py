@@ -2120,7 +2120,8 @@ SOURCES = [
       "https://nid.sec.usace.army.mil/",
       "Every dam in the United States that meets the inventory's size or hazard criteria: location, height, storage.",
       "Which reservoirs are deep enough, and hold their water long enough, to release cold water: the tailwaters below them "
-      "(the fish score's water temperature, flow class and warm-water gate). The dams' purposes: which lakes are water supply reservoirs.", "all",
+      "(the fish score's water temperature, flow class and warm-water gate). The dams' purposes: which lakes are water supply reservoirs. "
+      "The high-hazard dams that people work: the cards' warning that the water can rise quickly below them.", "all",
       "Public information of the U.S. federal government.", "https://nid.sec.usace.army.mil/",
       hosts=("services2.arcgis.com/FiaPA4ga0iQKduv3",)),
 
@@ -2156,7 +2157,8 @@ SOURCES = [
       "A phone of each carrier tried at about 4,300 places in California, twice a year: whether a download finished, how fast. "
       "The newest round is read. It sends data and places no call, so it doesn't show whether a call would go through.",
       "The same as Vermont's, on the California maps: the data tests made within a mile of a tapped spot.",
-      ["st:CA"], NONE_STATED, None, "California Public Utilities Commission (CalSPEED)",
+      ["st:CA"], "Information on the commission's website is considered in the public domain, unless otherwise indicated.",
+      "https://www.cpuc.ca.gov/about-cpuc/conditions-of-use", "California Public Utilities Commission (CalSPEED)",
       hosts=("www.cpuc.ca.gov",), accessed=("_national/signal_tests/ca_*.csv.gz",)),
 
     # ---- soils ----
@@ -2906,6 +2908,21 @@ def _ccbysa():
             f'example <a href="{first}/{eg}">{first}/{eg}</a>).</p>')
 
 
+def _hazards():
+    """What the maps warn of, and what they don't, for the page's head. The maps with a debris-flow warning now: by their own tables
+    (11_context.py's debris_flow), as the Geological Survey assesses only some burns and a warning ends a few years after its fire."""
+    has = []
+    for k in _visible():
+        p = f"{ROOT}/output/{k}/stream_reaches_ranked.csv"
+        if os.path.exists(p) and "debris_flow" in pd.read_csv(p, nrows=0).columns:
+            if pd.read_csv(p, usecols=["debris_flow"], low_memory=False).debris_flow.notna().any():
+                has.append(k)
+    now = f" (now on {_maps(has)})" if has else ""
+    return ("The cards warn of closed roads and land, recent fires, dams whose releases can raise the water, and debris flows below the "
+            f"recent burns the U.S. Geological Survey has assessed{now}. No map checks landslides, rockfall, floods or avalanches: "
+            "a card with no warning doesn't mean there is no danger.")
+
+
 def page():
     groups, toc = [], []
     for g, title, intro in GROUPS:
@@ -2942,6 +2959,7 @@ def page():
 <p class="lede">The {n} stream maps are built from public data, a few agencies' own layers and some guidebooks. Here is
 every source, grouped by what you see on the map. Tap a source for what it is, what the maps use it for, who publishes
 it, its licence or terms, the credit it asks for and the maps it covers. Each map's credits line links here.</p>
+<p class="lede" id="hazards"><b>Hazards.</b> {_hazards()}</p>
 <nav>{"".join(toc)}</nav>
 {"".join(groups)}
 <footer>Updated {_day(dt.date.today())}. Licences and terms as each publisher's own pages stated them on
