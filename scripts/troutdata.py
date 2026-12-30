@@ -213,6 +213,23 @@ def _mid(g):
                           for x in g.geometry], index=g.index, crs=CRS)
 
 
+# A state's classes of trout water that say how much trout is in it: the class's key (scoring.CLASS_LIFT, the cards: map_score.js), how good it is (3 the
+# best, 0 the least) and its words. Wyoming's ribbons are pounds of trout a mile as its crews estimated them (blue 600 and more, red 300-600, yellow
+# 50-300, green under 50; WGFD's stream categorization), Pennsylvania's Class A is pounds of wild trout an acre, Virginia's I to IV the quality of its
+# wild trout streams
+CLASSES = {"blue": (3, "Wyoming's blue ribbon water"), "red": (2, "Wyoming's red ribbon water"), "yellow": (1, "Wyoming's yellow ribbon water"),
+           "green": (0, "Wyoming's green ribbon water"), "A": (3, "Pennsylvania's Class A wild trout water"),
+           "I": (3, "Virginia's class I wild trout stream"), "II": (2, "Virginia's class II wild trout stream"),
+           "III": (1, "Virginia's class III wild trout stream"), "IV": (0, "Virginia's class IV wild trout stream")}
+_CLASS_OF = re.compile(r"(?i:\b(blue|red|yellow|green) ribbon)|Class (A) wild trout|Wild trout stream, class (IV|III|II|I)\b")
+
+
+def trout_class(label):
+    """The state's class of trout water a designation gives (a key of CLASSES), or None."""
+    m = _CLASS_OF.search(label) if isinstance(label, str) else None
+    return next((g if g in CLASSES else g.lower() for g in m.groups() if g), None) if m else None
+
+
 # Wild brook trout found sizes a creek for brook trout (scoring.py's BROOK_SCALE), as they live in smaller creeks: it asks what water
 # it is, not whether a brook trout was in it. The median drainage of the surveyed reaches by brook trout's share of the wild trout
 # counted, 2,121 surveys on the 14 maps (2026-12-29): none 23.7 sq mi, under 10 % 18.7, 10-25 % 8.4, 25-50 % 6.8, over 50 % 2.1

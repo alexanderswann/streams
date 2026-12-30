@@ -264,6 +264,64 @@ def fill(t, gdf, key, buf, waters, line):
     return pd.concat([t.assign(_between=False), add])
 
 
+SMALL_KM2 = 25.9        # (10 sq mi) under it a class drawn along a creek of another name may still be that creek's: a list writes names its own way
+SIDE_X = 10             # a reach that runs into one draining this much more is a side creek there, not the same creek further up
+_SIDE_NAME = re.compile(r"\b\d\d[A-Z]{3}-\d+T$")      # Virginia's code of a side creek, under the name of the creek it runs into: "Laurel Fork, 07LAR-01T"
+
+
+def own_class(t, gdf, key, buf, near, waters, line, size, klass, rank):
+    """The state's class of trout water (klass: a designation's words -> its key or None; rank: key -> how good) that is each reach's own, as
+    {reach: key}: what the fish score may read of it (scoring.RIVER_SCORE). Stricter than speaks(), whose x1.2 only asks whether trout water
+    is there: the best class closes half of the gap to 100, so a class counts on a reach only where its line runs along OWN_SHARE of it, and
+      - it names the reach's creek (read within `near` of the line), or
+      - the reach or the class has no name, or the two differ on a creek under SMALL_KM2 along STRETCH_M of it; never where the reach runs into
+        the creek of that name and drains a tenth of it, unless the name says a side creek (Virginia's code, "UNT to Spruce Run").
+    So a creek has no class from the river it joins (the Hoback and Cottonwood Creek read the Snake's blue ribbon at their mouths), nor a
+    river one from a creek that joins it (the West Branch Susquehanna, 5,179 sq mi, read Aughanbaugh Run's Class A). Two classes that both
+    run along a reach: the one along more of it, the better of two alike. fill() then closes the gaps on a braided river, as for the others.
+    t: attrs' rows that speak for their reach. size: the drainage of the stream each reach of gdf is a piece of, km2 (stream_size)."""
+    from waternames import long_name, short_name, side_stream
+    kind = t.Designation.map({d: klass(d) for d in t.Designation.unique()})
+    on = kind.notna().to_numpy() & ~t["broad"].fillna(False).astype(bool).to_numpy()
+    q = t[on].assign(_class=kind.to_numpy()[on])
+    if not len(q):
+        return {}
+    row = {k: i for i, k in enumerate(gdf[key])}
+    names, size, g = gdf["name"].to_numpy(object) if "name" in gdf else np.full(len(gdf), None), np.asarray(size, float), gdf.geometry.values
+    into = flows_into(gdf)
+    said = lambda n: isinstance(n, str) and bool(n.strip())
+    same = lambda a, b: names_it(a, b) or said(a) and said(b) and (set(long_name(a).split()) == set(long_name(b).split()) or short_name(a, b) or short_name(b, a))
+    side = functools.lru_cache(None)(lambda n: bool(_SIDE_NAME.search(n)) or side_stream(n) is not None)
+    by_name = functools.lru_cache(None)(lambda k, n: same(names[row[k]], n) and not side(n))
+    q["_n"] = [None if by_name(k, n) else n for k, n in zip(q[key], q.Name.fillna("").astype(str))]     # (None: the reach's own name, however it is written)
+    got = {}
+    for (k, c, n), v in q.groupby([key, "_class", "_n"], sort=False, dropna=False):
+        i, mine = row[k], not isinstance(n, str)
+        d, other = int(into[i]), not mine and said(names[i]) and said(n) and not same(names[i], n)
+        if other and size[i] >= SMALL_KM2 or not mine and not side(n) and d >= 0 and same(names[d], n) and size[d] >= SIDE_X * size[i]:
+            continue
+        x0, y0, x1, y1 = g[i].bounds
+        far = near if mine else buf
+        w = shapely.make_valid(shapely.clip_by_rect(waters.geometry.loc[list(dict.fromkeys(v.index_right))].values, x0 - 3 * far, y0 - 3 * far, x1 + 3 * far, y1 + 3 * far))
+        along = shapely.intersection(g[i], shapely.buffer(shapely.union_all(w), far)).length
+        if along >= OWN_SHARE * g[i].length - 1e-6 and (not other or along >= STRETCH_M):
+            got.setdefault(k, []).append((round(along / max(g[i].length, 1e-9), 2), rank(c), c))
+        elif mine and "_between" in v and v["_between"].fillna(False).astype(bool).any():
+            got.setdefault(k, []).append((0.0, rank(c), c))     # (fill()'s, for attrs: any class whose line does run along it comes first)
+    if not got:
+        return {}
+    best = {k: max(v) for k, v in got.items()}
+    # the gaps of a braided river, between two pieces that have it (fill: by the list's designation and name)
+    held = q[[k in best and best[k][0] > 0 and best[k][2] == c for k, c in zip(q[key], q._class)]].drop(columns="_between", errors="ignore")
+    more = fill(held, gdf, key, buf, waters, line)
+    more = more[more["_between"].astype(bool)] if "_between" in more else more[:0]
+    out = {k: v[2] for k, v in best.items()}
+    for k, c in zip(more[key], more["_class"]):
+        if k not in best and (k not in out or rank(c) > rank(out[k])):
+            out[k] = c
+    return out
+
+
 def says_none(classes, waters, key):
     """The reaches the state says hold no trout ("No trout present"): those with such a class (classes: the rows that speak for their
     reach, label), but for one a trout water of its own creek is on too (waters: attrs' rows; _lbl: by the name or the line, _share:

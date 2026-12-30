@@ -23,6 +23,7 @@ TABLES = os.environ.get("AUDIT_TABLES", f"{ROOT}/audit/tables")
 SCORE_JS = os.environ.get("SCORE_JS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "scripts",
                                                    "map_score.js"))
 JSC = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc"
+CLASS_LIFT = {"blue": 0.5, "A": 0.5, "I": 0.5, "red": 0.25, "II": 0.25}       # the part of what is left to 100 a state's class closes
 clip = lambda v: min(max(v, 0.0), 1.0)
 
 
@@ -36,7 +37,7 @@ def rebuilt(p):
     W, S, wt, cp, sp, am, bm = float(t[0]), float(t[1]), val(t[2], None), val(t[3], 0.0), val(t[4], 20.0), val(t[6], 0.0), val(t[7], 0.0)
     nn, gr = (0.0 if t[5] == "-" else int(t[5]) / 100), float(p["gr"])
     B = H = T = CH = K = AC = NO = BA = 1.0
-    C, tw, brook = None, False, False
+    C, tw, brook, seen, cls = None, False, False, 1.0, 0.0
     for k in t[8:]:
         if k == "t": T = 1.2
         elif k == "b": brook = True        # wild brook trout water: gradient best to 12 % (scoring.BROOK_GRAD_TOP)
@@ -52,14 +53,17 @@ def rebuilt(p):
         elif k[0] == "C": C = float(k[1:])
         elif k[0] == "G": gr = float(k[1:])
         elif k[0] == "N": nn = float(k[1:])
+        elif k[0] == "S": seen = float(k[1:])   # shade and slope on a big stream (scoring.RIVER_SCORE)
+        elif k[0] == "L": cls = CLASS_LIFT[k[1:]]     # the state's class of trout water (the same)
     shade = clip((1 - (1 - sp / 100) * (1 - 0.8 * clip(cp / 100))) / 0.45)
     north = clip((nn + 0.15) / 0.30)
     c1 = C if C is not None else 1.0 if tw else clip((25 - wt) / 5)
-    thermal = 0.5 * c1 + 0.35 * shade + 0.15 * north
+    thermal = 0.5 * c1 + 0.35 * shade + 0.15 * north if seen >= 1 else (1 - 0.5 * seen) * c1 + seen * 0.35 * shade + seen * 0.15 * north
     grad = clip(1 - max(max(1 - gr, gr - (12 if brook else 8)), 0.0) / 10)
     remote = clip((am + bm) / 120)
     x = 100 * W * (0.30 * S + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * B * T * H * CH * K * AC * NO * BA
-    return min(max(x, 0.0), 100.0)
+    x = min(max(x, 0.0), 100.0)
+    return x + (100 - x) * (cls * W * B * H * CH * K * AC * NO * min(BA, 1.0))
 
 
 def rebuilt_ss(p):

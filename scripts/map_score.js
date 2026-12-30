@@ -12,6 +12,11 @@
 // The stocked-trout score (stocked.py; the user, 2026-12-01) has its own row under it where a reach has one (ss), with
 // its breakdown from sx the same way (ssParts): 100 × flow_s × (0.35 temp_s + 0.20 length + 0.25 size + 0.20 wading)
 // × DH × amount (where the state publishes its counts: sf) × burn. The fish score is the maps' wild-trout score: its row is "Wild score".
+// <rivers
+// The lines between <rivers and rivers> are scoring.RIVER_SCORE's, and pages.py leaves them out of the pages while that is "off". On a stream of over 10
+// sq mi shade and slope count less (fx's S: the share that counts, none from 100 sq mi on) and the water's temperature takes their weight. The state's class
+// of trout water (fx's L and its key) then closes a part of what is left to 100, less by every term under 1.
+// rivers>
 (function () {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const clip = v => Math.min(Math.max(v, 0), 1);
@@ -23,6 +28,12 @@
   // numpy's round: a half goes to the even number (the score lies between 0 and 100)
   const rint = x => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : f % 2 ? f + 1 : f; };
   const BROOK = 6;             // scoring.BROOK_SCALE: wild brook trout water's drainage counts six times over
+  // <rivers
+  const CLASSES = {blue: [0.5, "Wyoming's blue ribbon water"], red: [0.25, "Wyoming's red ribbon water"],       // scoring.CLASS_LIFT, troutdata.CLASSES
+                   A: [0.5, "Pennsylvania's Class A wild trout water"], I: [0.5, "Virginia's class I wild trout stream"],
+                   II: [0.25, "Virginia's class II wild trout stream"]};
+  const way = v => v === 0.5 ? "half" : v === 0.25 ? "a quarter" : Math.round(100 * v) + "%";
+  // rivers>
 
   // fx -> the reach's terms and its score before and after rounding; null for a reach without fx
   function fsParts(p) {
@@ -31,6 +42,11 @@
     const r = {W: num(t[0]), S: num(t[1]), wt: num(t[2]), cp: num(t[3]), sp: num(t[4]),
                nn: t[5] === "-" ? null : Number(t[5]) / 100, am: num(t[6]), bm: num(t[7]), gr: p.gr,
                B: 1, H: 1, T: 1, Ch: 1, K: 1, Ac: 1, No: 1, Ba: 1, C: null, A: null, brook: false, tw: false};
+    // <rivers
+    r.seen = 1;
+    r.lift = 0;
+    t.slice(8).forEach(k => { if (k[0] === "S") r.seen = Number(k.slice(1)); else if (k[0] === "L") r.cls = CLASSES[k.slice(1)]; });
+    // rivers>
     t.slice(8).forEach(k => {
       const v = Number(k.slice(1));
       if (k === "t") r.T = 1.2; else if (k === "c") r.Ch = 0.2; else if (k === "b") r.brook = true;
@@ -53,6 +69,9 @@
     r.north = clip(((r.nn == null ? 0 : r.nn) + 0.15) / 0.30);
     r.c1 = r.C != null ? r.C : r.tw ? 1 : clip((25 - r.wt) / 5);
     r.thermal = 0.5 * r.c1 + 0.35 * r.shade + 0.15 * r.north;
+    // <rivers
+    if (r.seen < 1) r.thermal = (1 - 0.5 * r.seen) * r.c1 + r.seen * 0.35 * r.shade + r.seen * 0.15 * r.north;
+    // rivers>
     // scoring.GRAD_TOP, BROOK_GRAD_TOP: best 1-8 %, on wild brook trout water 1-12 % (the user's choice, 2026-11-30)
     r.gtop = r.brook ? 12 : 8;
     r.G = clip(1 - Math.max(Math.max(1 - r.gr, r.gr - r.gtop), 0) / 10);
@@ -60,6 +79,13 @@
     r.habitat = 0.30 * r.S + 0.30 * r.thermal + 0.15 * r.G + 0.25 * r.R;
     r.raw = 100 * r.W * r.habitat * r.B * r.T * r.H * r.Ch * r.K * r.Ac * r.No * r.Ba;
     r.x = Math.min(Math.max(r.raw, 0), 100);
+    // <rivers
+    if (r.cls) {
+      r.before = r.x;
+      r.lift = r.cls[0] * r.W * r.B * r.H * r.Ch * r.K * r.Ac * r.No * Math.min(r.Ba, 1);
+      r.x += (100 - r.x) * r.lift;
+    }
+    // rivers>
     r.score = rint(r.x);
     return r;
   }
@@ -94,6 +120,15 @@
       p.shut != null ? ["Remoteness", "no time given: closed to the public", ""]
         : ["Remoteness", `typical approach ${mins}\u00a0min` + (ride > 0 ? `, ${ride} of them ridden, counted twice` : ""),
            r.R < 1 ? "full from 2\u00a0h" : ""]];
+    // <rivers
+    if (r.seen < 1) {
+      full.splice(1, 3, ...[30 - 15 * r.seen, 10.5 * r.seen, 4.5 * r.seen].map(v => +v.toFixed(1)));
+      pts.splice(0, 6, ...tenths([30 * r.S, (30 - 15 * r.seen) * r.c1, 10.5 * r.seen * r.shade, 4.5 * r.seen * r.north, 15 * r.G, 25 * r.R], hab));
+      const part = `counts ${Math.max(1, Math.round(100 * r.seen))}% as much on a stream this big`;
+      if (r.seen > 0) [2, 3].forEach(i => { rows[i][2] = (rows[i][2] ? rows[i][2] + "; " : "") + part; });
+      else rows.splice(2, 2, ["Shade", "wide river: shade not counted", ""], ["Slope", "wide river: not counted", ""]);
+    }
+    // rivers>
     const row = (a, b, c, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
     let h = rows.map(([a, b, x], i) => row(a, esc(b) + (x ? `<span class="fsx"> (${esc(x)})</span>` : ""),
                                            `${pts[i]}<span class="fsm"> of ${full[i]}</span>`)).join("") +
@@ -113,6 +148,15 @@
     if (r.Ba < 1) mult.push(["Waterfall", "Above a waterfall that fish can't climb, and no trout are on record up here", r.Ba]);
     h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");
     const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;
+    // <rivers
+    if (r.lift > 0 && r.before < 100) {
+      const up = `+ ${(r.x - r.before).toFixed(1)}`;
+      h += row("Trout class", esc(`${r.cls[1]}: ${way(r.lift)} of the way to 100`), up) +
+        row("Score", `${hab.toFixed(1)} ${mult.map(m => times(m[2])).join(" ")} = ${r.raw.toFixed(1)}, ${up} = ${r.x.toFixed(1)}` +
+            (half ? ", a half rounding to even" : ""), `<b>${p.fs}</b>`, "fsf");
+      return `<div class="fsh">How the wild ${esc(p.fs)} is made</div><table>${h}</table>`;
+    }
+    // rivers>
     h += row("Score", `${hab.toFixed(1)} ${mult.map(m => times(m[2])).join(" ")} = ${r.raw.toFixed(1)}` +
              (r.raw > 100 ? ", capped at 100" : "") + (half ? ", a half rounding to even" : ""), `<b>${p.fs}</b>`, "fsf");
     return `<div class="fsh">How the wild ${esc(p.fs)} is made</div><table>${h}</table>`;
