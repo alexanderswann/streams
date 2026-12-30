@@ -199,6 +199,12 @@ assert "e" not in x.tk.split("|")[0].split(";")[8].split(",") and x.bs <= 25, x.
 # fish measured are a find of theirs, once
 v2, t2, h2 = K.add_measured(V[:0], T[:0], H[:0], r2, s3(9.0, 2078))
 assert len(v2) == 1 and t2.iloc[0].k == "brown" and t2.iloc[0].n == 2078 and set(h2.sid) == {"smith"} and len(K.add_measured(v2, t2, h2, r2, s3(9.0, 2078))[0]) == 1
+# (a reach that meets a lake is drawn in two pieces, two rows of the same sid: still one find, and each piece gets the reach's kinds)
+two = pd.concat([r2, r2], ignore_index=True)
+v3, t3, h3 = K.add_measured(V[:0], T[:0], H[:0], two, s3(9.0, 2078))
+assert len(v3) == 1 and len(t3) == 1 and len(h3) == 1, (v3, h3)
+x = K.for_map(two, V[:0], T[:0], H[:0], none_, {}, ["VA"], m_, sizes_=s3(9.0, 2078))
+assert len(x) == 2 and x.tk.iloc[0] == x.tk.iloc[1] and x.bs.iloc[0] == x.bs.iloc[1], x
 assert K.bigger_kinds("Rockies") == ["brown", "rainbow", "cutthroat"] and K.bigger_kinds("East") == ["brown", "rainbow"]
 rb = [K.bigger_score(b_, {"cutthroat": np.full(3, 0.97)}, "Rockies", m_, words={"cutthroat": ["v"] * 3}, ribbons=[x] * 3)[0] for x in ("blue", "red", "yellow", "green")]
 assert rb == sorted(rb, reverse=True) and rb[0] > rb[3], "Wyoming's pounds of trout a mile"

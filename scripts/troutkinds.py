@@ -765,7 +765,7 @@ def add_measured(V, T, H, r, sizes_):
     """V, T, H with the trout measured on the reaches r (measured()) as finds of their kind: where no survey on file tells of them that year."""
     if not sizes_:
         return V, T, H
-    at = r.set_index("sid")
+    at = r.drop_duplicates("sid").set_index("sid")         # (06_map.py draws a reach that meets a lake in two pieces: Jackson, 2026-12-30)
     q = pd.DataFrame([(s, k, x[3], x[4], x[0], at.creek.get(s)) for (s, k), x in sizes_.items()], columns=["sid", "k", "n", "year", "inch", "creek"])
     q = q[q.creek.notna()]
     told_ = H.merge(T[T.v.ge(0)][["e", "k", "year"]], left_on="c", right_on="e")[["sid", "k", "year"]].drop_duplicates()
