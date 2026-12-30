@@ -7,16 +7,23 @@ named cards said no more than the name (2026-12-29).
     took a neighbour's name: it is passed over.
   - A creek that ends in a named lake flows into the lake; one whose name goes on below the lake doesn't.
   - Never the creek itself, also not by its channel's name ("Big Rock Creek", "Big Rock Wash"), nor a canal or aqueduct that crosses it.
-  - Nothing is said where the lines do not tell: where the way ends at the map's edge or at a dead end, or where the creek runs into a
-    bigger water that has no name."""
+  - A creek that runs into a bigger water without a name flows into the next named one "through an unnamed creek".
+  - Where our lines do not tell (the way ends at the map's edge, or at a dead end), NHD's own network does (nhdnet.py): "Flows into French
+    Broad River, off this map" where the two meet outside the map. A map asks it only while it is right there: where our lines tell too,
+    the two must name the same water on SURE of the reaches, the named and the unnamed each for themselves (2026-12-29: 95 to 99.7 % on 12
+    maps; not LA, 93 and 81 %, where NHD leaves out many names our map has, nor Jackson's unnamed creeks, 94 %).
+  - Else nothing is said."""
 import re
 import numpy as np, shapely
 import barriers
-from waternames import channel_key as key
+from waternames import channel_key as key, same_water
 
-BUILT = re.compile(r"aqueduct|canal|ditch|diversion|drain\b|conduit|spreading|feeder|lateral|flume|penstock|pipeline", re.I)
+BUILT = re.compile(r"(?!.*\b(creek|branch|brook|fork|run|river)$).*(aqueduct|canal|ditch|diversion|drain\b|conduit|spreading|feeder|lateral|"
+                   r"flume|penstock|pipeline)", re.I)           # (Ditch Creek, Canal Creek and Flume Creek are creeks)
 EDGE_M = 16.0       # a line cut at the edge two boxes share goes on this near in the next box (a cell and a half of 10 m)
+SURE = 0.95         # NHD's network is asked only where it names the same water as our lines on this share of the reaches both tell
 GAP_M = 5000.0      # a creek's name that comes back within this much line is the same creek's (a longer stretch away: another of the name)
+HERE_M = 100.0      # two waters that meet this near the map's boxes meet on it
 BIGGER = 2.0        # an unnamed reach that drains more than this many times the creek above it is another water
 
 
@@ -45,10 +52,10 @@ def _reaches(down, i, target):
 
 
 def next_water(names, down, area, length, lake=None):
-    """Each reach's next water, or None. names: the reaches' names (None: unnamed); down: links(); area: their drainage (km2), with what
-    comes from elsewhere; length (m); lake: the name of the lake a reach lies in ("": one without a name; None: in none)."""
+    """(each reach's next water, or None; whether the way there is through a bigger water without a name). names: the reaches' names (None:
+    unnamed); down: links(); area: their drainage (km2), with what comes from elsewhere; length (m); lake: the name of the lake a reach lies in ("": one without a name; None: in none)."""
     n = len(names)
-    nm = [x if isinstance(x, str) and x and not BUILT.search(x) else None for x in names]
+    nm = [x if isinstance(x, str) and x and not BUILT.match(x) else None for x in names]
     ky = [key(x) if x else None for x in nm]
     lk = [x if isinstance(x, str) else None for x in (lake if lake is not None else [None] * n)]
     area = np.maximum(np.nan_to_num(np.asarray(area, float)), 0.01)
@@ -74,23 +81,22 @@ def next_water(names, down, area, length, lake=None):
     del by_name
     memo = {}
     def below(e):
-        k, prev, other = down[e], e, None
+        k, prev, other, through = down[e], e, None, False
         while k >= 0:
             if lk[k] and not lk[e]:
-                return lk[k]
+                return lk[k], through or other is not None
             if nm[k] and ky[k] != ky[e]:
-                if area[k] < 0.5 * area[prev] or other is not None and area[k] > BIGGER * other:
-                    return None                     # a line that can't hold the creek; or beyond a bigger water without a name
-                return nm[k]
+                if area[k] < 0.5 * max(area[prev], other or 0.0):
+                    return None, False              # a line that can't hold the creek
+                return nm[k], through or other is not None and area[k] > BIGGER * other
             if area[k] > BIGGER * (area[prev] if other is None else other):
-                if other is not None:
-                    return None
+                through = other is not None         # (the second one: the first is no piece of it)
                 other = area[k]
             if other is None:
                 prev = k
             k = down[k]
-        return None
-    out = [None] * n
+        return None, False
+    out, through = [None] * n, [False] * n
     for i in range(n):
         e = own_end[i]
         if lk[e] and not lk[i]:
@@ -98,15 +104,15 @@ def next_water(names, down, area, length, lake=None):
             continue
         if e not in memo:
             memo[e] = below(e)
-        out[i] = memo[e]
-    return out
+        out[i], through[i] = memo[e]
+    return out, through
 
 
-def card(name, drainage, fork, water):
-    """The water to name on a card: None where the card's own name or its drainage says it already."""
+def card(name, drainage, fork, water, way=""):
+    """What a card says after "Flows into": None where the card's own name or its drainage says it already."""
     if not water or water in (drainage, fork) or isinstance(name, str) and name.lower().endswith(f" to {water.lower()}"):
         return None
-    return water
+    return water + way
 
 
 def lake_names(geoms, in_lake, path):
@@ -127,10 +133,46 @@ def lake_names(geoms, in_lake, path):
     return out
 
 
-def of_map(s, area, box, lakes):
-    """{sid: next water} for a map's reaches s (05_score.py's streams_scored.gpkg, projected). area: their drainage with what comes from
-    elsewhere (km2); box: each one's box; lakes: the path of lakes.gpkg."""
+THROUGH, OFF = " through an unnamed creek", ", off this map"
+
+
+def of_map(s, area, box, lakes, network=None, ground=None):
+    """{sid: (next water, the words after it: "", THROUGH or OFF)} for a map's reaches s (05_score.py's streams_scored.gpkg, projected).
+    area: their drainage with what comes from elsewhere (km2); box: each one's box; lakes: the path of lakes.gpkg; network: nhdnet.Network, asked where our lines don't tell; ground: the map's boxes, in the reaches' projection."""
     s = s.reset_index(drop=True)
     length = shapely.length(s.geometry.values)
     lake = lake_names(s.geometry, s.in_lake.fillna(False).astype(bool) if "in_lake" in s else np.zeros(len(s), bool), lakes)
-    return dict(zip(s.sid, next_water(s.name.tolist(), links(s, box), area, length, lake)))
+    out, through = next_water(s.name.tolist(), links(s, box), area, length, lake)
+    way = [THROUGH if t else "" for t in through]
+    if network is not None:
+        for w, what in beyond(s, out, lake, network, ground):
+            for i, (a, b) in w.items():
+                out[i], way[i] = a, b
+            print(what)
+    return dict(zip(s.sid, zip(out, way)))
+
+
+def beyond(s, out, lake, network, ground):
+    """What NHD's network says of the reaches whose next water our lines don't know (out: what they know): for the named creeks and for the
+    unnamed, ({reach number: (water, words)}, a line for the log)."""
+    names = [re.sub(r" \(side channel\)$", "", n) if isinstance(n, str) else None for n in s.name]
+    for what, mine in (("named", [n is not None for n in names]), ("unnamed", [n is None for n in names])):
+        tell, same = {}, []
+        for i in np.flatnonzero(mine):
+            if lake[i] is not None or out[i] is not None and is_lake(out[i]):
+                continue
+            j = network.line(s.geometry.values[i], names[i])
+            water, at = network.onward(j, lambda n: bool(BUILT.match(n))) if j >= 0 else (None, None)
+            if water is None or names[i] and key(water) == key(names[i]):
+                continue
+            if out[i] is not None:
+                same.append(key(out[i]) == key(water) or same_water(out[i], water))
+            else:
+                tell[i] = (water, "" if ground is None or ground.distance(at) < HERE_M else OFF)
+        right = float(np.mean(same)) if same else 0.0
+        yield (tell if right >= SURE else {}, f"next water by NHD's network, {what} reaches: the same as ours on {right:.1%} of {len(same):,}; "
+               f"{len(tell):,} more told" + ("" if right >= SURE else f", not taken (under {SURE:.0%})"))
+
+
+def is_lake(name):
+    return bool(re.search(r"\b(lake|reservoir|pond|pool|forebay|afterbay|basin)\b", name, re.I))

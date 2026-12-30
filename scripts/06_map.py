@@ -55,6 +55,7 @@ import brookpatches  # what the cards say of the brook trout patches (EBTJV's 20
 import chemistry     # the water: the pH read in it, creeks too acid for trout, what the states list creeks for (chemistry.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
 import nextwater     # what each creek flows into, for its card
+import nhdnet        # ... and where NHD's network takes it beyond our lines
 from config import SHARED_DERIVED as DERIVED_SHARED
 import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
 
@@ -66,7 +67,9 @@ _far = pd.concat([pd.read_csv(f"{MAP_OUT}/{r}/area_streams.csv", usecols=["sid",
                   if os.path.exists(f"{MAP_OUT}/{r}/area_streams.csv")] or [pd.DataFrame({"sid": [], "area_full_km2": []})])
 _far = s_ll.sid.map(_far.drop_duplicates("sid").set_index("sid").area_full_km2).fillna(s_ll.area_km2)
 NEXT_WATER = nextwater.of_map(s_ll[["sid", "name", "in_lake", "area_km2", "geometry"]].to_crs(EPSG), _far.to_numpy(float),
-                              s_ll.sid.str.split(":").str[0].values, f"{DERIVED_SHARED}/lakes.gpkg")
+                              s_ll.sid.str.split(":").str[0].values, f"{DERIVED_SHARED}/lakes.gpkg",
+                              nhdnet.network(s_ll.total_bounds, sorted({h for v in REGIONS.values() for h in v["hu4"]}), EPSG),
+                              shapely.union_all([shapely.box(*v["bbox"]) for v in REGIONS.values()]))
 kp_ll = gpd.GeoDataFrame(read("waterfall_candidates.gpkg"), crs=4326).sort_values("drop_m", ascending=False)
 trails = gpd.GeoDataFrame(read("trails.gpkg"), crs=4326)
 known_falls = gpd.GeoDataFrame(read("known_falls.gpkg"), crs=4326)
@@ -1746,7 +1749,7 @@ props = pd.DataFrame({
     "so": [t if isinstance(t, str) else None for t in s_show["soil_text"]],      # 11g_soils.py
     "pu": un_prof,                                # an unnamed creek's profile (above)
     # "Flows into ...", where the card's drainage and fork don't name that water already
-    "nw": [nextwater.card(n_, d_, k_, NEXT_WATER.get(sid_)) for n_, d_, k_, sid_ in
+    "nw": [nextwater.card(n_, d_, k_, *NEXT_WATER.get(sid_, (None, ""))) for n_, d_, k_, sid_ in
            zip(s_show["name"].values, s_show.drainage, s_show.fork, s_show.sid)]})
 print(f"cards that say what the creek flows into: {props.nw.notna().sum():,} of {len(props):,}")
 props["_lk"] = s_show.lk_.values
