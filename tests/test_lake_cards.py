@@ -30,6 +30,9 @@ assert head((2016, "rainbow trout: iNaturalist 2016", True, False, False), net(2
 assert head(got(1954)) == ("fish", "Trout recorded here, last in 1954", "trout recorded, last in 1954")            # an old record says its year
 assert head(net(2019)) == ("none", "No trout caught in the survey of 2019", "no trout caught in 2019")
 assert head(eye(2001)) == ("unknown", "No fish seen in 2001, but nobody fished for them", "no trout record")
+part = lambda y, how: (y, L.words(f"CDFW lake survey {y}: no fish caught", how, "0", True)[0], False, False, False)
+assert head(part(2003, "g")) == head(part(2003, "v")) == ("unknown", "No fish found in 2003, but only part of the lake was looked at", "no trout record")
+assert head(got(2001), part(2003, "g"))[0] == "fish"                                                            # a part decides nothing
 assert head() == ("unknown", "No fisheries agency record", "no trout record")                                    # no record is never "no trout"
 assert head(near(1999)) == ("unknown", "No record for this lake itself, only one near it", "no trout record")     # may be another water's
 assert head(near(2020), got(2013), net(2018))[0] == "none"
@@ -51,6 +54,7 @@ assert w("no trout, char or salmon caught (1 other species)", "v", "o")[0].endsw
 assert w("no fish caught", "gh", "0")[0].endswith("(gill nets and hook and line)")
 assert w("no fish caught", "g", "0", True)[0].endswith("(gill nets, in part of the lake)")
 assert w("no trout, char or salmon caught (1 other species)", "g", "x") == ("CDFW lake survey 2008: trout hybrids", True)
+assert w("golden trout (6)", "v", "t", True) == ("CDFW lake survey 2008: golden trout (6), in part of the lake", True)
 assert w("golden trout (41)", "g", "t") == ("CDFW lake survey 2008: golden trout (41)", True)
 
 # ---- whose survey it was ----
@@ -59,6 +63,10 @@ assert L.is_lake(30, 13.7, 14.2, False) and not L.is_lake(98, 0.23, 142, False) 
 assert not L.is_lake(71, 0.39, 0.51, False) and L.is_lake(64, 3.3, 4.3, True) and L.is_lake(314, 33.8, 27.7, True) and not L.is_lake(848, 0.24, 1.8, True)
 
 CRS, X, Y0 = 26910, 700000, 4400000
+# a pool in an outline is a part of that lake, unless another drawn lake is of its size
+lk = gpd.GeoDataFrame(dict(ha=[4.0, 0.06]), geometry=[box(X, Y0, X + 200, Y0 + 200), box(X + 205, Y0, X + 230, Y0 + 24)], crs=CRS)
+pools = gpd.GeoDataFrame(dict(name=["", "", ""], ha=[0.05, 0.05, 0.05]), geometry=[Point(X + 100, Y0 + 100), Point(X + 195, Y0 + 12), Point(X + 300, Y0 + 12)], crs=CRS)
+assert list(L.drawn(pools, lk, lambda n, i: False)) == [0, 1, -1]
 with tempfile.TemporaryDirectory() as d:
     out, sh = f"{d}/out", f"{d}/shared"
     os.makedirs(f"{out}/context"); os.makedirs(sh)
