@@ -217,6 +217,13 @@ def ride_words(w, ride_m):
     return (" on " if m > 0.8 * ride_m else ", partly on ") + ("a road" if n == 1 else "roads") + " closed to cars"
 
 
+def _same_name(a, b):
+    """True for two spellings of a road's name, by the words and numbers that tell it from another."""
+    long_ = lambda n: re.sub(r"(?i)\bmt\b\.?", "mountain", re.sub(r"(?i)\bck\b\.?|\bcr\b\.?(?=\s+(?:rd|road))", "creek", str(n or "")))
+    x, y = roadclosures.words_of(long_(a)), roadclosures.words_of(long_(b))
+    return bool(x[0] or x[1]) and x == y
+
+
 def tail(w, mi):
     """What the access line says after its steps: ['Closed to cars on the way: Smith Creek Road 1.6 mi', 'Gate at the start: ...', ...]. mi: units.mi."""
     if not w:
@@ -225,7 +232,9 @@ def tail(w, mi):
     for name, who, why, rank, m in w["roads"]:
         if who != "private":
             n = _short(name)
-            k = (f"{n} (a road)" if n and rank >= 2 and not _KIND.search(n) else n, who if rank <= 1 else "")
+            k = (f"{n} (a road)" if n and rank >= 2 and not _KIND.search(n) else n, _by(who) if rank <= 1 else "")
+            # one road under two spellings ("Round Mt Road" in the Forest Service's record, "Round Mountain Road" in OpenStreetMap) is told once
+            k = next((o for o in shut if o[1] == k[1] and n and _same_name(o[0], k[0])), k)
             shut[k] = shut.get(k, 0.0) + m
     named = sorted(((k, m) for k, m in shut.items() if k[0] and m >= SAY_M), key=lambda x: -x[1])
     rest = sum(shut.values()) - sum(m for _, m in named[:2])

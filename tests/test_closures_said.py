@@ -123,6 +123,12 @@ assert W.road_season("FR 12", "cars 01/01-01/15,04/01-05/16,10/01-12/31")["y"] =
 assert W.road_season("FR 12", "cars 09/01-02/29")["y"] == ["03-01", "08-31"] and W.road_season("FR 12", "cars 01/01-12/31") is None and W.road_season("FR 12", None) is None
 assert "ask the forest" in W.road_season("FR 12", "cars 01/01-01/02")["t"]
 
+# one road under two spellings is told once; two roads of like names, and one road by two agencies, are not
+two_ = lambda *r: W.tail(dict(roads=list(r)), mi)[0]
+assert two_(("Round Mt Road", "Forest Service", None, 2, 2250), ("Round Mountain Road", "OpenStreetMap", None, 3, 1290)) == "Closed to cars on the way: Round Mt Road 2.2 mi", two_(("Round Mt Road", "Forest Service", None, 2, 2250), ("Round Mountain Road", "OpenStreetMap", None, 3, 1290))
+assert two_(("FR 712", "Forest Service", None, 2, 1700), ("FR 715", "Forest Service", None, 2, 1700)).count("1.1 mi") == 2
+assert two_(("Blue Ridge Parkway, milepost 367.6\u2013375.7", "Blue Ridge Parkway (NPS)", "x", 0, 900)) == "Closed to cars on the way: Blue Ridge Parkway 0.6 mi (Blue Ridge Parkway)"
+
 # a seasonal gate from a page the project holds a copy of (fspages.py): said with that day, and not at all where the vehicle map has the road's season
 import datetime as dt_
 held_ = table([dict(source="National Forests in North Carolina (as of Dec 17, 2026)", road="Deep Gap (FS 71)", gate="season", in_season=False, reason="Seasonal closure January 2nd - April 1st", geometry=LineString([(x, y), (x + 900, y)]))])
