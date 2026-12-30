@@ -1085,6 +1085,16 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   record (in LA the three aqueducts and the named flood channels). A natural name stays as it is, concrete or not
   (the Los Angeles River, Tujunga Wash).
 
+- **big rivers (a proposal, off: `scoring.RIVER_SCORE`, the user to choose):** "a": shade and the valley's side keep their full weight on a stream
+  draining 10 sq mi or less and have none from 100 sq mi on (evenly by its logarithm between), and the water's temperature takes what they lose: they
+  can no longer cool a wide river. A river's side arms are sized as the river (`11_context.py`'s `stream_size`). "ab": besides, the state's own class
+  of trout water closes a part of what is left to 100 (`CLASS_LIFT`): half for the best (Wyoming's blue ribbon, Pennsylvania's Class A, Virginia's
+  class I), a quarter for the second (red ribbon, class II), less by every term that marks the reach down; no class takes anything off. Only the
+  reach's own class counts (`classscope.own_class`, `trout_class` in the context tables): along half of the reach or more, never from the river a creek
+  joins, nor a river's from a creek. The cards say both ("wide river: shade not counted", "Wyoming's blue ribbon water: half of the way to 100").
+  Off, no score and no page changes (`pages.score_js`). On: set the word, then run `06_map.py` and `06p_pages.py`, on context tables written since
+  2026-12-30.
+
 Critical habitat, wilderness and non-Forest-Service land are shown as flags, not scored. Critical habitat is USFWS/NMFS
 *designated* habitat, not a closure map: Forest Service closures for arroyo toad and other species are set by forest
 orders, usually cover less ground, and have to be checked on the forest's site.
