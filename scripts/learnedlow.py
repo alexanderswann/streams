@@ -97,9 +97,9 @@ def load(path=FILE):
     return t
 
 
-def hidden(sites, ln_cfs, t):
-    """ln_cfs (predict() at the places, "map:site"), with the figure of trees that never saw its river where a place was
-    learned from, on this map or on another one that reaches there."""
-    own = dict(zip(t["place"].astype(str), t["place_hidden"].astype(float)))
+def hidden(sites, ln_cfs, t, by="hidden"):
+    """ln_cfs (predict() at the places, "map:site"), with the figure of trees that never saw its river (by "square": its
+    25-mile square) where a place was learned from, on this map or on another one that reaches there."""
+    own = dict(zip(t["place"].astype(str), t[f"place_{by}"].astype(float)))
     any_map = {k.split(":", 1)[1]: v for k, v in own.items()}
     return np.array([own.get(str(k), any_map.get(str(k).split(":", 1)[1], v)) for k, v in zip(sites, ln_cfs)], float)

@@ -11,7 +11,7 @@ import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, f"{HERE}/../../scripts"]
-from state_flows import TABLE, reaches, said, with_states
+from state_flows import all_places, reaches, said
 NEAR_M, LIKE = 60, np.log(1.35)          # a line of theirs this near, of like drainage, is the reach
 
 
@@ -28,7 +28,7 @@ def at(points, ln_ka, w):
     return out
 
 
-def main(project, lines, states=TABLE):
+def main(project, lines):
     import geopandas as gpd
     import handflow as H
     from config import AREA, CRS as crs
@@ -54,13 +54,9 @@ def main(project, lines, states=TABLE):
     m["dry"] = np.where(m.q710 < .01, "under 0.01 cfs", np.where(m.q710 < .1, "0.01 to 0.1", "0.1 or more"))
     print("  miles by our class and the state's 7Q10:\n" + m.pivot_table(index="flow", columns="dry", values="mi", aggfunc="sum", fill_value=0).round(0).astype(int).to_string())
     # who is right, at the places measured: ours with the place hidden, theirs as it is
-    if states:
-        t = pd.read_csv(states, dtype={"place": str})
-        H.pd = with_states(H, flow, t[t["map"].eq(AREA)])
     v2 = gpd.read_file(f"{flow}/nhdplus_v2.gpkg").to_crs(crs)
     path = pd.read_csv(f"{flow}/nhdplus_v2_paths.csv").drop_duplicates("comid").set_index("comid").levelpathi
-    p = H.places(flow, v2, crs)
-    H.pd = pd
+    p = all_places(H, flow, v2, crs, s)
     r = H.features(s, path, p[p.kind.eq("gauge")])
     q = H.learned(s, r, H.on_reaches(p, r, s.geometry.values), flow)
     q = q[q.use & ~q.aside].reset_index(drop=True)

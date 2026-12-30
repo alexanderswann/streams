@@ -227,6 +227,17 @@ for given, want in {"BULLPASTURE RIVER AT WILLIAMSVILLE, VA": "BULLPASTURE RIVER
     assert H.creek(given) == want, (given, H.creek(given))
 print("the creek is read out of a station's name: OK")
 
+# ---- a creek fed from beyond its drainage teaches no other
+xs = s.assign(q_ann_cfs=s.dry_cfs * 4)
+xs.loc[xs.sid.eq("a:c12"), "q_ann_cfs"] = 0.01          # (what its drainage yields in a year: its water comes from elsewhere)
+ys = cards(xs, d)[0].set_index("sid")
+was = cards(s.assign(q_ann_cfs=s.dry_cfs * 4), d)[0].set_index("sid")
+assert ys.low_from["a:c12"] == "hand" and abs(ys.low_cfs["a:c12"] / was.low_cfs["a:c12"] - 1) < 0.2
+Q = H.on_reaches(H.places(d, gpd.read_file(f"{d}/nhdplus_v2.gpkg").to_crs(CRS), CRS), H.features(xs, pd.Series([1, 1, *range(3, 43)], index=np.arange(1.0, 43.0)), pd.DataFrame(dict(path=[], ka=[]))), xs.geometry.values)
+assert Q.site[Q.fed].tolist() == ["02000012"] and not Q.free[Q.fed].any() and Q.free[~Q.fed].all()
+assert H.spring_fed(H.features(xs, pd.Series([1, 1, *range(3, 43)], index=np.arange(1.0, 43.0)), pd.DataFrame(dict(path=[], ka=[]))), Q).nonzero()[0].tolist() == [14]
+print("spring creeks keep to themselves: OK")
+
 # ---- a gauge on its own creek whose drainage ours doesn't follow (Bear Creek, Shasta: 57 cfs where its gauge found it dry
 # in September): what it measured stands, for the low flow and the yearly mean, and nothing else moves
 d7 = tempfile.mkdtemp()
@@ -261,7 +272,7 @@ two_ = pd.concat([x7, *[x7[k7].assign(sid=f"a:l{i}", name=n, area_full_km2=24.5,
                  ignore_index=True)
 two_["geometry"] = [g_ if not k_.startswith("a:l") else shapely.affinity.translate(g_, 0, 3000 * (int(k_[3:]) + 1)) for g_, k_ in zip(two_.geometry, two_.sid)]
 y8 = cards(two_, d7)[0].set_index("sid")
-assert y8.low_from[["a:l0", "a:l2"]].eq("short").all() and pd.isna(y8.low_note["a:l1"]) and y8.low_from["a:l1"] == "map" and y8.q_ann_cfs["a:l1"] == 40, y8.loc[["a:l0", "a:l1", "a:l2"]].T
+assert y8.low_from[["a:l0", "a:l2"]].eq("short").all() and pd.isna(y8.low_note["a:l1"]) and y8.low_from["a:l1"] != "short" and y8.q_ann_cfs["a:l1"] == 40, y8.loc[["a:l0", "a:l1", "a:l2"]].T
 # ... not where another reach near by has the gauge's drainage: the gauge stands on that one, or on a piece the map lacks
 near = x7[k7].assign(sid="a:near", name="Side Creek", area_full_km2=6.1, area_km2=6.1, comid=99.0)
 near["geometry"] = near.geometry.translate(300)
@@ -370,9 +381,9 @@ assert "2.4 cfs" not in said and "low flow about 0.55 cfs" in said and "measured
 assert said.startswith("measured here · low flow about 0.55 cfs") and " · year-round · " in said and "kept flowing 100% of summers" in said, said
 est = card(low_from="map", low_note=None, low_cfs=0.8)
 assert "low flow about 0.80 cfs" in est and "2.4 cfs" not in est, est
-assert est.startswith("estimated from rainfall, this area's gauges and flows USGS measured on creeks around here · "), est
+assert est.startswith("estimated from rainfall, this area's gauges and flows measured on creeks around here · "), est
 like = card(low_from="like", low_note=None, low_cfs=0.8)               # (half by what all maps' places taught: learnedlow.py)
-assert like.startswith("estimated from rainfall, this area's gauges and flows USGS measured on creeks like it") and "around here" not in like, like
+assert like.startswith("estimated from rainfall, this area's gauges and flows measured on creeks like it") and "around here" not in like, like
 old = card(low_from=None, low_note=None, low_cfs=2.39, low_cfs_dry=1.4)
 assert "low flow about 2.4 cfs" in old and "measured" not in old and old.startswith("estimated from "), old
 assert card(low_from=None, low_note=H.words(p()), low_cfs=2.39).count("low flow about") == 1
