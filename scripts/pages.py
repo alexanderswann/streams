@@ -1,11 +1,12 @@
 """The two map pages of an area, stream_map_3d.html and stream_map.html (the 3D page, flat), from the page code in
-scripts/ and nothing of the map's data but its name (config.AREA_TITLE) and whether it has a cell coverage layer (coverage_data.js
+scripts/ and nothing of the map's data but its name (config.AREA_TITLE), its states (config.AREA_STATES) and whether it has a cell coverage layer (coverage_data.js
 beside the pages) and the names, types and history of its creeks (facts.js).
 06p_pages.py writes them, after 06_map.py has made the map's data and tiles (the user, 2026-12-02: split the map step so
 a page-only change goes live in minutes, not after the hour 06_map takes): 06_map.py wrote them at its end until then,
 and these are the same bytes. PAGE_FILES are the scripts/ files the pages are made of (tools/test_site/plan.py: a
 change to these alone needs 06p_pages, not 06_map)."""
 import html, json, os, re
+import parcelsrc     # the counties' services that name a parcel's owner (map_owner.js)
 import troutcal      # map_calendar.js at the end of both pages (troutcal.add_to_pages)
 import weblib        # the pages' libraries from the site's lib/, and the web app's tags (weblib.head, weblib.localize)
 
@@ -16,7 +17,7 @@ BODY_JS = ["map_score.js", "layer_order.js", "map_routes.js", "map_places.js", "
            "map_report.js",                                            # "Report or request": the user's Google form
            "map_list.js",                                              # the creek list and its numbered pins
            "map_shell.js"]                                             # the layout, phone first (the user's option A)
-PAGE_FILES = ["map3d.html"] + HEAD_JS + BODY_JS + ["map_calendar.js", "map_coverage.js", "map_today.js", "todaylive.py", "map_public.js", "map_facts.js", "map_streets.js"]
+PAGE_FILES = ["map3d.html"] + HEAD_JS + BODY_JS + ["map_calendar.js", "map_coverage.js", "map_today.js", "todaylive.py", "map_public.js", "map_facts.js", "map_streets.js", "map_owner.js"]
 
 
 def _page_file(f):
@@ -39,8 +40,11 @@ BODY_JS += KEPT_JS
 PAGE_FILES += KEPT_JS
 
 
-def write(map_out, title):
-    """stream_map_3d.html and stream_map.html into map_out, titled title ("Smokies streams"). Returns their paths."""
+def write(map_out, title, states=None):
+    """stream_map_3d.html and stream_map.html into map_out, titled title ("Smokies streams"). states: the map's (config.AREA_STATES). Returns their
+    paths."""
+    if states is None:
+        from config import AREA_STATES as states
     page3d = _page_file("map3d.html")
     # the map's name in the page itself: every map read "LA mountain streams · 3D" until its data had loaded, and so did
     # a link's preview, a search result and a bookmark made before then (2026-12-25)
@@ -90,6 +94,15 @@ def write(map_out, title):
     for f_ in extra:
         js = _page_file(f_)
         assert "</script" not in js.lower(), f"{f_} must not close its <script>"
+        with open(p3) as f:
+            h = f.read()
+        with open(p3, "w") as f:
+            f.write(h.replace(tag3d, tag3d + "\n<script>" + js + "</script>", 1))
+    # who owns the private land at a tap: the counties' own services in the map's states (map_owner.js asks one, once a tap)
+    table = parcelsrc.page_table(states)
+    if table:
+        js = "window.OWNER_SRC = " + json.dumps(table, separators=(",", ":")) + ";\n" + _page_file("map_owner.js")
+        assert "</script" not in js.lower(), "map_owner.js must not close its <script>"
         with open(p3) as f:
             h = f.read()
         with open(p3, "w") as f:

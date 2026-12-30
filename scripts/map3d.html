@@ -1731,6 +1731,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
         mapShell.popup(ps, {id, p, fid, lngLat, point});
         if (routes && id === "streams" && !p.__err && !(window.placeSay && placeSay.noWay(p, D))) routes.show(fid, ps);      // (no way drawn into an area closed today)
         if (window.gaugeLive) gaugeLive.fill(ps.getElement());
+        if (window.landOwner) landOwner.fill(ps.getElement());
         return;
       }
       if (!narrow()) {
@@ -1738,6 +1739,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
         if (id === "streams") streamPopup = pd;
         if (routes && id === "streams") routes.show(fid, pd);
         if (window.gaugeLive) gaugeLive.fill(pd.getElement());
+        if (window.landOwner) landOwner.fill(pd.getElement());
         closeFirst(pd); deskPop = pd; fitDesk();
         return;
       }
@@ -1750,6 +1752,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       if (id === "streams") streamPopup = pop;
       if (routes && id === "streams") routes.show(fid, pop);
       if (window.gaugeLive) gaugeLive.fill(pop.getElement());
+      if (window.landOwner) landOwner.fill(pop.getElement());
       place();
     };
     // keep the 2D link pointed at the current view, with the layers that are on (layerPart, buildLayerPanel)

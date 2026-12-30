@@ -142,6 +142,12 @@
     return row(label, `${text ? esc(text) + " " : ""}<a href="${esc(href)}" target="_blank" rel="noopener">${esc(name || county + " parcel viewer")} ↗</a>` +
                       `<div class="dm">The official parcel map for ${esc(county)}${at ? ", opened at this spot" : ""}</div>`);
   }
+  // ... on private land without an owner's name: marked for map_owner.js, which asks the county's service as the card opens, where it has one
+  function asked(y, lat, lon) {
+    const c = y !== undefined && y !== null && D ? D.y[y] : null, was = record(y, lat, lon, "Owner", "Look it up in");
+    const inner = h => h.replace(/^<tr>/, "").replace(/<\/tr>$/, "");
+    return !was ? "" : `<tr class="own-ask" data-q="${esc(`${c[0]}|${lat}|${lon}`)}" data-rec="${esc(inner(record(y, lat, lon, "Record", "")))}">` + inner(was) + "</tr>";
+  }
   // the popup for piece p tapped at lat, lon (both maps)
   // (par: the parcel under it, where an easement lets the public in: the ground is still its owner's)
   function popup(p, lat, lon, par) {
@@ -165,7 +171,7 @@
       (par ? row("Parcel owner", `${esc(par.name)}<div class="dm">${par.from}. The owner keeps the land: go by the signs</div>`) : "") +
       row("Kind", esc(S(p.d))) + (p.c === 3 && !p.a && !arr(p.g).length ? "" : row("Access", accessText(p))) + row("Rules", rules(p)) +
       row("Contact", contact) +
-      (p.c === 3 && !p.x ? record(p.y, lat, lon, own ? "Record" : "Owner", own ? "" : "Look it up in") : "") +
+      (p.c === 3 && !p.x ? own || par ? record(p.y, lat, lon, "Record", "") : asked(p.y, lat, lon) : "") +
       `</table><div class="dm">${from ? "Names and outlines: " + esc(from) : "On none of this map's lists of public and conservation land: " + esc((D.t || []).map((_, i) => brief(i)).join(", ") || D.src)}` +
       `; outlines are approximate, not a survey${madeOn() ? "; layer made " + madeOn() : ""}</div></div>`;
   }

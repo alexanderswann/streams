@@ -128,3 +128,82 @@ def status(county, srcs=None, gap=None):
     if norm(county) in gap:
         return "gap", gap[norm(county)]
     return "missing", None
+
+
+# ---- a name as a source publishes it, without the mailing parts some owner fields carry: 11d_parcels.py's parcels beside the water and the page's
+# look-up away from it (map_owner.js, which gets these rules from page_table()) ----
+# placeholders a source writes for an owner whose name the law withholds (besides the source's own, in the csv)
+WITHHELD = re.compile(r"^(confidential|name withheld|withheld|protected|redacted|suppressed|not disclosed|exempt)$", re.I)
+KEEP_UPPER = {"LLC", "LLP", "LP", "INC", "LTD", "PC", "PLLC", "II", "III", "IV", "USA", "US", "TR", "TRS", "DBA", "NA",
+              "CT", "MA", "VT", "NY", "NC", "GA", "PA", "VA", "WY", "ID", "RI", "TN", "SC", "DE", "MD", "CA", "OR", "WA",
+              "AK", "WV", "NJ"}
+
+
+# the mailing parts some owner fields carry, cut off with all that follows them: a care-of or attention line, a P.O.
+# box, a street address, a ZIP code (the popup links the county's record instead; never a mailing address)
+MAILING = [re.compile(p, re.I) for p in (
+    r"\s*[,;]?\s*\b(c/o|c / o|care of|attn:?|attention)\b.*$",
+    r"\s*[,;]?\s*\bp\.?\s*o\.?\s*(box|bx|drawer)\b.*$",
+    r"\s*[,;]?\s*\b\d{1,6}[a-z]?\s+(?:[nsew]\.?\s+)?(?:[a-z0-9'.-]+\s+){0,3}(st|street|rd|road|ave|avenue|ln|lane|dr|drive|"
+    r"hwy|highway|blvd|boulevard|ct|court|way|pl|place|pike|tpke|turnpike|cir|circle|ter|terrace|pkwy|parkway|trl|trail|"
+    r"route|rte|rt)\b\.?.*$",
+    r"\s*[,;]?\s*\b\d{5}(-\d{4})?\s*$")]
+
+
+def unmail(name):
+    for rx in MAILING:
+        name = rx.sub("", name)
+    return name.strip(" ,;&-")
+
+
+def pretty(name):
+    """a name as a source spells it, in capitals or not; capitals are written as a name is (Smith John A & Mary B)"""
+    n = " ".join(str(name).replace(" ", " ").split()).strip(" ,;")
+    if not n or n.upper() != n or not re.search(r"[A-Z]", n):
+        return n
+    def word(w):
+        core = re.sub(r"[^A-Za-z]", "", w)
+        if core.upper() in KEEP_UPPER or (core and not re.search(r"[AEIOUY]", core.upper()) and len(core) > 1):
+            return w
+        w = w.lower().capitalize() if not w[:1].isdigit() else w.lower()
+        w = re.sub(r"^(Mc)([a-z])", lambda m: m.group(1) + m.group(2).upper(), w)
+        return re.sub(r"(['-])([a-z])", lambda m: m.group(1) + m.group(2).upper(), w)
+    return " ".join(word(w) for w in n.split(" "))
+
+
+def fill(tpl, props):
+    """a template's {FIELD}s from a feature's properties, the field's case as the answer spells it (a layer's
+    metadata may say Owner and its answers OWNER: Cherokee County, Georgia)"""
+    low = {str(k).lower(): v for k, v in props.items()}
+    def val(k):
+        v = low.get(k.lower())
+        return "" if v is None or v != v or not v else str(v).strip()   # v != v: a missing value read as NaN
+    out = re.sub(r"\{([^}]+)\}", lambda m: val(m.group(1)), tpl or "")
+    return " ".join(out.split())
+
+
+def fields_of(*tpls):
+    return sorted({m for t in tpls for m in re.findall(r"\{([^}]+)\}", t or "")})
+
+
+def owner(o, co=""):
+    """One name of the owner field and the co-owner's; "" where the field held only a mailing address."""
+    o = re.sub(r"\s*(&|\band)\s*$", "", unmail(o), flags=re.I)  # an owner field that runs on into the next
+    co = re.sub(r"^\s*(&|and\b)\s*", "", unmail(co), flags=re.I)
+    return "" if not o else pretty(o) + (" & " + pretty(co) if co and co.lower() not in o.lower() else "")
+
+
+def page_table(states):
+    """What a map's page needs to ask a county's own public service who owns the land at one spot (map_owner.js; the user, 2026-12-30: owners' names away
+    from the water too, "name only"): the layers of parcel_sources.csv used in these states, and the rules above. No names. A county of parcel_gaps.csv
+    (its terms forbid it, or nothing is published) is in "no": its card keeps the link to the county's record."""
+    s, c, every = [], {}, {}
+    for r in sources():
+        ts = [t for t in tokens(r) if (state_of(t) or t[-2:]) in states]
+        if not ts or r["join"].endswith("~dash"):          # (a key spaced in one table and dashed in the other can't be asked for one at a time)
+            continue
+        for t in ts:
+            (every if t.startswith("*") else c)[t[-2:] if t.startswith("*") else norm(t)] = len(s)
+        s.append([r[k] for k in ("name", "publisher", "licence", "terms", "url", "where", "owner", "co_owner", "table", "join", "withheld")])
+    return {"s": s, "c": c, "all": every, "no": sorted(n for n, g in gaps().items() if state_of(g["county"]) in every and n not in c),
+            "mail": [rx.pattern for rx in MAILING], "held": WITHHELD.pattern, "up": sorted(KEEP_UPPER)} if s else {}

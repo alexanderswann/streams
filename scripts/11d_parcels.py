@@ -27,6 +27,7 @@ import os, re, sys, glob, json, math, datetime as dt
 import numpy as np, geopandas as gpd, shapely, shapely.ops, shapely.geometry
 from config import CRS, MAP_OUT, SHARED_DERIVED, AREA
 import netfetch, parcelsrc, publicowner
+from parcelsrc import WITHHELD, fields_of, fill      # (the page's look-up cleans a name by the same rules: map_owner.js)
 
 TOUCH_M = 30            # a parcel within this of a drawn stream or a lake's shore (the parcels a fisher may need to cross)
 SIMPLIFY_M = 3          # outlines drawn to about 3 m
@@ -38,11 +39,6 @@ OUT = f"{MAP_OUT}/parcels_data.js"
 if os.path.exists(OUT):
     os.remove(OUT)      # a run that fails leaves the map no parcels, never old ones
 UA = {"User-Agent": "stream-map-research/0.1 (automated reader; academic)"}
-# placeholders a source writes for an owner whose name the law withholds (besides the source's own, in the csv)
-WITHHELD = re.compile(r"^(confidential|name withheld|withheld|protected|redacted|suppressed|not disclosed|exempt)$", re.I)
-KEEP_UPPER = {"LLC", "LLP", "LP", "INC", "LTD", "PC", "PLLC", "II", "III", "IV", "USA", "US", "TR", "TRS", "DBA", "NA",
-              "CT", "MA", "VT", "NY", "NC", "GA", "PA", "VA", "WY", "ID", "RI", "TN", "SC", "DE", "MD", "CA", "OR", "WA",
-              "AK", "WV", "NJ"}
 
 
 def dec(s):
@@ -78,55 +74,12 @@ def enc(coords):
     return "".join(out)
 
 
-# the mailing parts some owner fields carry, cut off with all that follows them: a care-of or attention line, a P.O.
-# box, a street address, a ZIP code (the popup links the county's record instead; never a mailing address)
-MAILING = [re.compile(p, re.I) for p in (
-    r"\s*[,;]?\s*\b(c/o|c / o|care of|attn:?|attention)\b.*$",
-    r"\s*[,;]?\s*\bp\.?\s*o\.?\s*(box|bx|drawer)\b.*$",
-    r"\s*[,;]?\s*\b\d{1,6}[a-z]?\s+(?:[nsew]\.?\s+)?(?:[a-z0-9'.-]+\s+){0,3}(st|street|rd|road|ave|avenue|ln|lane|dr|drive|"
-    r"hwy|highway|blvd|boulevard|ct|court|way|pl|place|pike|tpke|turnpike|cir|circle|ter|terrace|pkwy|parkway|trl|trail|"
-    r"route|rte|rt)\b\.?.*$",
-    r"\s*[,;]?\s*\b\d{5}(-\d{4})?\s*$")]
-
-
-def unmail(name):
-    for rx in MAILING:
-        name = rx.sub("", name)
-    return name.strip(" ,;&-")
-
-
 def ring_ok(coords):
     """a ring that still has an area at the 1e-5 degrees it is stored at (enc()): a sliver that rounds to a point or a
     line is left out (a Cameron County, PA parcel's 4-point ring did, 2026-12-10, and the land tiles' make_valid
     stopped on it: "Overlay input is mixed-dimension")"""
     r = [(round(x * 1e5), round(y * 1e5)) for x, y in coords]
     return len(set(r)) >= 3 and shapely.Polygon(r).area > 0
-
-
-def pretty(name):
-    """a name as a source spells it, in capitals or not; capitals are written as a name is (Smith John A & Mary B)"""
-    n = " ".join(str(name).replace(" ", " ").split()).strip(" ,;")
-    if not n or n.upper() != n or not re.search(r"[A-Z]", n):
-        return n
-    def word(w):
-        core = re.sub(r"[^A-Za-z]", "", w)
-        if core.upper() in KEEP_UPPER or (core and not re.search(r"[AEIOUY]", core.upper()) and len(core) > 1):
-            return w
-        w = w.lower().capitalize() if not w[:1].isdigit() else w.lower()
-        w = re.sub(r"^(Mc)([a-z])", lambda m: m.group(1) + m.group(2).upper(), w)
-        return re.sub(r"(['-])([a-z])", lambda m: m.group(1) + m.group(2).upper(), w)
-    return " ".join(word(w) for w in n.split(" "))
-
-
-def fill(tpl, props):
-    """a template's {FIELD}s from a feature's properties, the field's case as the answer spells it (a layer's
-    metadata may say Owner and its answers OWNER: Cherokee County, Georgia)"""
-    low = {str(k).lower(): v for k, v in props.items()}
-    def val(k):
-        v = low.get(k.lower())
-        return "" if v is None or v != v or not v else str(v).strip()   # v != v: a missing value read as NaN
-    out = re.sub(r"\{([^}]+)\}", lambda m: val(m.group(1)), tpl or "")
-    return " ".join(out.split())
 
 
 # ---- the land layer's private land and its counties ----
@@ -392,10 +345,6 @@ def by_ids(url, params):
     return out, lost
 
 
-def fields_of(*tpls):
-    return sorted({m for t in tpls for m in re.findall(r"\{([^}]+)\}", t or "")})
-
-
 def fetch_source(src, geoms, only=()):
     """the source's parcels near the water: GeoJSON features in the map's CRS. only: the counties the cells were
     picked for, when they are fewer than the map's (part of the copy's name, so a county added later is fetched)"""
@@ -603,11 +552,10 @@ for src in SRC:
         if o.lower() in withheld or WITHHELD.match(o):
             names.append("")               # withheld by law: the popup says so
         else:
-            o = re.sub(r"\s*(&|\band)\s*$", "", unmail(o), flags=re.I)  # an owner field that runs on into the next
-            co = re.sub(r"^\s*(&|and\b)\s*", "", unmail(co), flags=re.I)
+            o = parcelsrc.owner(o, co)
             if not o:
                 continue                       # the owner field held only a mailing address: no name to show
-            names.append(pretty(o) + (" & " + pretty(co) if co and co.lower() not in o.lower() else ""))
+            names.append(o)
         keep.append(i)
     # in 2D: a layer may answer with heights (x, y, z), which the rings below are not written with
     simp = shapely.simplify(shapely.force_2d(g.geometry.values[keep]), SIMPLIFY_M)
