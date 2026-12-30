@@ -55,6 +55,10 @@ project  data/raw/{area}/_shared/cache/        only=wqp_result_ph.csv,wqp_statio
 project  data/raw/_national/stock_archive/     copy-only    # troutdata._accumulate (MassWildlife's current season)
 project  data/raw/{area}/_shared/netcache/     only=*-weekly-stocking-*,pfbc-schedule-*  copy-only   # troutdata._kept_weeks; PFBC's past seasons
 
+# Idaho DEQ's spawning streams (troutdata._id_spawning): published as a 7z file, which the laptop has no program for;
+# unpacked on the Mac, whose tar can (2026-12-29)
+project  data/raw/_national/                   only=id_spawning.csv.gz  copy-only
+
 # what watertemp.py and 11b_calendar.py read with WATER_SUMMERS on (2026-12-29). The steps could fetch or make these
 # themselves; copied so both machines fit on the same figures: each summer's air (ACIS), the wetness and base-flow indexes
 # (StreamCat) a map, the loggers' summers and half-months read once out of the national files, PRISM's monthly normals

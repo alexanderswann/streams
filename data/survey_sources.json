@@ -469,7 +469,7 @@
   "layer_url": null,
   "where": null,
   "file_url": "https://publish.data.ca.gov/dataset/38cb5cca-1500-42e7-b359-e8e3c5d1e087/resource/4c38ae52-9fe2-4da0-9d0f-ea4b2203a41f/download/tissuedata_2026-12-09.zip",
-  "member": "first .csv in the zip (tissuedata_2026-12-09.csv expected; the dated name changes with each release, verify with zip listing)",
+  "member": ".csv",
   "sheet": null,
   "encoding": "utf-8",
   "species_field": "CommonName",

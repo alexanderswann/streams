@@ -425,6 +425,10 @@ refusal, or getting past a ban, a sign-in or a CAPTCHA. Those sources are needs_
    inside the Overpass subset osmlocal reads and the tags its STORE keeps (it raises Unsupported otherwise: add the
    tag to STORE, bump STORE_VERSION). `audit/scripts/osmlocal_diff.py` checks the answers against saved copies.
 
+ScienceBase (2026-12-29): `tools/sciencebase/get.py` fetches the items of `tools/sciencebase/items.csv` with USGS's own client.
+The user starts it, no Claude session does: the site lets ordinary programs in and names Claude's agents as not allowed. Put a new
+item's row in items.csv; the files arrive in `~/fishing-inbox/user-fetched/sciencebase/<item id>/`, listed in `files.csv` there.
+
 A gap row (a search found no source at all) is `catalogued` with evidence starting "no published source found:" followed by
 the places checked, each with its URL and date; it is a recorded reason for its coverage cell.
 
