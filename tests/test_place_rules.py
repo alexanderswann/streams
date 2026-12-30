@@ -173,4 +173,29 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     for c in (likely, poss):
         assert "<b>May have a pool</b>: worked out from" in c and "Nobody has checked its depth, its safety or whether you may go there." in c and "class=\"shut\"" not in c, c
     assert "Directions" in likely and swims.index("People have drowned here") < swims.index("Known swimming hole") and "Directions" in swims
+
+# ---- the audit: what is due to be asked again, and a map that breaks its rules ----
+sys.path.insert(0, os.path.join(HERE, "..", "audit", "scripts"))
+os.environ["AUDIT_TABLES"] = os.environ["AUDIT_CACHE"] = tempfile.mkdtemp()
+import falls_rules as Q
+rs = Q.rows()
+assert len(rs) == len(T) + len(A) and Q.due(rs, datetime.date(2026, 12, 30)) == []
+late = [r["name"] for _, r in Q.due(rs, datetime.date(2027, 2, 1))]
+assert {"Laurel Falls", "Three Pools", "Henline Falls", "Brasstown Falls"} <= set(late) and "Drift Falls" not in late and "Philadelphia" not in late
+assert {"Drift Falls", "Philadelphia"} <= {r["name"] for _, r in Q.due(rs, datetime.date(2028, 1, 1))}
+asked = []
+said = Q.ask(rs, lambda **q: asked.append(q["where"]) or {"features": [{"attributes": {"recareaid": 4232, "recareaname": "Three Pools Day Use Area", "openstatus": "open"}}]})
+assert len(asked) == 1 and "4232" in asked[0] and ("4232", "Three Pools Day Use Area", "open", ["Three Pools"]) in said and ("80894", None, "not on the list now", ["Henline Falls"]) in said
+f = lambda **p: dict(properties=dict(dict(name="X"), **p))
+said = [dict(t="Private.", k="in"), dict(t="No swimming.", k="swim"), dict(t="Take care.", k="care")]
+ok = dict(falls=dict(features=[f(ic="fall", ru=0), f(ic="fall", ru=1, th=[1, 2]), f(ic="swim", ru=2, th=[1, 2]), f(ic="likely", th=[1, 2]), f(ic="fall", shut=0)]))
+assert Q.broken(ok, said) == []
+no = dict(falls=dict(features=[f(ic="swim", ru=0), f(ic="fall", ru=0, ap=5), f(ic="likely", ru=1), f(ic="likely", shut=0), f(ic="fall", ru=9)]), unmapped=dict(features=[f(ic="possible", ru=1)]))
+assert len(Q.broken(no, said)) == 6
+with tempfile.TemporaryDirectory() as d:
+    assert Q.lbl_rules(d) is None
+    open(f"{d}/map3d_data.js", "w").write('window.MAP3D={"lbl": {"shut": [], "fall_rules": [{"t": "A", "k": "in"}], "x": 1}, "streams": {}};')
+    assert Q.lbl_rules(d) == [{"t": "A", "k": "in"}]
+    open(f"{d}/map3d_data.js", "w").write('window.MAP3D={"lbl": {"shut": []}};')
+    assert Q.lbl_rules(d) is None
 print("test_place_rules: ok")
