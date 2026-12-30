@@ -859,7 +859,7 @@ print(f"ways in along roads closed to cars, private roads or past a gate: {sum(b
 kp_ll.drop(columns=["geometry", "oc", "wn", "th_left", "th_near"], errors="ignore").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
-    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "class_lift", "none_alone", "acid_factor", "acid_ph", "acid_site", *chemistry.READING, "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
+    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", *[c_ for c_ in ("below_res", "tail_c", "tail_why") if c_ in s_ll], "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "class_lift", "none_alone", "acid_factor", "acid_ph", "acid_site", *chemistry.READING, "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
      "gradient_pct", "len_m", "approach_med_min", "bike_med_min", "shut"] + ACCESS + CONTEXT + [c_ for c_ in ("trout_water_2024", "brook_water_2024", "trout_water_own_2024", "brook_among", "brook_among_2024", "brook_list") if c_ in s_ll] + ["q_ann_cfs", *CARDF, "elev_low_m", "lat", "lon", "rock", "carb_ws", "carb_in"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 # from here on the brook trout patches in the cards' words, the 2024 edition's (brookpatches.py); the tables above keep what the score read
@@ -1082,7 +1082,7 @@ def card_flow(r):
     elif rule == "gauge" and pd.notna(r.gauge_share):
         why = f"{gauge_words(r)} kept flowing {r.gauge_share:.0%} of summers in {r.gauge_years}, which the score uses"
     elif rule == "tailwater releases":
-        tw = r.tailwater if isinstance(getattr(r, "tailwater", None), str) else "the dam"
+        tw = r.below_res if isinstance(getattr(r, "below_res", None), str) else "the dam"
         why = f"below {tw}: its releases keep it flowing every summer, which the score uses"
     elif rule == "bare channel":
         why = ("likely dry most summers: no green along the channel in late summer anywhere on this creek between its "
@@ -1239,7 +1239,7 @@ def model_flow(r):
                 + ", ".join(bits))
     # scoring.py's water (3): a tailwater, which its dam's releases keep flowing
     if rule == "tailwater releases":
-        tw = r.tailwater if isinstance(getattr(r, "tailwater", None), str) else "the dam"
+        tw = r.below_res if isinstance(getattr(r, "below_res", None), str) else "the dam"
         return (f"{c} · below {tw}: its releases keep it flowing every summer, which the score uses · the {src}, "
                 f"which sees only the natural flow, said: " + ", ".join(bits) + f" · {nhd_tag(r)}")
     # scoring.py's water (5): trout found here
@@ -1866,15 +1866,16 @@ props = pd.DataFrame({
                 f"August air averages {degf(a)}" if pd.notna(a) else "",
                 f"summer water about {degf(w)} ({how})"
                 + (f"; {degf_diff(-CARB_C * cw)} cooler for the limestone in its watershed"   # watertemp.py's credit
-                   if CARB_C and pd.notna(cw) and cw >= DRAINS_MIN and -CARB_C * cw >= 0.3 and not how.startswith(measuredwords.HERE) else "")
+                   if CARB_C and pd.notna(cw) and cw >= DRAINS_MIN and -CARB_C * cw >= 0.3 and not how.startswith((measuredwords.HERE, "below ")) else "")
                 + (f"; about {degf(wo)} over its first {ft(round(om * FT_PER_M / 50) * 50 / FT_PER_M)}, just below a lake"
                    if pd.notna(wo) and pd.notna(om) else "")      # scoring.py's water_outlet: the reach is scored as a whole
                 + (f"; no warm-water mark: {why}" if isinstance(why, str) else "")                  # (scoring.no_mark)
                 if pd.notna(w) and not isinstance(tw, str) else "",
-                f"tailwater below {tw}: the dam releases cold water from the bottom of the reservoir" if isinstance(tw, str) else "")
+                f"tailwater below {tw}: summer water about {degf(tc)}, as the dam releases cold water from the bottom of the reservoir ({ty})"
+                if isinstance(tw, str) else "")
                        if x)
-            for h, p, n, cv, a, w, tw, wo, om, cw, how, why in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
-                                                     pd.to_numeric(s_show.air_aug), pd.to_numeric(s_show.water_aug), s_show.tailwater,
+            for h, p, n, cv, a, w, tw, tc, ty, wo, om, cw, how, why in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
+                                                     pd.to_numeric(s_show.air_aug), pd.to_numeric(s_show.water_aug), s_show.tailwater, s_show.tail_c, s_show.tail_why,
                                                      pd.to_numeric(s_show.water_outlet), pd.to_numeric(s_show.outlet_m),
                                                      pd.to_numeric(s_show.carb_in), wt_how_all,
                                                      s_show["mark_why"] if "mark_why" in s_show else [None] * len(s_show))],

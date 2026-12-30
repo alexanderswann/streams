@@ -200,7 +200,7 @@ def on_private(geoms):
         ok = (mine >= public_)[ix[0]]
         on[rest[ix[0][ok]]] = priv_y[ix[1][ok]]
     return on
-ease = gpd.GeoSeries(ease, crs=4326).to_crs(CRS).values if ease else np.asarray([], dtype=object)
+ease = flat(ease)
 etree = shapely.STRtree(ease)
 
 
@@ -212,7 +212,8 @@ def easements(geoms):
     if not len(ease) or not len(geoms):
         return out
     a, b = etree.query(geoms, predicate="intersects")
-    ar = shapely.area(shapely.intersection(geoms[a], ease[b]))
+    # (on a 1 cm grid, of valid outlines: two edges a hair apart stopped the whole step on lexington_va's 142,755 parcels, 2026-12-30)
+    ar = shapely.area(shapely.intersection(areal(geoms)[a], ease[b], grid_size=0.01))
     by = {}
     for i, j, x in zip(a.tolist(), b.tolist(), ar.tolist()):
         d = by.setdefault(i, {})

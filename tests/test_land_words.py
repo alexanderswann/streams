@@ -91,6 +91,47 @@ deep = next(s for s in landsrc.sources() if s["key"] == "ct_deep_property")
 said = lambda v: landsrc.holdings(deep, [{"PROPERTY": "Fernvale", "AV_LEGEND": v}])[0]["Pub_Access"]
 assert [said(v) for v in ("State Forest", "State Park Trail", "Water Access", "Wildlife Area", "Wildlife Sanctuary", "Fish Hatchery", "Flood Control")] == ["OA", "OA", "OA", "RA", None, None, None]
 
+# ---- game lands and leased land: the owner's agreement, never the owner's name; land of the state's own ----
+game = lambda st, own="Doe Jane": src["NC game lands"]["fn"]({"GML_HAB": "Fernvale", "GML_OWN": own, "GML_STATUS": st, "GML_DESIG": "Permit-only"})
+assert game("OWN")["Pub_Access"] == "OA"            # (the hunt goes by a permit, not the visit)
+assert (game("PRV")["FeatClass"], game("PRV")["Own_Type"], game("PRV")["Pub_Access"]) == ("Easement", "PVT", "RA") and "agreement" in game("PRV")["deal"] and "Doe" not in json.dumps(game("PRV"))
+assert (game("OWN")["Own_Type"], game("STATE", "Fernland Forest Service")["Loc_Own"], game("LOCGOV", "Town of Fernvale")["Own_Type"]) == ("STAT", "Fernland Forest Service", "LOC")
+wrc = lambda t: src["NC Wildlife Commission land"]["fn"]({"Tract": "Fernvale", "Type": t})
+assert [(wrc(t)["FeatClass"], wrc(t)["Pub_Access"], wrc(t)["says"]) for t in (401, 402.0, 501, 208)] == [("Fee", "OA", 1), ("Fee", "OA", 1), ("Fee", "UK", 0), ("Easement", "UK", 1)]
+dnr = lambda t, own, acc="Open": src["SCDNR public lands"]["fn"]({"PropertyName": "Fernvale WMA", "PropertyOwner": own, "PropertyType": t, "PublicAccess": acc})
+assert dnr("Leas", "US Forest Service") is None and dnr("Leas", "SC Forestry Commission") is None and dnr("Leas", None) is None and dnr("Other", "x") is None
+assert dnr("Leas", "DoeFamily")["deal"] and "Doe" not in json.dumps(dnr("Leas", "DoeFamily")) and [dnr("Own", "x", v)["Pub_Access"] for v in ("Open", "Closed", "SS")] == ["OA", "XA", "RA"]
+assert [accessareas._unit(v) for v in ("No official SCDNR property name", "Not named", " ", "Noname Creek Preserve", "Fernvale WMA")] == [None, None, None, "Noname Creek Preserve", "Fernvale WMA"]
+assert [accessareas._unit(v, True) for v in ("J. Doe Trust Fernvale Bank", "Unnamed WMA", "Fernvale Gorges")] == [None, None, "Fernvale Gorges"]
+row = {s["key"]: s for s in landsrc.sources()}
+gap = lambda v: landsrc.holdings(row["ga_conserved_easements"], [{"Pub_Access": v, "Mang_Type": "NGO"}])[0]["Pub_Access"]
+assert [gap(v) for v in ("OA", "Open Access", "Opeen Access", "RA", "XA", "Closed", "No Public Access", "3", "UK", "Unknown", " ")] == ["OA", "OA", "OA", "RA", "XA", "XA", "XA"] + [None] * 4
+assert landsrc.holdings(row["us_bia_lar"], [{"LARNAME": "Fernvale"}])[0]["Own_Type"] == "TRIB" and row["us_bia_lar"] in landsrc.applicable(landsrc.sources(), {"VT"})
+assert row["ga_conserved_fee"] not in landsrc.applicable(landsrc.sources(), {"VT"})
+
+# ---- which record of the same ground speaks: an owner alone, with no name and no word of access, comes after an easement that has them ----
+import numpy as np, pandas as pd
+code = re.search(r"^rank = \(\(np\.select.*?(?=^pad\[\"cls\"\])", open(os.path.join(HERE, "..", "scripts", "11c_land.py")).read(), re.S | re.M)[0]
+
+
+class Pad(pd.DataFrame):
+    area = property(lambda self: self["ar"])
+
+
+def first(*rows):
+    pad = Pad([dict(zip(("cls", "kind", "extra", "Unit_Nm", "Pub_Access", "ar"), r)) for r in rows])
+    n = len(pad)
+    ns = dict(np=np, pad=pad, cls=pad.cls.values, typ=pad.cls.map({"public": "STAT", "open": "NGO"}).fillna("PVT").values, fee=pad.kind.eq("Fee").values, ease=pad.kind.eq("Easement").values,
+              own=np.array(["STAT"] * n), PUBLIC={"STAT"}, military=np.zeros(n, bool), members=np.zeros(n, bool), known=np.ones(n, bool))
+    exec(code, ns)
+    return int(np.argmin(ns["rank"]))
+
+
+ease_ = ("private", "Easement", "", "Fernvale Demonstration State Forest", "RA", 5e6)
+assert first(("public", "Fee", "ca_x", None, None, 1e6), ease_) == 1                    # the owner's list with nothing but the owner
+assert first(("public", "Fee", "ca_x", "Fernvale State Forest", None, 1e6), ease_) == 0  # a name: the owner's record goes first, as PAD-US's does
+assert first(("public", "Fee", "", None, None, 1e6), ease_) == 0
+
 # ---- what the agencies' and owners' pages say of their land, on its card: the rows' patterns, on made-up names ----
 import accesswords
 fits = lambda t: [r["name"] for r in accesswords.table() if r["land"] and re.search(r["land"], t.lower())]

@@ -26,6 +26,14 @@ def _s(v):
     return v or None
 
 
+def _unit(v, leased=False):
+    """A property's name, None where the layer's word is that it has none ("No official SCDNR property name", "Unnamed WMA") and, on leased
+    land, where the name is its owner's (a family's trust, a bank, a firm)"""
+    v = _s(v)
+    return None if v is None or re.match(r"(?i)(no|not) .*\bnamed?\b|unnamed\b|unknown$|n/?a$|none$", v) or (
+        leased and re.search(r"(?i)\b(trust|bank|family|estate|heirs|llc|l\.?p|inc|corp|company)\b", v)) else v
+
+
 def _y(v):
     return bool(_s(v)) and bool(re.match(r"(?i)^(y|yes|true|1|open|public)$", _s(v)))
 
@@ -153,6 +161,35 @@ SOURCES = [
       lambda r: H("Easement", "PVT", None, _s(r.get("cwma_name")) or "Cooperative wildlife management area", access="H",
                   deal="Open to hunters by its owner's agreement with the Pennsylvania Game Commission (a cooperative area)")
       if _s(r.get("cwma_status")) == "Active" else None),
+    S("NC game lands", "NC", "https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services/gamelands_detail/FeatureServer/22",
+      "GML_HAB,GML_OWN,GML_STATUS",
+      # GML_STATUS is whose land it is: the Commission's own, another public owner's, or a private owner's (a power company, a land trust, a
+      # family: no name here) who lets the Commission run it as a game land. Federal land is PAD-US's to say. A game land is public ground, for
+      # hunting, trapping, inland fishing and the rest (its "Permit-only" is the hunt's: DuPont State Forest, open to all, is one)
+      lambda r: (H("Fee", "STAT", "North Carolina Wildlife Resources Commission", f"{_s(r.get('GML_HAB'))} Game Land", access="OA", own_code="SFW")
+                 if _s(r.get("GML_STATUS")) == "OWN" else
+                 H("Fee", "STAT" if _s(r.get("GML_STATUS")) == "STATE" else "LOC", _s(r.get("GML_OWN")), f"{_s(r.get('GML_HAB'))} Game Land", access="OA",
+                   manager="North Carolina Wildlife Resources Commission", mang="STAT", mang_code="SFW") if _s(r.get("GML_STATUS")) in ("STATE", "LOCGOV") else
+                 H("Easement", "PVT", None, f"{_s(r.get('GML_HAB'))} Game Land", access="RA",
+                   deal="Open to the public by its owner's agreement with the NC Wildlife Resources Commission (a game land)")),
+      where="GML_TYPE='Game Land' AND GML_HAB IS NOT NULL AND GML_STATUS IN ('OWN','STATE','LOCGOV','PRV')"),
+    S("NC Wildlife Commission land", "NC", "https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services/NCWRC_Owned_Lands_(Public_View)/FeatureServer/0",
+      "Tract,Type",
+      # Type: 207 a conservation area, 208 a conservation easement, 401 a boating access area, 402 a public fishing area, 501 to 504 depots,
+      # hatcheries and offices (the game lands, 100 to 210, are the layer above)
+      lambda r: (lambda t: H("Easement", "PVT", None, _s(r.get("Tract")), access="UK", holder="NC Wildlife Resources Commission", htype="STAT", mang="STAT", des="CONE")
+                 if t == "208" else H("Fee", "STAT", "North Carolina Wildlife Resources Commission", _s(r.get("Tract")), own_code="SFW",
+                                      access="OA" if t in ("401", "402") else "UK", says=t in ("401", "402")))(str(r.get("Type")).split(".")[0]),
+      where="Type IN (207,208,401,402,501,502,503,504) AND Owner LIKE '%Wildlife%'"),
+    S("SCDNR public lands", "SC", "https://services.arcgis.com/acgZYxoN5Oj8pDLa/arcgis/rest/services/DEV_-_SCDNR_Public_Lands_Viewer/FeatureServer/3",
+      "PropertyName,PropertyOwner,PropertyType,PublicAccess",
+      # "Own": DNR's land; "Leas": somebody else's, which DNR leases for the public's use (a power company's, a land trust's, a family's: no name
+      # here). Land it leases of the state or the federal government is PAD-US's to say
+      lambda r: (H("Fee", "STAT", "South Carolina Department of Natural Resources", _unit(r.get("PropertyName")), own_code="SFW",
+                   access={"Open": "OA", "Closed": "XA"}.get(_s(r.get("PublicAccess")), "RA"))
+                 if _s(r.get("PropertyType")) == "Own" else None if _s(r.get("PropertyType")) != "Leas" or
+                 re.search(r"(?i)^U\.?S\.? |forestry|forest service|PRT|department|clemson|commission", _s(r.get("PropertyOwner")) or "US ") else
+                 H("Easement", "PVT", None, _unit(r.get("PropertyName"), leased=True), access="RA", deal="Leased by South Carolina DNR for the public's use, as a wildlife management area is"))),
     S("SCDNR heritage preserves", "SC", "https://services.arcgis.com/acgZYxoN5Oj8pDLa/arcgis/rest/services/HeritagePreserves/FeatureServer/0",
       "NAME,HPtype",
       lambda r: H("Fee", "STAT", "South Carolina DNR", _s(r.get("NAME")), access="RA", own_code="SFW", says=False)),
