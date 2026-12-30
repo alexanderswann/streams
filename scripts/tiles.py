@@ -153,6 +153,25 @@ def stream_minzoom(p):
     return z
 
 
+def small_from(lines, orders, first):
+    """The zoom each small creek's own thin line begins at (streams-lo): the first of all, but a headwater (order 1) only where it is a pixel long,
+    all its reaches together with those they meet (judged reach by reach, 17 % of Vermont's creeks by length were missing at zoom 7, 2026-12-30).
+    The user keeps the small creeks visible at every zoom (2026-12-01; again 2026-12-30, against Andrew's "hide until zoomed in"):
+    tests/test_small_creeks.py holds it."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    merc, z = tilelib.to_merc(lines), np.full(len(lines), first)
+    one = np.flatnonzero([(o or 1) <= 1 for o in orders])
+    if len(one):
+        ends = np.concatenate([shapely.get_coordinates(shapely.get_point(merc[one], k)) for k in (0, -1)])
+        node = np.unique(np.round(ends, 1), axis=0, return_inverse=True)[1].ravel()
+        a, b, n = node[:len(one)], node[len(one):], int(node.max()) + 1
+        water = connected_components(coo_matrix((np.ones(len(one)), (a, b)), shape=(n, n)), directed=False)[1][a]
+        long = np.bincount(water, shapely.length(merc[one]))[water]
+        z[one] = np.clip(np.ceil(np.log2(2 * tilelib.HALF / (512 * np.maximum(long, 1.0)))), first, 13).astype(int)
+    return z
+
+
 IDX = [*SCORES, "a", "q", "sp", "ssp", "spn", "gr", "le", "o", "dm", "ld", "shut"]      # (shut: closed to the public, which the creek list leaves out)
 
 
@@ -468,14 +487,12 @@ def build(src, out=None, D=None, R=None):
     # to dissapear, i like how it shows how much water there is around"; then "why when im zoomed out the smaller
     # streams still dissapear"): each reach outside lakes as a thinner line in streams-lo up to the zoom before its own
     # line in streams, with what its colour and width read in every colour mode (LO_KEYS), so the zoomed-out map looks
-    # like the zoomed-in one. From the first zoom, but a headwater reach (order 1) only from the zoom its length
-    # reaches a pixel at: a creek or river of short reaches stays whole. The geometry simplified to LO_SIMPLIFY
+    # like the zoomed-in one. From the first zoom, but a headwater (order 1) only from the zoom its length
+    # reaches a pixel at (small_from): a creek or river of short reaches stays whole. The geometry simplified to LO_SIMPLIFY
     lo = np.flatnonzero(mz[:n0] > ts.minzoom)
     if len(lo):
         g = np.array(geoms, dtype=object)[lo]
-        px = 2 * tilelib.HALF / (512 * np.maximum(shapely.length(tilelib.to_merc(g)), 1.0))
-        z0 = np.clip(np.ceil(np.log2(px)), ts.minzoom, 13).astype(int)
-        z0[np.array([(props[i].get("o") or 1) > 1 for i in lo])] = ts.minzoom
+        z0 = small_from(g, [props[i].get("o") for i in lo], ts.minzoom)
         nl = ts.add_layer("streams-lo", g, [lo_props(props[i]) for i in lo],
                           minzoom=z0, maxzoom=mz[lo] - 1, simplify=LO_SIMPLIFY, merge=True)
         print(f"streams-lo {len(lo):,} reaches -> {nl:,} tile features; by first zoom",
