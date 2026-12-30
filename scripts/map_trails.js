@@ -16,7 +16,7 @@
     return `<span style="color:${p.b === "no" ? "#c92a2a" : p.b === "yes" ? "#2b8a3e" : "inherit"}">Bikes: ${esc(lab)}</span>` +
       (say ? ` <span class="dm">(${esc(say)})</span>` : "") + (p.mtb ? ` · MTB difficulty S${esc(p.mtb)}` : "") +
       ([p.bt, p.eb].some(Boolean) ? `<br>${[p.bt, p.eb].filter(Boolean).map(esc).join(" · ")}` : "") +
-      (rule ? `<br><span class="dm">Rule: <a href="${esc(rule.u)}" target="_blank" rel="noopener">${esc(rule.s)}</a>, read ${day(rule.d)}</span>` : "");
+      (rule ? `<br><span class="dm">Rule: ${rule.u ? `<a href="${esc(rule.u)}" target="_blank" rel="noopener">${esc(rule.s)}</a>` : esc(rule.s)}, read ${day(rule.d)}</span>` : "");
   }
 
   // the day we read what the card rests on: OpenStreetMap's line, the agency's record

@@ -114,7 +114,7 @@
     const title = p.c === 3 ? (easement ? "Private land under a conservation easement" : "Private land") : k.t;
     const o = p.k !== undefined && p.k !== null ? D.o[p.k] : null;
     const site = siteNote(lat, lon);
-    const contact = o ? `<a href="${esc(o[1])}" target="_blank" rel="noopener">${esc(o[0])} ↗</a>` + (o[2] ? `<br>${tel(o[2])}` : "") : "";
+    const contact = o ? (o[1] ? `<a href="${esc(o[1])}" target="_blank" rel="noopener">${esc(o[0])} ↗</a>` : esc(o[0])) + (o[2] ? `<br>${tel(o[2])}` : "") : "";
     // (<strong>, not <b>: the phone placement, map_phone.js and map3d.html, keeps the part down to a popup's first <b>
     // in view; here all of it is what matters, the owner and the record at its foot)
     return `<div class="pp lp"><strong>${swatch(p.c)}${esc(title)}</strong>` + site +

@@ -25,6 +25,7 @@ import shapely
 from shapely.geometry import shape
 
 sys.path.insert(0, os.path.dirname(__file__))
+import deadlinks
 import mapsearch
 import tilelib
 import troutcal
@@ -301,6 +302,8 @@ def land(src, out):
     if not L:
         return None
     P = load_js(f"{src}/parcels_data.js")
+    for t in (L, P):                               # the links of its cards (contacts, county viewers, rules, terms) that are dead: not the shapes
+        deadlinks.clean({k: v for k, v in (t or {}).items() if k != "f"})
     lt = tilelib.TileSet(maxzoom=13, minzoom=5)
     S = lambda i: L["s"][i] if isinstance(i, int) and 0 <= i < len(L["s"]) else ""
     g, pr, lg, lp = [], [], [], []
