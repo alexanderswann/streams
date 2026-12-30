@@ -68,10 +68,10 @@ window.troutKinds = (function () {
     if (of) rs = rs.filter(r => of.includes(r.k));
     const top = rs.filter(r => r.k !== "s" && (r.w === "v" || r.w === "l")), st = rs.find(r => r.k === "s"), w = r => (r.o === "n" || r.o === "w" ? "wild " : "") + nameOf(r).replace(/ [Tt]rout$/, "").replace(/^[A-Z](?=[a-z]+$)/, c => c.toLowerCase());
     const t = top.length ? top.slice(0, 3).map(w).join(", ") + " trout" : "";
-    // (none likely: a kind that a survey found here or the state lists)
     // (none likely by itself, but one or the other of the bigger kinds is)
     const one = t ? null : rs.find(r => r.w === "p" && r.ev.includes("e"));
     if (one) return `Likely ${bigs(1, "or")} trout` + (st ? "; stocked too" : "");
+    // (none likely: a kind that a survey found here or the state lists)
     const maybe = t ? null : rs.find(r => r.w === "p" && r.ev.some(e => /^(s\d|j$|m\d|l[wnt]:|P$)/.test(e))) || (of && rs.find(r => r.w === "p"));
     // (nor that: the kinds that are possible there by its water)
     const may = t || maybe ? [] : rs.filter(r => r.w === "p" && r.k !== "s").slice(0, 2).map(r => w({...r, o: "-"}));
@@ -92,7 +92,7 @@ window.troutKinds = (function () {
     d.className = "sh-sec tk";
     d.innerHTML = `<summary>What you are likely to find<span class="v"></span></summary><div>` + full.map(r =>
       `<div class="tk-r"><div class="tk-h"><div><b class="tk-n">${esc(nameOf(r))}</b><span class="tk-w">${r.k === "s" ? (r.x ? "Stocked and fished " + esc(r.x.replace("–", " to ")) : "On the state's stocking list") : WORD[r.w][0]}${r.k === "s" ? "" : dots(r)}${FROM[r.o] && r.k !== "s" ? `<em>${FROM[r.o]}</em>` : ""}</span></div>${chip(r.v)}</div>` +
-      `${size(r) ? `<div class="tk-s">${size(r)}</div>` : ""}<div class="tk-e">${esc(r.ev.filter(e => e !== once).map(e => said(e, r.k)).filter(Boolean).join(" ") + (r.k !== "s" && !r.ev.some(e => !/^(a:|o$|r:|e$)/.test(e)) ? none : ""))}</div></div>`).join("") +
+      `${size(r) ? `<div class="tk-s">${size(r)}</div>` : ""}<div class="tk-e">${esc(r.ev.filter(e => e !== once).sort((a, b) => (b === "e") - (a === "e")).map(e => said(e, r.k)).filter(Boolean).join(" ") + (r.k !== "s" && !r.ev.some(e => !/^(a:|o$|r:|e$)/.test(e)) ? none : ""))}</div></div>`).join("") +
       (once ? `<div class="tk-l">${esc(said(once, full[0].k))}</div>` : "") + (un.length ? `<div class="tk-l"><b>Unlikely:</b> ${esc(list(un))}.</div>` : "") + (nk.length ? `<div class="tk-l"><b>Not known:</b> ${esc(list(nk))}. ${esc([...new Set(nk.map(why))].join(" "))}</div>` : "") +
       (ns.length ? `<div class="tk-l"><b>Size not known:</b> ${esc(list(ns))}. ${ns.every(r => r.o === "u") ? "Wild and stocked fish can't be told apart here." : "Too few of them are measured in this region."}</div>` : "") +
       `<div class="tk-f">In our tests on creeks kept back, "very likely" was right 9 times in 10, "likely" 7 in 10, and "unlikely" was wrong about 1 in 10.${full.some(r => r.s) ? " Sizes are averages of fish of 4 in and longer." : ""}</div></div>`;

@@ -905,6 +905,9 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
         listed_ = (said.get(sid) or {}).get("kinds", {})
         for w, k, _, f in sorted(rows[i], key=lambda q: (1.5 if q[0] == "x" and listed_.get(q[1]) in ("wild", "native") else order[q[0]], q[1] not in nat, -q[2])):
             s = ns[i] if k in nat and np.isfinite(ns[i]) else bs[i] if k in big_ else np.nan
+            # ("Bigger" on the rows that it comes from: not beside "possible rainbows" where it is the browns that are likely)
+            if w == "p" and k in big_ and not (k in nat and np.isfinite(ns[i])) and "e" not in f[8].split(",") and any(q[0] in "vl" or "e" in q[3][8].split(",") for q in rows[i] if q[1] in big_):
+                s = np.nan
             f[7] = "" if w in "ux" or not np.isfinite(s) else str(int(round(s)))
             out.append(";".join(f).rstrip(";"))
         b = (said.get(sid) or {}).get("ribbon")
