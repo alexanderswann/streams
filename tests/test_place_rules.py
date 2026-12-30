@@ -172,7 +172,7 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     """ + cut(h, "  const SHUT = p =>", "  // A waterfall's or unmapped find's way") + cut(sh, "  const FT = 3.28084", "  // A drop found in the terrain") + """
     const one = (p, id) => { fallCard(el, p, {id: id || "falls"}); return out; };
     const q = {name: "Drift Falls", kind: "waterfall", hm: 12, hs: "l", akm: 40, cr: "Horsepasture River", wc: "year-round flow", src: "OpenStreetMap"};
-    return JSON.stringify([one({...q, ic: "fall", ru: 0, note: "Private land, no trespassing. A slide. Also called Bust Yer Butt Falls."}), one({...q, ic: "likely", th: [1, 2], ap: 5, dr: 9}), one({...q, ic: "swim", ru: 1, th: [1, 2]}),
+    return JSON.stringify([one({...q, ic: "fall", ru: 0, note: "Private land, no trespassing. A slide. Also called Bust Yer Butt Falls."}), one({...q, ic: "likely", th: [1, 2], ap: 5, dr: 9}), one({...q, ic: "swim", ru: 1, th: [1, 2], nb: "Approximate place: roughly."}),
       one({...q, ic: "possible", hs: "d", name: "Possible pool"}, "unmapped")]); })()"""
     r = subprocess.run(["osascript", "-l", "JavaScript", "-e", card], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr
@@ -180,6 +180,8 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     assert ruled.count("Private land, no trespassing.") == 1 and "pool" not in ruled and "swim" not in ruled.lower() and "Directions" not in ruled and "Also called Bust Yer Butt Falls</div>" in ruled and '<div class="fall-note">A slide.</div>' in ruled, ruled
     for c in (likely, poss):
         assert "<b>May have a pool</b>: worked out from" in c and "Nobody has checked its depth, its safety or whether you may go there." in c and "class=\"shut\"" not in c, c
+    assert "the steepest step only, from lidar" in poss and "height as listed" in likely and "fall-nb" not in likely
+    assert swims.index("People have drowned here") < swims.index("Approximate place: roughly.") < swims.index("Known swimming hole")
     assert "Directions" in likely and swims.index("People have drowned here") < swims.index("Known swimming hole") and "Directions" in swims
 
 # ---- the audit: what is due to be asked again, and a map that breaks its rules ----

@@ -35,7 +35,7 @@ def rows():
 def due(rs, today=None):
     """The rows to be asked again, the longest overdue first: [(days overdue, row)]."""
     today = today or datetime.date.today()
-    late = [((today - datetime.date.fromisoformat(r["read"])).days - int(r["ask_days"]), r) for r in rs]
+    late = [((today - datetime.date.fromisoformat(r["read"])).days - int(r["ask_days"]), r) for r in rs if r["kind"]]          # (a row without one only says how well one must swim)
     return sorted(((d, r) for d, r in late if d >= 0), key=lambda x: -x[0])
 
 
