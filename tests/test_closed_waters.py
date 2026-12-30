@@ -187,4 +187,8 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     assert "Best time" in was and "Hatching" in was and now_ == "<tr><td>Spawning</td><td>brook trout Oct</td></tr><tr><td>Oxygen</td><td>low below the dam</td></tr>", now_
     sh = page("map_shell.js")
     assert 'rowOf(tbl, "Spawning")' in sh and 'rowOf(tbl, "Oxygen")' in sh
+# closed land with open corridors along its creeks: on the land's own card, never on the creeks, lakes and places in it
+only = {a[0]["place"] for a in C.areas(5070, land=True)} - {a[0]["place"] for a in C.areas(5070)}
+assert only == {x["properties"]["place"] for x in json.load(open(C.TABLE, encoding="utf-8"))["features"] if x["properties"].get("land_only")} != set()
+
 print("test_closed_waters: ok")

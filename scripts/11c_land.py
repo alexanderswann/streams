@@ -431,7 +431,7 @@ def read_csv(name, key):
 # what the agencies' and owners' own pages say of their land ("a State Forest Use Permit is needed from age 16"): data/access_rules.csv's rows
 # with a `land`, matched on "name @ owner" as accesssites.on_land() does, said on the land's card with the page and the day it was read
 import accesswords
-RULES, RULED = [(re.compile(r["land"]), r) for r in accesswords.table() if r.get("land")], {}
+RULES, RULED = [(re.compile(r["land"]), (r["words"], r["src"], r["url"], r["read"])) for r in accesswords.table() if r.get("land")], {}
 CONTACTS = [(re.compile(r["match"], re.I), r) for r in read_csv("land_contacts.csv", "match")]
 VIEWERS = {r["geoid"]: r for r in read_csv("county_viewers.csv", "geoid")}
 ORGS, CTY, FLAGS, missing = {}, {}, {}, {}
@@ -560,7 +560,7 @@ for h, r in enumerate(pad.itertuples()):
     p["s"] = list(SRCS).index(r.src)
     if not military[h] and not tribal[h]:
         said_ = f"{org_name(unit) or ''} @ {S_[p['o']] if p.get('o') is not None else ''}".lower()
-        ru_ = [RULED.setdefault(i, len(RULED)) for i, (rx, _) in enumerate(RULES) if rx.search(said_)]
+        ru_ = [RULED.setdefault(r_, len(RULED)) for rx, r_ in RULES if rx.search(said_)]
         if ru_:
             p["ru"] = ru_
     if members[h] and not firm[h] and own[h] in PUBLIC:
@@ -625,13 +625,17 @@ if len(pad):
             heard[p_].append((acc[g_], _src[g_]))
 
 import closedwaters
-for row_, g_, edge_ in closedwaters.areas(CRS):
+shut_by = [[] for _ in range(len(pts))]
+for row_, g_, edge_ in closedwaters.areas(CRS, land=True):
     core_ = g_.buffer(-edge_)
     in_ = np.flatnonzero(shapely.within(pts, core_)) if core_.intersects(area) else []
     if len(in_):
-        SRCS[row_["s"]] = [row_["s"], ""]
+        d_ = dt.date.fromisoformat(row_["d"]) if row_.get("d") else None
+        SRCS[row_["s"]] = [row_["s"], f"read {d_:%b} {d_.day}, {d_.year}" if d_ else ""]
+        i_ = RULED.setdefault((row_["t"], row_["s"], row_["u"], row_["d"]), len(RULED))
         for p_ in in_:
             heard[p_].append(("XA", row_["s"]))
+            shut_by[p_].append(i_)
 
 says = [None] * len(faces)          # (code, its source, (another code, its source) or None)
 for i in range(len(faces)):
@@ -703,6 +707,8 @@ for i in range(len(faces)):
         if p["c"] == 1 and typ[h] != "NGO" and p["a"] in ("XA", "UK"):
             p["c"] = 3                       # private land that was "open" by one record alone, and another says it is closed
             p.pop("d", None) if FC[h] != "Easement" else None
+    if shut_by[i] and not on_lake:
+        p["ru"] = p.get("ru", []) + shut_by[i]
     own_nm = S_[p["n"]] if h >= 0 and p.get("n") is not None else ""
     fl = [] if on_lake else [flag_ix(g, own_nm) for g in fl_of[i]]
     if fl:
@@ -770,7 +776,7 @@ LAND = {"built": dt.date.today().isoformat(), "src": "PAD-US 4.1 (USGS)" + netfe
         "t": list(SRCS.values()), "cpad": has("cpad"), "s": list(STRS),
         "o": [[crow[i]["name"], crow[i].get("url", ""), crow[i].get("phone", "")] for i in sorted(ORGS, key=ORGS.get)],
         "y": [v for _, v in sorted(CTY.values())], "g": [list(k) for k in FLAGS],
-        "ru": [[RULES[i][1][k] for k in ("words", "src", "url", "read")] for i in sorted(RULED, key=RULED.get)], "f": feats}
+        "ru": [list(k) for k in RULED], "f": feats}
 with open(OUT + ".tmp", "w") as f:
     f.write("window.LAND=" + json.dumps(LAND, separators=(",", ":"), ensure_ascii=False) + ";\n")
 os.replace(OUT + ".tmp", OUT)
