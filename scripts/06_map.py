@@ -622,9 +622,11 @@ for d_ in [d_ for d_, a_ in tot_d.items() if d_ != MINOR and a_ < 2e6]:
 basins = basins[basins.drainage != MINOR].drop(columns=["out_x", "out_y", "rkey"]).reset_index(drop=True)
 kp_ll = attach(kp_ll, "did", dirs, "drops")
 CTX = f"{MAP_OUT}/context"
+_not_shown = {}      # {layer: its rows left out}: the stocking records on closed land (below)
 def ctx(n):
     """A context layer (11_context.py), or None if it wasn't written or is empty (no fires in Connecticut)."""
     g = areaclip.cut(gpd.read_file(f"{CTX}/{n}.gpkg")) if os.path.exists(f"{CTX}/{n}.gpkg") else None
+    g = g.drop(index=_not_shown[n]) if n in _not_shown else g
     return g if g is not None and len(g) else None
 
 # each route's legs from its trailhead, in the order it takes them (approach_routes.legs: reaches, drops and lakes),
@@ -734,6 +736,27 @@ for d_ in (s_ll, kp_ll):
         th_ = gpd.GeoSeries(gpd.points_from_xy(d_.th_lon[at_], d_.th_lat[at_]), crs=4326).to_crs(CRS).values
         d_.loc[at_, "shut_park"] = closedwaters.parking_outside(g_[at_], th_, _ways, _closed)
 _len = s_ll.geometry.to_crs(CRS).length.to_numpy() / 1609.344
+# ... and no stocking known only by the creek's name is said there (closedwaters.py): not on the card, in the stocked filter or
+# score, nor by a mark on the map. The fish score is made (scoring.score, above) and doesn't change
+if s_ll.shut.notna().any() or kp_ll.shut.notna().any():
+    _ev, _sw = ctx("trout_evidence"), ctx("stocked_waters")
+    _ev, _sw = None if _ev is None else _ev.to_crs(CRS), None if _sw is None else _sw.to_crs(CRS)
+    _labels = [] if _ev is None else _ev.label[closedwaters.listing(_ev)]
+    for d_, n_ in ((s_ll, "name"), (kp_ll, "stream")):
+        at_, fed_ = d_.shut.notna().to_numpy(), np.zeros(len(d_), bool)
+        for c_ in ("trout_stocked", "stock_prog", "stock_until"):
+            fed_ |= d_[c_].notna().to_numpy() if c_ in d_ else False
+        own_ = np.zeros(len(d_), bool)
+        own_[at_], said_ = closedwaters.stocked_by_state(d_.geometry.to_crs(CRS).values[at_], d_[n_].values[at_], _sw, _closed)
+        if d_ is s_ll:
+            _kept = d_.geometry.to_crs(CRS).values[own_ & fed_]
+            print(f"stocking on land closed to entry: {int((at_ & fed_ & ~own_).sum()):,} reaches, {_len[at_ & fed_ & ~own_].sum():.1f} mi, known by the creek's name alone, so not said there; "
+                  f"{len(said_)} by a state's own line or site")
+            for x_ in said_:
+                print(f"NOTE a state's own stocking inside land closed to entry, one of the two is wrong: {x_}")
+        closedwaters.no_stocking(d_, at_ & ~own_, _labels)
+    if _ev is not None:
+        _not_shown["trout_evidence"] = _ev.index[closedwaters.hidden(_ev, _sw, _closed, _kept)]
 for t_, i_ in s_ll.reset_index(drop=True).groupby("shut").groups.items():
     print(f"closed to entry: {len(i_):,} reaches, {_len[i_].sum():,.1f} mi ({_len[i_][s_ll.fish_score.to_numpy()[i_] >= 75].sum():,.1f} "
           f"of them scoring 75 and over), {int(s_ll.shut_park.to_numpy()[i_].sum())} with parking outside on a public road or trail; {t_}")

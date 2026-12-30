@@ -13,7 +13,12 @@ stream_reaches_ranked.csv by 12_profiles.py for the creeks' list.
 
 A reach counts only where all of it lies inside, so none is called closed along a road or trail at the edge: at least EDGE_FT inside a
 surveyed outline (how well a 1:24,000 map places a line), or the row's own edge_ft inside one traced from a printed map (Bull Run:
-1,000 ft)."""
+1,000 ft).
+
+Stocking there: a state doesn't stock where nobody may go. A list that names a creek and no place on it (South Carolina's: "North Saluda
+River") is read on all of the creek, its closed part too; there it is not said and counts for nothing (stocked_by_state, no_stocking, hidden). A
+state's own line or site inside closed land is another matter: one of the two is wrong, so it stays, with a NOTE in the build's log and a
+failed check (audit/scripts/closed_land.py)."""
 import glob, gzip, json, os, re
 import geopandas as gpd, numpy as np, pandas as pd, shapely
 
@@ -21,6 +26,10 @@ TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "
 FT, EDGE_FT, WAY_FT, GAP_M = 0.3048, 40, 500, 2
 PADUS_SRC = "PAD-US 4.1 (USGS), which lists this land as closed to the public"
 PADUS_URL = "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview"
+NEAR_M, OWN_SHARE, SITE_M, CREEK_M = 30, 0.25, 300, 3000      # (stocked.py: how a stocked line, and a site, mark a creek's reaches)
+# the programmes whose lists name a water and no place on it, for the files written before 2026-12-29, which have no column that says so
+NAMED_ONLY = {"SC", "VT", "ID", "OR", "WA", "CA:plan"}
+CAUGHT = "stocking (fish"       # stocked trout caught in a survey (troutdata._survey_kinds): a find, no stocking list
 PUBLIC_ROAD = re.compile(r"(motorway|trunk|primary|secondary|tertiary)(_link)?$")
 
 
@@ -113,7 +122,7 @@ def ways(roads, trails, places):
     trails an agency or a trail club keeps. roads, trails: frames in the areas' CRS (or None)."""
     g = []
     if roads is not None and len(roads):
-        shut = roads["access"].isin(["private", "no"]) if "access" in roads else False
+        shut = (roads["access"].isin(["private", "no"]) if "access" in roads else False) | (roads["cls"].eq("bike") if "cls" in roads else False)      # (02e_access.py: closed to cars)
         g.append(roads.geometry[roads.highway.fillna("").str.fullmatch(PUBLIC_ROAD) & ~shut])
     if trails is not None and len(trails):
         shut = trails["closed"].fillna(False).astype(bool) if "closed" in trails else False
@@ -135,3 +144,82 @@ def parking_outside(geoms, parking, ways, places):
     has = ~(shapely.is_missing(parking) | shapely.is_empty(parking))
     return has & ~shapely.intersects(parking, allp) & shapely.dwithin(np.asarray(geoms, dtype=object), w, WAY_FT * FT)
 
+
+# ---- stocking on closed land ----
+def says_where(rec):
+    """Which stocked waters (11_context.py's stocked_waters) say where on the creek: the state's own line, or the point of its site."""
+    pt = rec.geom_type.eq("Point").to_numpy()
+    some = rec["somewhere"].fillna(False).astype(bool) if "somewhere" in rec else rec["prog"].isin(NAMED_ONLY)
+    return pt | ~some.to_numpy(bool)
+
+
+def _core(places):
+    """The closed land as a thing must lie in it to count as inside: every outline, less its edge."""
+    return shapely.union_all([g.buffer(-edge) for _, g, edge in places])
+
+
+def _key(name):
+    return re.sub(r"[^a-z0-9]", "", re.sub(r"\(.*?\)", "", name).lower()) if isinstance(name, str) else ""
+
+
+def stocked_by_state(geoms, names, water, places):
+    """For closed reaches (or drops): does a state's own line or site say that they are stocked? (mask, [what to print of each such record]).
+    A line, along a quarter of the reach, of its name or where it has none; a site, on its creek within CREEK_M or within SITE_M of it."""
+    geoms, keys = np.asarray(geoms, dtype=object), np.array([_key(n) for n in names], dtype=object)
+    own, said = np.zeros(len(geoms), bool), []
+    if water is None or not len(water) or not places or not len(geoms):
+        return own, said
+    rec, core = water[says_where(water)], _core(places)
+    for r in rec[rec.intersects(core)].itertuples():
+        same = keys == _key(r.Name)
+        if r.geometry.geom_type == "Point":
+            d = shapely.distance(geoms, r.geometry)
+            hit = (d <= SITE_M) | same & (d <= CREEK_M)
+        else:
+            zone, long_ = r.geometry.buffer(NEAR_M), shapely.length(geoms)
+            share = np.where(long_ > 0, shapely.length(shapely.intersection(geoms, zone)) / np.maximum(long_, 1e-9), shapely.intersects(geoms, zone))
+            hit = (share >= OWN_SHARE) & (same | (keys == ""))
+            if not hit.any():
+                continue                    # (a line that ends at the closed land, or a neighbour's beside it)
+        own |= hit
+        said.append(f"{r.Name} ({r.prog}{', a site' if r.geometry.geom_type == 'Point' else ', its line'}): {str(r.note)[:100]}")
+    return own, said
+
+
+def listing(ev):
+    """Which trout records are a stocking list's or report's (not stocked trout caught in a survey: that is a find)."""
+    kind = ev.kind.astype(str)
+    return kind.str.contains("stocking", case=False) & ~kind.str.startswith(CAUGHT)
+
+
+def hidden(ev, water, places, kept):
+    """The stocking records of the evidence layer that lie on closed land and know their creek by its name alone (a list's record stands at
+    several points along the creek): not to be shown there. Not a lake's, nor a survey's catch, nor one beside a reach that keeps its
+    stocking (kept: their geometries)."""
+    out = np.zeros(len(ev), bool)
+    if not places or not len(ev):
+        return out
+    at = (listing(ev) & ~ev.lake.astype(bool)).to_numpy(bool) & ev.intersects(_core(places)).to_numpy()
+    if not at.any():
+        return out
+    if "somewhere" in ev:
+        some = ev["somewhere"].fillna(False).astype(bool).to_numpy()
+    else:                       # (an older file: by whether a line or site that says where stands there)
+        own = water[says_where(water)].geometry.values if water is not None and len(water) else []
+        some = ~shapely.dwithin(ev.geometry.values, shapely.union_all(own), 2 * NEAR_M) if len(own) else np.ones(len(ev), bool)
+    by = shapely.dwithin(ev.geometry.values, shapely.union_all(np.asarray(kept, dtype=object)), 2 * NEAR_M) if len(kept) else out
+    return at & some & ~by
+
+
+def no_stocking(d, at, labels):
+    """d (reaches or drops) without a word of stocking on its rows `at` (a mask): the stocked score's columns, the stocking year, and of
+    the trout records' words those that are a stocking's (labels: the evidence layer's)."""
+    for c in d.columns:
+        if (c.startswith("stock_") or c == "trout_stocked") and at.any():
+            d[c] = d[c].astype(object).where(~at, None) if d[c].dtype.kind not in "fiu" else d[c].where(~at)
+    if "trout_ev" in d and at.any():
+        labels = {x for x in labels if isinstance(x, str) and x}
+        its = lambda x: x.startswith("stocked until ") or x in labels or any(x.startswith(l_ + ";") for l_ in labels)     # ("...; somewhere on this creek")
+        d["trout_ev"] = pd.Series([v if not a or not isinstance(v, str) else " · ".join(x for x in v.split(" · ") if not its(x)) or None
+                                   for v, a in zip(d["trout_ev"], at)], index=d.index, dtype=object)
+    return d
