@@ -22,7 +22,24 @@ window.StreamsTiles = (function () {
   let D = null, map = null, DP = null, base = null, Z = 12, SCALE = {}, proto = null;
   const recs = new Map(), chunks = new Map(), SL = {}, REV = {};
   // A tile file beside the page: opened once for the whole visit, as are the map's pmtiles:// addresses (onemap.js)
-  const tileFile = url => StreamsOne.tileFile(url);
+  const ONE = window.StreamsOne || earlier(), tileFile = (url, job) => ONE.tileFile(url, job);
+  // A page made before onemap.js (2026-12-29) runs this file too, as lib/ is one for the site and the maps are published a
+  // few at a time: the same three for its own map alone. This can go once every map's pages have been published since
+  function earlier() {
+    const P = new pmtiles.Protocol(), files = new Map();
+    const file = url => { if (!files.has(url)) { files.set(url, new pmtiles.PMTiles(url)); P.add(files.get(url)); } return files.get(url); };
+    return {tileFile: file, archive: url => { file(url); return "pmtiles://" + url; }, protocol() {
+      maplibregl.addProtocol("pmtiles", async (params, abort) => {
+        try { return await P.tile(params, abort); }
+        catch (e) {
+          const m = /^pmtiles:\/\/(.+?)(?:\/(\d+)\/(\d+)\/(\d+))?$/.exec(params.url), hit = m && await saved(m[2] ? `${m[1]}/${m[2]}/${m[3]}/${m[4]}` : m[1] + "/tilejson");
+          if (!hit) throw e;
+          return {data: m[2] ? await hit.arrayBuffer() : JSON.parse(await hit.text())};
+        }
+      });
+      return P;
+    }};
+  }
   // ["get", k] -> ["/", ["get", k], scale] for the numbers kept whole
   function fix(e) {
     if (Array.isArray(e)) {
@@ -47,7 +64,7 @@ window.StreamsTiles = (function () {
     (T.layers || []).forEach(k => { SL[k] = k; REV[k] = k; });
     if (SL.parking) { delete SL.parking; SL.pois = "parking"; REV.parking = "pois"; }   // map3d.html: src("pois", D.parking)
     base = new URL(".", location.href).href;
-    proto = StreamsOne.protocol();
+    proto = ONE.protocol();
     DP = tileFile(base + "detail.pmtiles");
     const addSource = map.addSource.bind(map), addLayer = map.addLayer.bind(map);
     let vt = false;
@@ -98,7 +115,7 @@ window.StreamsTiles = (function () {
   }
   // another tile file beside the page (land.pmtiles: map_land.js; relief.pmtiles: map3d.html), for a source of its own:
   // its pmtiles:// url
-  const archive = name => StreamsOne.archive(base + name);
+  const archive = name => ONE.archive(base + name);
   const layerOf = id => { const L = map && map.getLayer(id); return L ? L.sourceLayer || null : null; };
   // the detail piece of a zoom-Z tile, fetched once (or, with no connection, as saved for a view)
   function chunk(x, y) {
