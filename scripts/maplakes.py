@@ -165,6 +165,9 @@ def load(done, places=None):
     if not os.path.exists(p):
         return None
     lk = gpd.read_file(p)
+    if "rules" in lk and lk["rules"].fillna("").str.contains("Seasonally closed water", regex=False).any():
+        import lakesources
+        lk = lakesources.vt_closed_only(lk, lakesources.vt_closed_ponds(tuple(lk.to_crs(4326).buffer(0.03).total_bounds)))
     # each lake's drainage and fork: 05c_drainages.py's outlines at the lake's label point (05d_lakes.py: its outlet,
     # or a point inside it). Looked up here since 2026-11-21, so that 05d_lakes.py can run before the reaches are made
     dparts = [gpd.read_file(f"{MAP_OUT}/{r}/drainages.gpkg") for r in done if os.path.exists(f"{MAP_OUT}/{r}/drainages.gpkg")]
