@@ -29,6 +29,7 @@ THUMB = "no bike rule found; usually allowed on fire roads"
 
 # ---- the three long trails closed to bikes from end to end ----
 # another trail that only leads to one, by its name ("DONNER PCT ACCESS", "PCT/THREE LAKES TIE", "Aldrich-PCT Bypass Trail", "Old AT")
+NO_CARS = ["no", "private", "permit", "forestry", "agricultural", "agricultural;forestry", "emergency", "official"]     # OpenStreetMap's motor_vehicle
 BESIDE = r"(?i)\b(?:access|tie|bypass|spur|connector|connection|approach|old|to the|trail to|parking|loop trail)\b"
 LONG = {"Pacific Crest Trail: no bikes": r"(?i:\bPacific Crest\b)|(?<![A-Za-z])PCT(?![A-Za-z])",
         # ANST: the Forest Service's "ANST - APPALACHIAN RD" (Appalachian National Scenic Trail, Appalachian Ranger District)
@@ -187,6 +188,9 @@ def decide(d, rows=()):
     name, route, tag, off = s("name"), s("route"), s("bicycle"), s("off_bike")
     fire, path = s("kind").eq("fire road"), s("highway").eq("cycleway")
     osm_yes, osm_no = tag.isin(OK), tag.isin(NOT)
+    drive = s("motor_vehicle")
+    no_cars = drive.isin(NO_CARS) | s("access").isin(["no", "private"]) | s("gated").ne("")
+    cars = drive.isin(["yes", "designated", "permissive", "destination"]) & ~no_cars
     norm = lambda x: re.sub(r"[^a-z0-9]|\btrail\b", "", x.lower())
     # a record under another name than the way's own is another trail's, that shares it (the Mid State Trail's, on the Lower Trail)
     lent = pd.Series([bool(a) and bool(c) and norm(a) != norm(c) for a, c in zip(s("own_name") if "own_name" in d else name, s("off_name"))], index=d.index)
@@ -210,7 +214,7 @@ def decide(d, rows=()):
     add = lambda c, label, why: R.append((c, label, why))
     add(b("water_trail"), "no", "a water trail")
     add(shut & ~kept, "no", "closed to everybody")
-    add(s("winter").ne(""), "no", "a winter trail, over snow; no summer path is known here")
+    add(s("winter").ne(""), "no", "a winter trail, over snow; no summer trail is known here")
     add(b("wild"), "no", "wilderness: no bikes")
     for why, rx in LONG.items():
         by_name = name.map(lambda x, rx=rx: is_long(x, rx))
@@ -231,7 +235,8 @@ def decide(d, rows=()):
     add(csp.eq("Y"), "yes", "State Parks: bikes allowed")
     add(inv.eq("Y"), "yes", "NPS: multi-use trail")
     add(use.eq("Y") & park, "yes", "the park lists it for bikes")
-    add(unlisted, "no", "not on the park's list of bike routes")
+    add(park & fire & cars, "yes", "a park road open to cars")
+    add(unlisted & (~fire | no_cars), "no", "not on the park's list of bike routes")          # (an old road nobody says is closed to cars: the last rule for parks)
     add(park & ~fire, "no", "National Park Service trail: no bikes unless posted")
     add(park, "unlikely", "National Park Service land: bikes only on roads open to cars and where posted")
     add(osm_yes, "yes", "open to bikes")
@@ -258,7 +263,7 @@ def decide(d, rows=()):
 
     # who says the opposite
     side = np.where(np.isin(bike, ["yes", "likely"]), "Y", np.where(np.isin(bike, ["no", "unlikely"]), "N", ""))
-    law = np.isin(why, ["a water trail", "closed to everybody", "wilderness: no bikes", "closed", "a winter trail, over snow; no summer path is known here", *LONG]) | hold
+    law = np.isin(why, ["a water trail", "closed to everybody", "wilderness: no bikes", "closed", "a winter trail, over snow; no summer trail is known here", *LONG]) | hold
     votes = [("OpenStreetMap", np.where(osm_yes | path & ~osm_no, "Y", np.where(osm_no, "N", ""))), (FS, fs.where(fs.isin(["Y", "N"]), "").values),
              ("State Parks", csp.values), (NPS, inv.where(inv.ne(""), use.where(park, "")).values)]
     odds = []

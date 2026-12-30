@@ -38,7 +38,7 @@
        p.of ? `Official trail · ${esc(p.of)}${p.no ? " #" + esc(p.no) : ""}` : "",
        p.us && !p.wi ? "Open to: " + esc(p.us) : "",
        p.g && !p.cl ? `USFS road ${esc(p.g)}: closed to public vehicles, open on foot` : "",
-       p.wi ? "Over snow, in winter. No summer path is known here, and no way in uses it." : "",
+       p.wi ? "Over snow, in winter. No summer trail is known here, and no way in uses it." : "",
        p.u ? "<span class='dm'>Possibly unofficial: not in agency trail data</span>" : "",
        p.src && !p.wi ? "<span class='dm'>From agency records only; not in OpenStreetMap, may be faint or abandoned</span>" : "",
        p.s ? "Difficulty: " + esc(p.s) : "", p.sf ? "Surface: " + esc(p.sf) : "",

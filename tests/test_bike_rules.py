@@ -150,7 +150,9 @@ assert one(name="Pine Creek Rail Trail", highway="cycleway", game=True).bike_whe
 # ---- parks whose list opens a trail only where a sign or a surface says so, or all their old roads ----
 in_park = lambda unit, name, **k: one(name=name, park=unit, **k)
 assert in_park("SHEN", "Rapidan Road", kind="fire road", bicycle="yes").bike == "yes" and in_park("SHEN", "Rapidan Road", kind="fire road").bike == "unlikely"
-assert in_park("SHEN", "Weakley Hollow Fire Road", kind="fire road").bike == "no"
+assert in_park("SHEN", "Weakley Hollow Fire Road", kind="fire road", motor_vehicle="private").bike == "no" and in_park("SHEN", "Weakley Hollow Fire Road", kind="fire road").bike == "unlikely"
+assert in_park("GRTE", "River Road", kind="fire road", motor_vehicle="yes").bike == "yes" and in_park("GRTE", "River Road", kind="fire road").bike == "unlikely"      # its rule opens the roads cars use
+assert in_park("GRTE", "Moose Ponds Loop").bike == "no"
 assert in_park("CHAT", "Cochran Shoals - Trail System", bicycle="yes").bike == "yes" and in_park("CHAT", "Cochran Shoals - Trail System").bike == "no"
 assert in_park("CHAT", "Gold Branch - Trail System", bicycle="yes").bike == "no"
 assert in_park("HOFU", "Horse-Shoe Trail", bicycle="yes").bike == "yes" and in_park("HOFU", "Raccoon Trail", bicycle="yes").bike == "no"
@@ -186,5 +188,5 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     assert "Bikes: Open to bikes" in a and "Bikes May 1 to October 31 · No e-bikes" in a and "Read: OpenStreetMap Dec 16, 2026 · U.S. Forest Service Dec 17, 2026" in a, a
     assert "Closed to the public: a city&#39;s drinking water" in b and "Bikes:" not in b and "Closed: Closed" not in b
     assert "(x; OpenStreetMap says bikes may use it)" in c and 'href="https://x"' in c and "read Dec 30, 2026" in c
-    assert "Ski trail" in s and "No summer path" in s and "Bikes:" not in s and "Bikes: Unknown</span>" in u
+    assert "Ski trail" in s and "No summer trail" in s and "Bikes:" not in s and "Bikes: Unknown</span>" in u
 print("test_bike_rules: ok")

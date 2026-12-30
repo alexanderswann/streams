@@ -6,7 +6,7 @@ the rule was made, on the built layer:
   closed land  a way inside land closed to everybody (closedwaters.py) that is called open or likely open to bikes, or isn't marked closed though no agency keeps it
   winter       a ski or snowmobile trail called open
   itself       a card that contradicts itself: "Open to: hikers, bikes" with "No bikes", or "Open to: hikers" with "Open to bikes"
-  no dates     a Forest Service record's months are not on the layer at all (the step ran without the network and without a copy of them)
+  no dates     a Forest Service record's months and e-bikes are not on the layer at all (the step ran without the network and without a copy of them)
 
 Any of the first four fails the check, and with it the publish gate (run_all.sh). It also names the published rules (data/bike_rules.csv) read more than
 DUE_DAYS ago, which is work to do, not a failure.
@@ -68,8 +68,8 @@ def one(area):
     mi = t.length / 1609.344
     print(f"  {area}: {len(t):,} ways, bikes: " + ", ".join(f"{k} {mi[t.bike.eq(k)].sum():,.0f} mi" for k in ("yes", "likely", "unlikely", "no", "unknown")) +
           (f"; {int(t.bike_when.notna().sum()):,} with their months" if not old else "; made before the rules of 2026-12-30") + f"; {len(got)} that say the wrong thing")
-    if not old and t.official.fillna("").str.contains("Forest Service").sum() > 200 and not t.bike_when.notna().any():
-        print(f"  {area}: NOTE no months on any forest trail: the step had no copy of them")
+    if not old and t.official.fillna("").str.contains("Forest Service").sum() > 200 and not (t.bike_when.notna() | t.ebike.notna()).any():
+        print(f"  {area}: NOTE no months and no e-bike words on any forest trail: the step had no copy of them")
     return [(area, k, r["name"], round(r.geometry.length / 1609.344, 2), r.bike, r.bike_why, r.osm_id) for k, r in got]
 
 
