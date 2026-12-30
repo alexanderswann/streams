@@ -39,5 +39,6 @@ if shutil.which("osascript"):
     js = part + """JSON.stringify([falls(0.3, 0, "of "), falls(0, 4.9, ""), falls(0.21, 3.5, "of "), falls(null, 0.01, "of ")])"""
     got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
     assert got == ["0.3 in of rain", "4.9 in snow", "0.2 in of rain and 3.5 in of snow", ""], got
+    assert "About ${(X.D.off || [3, 4])[R.sq < 1 ? 1 : 0]} °F off on average." in m, "how far off, by the map's own test"
     assert "precipitation_sum" not in m and "r: d.rain_sum.map(" in m
 print("ok")

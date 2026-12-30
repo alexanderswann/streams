@@ -644,7 +644,7 @@
       : `<span class="cdm">${V && V.warn ? "That gauge only warns: on this " + water(p) + " two gauges can read far apart on the same day. " : ""}${high ? "" : "Scored as if usual for the date."}</span>`;
     rows.push(["Flow", `<div>${R.src === "here" ? onCreek(p, g) : R.src === "river" ? chip("river", `Measured on this ${water(p)}, ${away(V.mi)}`) : chip(R.src === "near" ? "near" : "none")}</div>${flowWords(R, p)}<div>${est}</div>`]);
     const wq = X.w.find(q => q.s === R.site), wc = R.tsrc === "here" ? onCreek(p, wq) : R.tw && R.tsrc === "usual" ? chip("usual", "Estimated: held cool by the dam") : chip(R.tsrc, R.tsrc !== "near" ? "" : R.from === "own" ? "Estimated from this creek's past readings" : "Estimated from other thermometers");
-    const wn = waterFrom(R) || (R.tsrc === "here" ? `<span class="cdm">Yesterday's high there, moved by the air's change.</span>` : R.tsrc === "near" || R.tsrc === "air" ? `<span class="cdm">About ${R.sq < 1 ? 4 : 3} °F off on average.</span>` : "");
+    const wn = waterFrom(R) || (R.tsrc === "here" ? `<span class="cdm">Yesterday's high there, moved by the air's change.</span>` : R.tsrc === "near" || R.tsrc === "air" ? `<span class="cdm">About ${(X.D.off || [3, 4])[R.sq < 1 ? 1 : 0]} °F off on average.</span>` : "");
     rows.push(["Water", `<div>${wc}</div>${R.tw && R.tsrc === "usual" ? `About <b>${degf(R.T)}</b>.` : waterWords(R)}${wn ? `<div>${wn}</div>` : ""}`]);
     const sp = springWords(R);
     if (sp) rows.push(["Springs", sp]);

@@ -178,7 +178,7 @@ def big_ok(j):
     the share). j: the flow file's about. Its own test ("big"), apart from cfs_ok()'s: a map whose hidden gauges don't bear a figure
     in cfs can still know which rivers are too big to wade (Central Vermont, 2026-12-30: 59 late-summer days in 100 within 50 %,
     but where the estimate was over the line the real usual flow was too, 95 half-months in 100). near: the share from which on the
-    estimate finds 95 in 100 of the half-months really over the line (Jackson 0.5: its snowmelt is estimated too low; elsewhere NEAR).
+    estimate finds 95 in 100 of the half-months really over the line (Jackson 0.6: its snowmelt is estimated too low; elsewhere NEAR).
     A map without that test goes by cfs_ok()."""
     b = j.get("big")
     if not b:
@@ -479,6 +479,8 @@ def write(map_out, shared, temp_file, out=None):
     sid = reach_ids(feats, map_out) if any(os.path.exists(p) for p in more_files(temp_file)) else None
     for i in side_arms(flow_files(temp_file)[0], sid) if sid is not None else []:
         own.pop(i, None)                    # (data["own"] too: the river's gauge says nothing of its side arm)
+    if TF.get("off"):                       # how far off its water temperature is by hand readings (tools/today_test/hand_temps.py),
+        data["off"] = TF["off"]             # deg F, and under a square mile; without it Lexington's 3 and 4
     data.update(flows(*flow_files(temp_file), sid, n0))
     data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
                 rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G) if sid is not None else [])
