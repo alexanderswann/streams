@@ -516,13 +516,15 @@ def popup(r, approach, profile=None):
     return cls, html, tip, short
 
 
-def add(m, X3D, done, approach, profile=None, places=None, order_of=None):
+def add(m, X3D, done, approach, profile=None, places=None, order_of=None, starts=None):
     """Add the lake layers to the folium map and X3D; write lakes.csv and lakes.gpx. Returns the lakes or None.
     profile: the outlet profile link (popup)."""
     lk = load(done, places)
     if lk is None or not len(lk):
         return None
     lk["oc"] = order_of(lk.geometry.values) if order_of is not None else None        # the closed areas and rules it lies in (accesssites.py)
+    if starts is not None:          # what the way in's start says of itself: at a closed place, in closed land, at a seasonal gate, by an unnamed road (accesssites.starts)
+        starts(lk)
     out = [popup(r, approach, profile) for r in lk.itertuples()]
     _n_out = int(lk.outlet_name.notna().sum()) if "outlet_name" in lk else 0
     print(f"lake popups' profile links: {sum('profiles.html' in o[1] for o in out)} of {_n_out} lakes with a named "

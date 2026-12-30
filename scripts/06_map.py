@@ -735,7 +735,7 @@ for d_ in (s_ll, kp_ll):
     at_ = d_.shut.notna().to_numpy()
     d_["shut_park"] = False
     if at_.any() and "th_lat" in d_:
-        if _ways is None:
+        if _ways is None:          # (the starts below ask it too)
             _ways = closedwaters.ways(*[gpd.read_file(f"{SHARED}/{f_}.gpkg").to_crs(CRS) if os.path.exists(f"{SHARED}/{f_}.gpkg") else None
                                         for f_ in ("access_roads", "trails")], _closed)
         th_ = gpd.GeoSeries(gpd.points_from_xy(d_.th_lon[at_], d_.th_lat[at_]), crs=4326).to_crs(CRS).values
@@ -777,9 +777,18 @@ if os.path.exists(_pk_p):
         print("NOTE no context/access_words.json (11c_land.py): the places' cards have 02e's few words only")
     PLACES = accesssites.clean(areaclip.cut(gpd.read_file(_pk_p)), json.load(open(_said_p, encoding="utf-8")) if os.path.exists(_said_p) else None, CRS, MAP_OUT, _rows_a)
 _named_roads = gpd.read_file(f"{SHARED}/access_roads.gpkg", columns=["name"]) if os.path.exists(f"{SHARED}/access_roads.gpkg") else None
+def _shut_land(pts):
+    """The closed area each point (in CRS) lies in, off the public roads and trails through it, or None: nobody is sent there (accesssites.shut_land)."""
+    global _ways
+    if _closed and _ways is None:
+        _ways = closedwaters.ways(*[gpd.read_file(f"{SHARED}/{f_}.gpkg").to_crs(CRS) if os.path.exists(f"{SHARED}/{f_}.gpkg") else None for f_ in ("access_roads", "trails")], _closed)
+    return accesssites.shut_land(pts, _closed, _ways)
+if PLACES is not None and _closed:
+    print(f"places inside land closed to the public: {accesssites.in_shut_land(PLACES, CRS, _shut_land)}")
+_starts = lambda d_: accesssites.starts(d_, PLACES, CRS, _named_roads, None if agate is None else agate[agate.gate == "season"], _shut_land if _closed else None)
 for d_, w_ in ((s_ll, "reaches"), (kp_ll, "drops")):
-    n_ = accesssites.starts(d_, PLACES, CRS, _named_roads, None if agate is None else agate[agate.gate == "season"])
-    print(f"ways in, {w_}: {n_[0]:,} start at a closed place, {n_[1]:,} on a road with a seasonal gate, {n_[2]:,} on a road without a name, now by the nearest named one")
+    n_ = _starts(d_)
+    print(f"ways in, {w_}: {n_[0]:,} start at a closed place, {n_[3]:,} in closed land, {n_[1]:,} on a road with a seasonal gate, {n_[2]:,} on a road without a name, now by the nearest named one")
 _order_areas = accesssites.orders(CRS, f"{SHARED}/closure_areas.gpkg", orders, str(json.load(open(f"{MAP_OUT}/road_closures.json"))["fetched"])[:10] if os.path.exists(f"{MAP_OUT}/road_closures.json") else None)
 LBL["orders"] = [r_ for r_, _ in _order_areas]
 order_of = lambda geoms: accesssites.within(geoms, _order_areas)      # (in CRS)
@@ -3066,7 +3075,7 @@ def lake_profile(name, x, y):
     return profile_link(name, ll_.y, ll_.x)
 
 
-maplakes.add(m, X3D, done, approach, profile=lake_profile, places=PLACES, order_of=order_of)
+maplakes.add(m, X3D, done, approach, profile=lake_profile, places=PLACES, order_of=order_of, starts=_starts)
 
 # ---- context layers (11_context.py) ----
 fires = ctx("fires")
@@ -3313,6 +3322,8 @@ for r in used.itertuples():
                         ).add_to(tg)
 tg.add_to(m)
 _th_shut = accesssites.closed_near(PLACES, used.th_lon.values, used.th_lat.values, CRS) if PLACES is not None else [None] * len(used)
+if _closed:
+    _th_shut = [a_ or (b_ and b_["t"].split(":")[0].lower()) for a_, b_ in zip(_th_shut, _shut_land(gpd.GeoSeries(gpd.points_from_xy(used.th_lon, used.th_lat), crs=4326).to_crs(CRS).values))]
 X3D["trailheads"] = {"type": "FeatureCollection", "features": [
     {"type": "Feature", "geometry": {"type": "Point", "coordinates": [r.th_lon, r.th_lat]},
      "properties": {"tip": f"P · {r.th_road if isinstance(r.th_road, str) else 'road end'} · "
@@ -3320,6 +3331,8 @@ X3D["trailheads"] = {"type": "FeatureCollection", "features": [
                            + (f" · ⚠ {x_}" if x_ else ""), **({"x": 1} if x_ else {})}}
     for r, x_ in zip(used.itertuples(), _th_shut)]}
 LBL["closed_places"] = accesssites.shut_list(PLACES, LBL) if PLACES is not None else []      # for the page: a way in that starts at one says so
+if _closed:
+    LBL["closed_places"] += accesssites.shut_starts(LBL, [(float(a_), float(b_)) for d_ in (s_ll, kp_ll, used) for a_, b_ in zip(d_.th_lat.round(5), d_.th_lon.round(5)) if a_ == a_], CRS, _shut_land)
 print(f"start points: {len(used):,}, {sum(x_ is not None for x_ in _th_shut)} of them at a closed place")
 folium.Marker([HOME["lat"], HOME["lon"]], tooltip=f"Start: {HOME['label']}",
               icon=folium.Icon(color="darkblue", icon="home")).add_to(m)

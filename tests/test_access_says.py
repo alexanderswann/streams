@@ -92,7 +92,7 @@ rows = pd.DataFrame({"th_lat": [at(3010).y, at(500).y, None], "th_lon": [at(3010
 roads = gpd.GeoDataFrame({"name": ["Laurel Road", None]}, geometry=[shapely.LineString([at(2990, 300), at(3100, 300)]), shapely.LineString([at(3000, 10), at(3100, 10)])], crs=4326)
 gates = gpd.GeoDataFrame({"road": ["Ridge Road"], "source": ["NCWRC"]}, geometry=[shapely.LineString([at(400), at(600)])], crs=4326)
 n = S.starts(rows, c, CRS, roads, gates)
-assert n == (1, 1, 1) and "High Prairie" in rows.th_closed[0] and "closed" in rows.th_closed[0].lower() and rows.th_near[0] == "Laurel Road" and rows.th_near[1] is None, (n, rows)
+assert n == (1, 1, 1, 0) and "High Prairie" in rows.th_closed[0] and "closed" in rows.th_closed[0].lower() and rows.th_near[0] == "Laurel Road" and rows.th_near[1] is None, (n, rows)
 assert rows.th_closed[1].startswith("closed until May · Ridge Road has a gate that is open only part of the year") and rows.th_closed[2] is None, rows.th_closed[1]
 assert [x[2] for x in S.shut_list(c, lbl)] == ["High Prairie"]
 rows["th_closed"] = None
@@ -123,6 +123,12 @@ c = S.clean(pts(dict(name="Bigelow Pond Boat Launch", kind="access", source="CT 
                 dict(name="Bigelow Pond", kind="parking", source="CT DEEP", x=2500), dict(name="Ridge Lake Fishing Pier", kind="access", source="NCWRC", atype="boat ramp", x=6000)), said(), CRS)
 assert len(c) == 3 and c.kind.tolist().count("access") == 2 and c.park.notna().sum() == 1, c[["name", "kind", "park"]]          # (the far lot stays its own; the merged one keeps the lot's point for the directions)
 assert dict(zip(c.name, c.atype))["Ridge Lake Fishing Pier"] == "fishing pier"
+# two agencies' marks of one river access half a mile apart are one, by the list that knows its kind; a lake's ramp and its bank are two, and so are two accesses of one agency
+c = S.clean(pts(dict(name="Sheep Gulch Boating Site", kind="access", source="USFS", atype="hand launch", x=0), dict(name="Sheep Gulch", kind="access", source="WGFD", atype="boat ramp", x=470),
+                dict(name="Fishermen's Bend Recreation Area", kind="access", source="BLM fishing sites", atype="walk-in access", x=5000), dict(name="Fishermens Bend Recreation Site", kind="access", source="Oregon State Marine Board", atype="boat ramp", x=5530),
+                dict(name="Lake Mary", kind="access", source="CDFW", atype="boat ramp", x=9000), dict(name="Lake Mary Fishing Site", kind="access", source="USFS", atype="walk-in access", x=9550),
+                dict(name="Rose Valley", kind="access", source="PFBC", atype="boat ramp", x=15000), dict(name="Rose Valley", kind="access", source="PFBC", atype="boat ramp", x=15600)), said(), CRS)
+assert c.source.tolist() == ["WGFD, USFS", "Oregon State Marine Board, BLM fishing sites", "CDFW", "USFS", "PFBC", "PFBC"] and c.atype.tolist()[:2] == ["boat ramp"] * 2, c[["name", "source", "atype"]]
 
 # ---- 6. the orders that close an area; the rest of a forest's orders stay out ----
 box = shapely.box(LON - .02, LAT - .02, LON + .02, LAT + .02)
@@ -139,6 +145,30 @@ rows_ = [dict(lon=LON, lat=LAT, near=4000.0, creek="Mossy Creek", name="Mossy Cr
 (r_, i_), = S.on_creeks(["Mossy Creek", "Mossy Creek", "Other"], [line, far, line], rows_, CRS)
 assert list(i_) == [0] and r_["k"] == "care"
 assert not [r for r in W.table() if r["w"]["k"] not in ("in", "care", "ask")] and all(r["w"]["d"] and r["w"]["s"] and r["w"]["u"].startswith("https://") for r in W.table())
+
+# ---- 6a. closed water supplies (Portland's Bull Run, data/closed_waters.geojson) and land listed as closed: nobody is sent in, by any card ----
+import closedwaters
+OR = 26910
+areas = [a for a in closedwaters.areas(OR, "/nowhere") if a[0].get("place") == "Bull Run Watershed"]
+xy = lambda *c: gpd.GeoSeries(gpd.points_from_xy([x for x, _ in c], [y for _, y in c]), crs=4326).to_crs(OR).values
+inside, outside = (-121.829, 45.454), (-121.740, 45.268)
+road = shapely.LineString([xy(inside)[0], shapely.Point(xy(inside)[0].x + 5000, xy(inside)[0].y)])
+assert [bool(x) for x in S.shut_land(xy(inside, outside), areas, None)] == [True, False]
+assert S.shut_land(xy(inside), areas, [road]) == [None]          # (a public through road stays open)
+land_ = lambda p: S.shut_land(p, areas, None)
+f0 = gpd.GeoDataFrame({"name": ["Lake lot", "Trillium lot"], "kind": "parking", "source": "OSM", "url": None, "note": None, "fee": None, "capacity": None, "parking": True, "status": None, "atype": None, "water": None}, geometry=gpd.points_from_xy(*zip(inside, outside)), crs=4326)
+c = S.clean(f0, said(), OR)
+assert S.in_shut_land(c, OR, land_) == 1 and c.w[0]["k"] == "in" and "drinking water" in c.w[0]["t"] and not c.w[1].get("k"), c.w.tolist()
+# an agency's own site on land that only PAD-US lists as closed: both are said, and it keeps its directions
+mil = [(dict(t="Listed as closed to the public: Fort X, military land. Don't go in without permission.", s="PAD-US", u="https://p"), areas[0][1], 0)]
+c = S.clean(f0.assign(source=["Oregon State Marine Board", "OSM"], kind="access"), said(), OR)
+assert S.in_shut_land(c, OR, lambda p: S.shut_land(p, mil, None)) == 1 and c.w[0]["k"] == "care" and "military land" in c.w[0]["t"] and c.own_line[0]
+rows = pd.DataFrame({"th_lat": [inside[1], outside[1]], "th_lon": [inside[0], outside[0]], "th_road": ["Road 10", None]})
+n = S.starts(rows, None, OR, None, None, land_)
+assert n == (0, 0, 0, 1) and rows.th_closed[0].startswith("its start is closed to the public: Portland's drinking water") and rows.th_closed[1] is None, rows
+lbl_w = {}
+got = S.shut_starts(lbl_w, [(inside[1], inside[0]), (outside[1], outside[0])], OR, land_)
+assert got == [[45.454, -121.829, "This road", 0, "t"]] and lbl_w["place_rules"][0]["k"] == "in"
 
 # ---- 6b. one notice for several roads: a road's reason is about it; a road that isn't on the notice isn't closed by it ----
 import roadclosures
@@ -215,6 +245,13 @@ if shutil.which("osascript"):          # (a Mac's; the Linux builder has none)
     assert "Limited parking." in a["care"] and "sh-go" in a["care"] and "open to the public at the site" in a["care"]
     assert "maps:36.5,-81.5" in a["open"] and "Directions to its parking" in a["open"] and "A fee or a pass is needed" in a["open"] and "Season: June - October" in a["open"] and ">Forest Service</a>" in a["open"] and 'class="shut' not in a["open"]
     assert a["th"]["hard"] and not a["site"]["hard"] and a["far"] is None
+    # ... a creek's or a fall's Directions (map_shell.js goHtml): none to a closed lot or from a closed area, a line over them by a closed ramp
+    sh = open(os.path.join(HERE, "..", "scripts", "map_shell.js"), encoding="utf-8").read()
+    go = run % "2026-12-30" + "; const O = {D}, dirUrl = dir; " + sh[sh.index("  function goHtml("):sh.index("  // an access site, a trailhead")] + """
+    JSON.stringify([goHtml([36.0004, -81], "Directions to the trailhead", {}), goHtml([36.1004, -81], "Directions to the creek", {}), goHtml([36.01, -81], "Directions", {}), goHtml([36.01, -81], "Directions", {oc: "0"}), goHtml(null, "x", {})])"""
+    lot, ramp, plain, area, none = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", go], capture_output=True, text=True, timeout=60).stdout)
+    assert "High Prairie Trailhead, where the way in starts: closed until further notice." in lot and "sh-go" not in lot
+    assert "Penland, where the way in starts" in ramp and "sh-go" in ramp and "Directions to the creek" in ramp and "shut" not in plain and "sh-go" in plain and area == none == ""
     # a road closure's state comes from its dates on the day it is looked at
     assert a["road"][1] == "Over since Dec 20, by its dates" and a["road"][2].startswith("Planned from Jan 10") and a["road"][3] == "In force until Feb 1" and "upcoming" not in " ".join(a["road"]), a["road"]
 print("test_access_says: ok")
