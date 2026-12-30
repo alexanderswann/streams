@@ -509,7 +509,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     $(".sh-all", m).addEventListener("click", () => { if (asel) { asel.value = "*"; asel.dispatchEvent(new Event("change")); } else location.href = "../index.html"; });
     // the 2D/3D switch: the page's own link (it keeps the view and the layers on it), mirrored
     const to2d = document.getElementById("to2d"), dim = $(".sh-dim", m);
-    if (to2d) mirror(dim, () => { dim.querySelector("span").textContent = O.FLAT ? "Open the 3D map" : "Open the flat (2D) map"; });
+    if (to2d) mirror(dim, () => { dim.querySelector("span").textContent = O.FLAT ? "Open the 3D map" : "Open the flat (2D) map"; }).addEventListener("click", close);
     else dim.remove();
     const mw = $(".mwbtn");
     if (mw) $(".sh-mw", m).addEventListener("click", () => { close(); mw.click(); });
@@ -667,6 +667,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     mirrors.push(look); look();
     M.on("moveend", look);
     a.addEventListener("click", e => { if (!(e.metaKey || e.ctrlKey || e.shiftKey)) { e.preventDefault(); to2d.click(); } });
+    return a;
   }
 
   // ---- the round buttons (phone) ----

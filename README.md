@@ -660,7 +660,9 @@ West Virginia DNR's). Road and trail downloads are cached for a week (`REFRESH=1
   drainage it continues into. The legend switch recolours streams by **Drainage**, **Stream order** or **Fish
   score**, and a click on a drainage focuses it. The **3D map** (`stream_map_3d.html`): MapLibre GL JS with AWS
   Terrain Tiles (free, no key), the same colours and overlays draped on the terrain, a slider for terrain height;
-  `#lat,lon,zoom,pitch,bearing` links work, and each map links to the other at the current view.
+  `#lat,lon,zoom,pitch,bearing` links work. "3D" and "2D" tilt the map in place, with no page load, and the address
+  goes over to the other page's (`onemap.js` `turn`): layers, colours, filters and an open card stay, the 3D map comes
+  back with the tilt it was left with, and the terrain is in memory only while the map is in 3D and a region is open.
 - The area's **long trail**: a thin dark dashed line on a soft yellow band above the streams, with its section on
   hover, and from zoom 11 labels that bend along it (`labelpaths.py`). **Trails and fire roads**: brown dashes on a
   white edge, revealed by zoom (routes and named trails 10, named fire roads 11, unnamed trails and bike paths 12,

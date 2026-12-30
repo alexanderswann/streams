@@ -55,6 +55,17 @@ def test_page_takes_part():
     assert page.index('lib/streams/onemap.js" data-one') < page.index('lib/streams/load.js"></script>')
 
 
+def test_turns_in_place():
+    """2D and 3D are one map: the page's link turns it (onemap.js turn), and nothing of the page is fixed to the one it opened as."""
+    one, page, shell = read("scripts/web/lib/streams/onemap.js"), read("scripts/map3d.html"), read("scripts/map_shell.js")
+    assert "let PAGE = " in one and "FLAT = PAGE === PAGES.flat;" in one and "turn, " in one and "turned: () => turned()" in read("scripts/web/offline.js")
+    assert "let FLAT = !!window.MAP_FLAT;" in page and "StreamsOne.turns(flat => {" in page and "turned(flat) { O.FLAT = flat;" in shell
+    fixed = [m for m in re.findall(r"const [^;\n]*?\bFLAT\b", page) if "=>" not in m]
+    assert not fixed, fixed                                                      # no constant made from which of the two it is
+    # set over itself, MapLibre's terrain leaves its textures behind: only onemap.js's terrain() may set it
+    assert len(re.findall(r"\bmap\.setTerrain\(", one)) == 1 and one.count("setTerrain(t) { relief = ") == 1
+
+
 def test_published():
     """overview.pmtiles goes wherever index.html goes: the site, the phone copies, a saved map, the gate, the test site."""
     assert "overview.pmtiles" in weblib.ROOT_FILES

@@ -209,16 +209,8 @@
     now.options = t;
     high(now, 1);
   }
-  // k: how much of its height the terrain has (0 to 1); the middle of the map stays on its ground
-  function high(t, k) {
-    const c = map.transform.center, z = map.transform.tileZoom;
-    t.k = k; t.exaggeration = t.options.exaggeration * k;
-    if (!map.isMoving()) {
-      map.transform.setMinElevationForCurrentTile(t.getMinTileElevationForLngLatZoom(c, z));
-      map.transform.setElevation(t.getElevationForLngLatZoom(c, z));
-    }
-    map.triggerRepaint();
-  }
+  // k: how much of its height the terrain has, 0 to 1 (each frame puts the middle of the map on its ground again)
+  function high(t, k) { t.k = k; t.exaggeration = t.options.exaggeration * k; map.triggerRepaint(); }
   // The ground comes up once the map stands and its tiles are in (4 s at most), and goes down before it is taken away, so that nothing jumps
   let rises = 0;
   function rise(up, ms) {
@@ -262,7 +254,8 @@
     quiet(() => map.stop());
     FLAT = flat; PAGE = flat ? PAGES.flat : PAGES.tilted;
     if (rec) { if (push) address(page(rec.key) + QUERY + "#" + (hash || viewPart()), true); rec.turned(flat); }
-    const end = () => { if (FLAT !== flat) return; if (flat) terrain(null); ways(); };
+    // (a finger on the map stops the movement where it is: the flat map is flat and north up all the same)
+    const end = () => { if (FLAT !== flat) return; if (flat) terrain(null); ways(); if (flat && map.getBearing()) map.jumpTo({bearing: 0}); };
     if (!flat) { ways(); if (rec) terrain(relief); }
     if (!fast) rise(!flat, flat ? 700 : 500);
     const to = Object.assign(at, flat ? {pitch: 0, bearing: 0} : {pitch: v[3] ? +v[3] : TILT[0], bearing: v[4] ? +v[4] : TILT[1]});
