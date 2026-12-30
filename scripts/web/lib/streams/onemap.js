@@ -177,7 +177,7 @@
       if (!started) map.triggerRepaint();
       if (!e.sourceId) return;
       broken.add(e.sourceId);
-      if (rec && e.sourceId === rec.key + "/vt" && !missing) map.triggerRepaint();       // (a failed tile asks for no frame, so no "idle": creeksIn)
+      if (/\/vt$/.test(e.sourceId)) map.triggerRepaint();       // (a failed tile asks for no frame, so no "idle": creeksIn)
       const t = twins.get(e.sourceId.replace(/\/vt$/, ""));
       if (t && t.shown) { t.shown = false; countrySync(); }          // the country's rivers again, where the region's don't come
     });
@@ -704,6 +704,7 @@
       {type: "Feature", properties: {a: a.k, t: N.get(a.k).t, r: N.get(a.k).r}, geometry: {type: "Point", coordinates: [(w + e) / 2, (s + n) / 2]}},
       {type: "Feature", properties: {a: a.k, home: a.h[2]}, geometry: {type: "Point", coordinates: [a.h[0], a.h[1]]}}]; })}});
     const lay = l => map.addLayer(l, up);
+    lay({id: "om-cover", type: "fill", ...src, "source-layer": "basins", paint: {"fill-opacity": 0}});       // not seen: where each region is (seen)
     lay({id: "om-basin", type: "fill", ...src, "source-layer": "basins", paint: {"fill-color": ["get", "c"], "fill-opacity": 0.13}});
     lay({id: "om-basin-o", type: "line", ...src, "source-layer": "basins", paint: {"line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.4, 7, 1], "line-opacity": 0.7}});
     lay({id: "om-river", type: "line", ...src, "source-layer": "rivers", layout: {"line-cap": "round", "line-join": "round"},
@@ -854,16 +855,57 @@
   // (map_shell.js, on "creeks-missing"), and with no connection a note says why
   const tilesOf = id => ((map.style || {}).tileManagers || {})[id];
   const headless = id => broken.has(id) && tilesOf(id) && !tilesOf(id)._sourceLoaded;       // not even its file's head came
-  let missing = false, noted = "";
-  // the region the map stands over that couldn't be opened, if any (the last one's panel may still be there)
-  function overShut() {
-    const z = map.getZoom(), c = map.getCenter(), a = rec && areaOf(rec.key);
-    return a && within(a.v, c, 0.02) ? null : AREAS.find(x => x !== a && failed.has(x.k) && within(x.v, c) && z >= fitZ(x) - OPEN) || null;
+  const offline = () => { const O = window.StreamsOffline; return !!(O && O.net) && !O.net(); };
+  // of a region's creeks in the view: "whole", "part", "none"; null while they are on their way
+  function creeksOf(k) {
+    const T = tilesOf(k + "/vt"), off = offline();
+    if (!T) return null;
+    if (headless(k + "/vt") || (off && !T._sourceLoaded)) return "none";
+    const tiles = T._inViewTiles ? T._inViewTiles.getAllTiles() : [], here = t => /^(loaded|reloading|expired)$/.test(t.state);
+    if (tiles.some(t => t.state === "errored" || (off && !here(t)))) return tiles.some(t => here(t) && Object.keys(t.buckets || {}).length) ? "part" : "none";
+    return tiles.every(here) ? "whole" : null;
   }
-  // over it a line under the bar says that its creeks are missing, for as long as the map stands there
-  function shutLine(a) {
+  // Whether any of a region is seen where no other region's creeks are drawn (whole: those that are). By the country's
+  // drainages, a look every 64 px, then every 20; not under the bar or a phone's sheet, nor in the last 12 px at the rim
+  function seen_(a, whole) {
+    const c = map.getContainer(), m = c.getBoundingClientRect(), edge = (id, side) => { const e = document.getElementById(id); return e && e.offsetHeight && getComputedStyle(e).position === "fixed" ? e.getBoundingClientRect()[side] - m.top : null; };
+    let [x0, y0, x1, y1] = [12, Math.max(12, edge("om-top", "bottom") || 0, edge("shell-top", "bottom") || 0), c.clientWidth - 12, Math.min(c.clientHeight - 12, (narrow() && edge("shell-home", "top")) || Infinity)];
+    if (map.getPitch() < 1 && !map.getBearing()) {
+      const p = map.project([a.v[0], a.v[3]]), q = map.project([a.v[2], a.v[1]]);
+      [x0, y0, x1, y1] = [Math.max(x0, p.x), Math.max(y0, p.y), Math.min(x1, q.x), Math.min(y1, q.y)];
+    }
+    if (x1 <= x0 || y1 <= y0) return false;
+    const known = map.getLayer("om-cover") && map.isSourceLoaded("overview") && !broken.has("overview");
+    if (known && !map.queryRenderedFeatures([[x0, y0], [x1, y1]], {layers: ["om-cover"], filter: ["==", ["get", "a"], a.k]}).length) return false;
+    const at = (x, y) => { if (known) return map.queryRenderedFeatures([x, y], {layers: ["om-cover"]}).map(f => f.properties.a);
+      const ll = map.unproject([x, y]); return AREAS.filter(b => within(b.v, ll)).map(b => b.k); };
+    for (const d of [64, 20]) for (let y = (y0 + y1) / 2 % d + y0 - d; y <= y1; y += d) for (let x = (x0 + x1) / 2 % d + x0 - d; x <= x1; x += d) {
+      if (x < x0 || y < y0) continue;
+      const on_ = at(x, y);
+      if (on_.includes(a.k) && !on_.some(k => whole.has(k))) return true;
+    }
+    return false;
+  }
+  // The regions in view whose creeks aren't all drawn because they couldn't be loaded, each with what there is of it. "shut": the one
+  // the map stands over couldn't be opened, its creeks being drawn all the same. "far": beside an open region, farther out than
+  // its neighbors' creeks are drawn, with no connection (one that is saved has them closer in: creeksIn)
+  function lacking() {
+    const z = map.getZoom(), c = map.getCenter(), open = rec && areaOf(rec.key), whole = new Set(), out = [];
+    const over = a => within(a.v, c) && z >= fitZ(a) - OPEN && !(open && within(open.v, c, 0.02));
+    const near = AREAS.filter(a => inView(a) && (z >= NEAR_Z || a === open || over(a) || (open && offline())))
+      .map(a => [a, creeksOf(a.k) || (failed.has(a.k) ? "none" : offline() && open && z < NEAR_Z ? "far" : null)]);
+    near.forEach(([a, how]) => { if (how === "whole") whole.add(a.k); });
+    near.forEach(([a, how]) => {
+      if (how === "part" || how === "none" || how === "far") { if (seen_(a, whole)) out.push({a, how}); }
+      else if (how === "whole" && a !== open && failed.has(a.k) && over(a)) out.push({a, how: "shut"});
+    });
+    return out;
+  }
+  // A line under the bar says so, for as long as they are in view
+  const kept_ = new Map();               // region -> whether some of it is saved on this device (offline.js)
+  function shutLine(list) {
     let e = document.getElementById("om-shut");
-    if (!a) { if (e) e.remove(); return; }
+    if (!list.length) { if (e) e.remove(); return; }
     if (!e) {
       e = document.createElement("div");
       e.id = "om-shut"; e.setAttribute("role", "status");
@@ -871,27 +913,47 @@
         + "border:1px solid #ffd8a8;box-shadow:0 1px 6px rgba(0,0,0,.18);font:600 13px/1.35 system-ui,-apple-system,sans-serif;pointer-events:none";
       document.body.appendChild(e);
       const n = map.getContainer().querySelector(".ofl-net");      // the passing note on the same
-      if (n && n.textContent.startsWith(a.t)) n.style.display = "none";
+      if (n && list.some(({a}) => n.textContent.startsWith(a.t))) n.style.display = "none";
     }
-    const O = window.StreamsOffline, rivers = map.getLayer("om-river") && map.queryRenderedFeatures({layers: ["om-river"]}).some(f => f.properties.a === a.k);
-    const t = `${a.t} ${!O || !O.net || O.net() ? "didn't open" : "isn't saved"}: ${rivers ? "only its biggest rivers are drawn" : "no creeks here"}`;
+    const off = offline(), one = list.length === 1, how = list[0].how, all = h => list.every(x => x.how === h), names = list.map(x => x.a.t);
+    const big = all("none") && map.getLayer("om-river") ? new Set(map.queryRenderedFeatures({layers: ["om-river"]}).map(f => f.properties.a)) : new Set();
+    const who = names.length < 3 ? names.join(" and ") : `${names.length} maps here`, part = list.every(x => kept_.get(x.a.k));
+    const is = !off ? "didn't load" : part ? `${one ? "is" : "are"} saved only in part` : `${one ? "isn't" : "aren't"} saved`;
+    const what = how === "shut" && one ? `${off ? "it opens with a connection" : "try again in a moment"}` : !all("none") ? `some of ${one ? "its" : "their"} creeks are missing`
+      : list.some(x => big.has(x.a.k)) ? `only ${one ? "its" : "their"} biggest rivers are drawn` : "no creeks here";
+    const t = `${who} ${is}: ${what}`;
     if (e.textContent !== t) e.textContent = t;
     const m = map.getContainer().getBoundingClientRect(), under = ["om-top", "shell-top", "shell-notes"].map(i => document.getElementById(i)).filter(b => b && b.offsetHeight && getComputedStyle(b).position === "fixed").map(b => b.getBoundingClientRect().bottom);
     e.style.top = Math.max(m.top + 10, ...under.map(b => b + 8)) + "px";
     e.style.left = m.left + (narrow() ? 10 : 56) + "px";
   }
+  let missing = false, inT = 0, asking = false;
   function creeksIn() {
-    const k = rec && rec.up ? rec.key : null, T = k && tilesOf(k + "/vt");
-    const now = !!T && (headless(k + "/vt") || (!!T._inViewTiles && T._inViewTiles.getAllTiles().some(t => t.state === "errored")));
-    const shut = overShut(), any = now || !!(rec && shut);
-    shutLine(shut);
+    if (!map.style || !started) return;
+    clearTimeout(inT);
+    const off = offline(), O = window.StreamsOffline;
+    if (!off) kept_.clear();
+    let list = lacking();
+    // (whether they are saved is asked first: "isn't saved" is said of none that is)
+    const ask = off && O.saved ? list.filter(({a}) => !kept_.has(a.k)) : [];
+    if (ask.length) {
+      if (asking) return;
+      asking = true;
+      Promise.all(ask.map(({a}) => O.saved(a.k).catch(() => false).then(v => { kept_.set(a.k, v); }))).then(() => { asking = false; quiet(() => setTimeout(creeksIn, 0)); });
+      return;
+    }
+    list = list.filter(x => !(x.how === "far" && kept_.get(x.a.k))).map(x => x.how === "far" ? {a: x.a, how: "none"} : x);
+    shutLine(list);
+    // (without the list of regions, a page by itself: its own creeks)
+    const any = !!rec && (AREAS.length ? list.some(x => x.how !== "shut") : /part|none/.test(creeksOf(rec.key) || ""));
     if (any !== missing) { missing = any; document.dispatchEvent(new CustomEvent("creeks-missing")); }
-    const O = window.StreamsOffline;
-    if (!now || !O || !O.say) { if (!now && O && O.net && O.net()) noted = ""; return; }
-    if (O.net() || noted === k) return;
-    noted = k;
-    const say = saved => { if (missing && !O.net() && rec && rec.key === k) O.say(map.getContainer(), saved ? "No connection: creeks are missing outside what you saved" : "No connection, and this map isn't saved: creeks are missing", 9000); };
-    O.saved(k).then(saved => quiet(() => setTimeout(say, 1200, saved)));          // (after the page's own word on the connection)
+  }
+  // With a bar of signal and no data a tile stays on its way for long, and the map never comes to "idle": looked at a while after
+  // it has come to rest too, and the connection with it where creeks are still on their way
+  function creeksSoon() {
+    clearTimeout(inT);
+    const late = () => [...twins.keys(), rec && rec.key].some(k => k && tilesOf(k + "/vt") && !creeksOf(k)), O = window.StreamsOffline;
+    quiet(() => { inT = setTimeout(() => { if (offline()) creeksIn(); else if (O && O.check && late()) O.check(); }, offline() ? 900 : 4000); });
   }
 
   // ================================================================ opening a region in the map
@@ -1005,7 +1067,7 @@
       failed.set(k, Date.now());
       creeksIn();
       // said once, and when it was asked for; not where the line over the map says it (shutLine)
-      if (window.StreamsOffline && StreamsOffline.say && (how.hash || !again) && !(a && overShut() === a)) StreamsOffline.say(map.getContainer(),
+      if (window.StreamsOffline && StreamsOffline.say && (how.hash || !again) && !(a && lacking().some(x => x.a === a))) StreamsOffline.say(map.getContainer(),
         `${a ? a.t : "This map"} didn't open: ${!navigator.onLine || !StreamsOffline.net() ? "no connection, and it isn't saved here" : "try again in a moment"}`);
       if (s) { close(s); closeLayers(s); address(HOME + QUERY + "#" + viewPart()); frontShow(); }
     } finally {
@@ -1096,6 +1158,7 @@
     restT = setTimeout(async () => {
       if (map.isMoving() || flying) return;
       twinSync();
+      creeksSoon();
       const k = pick();
       // (the list over a phone's map: its address has no view, so a reload and Back come to the list; a view that opens a
       // region isn't kept: Back comes to the one before it)
