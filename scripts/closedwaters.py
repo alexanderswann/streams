@@ -33,16 +33,19 @@ CAUGHT = "stocking (fish"       # stocked trout caught in a survey (troutdata._s
 PUBLIC_ROAD = re.compile(r"(motorway|trunk|primary|secondary|tertiary)(_link)?$")
 
 
-def _table(crs, table=None):
-    """The owners' own rules: [(row, outline in crs, how far inside it a thing must lie, m)]."""
+def _table(crs, table=None, land=False):
+    """The owners' own rules: [(row, outline in crs, how far inside it a thing must lie, m)]. A row with land_only (closed land with open
+    corridors along its creeks, which no open map draws) is for the land's card alone (land=True, 11c_land.py), which has the day too."""
     if table is None:
         with open(TABLE, encoding="utf-8") as f:
             table = json.load(f)["features"]
     out = []
     for f in table:
         p = f["properties"]
+        if p.get("land_only") and not land:
+            continue
         g = shapely.make_valid(gpd.GeoSeries([shapely.geometry.shape(f["geometry"])], crs=4326).to_crs(crs).iloc[0])
-        out.append((dict(place=p["place"], t=f"Closed to the public: {p['words']}", s=p["src"], u=p["url"]), g,
+        out.append((dict(place=p["place"], t=f"Closed to the public: {p['words']}", s=p["src"], u=p["url"], **(dict(d=p.get("read", "")) if land else {})), g,
                     p.get("edge_ft", EDGE_FT) * FT))
     return out
 
@@ -95,10 +98,10 @@ def holdings(crs, folder):
     return gpd.GeoDataFrame({"t": [t for t, _ in rows]}, geometry=[g for _, g in rows], crs=crs)
 
 
-def areas(crs, folder=None, table=None):
+def areas(crs, folder=None, table=None, land=False):
     """Every closed area of the map: [(row {place, t, s, u}, outline, edge m)], the owners' own rules first (a holding PAD-US lists too
     says what its owner says)."""
-    out = _table(crs, table)
+    out = _table(crs, table, land)
     h = holdings(crs, folder) if folder else None
     if folder and h is None:
         print("NOTE no kept copy of PAD-US's land (11c_land.py): only the closed waters of data/closed_waters.geojson are marked")

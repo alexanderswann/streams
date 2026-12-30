@@ -401,7 +401,8 @@ def table(path=None):
     """data/access_rules.csv: the rows still in force (a day in `until` ends one by itself). A row is tied to the map in one of three ways: a place
     (lat, lon and near_m: the points of that name there, and the one at the very spot), a creek (`creek`: the reaches of that name there), or a
     piece of land (`land`: a pattern its holding's name on the land layer fits, "name @ owner"): all creeks, lakes and places in it. kind: in, ask,
-    care (placerules.py), or permit: a line on the cards of the land's places only, nothing an angler with a license needs to be told."""
+    care (placerules.py), or permit: a line on the cards of the land's places only, nothing an angler with a license needs to be told; or land:
+    a line on the land's own card alone. Every row with a `land` is said on that card too (11c_land.py, "Rules")."""
     out, p = [], path or f"{DATA}/access_rules.csv"
     if os.path.exists(p):
         with open(p, newline="", encoding="utf-8") as f:

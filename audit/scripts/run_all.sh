@@ -61,6 +61,10 @@ grep "  DUE " $AUDIT_TABLES/trails_say.log
 echo "== access_says $(date +%H:%M:%S)"
 $PY audit/scripts/access_says.py ${=AUDIT_AREAS} > $AUDIT_TABLES/access_says.log 2>&1 || { echo "FAILED access_says (see $AUDIT_TABLES/access_says.log)"; failed+=access_says; }
 grep "  DUE " $AUDIT_TABLES/access_says.log
+# land_says.py: no military or tribal land, and none that its own agency closes, worded as open to the public; no public owner's parcel worded
+# as a private one's (2026-12-30)
+echo "== land_says $(date +%H:%M:%S)"
+$PY audit/scripts/land_says.py ${=AUDIT_AREAS} > $AUDIT_TABLES/land_says.log 2>&1 || { echo "FAILED land_says (see $AUDIT_TABLES/land_says.log)"; failed+=land_says; }
 # roads_say.py: no drive and no start on a road our own layer has as closed to cars, no road kept for high-clearance vehicles that reads "car OK", no raw
 # season (2026-12-30; a map whose road layer is older is told, not judged)
 echo "== roads_say $(date +%H:%M:%S)"
