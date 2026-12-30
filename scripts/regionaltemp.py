@@ -355,10 +355,11 @@ def _inverse(K, diag):
 
 def _solve(h, a, P, r, t):
     """(the covariance's inverse, the noise added for places far off their neighbours' word)"""
-    K, near = _parts(h, a, P, a, P)
-    K += near
+    K = np.empty((len(a), len(a)), "f4")
+    for i in range(0, len(a), 500):             # (one matrix in memory, not six)
+        k = slice(i, i + 500)
+        K[k] = sum(_parts(h, a[k], P[k], a, P))
     nz, more = _noise(h, t), np.zeros(len(t))
-    del near
     for again in (True, False):
         Ki = None
         Ki = _inverse(K, nz + more)
@@ -629,8 +630,8 @@ def estimate(t, area, X=None):
     sc = dict(lo=cols("lo"), hi=cols("hi"), mu=cols("mu"), sd=cols("sd"), all=cols("all"), med=pd.DataFrame(m["med"], index=m["med_maps"], columns=COLS))
     a, P, h = _scaled(X, sc, [area] * len(t)), _place(t), dict(s=m["s"], l=m["l"], **dict(zip(_REST, m["rest"])))
     g, sure = np.empty(len(t)), np.empty(len(t))
-    for i in range(0, len(t), 2000):
-        k = slice(i, i + 2000)
+    for i in range(0, len(t), 500):          # (0.2 GB at a time)
+        k = slice(i, i + 500)
         K, near = _parts(h, a[k], P[k], m["a"], m["P"])
         K += near
         g[k], sure[k] = K @ m["alpha"], K @ m["sure"]
