@@ -170,7 +170,7 @@ const sstyle = f => { const p = f.properties, low = mode === "fish" && p.fs < LO
 const BIKE = {yes: "#2f9e44", likely: "#94d82d", unlikely: "#f08c00", no: "#e03131", unknown: "#8c6d46"};
 const ROAD = {paved: "#868e96", graded: "#b08968", high_clearance: "#9c6644", "4wd": "#7f4f24", bike: "#2f9e44", dirt: "#a68a64", closed: "#e03131"};
 const ROADNAME = {paved: "paved", graded: "graded dirt (car when dry)", high_clearance: "rough dirt (high clearance advised)", "4wd": "very rough (4WD)",
-                  bike: "closed to cars, open to bikes", dirt: "dirt, condition unknown", closed: "closed to the public"};
+                  bike: "closed to cars, bikes usually allowed", dirt: "dirt, condition unknown", closed: "closed to the public"};
 
 // ---- the stream popup of the full maps ----
 function pop(p, a) {
