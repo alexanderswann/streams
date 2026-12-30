@@ -7,4 +7,6 @@
 #   with another one than this file says, or than the page online now (SETTINGS_OK=1 pushes it all the same).
 # To change one on purpose: this file first, then the map built with it, then SETTINGS_OK=1 on that deploy.
 central_vt PAGES_ONLY
-lexington_va PAGES_ONLY WATER_SUMMERS=recent_mark_normal
+# (Lexington: the live map's water temperatures again since 2026-12-29 night. The ten-summers version and the model of all maps read the
+#  watershed of the river below for small creeks NHDPlus doesn't have: they come back with main when that is put right)
+lexington_va PAGES_ONLY WATER_SUMMERS=off

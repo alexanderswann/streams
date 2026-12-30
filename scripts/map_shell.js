@@ -795,13 +795,14 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const pubr = $("tr.pubr", tbl), known = ((((O.D || {}).tiles || {}).classes || {}).drive) && !p.__err;
     const land = known ? landWords(p, pubr ? pubr.cells[1].dataset.v : "") : null;
     if (known) { const w = proofWords(p); parts.push(make("div", "sh-know" + (w.good ? " good" : ""), `<b>${esc(w.t)}.</b> ${esc(land[0])}`)); }
-    // how it is now: the calendar's line for this half-month
+    // the season: the calendar's line for this half-month, the usual and not today's ("Usual for Dec 16–31: good")
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
+    let band = null;
     if (cald) {
       const b = $(":scope > b", cald), first = b ? (b.textContent + (b.nextSibling && b.nextSibling.nodeType === 3 ? b.nextSibling.textContent : "")) : "";
       const sc = +((/\((\d+)\)/.exec(first) || [])[1] || 0), tod = $("i", cald);
-      const now = make("div", "sh-now " + (sc >= 55 ? "good" : sc >= 35 ? "fair" : ""));
-      now.innerHTML = `<b>${esc(first.replace(/^Now, /, "Now (").replace(/:/, "):").replace(/\s*\(\d+\)/, ""))}</b>` + (tod ? ` · ${esc(tod.textContent)}` : "");
+      const now = band = make("div", "sh-now " + (sc >= 55 ? "good" : sc >= 35 ? "fair" : ""));
+      now.innerHTML = `<b>${esc(first.replace(/\s*\(\d+\)/, ""))}</b>` + (tod ? ` · ${esc(tod.textContent)}` : "");
       // what to fish with now: the hatches likely on and a few flies (map_calendar.js troutCal.fly; the user's "What
       // to fish with", 2026-12-02); the calendar's half-months give more
       const fk = window.troutCal && troutCal.fly ? troutCal.fly(p) : null;
@@ -809,8 +810,12 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       parts.push(now);
     }
     // how it is today, from the live gauges and the weather (map_today.js): its numbers while "Today" is on, before the
-    // season's line, else one button that gets them for this creek
-    if (window.troutToday && troutToday.ready() && info.fid != null) parts.splice(troutToday.on() ? top : parts.length, 0, troutToday.card(p, info.fid, useS));
+    // season's line, else one button that gets them for this creek; what is known of high or big water stands at the head
+    if (window.troutToday && troutToday.ready() && info.fid != null) {
+      const box = troutToday.card(p, info.fid, useS, band);
+      parts.splice(troutToday.on() ? top : parts.length, 0, box);
+      parts.splice(top, 0, box.top);
+    }
     const accRow = rowOf(tbl, "Access"), t = accRow ? trip(accRow.cells[1].textContent) : "";
     if (t) parts.push(make("div", "sh-trip", t));
     const warn = ["Heat", "Fire", "Notes"].map(l => rowOf(tbl, l)).filter(Boolean);

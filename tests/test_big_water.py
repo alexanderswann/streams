@@ -56,24 +56,38 @@ js, pages = open(f"{HERE}/../scripts/map_today.js").read(), open(f"{HERE}/../scr
 assert "often too deep or too fast to wade, even at its usual flow." in js and 'k < 2 ? " This flow is a rough estimate." : ""' in js
 assert "window.TODAY_BIG" in pages and "window.TODAY_BIG" in js, "the list is in the page itself"
 # on the card before today's numbers are asked for, while they come, when they don't, where there is no rating, when a sum fails
-assert js.count("bigBox(id, p) + `") == 3 and "bigBox(o.id, o.p) + `<button" in js and js.count("bigBox(o.id, o.p)") == 2
-# below a dam, the gauge on the same river: a warning and the flow's row, never the sum (its reading isn't in rate())
+# (at the card's head, which is only empty while the box of today's numbers is open)
+assert "return [bigBox(id, p) || careLine(id), 0];" in js and 'const head = full ? ["", red] : headBox(o.id, o.p);' in js
+assert 'full = !!box.querySelector(".td-h")' in js and "couldn't be worked out here. Look before you wade." in js
+# below a dam, the gauge on the same river: the warning, the flow's row and the sum; not where the river's gauges read apart
 with tempfile.TemporaryDirectory() as d:
     f = pathlib.Path(d) / "x_flow.csv.gz.b64"
     csv = "sid,g,m\na,01,\nb,01,3\nc,01,12\nd,02,1\ne,01,40\nf,01,2\n"
     f.write_text(base64.b64encode(gzip.compress(csv.encode())).decode())
-    rv = t.river_gauges(str(f), list("abcdef"), [True] * 5 + [False], {0: "01"}, [["01"], ["02"]])
-assert rv == [["01", "1,1", "3c"]], rv       # (d's gauge isn't on the page, e is too far, f isn't below a dam, a store of water lies above a)
-rate = js[js.index("  function rate(i, k, as) {"):js.index("  // the season's flow over the year's typical day")]
-assert "riverOf" not in rate and "X.rv" not in rate
-assert "Not scored for today: at its usual flow it would be" in js and "mayBeHigh(R) || riverHigh(R)" in js
+    ab = pathlib.Path(d) / "x_flow.json"
+    ab.write_text(json.dumps(dict(river=dict(warn=["02"]))))
+    rv = t.river_gauges(str(f), str(ab), list("abcdef"), [True] * 5 + [False], {0: "01"}, [["01"], ["02"]])
+    wo = t.river_gauges(str(f), str(ab), list("abcdef"), [True] * 5 + [False], {0: "01", 4: "02"}, [["01"], ["02"]])
+assert wo == [["01", "1,1", "3c", 0], ["02", "3", "1", 1]], wo
+assert rv == [["01", "1,1", "3c", 0]], rv       # (d's gauge isn't on the page, e is too far, f isn't below a dam, a store of water lies above a)
+rate = js[js.index("  function rate(i, k, as, alone) {"):js.index("  // the season's flow over the year's typical day")]
+assert "const rv = !mine && held && !alone && X.rv ? X.rv.get(i) : null, rg = rv && !rv[2] ? L.own.get(rv[0]) : null" in rate and "riverOf" not in rate
+assert rate.count('src !== "usual" && src !== "river"') == 1 and 'if (R.held && R.src !== "usual") rows.push(["Next", `<span class="cdm">Not known: the dam sets its water.' in js, "no forecast below a dam"
+assert "Not scored for today: at its usual flow it would be" in js and "rate(id, 0, null, true)" in js and "mayBeHigh(R) || riverHigh(R)" in js
 
 # the quiet line in all the same places (bigBox() ends in it), in today's box where no wading warning stands
-assert ': quietBox(i, p, h); };' in js and "warn.wade || R.mine && quietAt" in js and "o.wade = o.length > before" in js
+assert ': quietBox(i, p, h); };' in js and 'warn.wade ? "" : R.mine && quietAt' in js and "o.wade = !!ww;" in js
+# the season's line is the usual, never "Now", and a day of high water takes its colour; the gauges are looked at without a tap: one
+# request for all of them, kept half an hour, given up after five seconds, and said by the same words as after the tap
+shell, calj = open(f"{HERE}/../scripts/map_shell.js").read(), open(f"{HERE}/../scripts/map_calendar.js").read()
+assert "Now, " not in shell + calj + js and "Now (" not in shell + calj + js and '? "Usual for " : ""}${hName(h)}' in calj
+assert 'o.band.className = head[1] ? "sh-now" : o.tone' in js and "parts.splice(top, 0, box.top);" in shell
+assert "GL = {keep: 30, wait: 5, again: 2}" in js and "if (looking) return looking;" in js and "GL.wait * 1000" in js
+assert js.count("waterWarn(R, p") == 3 and "waterWarn(rate(o.id), o.p)" in js
 assert js.count("Look before you wade.") >= 3 and "it runs below a dam, with no gauge." in js and "A side arm: we don't know how much of the water runs here." in js
 # one warning, the stronger: high water first, then this, then the rest
-w = js[js.index("function warnings(R, p)"):]
-assert w.index("if (wade(R))") < w.index("else if (big)") < w.index("else if (mayBeHigh(R))") < w.index("else if (wadeMore(R))") and "big ? 2 : wadeRisk(R)" in w
+w = js[js.index("function waterWarn(R, p, glance)"):]
+assert w.index("if (vk >= 0)") < w.index("if (!V && wade(R))") < w.index("if (big)") < w.index("if (mayBeHigh(R))") < w.index("const m = wadeMore(R)") and "big ? 2 : wadeRisk(R)" in w
 # the calendar's own air goes into the live sum's water and insects (without it every rating was empty in spring)
 assert js.count("C.food(T, t0 === 8000 ? null : wt, tw, h, ") == 2 and js.count("airOf(ws, i, ") == 2
 c = open(f"{HERE}/../scripts/map_calendar.js").read()

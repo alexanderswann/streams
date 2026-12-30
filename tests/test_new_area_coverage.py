@@ -86,14 +86,20 @@ os.unlink(af.name)
 os.environ.setdefault("AREA", "la")
 import config
 keys = set(config.AREAS) | set(config.NEW_AREAS) | set(config.ARCHIVED_AREAS)
+# "la" here is a reach's key for the land beside it, in the pages' data since 2026-12-28 (map_shell.js p.la): not the map of that name.
+# These two lines only, word for word
+NOT_A_MAP = {("creekfacts.py", "la"): ['for k, v in (("dm", drive(p.get("acc"))), ("pf", memo[t]), ("la", l)):', 'l.append(q.get("la") or "")']}
 for p in sorted(glob.glob(f"{SCRIPTS}/*.py")):
     if os.path.basename(p) == "config.py":
         continue
-    tree = ast.parse(open(p).read())
+    src = open(p).read()
+    tree, lines = ast.parse(src), src.split("\n")
     doc = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef))
            and n.body and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
     for n in ast.walk(tree):
         if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value in keys and id(n) not in doc:
+            if any(s in lines[n.lineno - 1] for s in NOT_A_MAP.get((os.path.basename(p), n.value), [])):
+                continue
             check(False, f"{os.path.basename(p)}:{n.lineno}: the map name {n.value!r} in code")
 for k, e in {**config.AREAS, **config.NEW_AREAS}.items():
     hand = {"sources", "min_relief", "elev_band", "artificial_path"} & set(e)

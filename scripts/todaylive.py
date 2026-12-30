@@ -209,10 +209,14 @@ def side_arms(path, sid):
     return np.flatnonzero((z.w == "s").reindex(sid).fillna(False).values.astype(bool)).tolist() if "w" in z else []
 
 
-def river_gauges(path, sid, held, own, G):
-    """below a dam, on a stretch without a gauge of its own: the live gauge on the same river (the flow file's g, m), for a warning
-    and the card's flow row, never for the sum: [[the gauge, the reaches' numbers as in big_water(), one digit of base 36 for
-    each: the miles of river to it]]. None where a store of water lies between the two."""
+def river_gauges(path, about, sid, held, own, G):
+    """below a dam, on a stretch without a gauge of its own: the live gauge on the same river (the flow file's g, m), for the
+    warning, the card's flow row and the sum (the overview, 2026-12-29: a gauge on the river is a measurement, not an estimate):
+    [[the gauge, the reaches' numbers as in big_water(), one digit of base 36 for each: the miles of river to it, 1: it warns only]].
+    None where a store of water lies between the two. It warns only on a river whose gauges, two and two, aren't high on the same
+    days (the about file's river.warn: tools/today_test/flow_model/pairs.py). At Lexington's other 16 pairs, where one stood over
+    2.5 times its usual the other was over 1.5 times on 98 to 100 days in 100, and where one stood under half, the other was
+    under two thirds on 90 to 100; on Back Creek, between two pumped-storage lakes, 86 and 65."""
     if not os.path.exists(path):
         return []
     z = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read()))), dtype={"g": str}).drop_duplicates("sid").set_index("sid").reindex(sid)
@@ -222,8 +226,9 @@ def river_gauges(path, sid, held, own, G):
     for i in np.flatnonzero(np.asarray(held, bool) & z.m.notna().values & (z.m <= 35).fillna(False).values):
         if z.g.iat[i] in live and int(i) not in own:
             by.setdefault(z.g.iat[i], []).append((int(i), z.m.iat[i]))
+    warn = set((json.load(open(about)).get("river") or {}).get("warn", [])) if os.path.exists(about) else set()
     print(f"below dams, a live gauge on the same river: {sum(map(len, by.values())):,} reaches, {len(by)} gauges")
-    return [[g, ",".join(b36(i - j) for (i, _), j in zip(q, [0] + [i for i, _ in q])), "".join(b36(m) for _, m in q)] for g, q in sorted(by.items())]
+    return [[g, ",".join(b36(i - j) for (i, _), j in zip(q, [0] + [i for i, _ in q])), "".join(b36(m) for _, m in q), int(g in warn)] for g, q in sorted(by.items())]
 
 
 def big_water(path, about, sid, n0, km2, own, G, held):
@@ -461,7 +466,7 @@ def write(map_out, shared, temp_file, out=None):
         own.pop(i, None)                    # (data["own"] too: the river's gauge says nothing of its side arm)
     data.update(flows(*flow_files(temp_file), sid, n0))
     data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
-                rv=river_gauges(flow_files(temp_file)[0], sid, (fl & 4) > 0, own, G) if sid is not None else [])
+                rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G) if sid is not None else [])
     more = springs(*spring_files(temp_file), feats, map_out, G, sid)
     if more:
         data.update(more, slow=slow(daily[daily.site_no.isin([g[0] for g in G])], G))
@@ -507,6 +512,8 @@ PAR = dict(
     # hidden (11.2 and 30.3, rounded down). High water under the first line: 2,237 visits, none over 10, crews waded 98.5 %;
     # between: 3,837, 2.6 % over 10, a quarter over 6.5, waded 93 %; over the second: waded 32 % (tools/today_test/wading.py)
     wade=[10.5, 30.0, 0.37],
+    # a spring's run that carries over this many cfs a square mile has no quiet "wade only with care" line (map_today.js careLine())
+    care=SPRING_RUN,
     stop=[65, 68], margin=2,     # deg F: brook, brown and rainbow trout; an estimate warns 2 deg sooner (94 % of 68+ readings caught)
     # a spring creek's flow (limestone): the share of the neighbours' news let through: of the last weeks, the months before,
     # a year and longer; one share for all where the slow parts aren't known; and the share of the season's own swing. Each

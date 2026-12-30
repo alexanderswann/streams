@@ -12,7 +12,7 @@
 // own timing (its water), the big stoneflies with them, the terrestrials beside them, the time of day's "evening often
 // best" and "nymphs near the bottom", and a spawning note for the trout the reach names (sp), information only.
 // What to fish with (the user, 2026-12-02; troutcal.py FLY_*, fly() below): in each half-month the hatches likely on
-// the reach and a few flies, spin lures and baits for them and for the water; the card's "Now" line (map_shell.js)
+// the reach and a few flies, spin lures and baits for them and for the water; the card's "Usual for" line (map_shell.js)
 // takes the short form, troutCal.fly().
 (function () {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -458,7 +458,7 @@
   function detail(cal, h, nowH, g, sw, ox, p) {
     const c = cal[h], [, w] = why(c), [lab] = cls(c);
     const line = xs => { const s = xs.filter(Boolean).map(esc).join(" · "); return s && s[0].toUpperCase() + s.slice(1); };
-    return `<b>${h === nowH ? "Now, " : ""}${hName(h)}</b>: ${lab} (${c.score})` + (w ? ` · ${w}` : "") +
+    return `<b>${h === nowH ? "Usual for " : ""}${hName(h)}</b>: ${lab} (${c.score})` + (w ? ` · ${w}` : "") +
       `<div>${line([water(c), flowWords(c)])}</div>` +
       (h === nowH && g && window.gaugeLive ? `<div class="glc" data-gauge-now="${esc(g)}"></div>` : "") +
       `<div>${line([clarWords(c), [oxyWords(c), ox ? oxNow(ox, h) : ""].filter(Boolean).join(", "), hatchWords(c)])}</div>` +
