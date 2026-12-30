@@ -21,6 +21,9 @@ LISTS = {
     "nc": [("NC-6485bead_atlas/tile_*.gpkg", "", "AUNAME", "OBJECTID")],       # North Carolina ATLAS Hydrography 2.1, read 2026-12-18 and 19
     "pa": [("PA-5975b71c.gpkg", "L37_", "WtrName", None),                      # Fisheries_All_Sections_202608 (PASDA)
            ("PA-f7a57e15.gpkg", "Historic_Streams", "NAME", None)],            # DEP's stream network
+    "va": [("WV-80a93da7.gpkg", "Predicted_", "StreamName", None),             # EPA's Freshwater Explorer, on NHDPlus V2's lines
+           ("VA-dd0bef08.gpkg", "Wild_Trout_Streams", "NAME", None),           # Virginia DWR's trout app
+           ("VA-b7421273.gpkg", "L2_", "Name", None)],                         # Albemarle County's own stream lines
 }
 NEAR_M, SIMPLE_M, METRES = 60.0, 4.0, 5070
 

@@ -243,6 +243,11 @@ SOURCES = [
       "The commission's sections of streams and the department's stream network, with the streams' names.", NAME_USE, ["st:PA"],
       "No licence stated (checked 2026-12-29).", None,
       "Pennsylvania Fish and Boat Commission; Pennsylvania Department of Environmental Protection"),
+    S("va_stream_names", "streams", "Predicted Background Conductivity; Wild Trout Streams; county stream lines", "U.S. Environmental Protection Agency; Virginia "
+      "Department of Wildlife Resources; Albemarle County", "https://www.epa.gov/water-research/freshwater-explorer",
+      "Stream lines with the streams' names.", NAME_USE, ["st:VA", "st:WV"], "No licence stated (checked 2026-12-29); EPA's are for exploring, "
+      "not a regulation.", None,
+      "U.S. EPA Freshwater Explorer (Olson, Wharton and Cormier); Virginia Department of Wildlife Resources; Albemarle County"),
     S("tiger", "streams", "TIGER/Line state outlines (2024)", "U.S. Census Bureau",
       "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
       "The Census Bureau's boundaries of the states.",
