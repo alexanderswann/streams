@@ -1260,6 +1260,8 @@ def _regional_places(all_, read, d, wn):
         cut = np.quantile(t.elev[t.judge], u) if t.judge.any() else np.inf
         up_ = high > cut
         t[k] = pd.Series(np.where(up_, hidden(d, np.isin(creek, creek[up_]).astype(int), wn, only=[1] if up_.any() else [], at=at), np.nan), index=d.index).reindex(t.index)
+    for k in ("wet", "bfi"):          # (a site without a line of its own has the map's middle value there, for the map's own fit)
+        t[k] = np.where(t.comid.isna(), np.nan, t[k])
     x = regionaltemp.inputs(t)
     keep = ["name", "lat", "lon", "x", "y", "comid", "path", "sid", "water", "source", "da_km2", "wn", "n", "sigma_n2", "hand", "may_mark", "in_lake", "judge", "own_river", "own_square", *regionaltemp.HIGH.values()]
     there = pd.DataFrame(np.nan, index=range(len(t)), columns=regionaltemp.AT)
