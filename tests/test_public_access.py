@@ -48,6 +48,19 @@ def test_banks_of_a_wide_river_are_read_from_its_edge():
     assert (l == pb.NONE).all()
 
 
+def test_the_banks_lines_go_by_the_filters_with_their_creek():
+    """2026-12-30: "up to 20 min" hid the creeks and left their green lines, "limestone" hid the lines and left the creek: they lacked the values"""
+    import re, tiles
+    page, step = (open(os.path.join(SCRIPTS, f)).read() for f in ("map_filter.js", "11h_public.py"))
+    read = set(re.findall(r'\["get", "([a-z]+)"\]', page)) | set(tiles.SCORES)       # (the scores of one kind: map_kinds.js builds their names)
+    assert read >= {"dm", "ld", "a", "q", "sp"} and read <= set(tiles.ALONG), read - set(tiles.ALONG)
+    p = {"n": "Moss Run", "fs": 0, "kn": 12, "dm": 21, "la": "h:0.4", "ss": None, "sp": "", "tk": "x"}
+    assert tiles.along(p) == {"n": "Moss Run", "fs": 0, "kn": 12, "dm": 21, "ld": "h"} and tiles.along({**p, "shut": 1})["ld"] == "c"
+    lines = re.findall(r'ts\.add_layer\("(pb|p1|ps)",.*?\n(?=\S)', step, re.S)
+    assert lines == ["pb", "p1", "ps"] and step.count("ids=NO(") == 3 and "dict(W(" in step
+    assert '["has", "dm"]' in page                                             # no drive time known: not "within 20 minutes"
+
+
 def test_same_water():
     assert pw.same_water("Moss River", "Moss River (Town Park)") and pw.same_water("South Fork Moss River", "Moss River (South Fork)")
     assert pw.same_water("Moss River, NF", "North Fork Moss River") and pw.same_water("St. Ann's Creek", "Anns Creek")

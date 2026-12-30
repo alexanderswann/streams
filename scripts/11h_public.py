@@ -295,9 +295,9 @@ def cut(i, f, t):
 
 minz = np.array([tiles.stream_minzoom(P[i]) for i in R_])
 ts = tilelib.TileSet(maxzoom=13)
-# what the page's widths, filters, focus and similar streams read of a reach (map3d.html), so the lines follow its creek
-KEEP = ("n", "d", "k", "o", "fs", "ss", "a", "q", "gr", "le", "sp", "ssp", "spn")
-W = lambda i: {k: P[R_[own[i]]][k] for k in KEEP if P[R_[own[i]]].get(k) not in (None, "")}
+# each line has its creek's number and values, so the page's filters take or leave it with the creek
+W = lambda i: tiles.along(P[R_[own[i]]])
+NO = lambda at: np.array([R_[own[i]] for i in at], dtype=np.int64)
 a_, f_, t_ = pieces_of(ls, rs, widx >= 0)
 bminz = np.where(np.array([P[i]["o"] for i in R_]) >= 3, 10, 11)          # farther out they are a green blur
 same_ = [j for j in range(len(a_)) if ls[a_[j]] and ls[a_[j]] == rs[a_[j]]]
@@ -305,7 +305,7 @@ other = [j for j in range(len(a_)) if ls[a_[j]] != rs[a_[j]]]
 Q = lambda j: {"q": 1} if widx[a_[j]] >= 0 else {}                         # inside the state's outline: the green stands outside it
 # the same on both banks: pb, drawn as a casing on the creek's own line
 ts.add_layer("pb", proj(np.array([cut(a_[j], f_[j], t_[j]) for j in same_], dtype=object), to_ll),
-             [dict(W(a_[j]), v=int(ls[a_[j]]), **Q(j)) for j in same_], minzoom=np.maximum(minz, bminz)[own[a_[same_]]], simplify=2.0)
+             [dict(W(a_[j]), v=int(ls[a_[j]]), **Q(j)) for j in same_], minzoom=np.maximum(minz, bminz)[own[a_[same_]]], simplify=2.0, ids=NO(a_[same_]))
 # one bank, or two that differ: p1, one line per bank, drawn beside the creek. A line drawn beside a crooked one folds over
 # itself at every bend tighter than the shift, so these are smoothed, more the farther out
 SMOOTH = [(10, 11, 30), (12, 12, 20), (13, 13, 9)]                       # zooms from, to, metres
@@ -320,7 +320,7 @@ def smooth(g, tol):
     return shapely.LineString(c)
 
 
-og, op, on_, ox = [], [], [], []
+og, op, on_, ox, oi = [], [], [], [], []
 for j in other:
     g = cut(a_[j], f_[j], t_[j])
     for z0, z1, tol in SMOOTH:
@@ -329,12 +329,12 @@ for j in other:
         h = smooth(g, tol)
         for sd, v in ((-1, ls[a_[j]]), (1, rs[a_[j]])):
             if v:
-                og.append(h); op.append(dict(W(a_[j]), v=int(v), sd=sd, **Q(j))); on_.append(max(z0, minz[own[a_[j]]], bminz[own[a_[j]]])); ox.append(z1)
-ts.add_layer("p1", proj(np.array(og, dtype=object), to_ll), op, minzoom=np.array(on_), maxzoom=np.array(ox), simplify=1.0)
+                og.append(h); op.append(dict(W(a_[j]), v=int(v), sd=sd, **Q(j))); on_.append(max(z0, minz[own[a_[j]]], bminz[own[a_[j]]])); ox.append(z1); oi.append(a_[j])
+ts.add_layer("p1", proj(np.array(og, dtype=object), to_ll), op, minzoom=np.array(on_), maxzoom=np.array(ox), simplify=1.0, ids=NO(oi))
 sa, sf, st_ = pieces_of(widx)
 ks = [j for j in range(len(sa)) if widx[sa[j]] >= 0]
 sg = np.array([cut(sa[j], sf[j], st_[j]) for j in ks], dtype=object)
-ts.add_layer("ps", proj(sg, to_ll), [dict(W(sa[j]), u=str(cat[sa[j]]), w=int(widx[sa[j]])) for j in ks], minzoom=np.minimum(minz[own[sa[ks]]], 8), simplify=2.0)
+ts.add_layer("ps", proj(sg, to_ll), [dict(W(sa[j]), u=str(cat[sa[j]]), w=int(widx[sa[j]])) for j in ks], minzoom=np.minimum(minz[own[sa[ks]]], 8), simplify=2.0, ids=NO(sa[ks]))
 say(f"{len(same_):,} pieces alike on both banks, {len(other):,} not, {len(ks):,} pieces of listed stretches")
 
 # ---- points the map lacks ----

@@ -661,7 +661,7 @@ window.streamFilter = (function () {
           // the filter as a MapLibre expression (map3d.html): ["all"] unfiltered
           expr: () => ["all", ...(st.fish ? [[">=", scoreExpr(), st.fish]] : []),
                               ...(st.access ? [accessExpr()] : []),
-                              ...(st.drive ? [["<=", ["to-number", ["get", "dm"], 1e6], st.drive]] : []),
+                              ...(st.drive ? [["all", ["has", "dm"], ["<=", ["to-number", ["get", "dm"], 1e6], st.drive]]] : []),
                               ...(st.sqmi ? [[">=", ["to-number", ["get", "a"], 0], minKm2(st.sqmi)]] : []),
                               ...(st.sqmax ? [["<", ["to-number", ["get", "a"], 0], maxKm2(st.sqmax)]] : []),
                               ...(st.cfs ? [["all", ["has", "q"], [">=", ["to-number", ["get", "q"], -1], st.cfs]]] : []),

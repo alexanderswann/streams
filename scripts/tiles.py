@@ -129,6 +129,15 @@ def land_letter(p):
     return "c" if p.get("shut") is not None else (p.get("la") or "")[:1] or None
 
 
+# what the page's widths, filters, focus and similar streams read of a reach (map3d.html, map_filter.js), for lines that follow a creek from tiles of
+# their own (11h_public.py's banks): they carry the reach's number as their id too, which the filters by type and by the state's list go by
+ALONG = ("n", "d", "k", "o", *SCORES, "a", "q", "gr", "le", "sp", "ssp", "spn", "dm", "ld")
+
+
+def along(p):
+    return {k: v for k, v in {**p, "ld": land_letter(p)}.items() if k in ALONG and v not in (None, "")}
+
+
 def stream_minzoom(p):
     """The zoom a reach is first drawn from (MapLibre zooms, 512 px tiles): every reach from 10; before that by drainage
     (km2) and fish score (or stocked score, the better), sized so a phone's view holds at most about 7,000 reaches at the Lexington map's density
