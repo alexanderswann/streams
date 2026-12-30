@@ -509,8 +509,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     $(".sh-all", m).addEventListener("click", () => { if (asel) { asel.value = "*"; asel.dispatchEvent(new Event("change")); } else location.href = "../index.html"; });
     // the 2D/3D switch: the page's own link (it keeps the view and the layers on it), mirrored
     const to2d = document.getElementById("to2d"), dim = $(".sh-dim", m);
-    const dimSync = () => { dim.href = to2d.href; dim.querySelector("span").textContent = O.FLAT ? "Open the 3D map" : "Open the flat (2D) map"; };
-    if (to2d) { dimSync(); dim.addEventListener("click", () => { to2d.click(); dimSync(); dim.href = to2d.href; }); M.on("moveend", dimSync); }
+    if (to2d) mirror(dim, () => { dim.querySelector("span").textContent = O.FLAT ? "Open the 3D map" : "Open the flat (2D) map"; });
     else dim.remove();
     const mw = $(".mwbtn");
     if (mw) $(".sh-mw", m).addEventListener("click", () => { close(); mw.click(); });
@@ -660,6 +659,16 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
         home.classList.toggle("open", !on && was); home.classList.toggle("cl-on", on); } setSheet(); }});
   }
 
+  // A link that stands for the page's own 2D/3D link (#to2d, which keeps the view and the layers on it): a click on it is
+  // one on that link, which turns the map in place (lib/streams/onemap.js); name() words it for the map as it is
+  const mirrors = [];
+  function mirror(a, name) {
+    const to2d = document.getElementById("to2d"), look = () => { name(); a.href = to2d.href; };
+    mirrors.push(look); look();
+    M.on("moveend", look);
+    a.addEventListener("click", e => { if (!(e.metaKey || e.ctrlKey || e.shiftKey)) { e.preventDefault(); to2d.click(); } });
+  }
+
   // ---- the round buttons (phone) ----
   function fabs() {
     const f = make("div"); f.id = "shell-fabs";
@@ -669,9 +678,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     f.appendChild(lay);
     const to2d = document.getElementById("to2d");
     if (to2d) {
-      const d = make("a", "sh-fab"); d.textContent = O.FLAT ? "3D" : "2D"; d.href = to2d.href; d.title = O.FLAT ? "3D map" : "Flat map";
-      d.addEventListener("click", () => { to2d.click(); d.href = to2d.href; });
-      M.on("moveend", () => { d.href = to2d.href; });
+      const d = make("a", "sh-fab");
+      mirror(d, () => { d.textContent = O.FLAT ? "3D" : "2D"; d.title = O.FLAT ? "3D map" : "Flat map"; });
       f.appendChild(d);
     }
     const geo = $(".maplibregl-ctrl-geolocate");
@@ -1161,6 +1169,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       this.on = true;
     },
     popup,
+    turned(flat) { O.FLAT = flat; mirrors.forEach(f => f()); },      // the map went over to 2D or 3D (map3d.html)
     // for offline.js: a line under the area in the sheet (kind "ok", "warn" or none; empty text hides it; a tap opens
     // "Save for offline"), the offline entry's second line in the menu, and that entry opened
     status(text, kind) {

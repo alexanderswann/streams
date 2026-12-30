@@ -979,10 +979,10 @@
         <div class="odim">A map saved in a Safari tab isn't in the app, and Safari clears it after 7 days unused; the Home
         Screen app keeps it.</div><a class="olink" data-act="anyway">Save in Safari anyway</a></div>
       <div class="oapp" hidden></div>
-      ${opts.view ? `<div class="orow odet"><div><b>More detail here</b><div class="odim">this view to zoom <select class="ozv"></select>
+      <div class="oflat"><div class="orow odet"><div><b>More detail here</b><div class="odim">this view to zoom <select class="ozv"></select>
         <span class="ozvs"></span></div></div><button class="ob alt" data-act="view">Save</button></div>
-        <label class="ochk"><input type="checkbox" class="oimg"><span>with satellite (USGS imagery)<div class="odim oimgs"></div></span></label>`
-        : `<div class="odim odet"><b>More detail here:</b> on the 2D map, the view on the screen to zoom 16</div>`}
+        <label class="ochk"><input type="checkbox" class="oimg"><span>with satellite (USGS imagery)<div class="odim oimgs"></div></span></label></div>
+      <div class="odim odet otilt"><b>More detail here:</b> on the 2D map, the view on the screen to zoom 16</div>
       <div class="os">Or choose</div>
       <div class="orow"><div><b>This area's maps</b><div class="odim oa">2D and 3D maps, creek profiles, terrain shading</div></div>
         <button class="ob" data-act="area">Save</button></div>
@@ -1037,11 +1037,12 @@
       const ib = e ? imgBytes(b, 8, +s.value) : 0;
       $(".oimgs").textContent = e ? `≈ ${MB(ib)} more, used for the satellite choice with no connection` : "";
     };
-    if (opts.view) {
-      $(".ozv").onchange = () => { $(".ozvs").textContent = ""; showV(); }; showV();
-      settings().then(st => { $(".oimg").checked = !!st.img; });
-      $(".oimg").onchange = () => settings({img: $(".oimg").checked});
-    }
+    // the map goes from 2D to 3D and back in place (lib/streams/onemap.js): a view can be saved on the flat one
+    const turned = () => { $(".oflat").hidden = !opts.view; $(".otilt").hidden = !!opts.view; showV(); };
+    turned();
+    $(".ozv").onchange = () => { $(".ozvs").textContent = ""; showV(); };
+    settings().then(st => { $(".oimg").checked = !!st.img; });
+    $(".oimg").onchange = () => settings({img: $(".oimg").checked});
     async function refresh(fetchList) {
       meta = await getMeta("area", key);
       if (fetchList) {
@@ -1284,7 +1285,7 @@
         msg("");
         try {
           const m = await tool(a.dataset.tool);
-          await m.open({map: opts.map || null, area: key, label: opts.label, root: ROOT, bounds: opts.view || (() => null),
+          await m.open({map: opts.map || null, area: key, label: opts.label, root: ROOT, bounds: () => opts.view ? opts.view() : null,
                         online: () => net.on, note: msg});
         } catch (err) { msg(net.on ? "That didn't load: try again." : "It needs a connection the first time.", "oerr"); }
         return;
@@ -1326,7 +1327,7 @@
     }
     refresh(true);
     onNet(on => { if (on) refresh(true); });
-    return {refresh: () => refresh(false), showView: showV, note: t => { if (!job || job.auto) $(".opt").textContent = t;
+    return {refresh: () => refresh(false), showView: showV, turned, note: t => { if (!job || job.auto) $(".opt").textContent = t;
       el.classList.toggle("auto", !!t); }};
   }
 
@@ -1381,7 +1382,7 @@
     const host = opts.host || document.body;
     const sec = document.createElement("div");
     host.appendChild(sec);
-    const P = panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title, view: opts.view, map});
+    const P = panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title, get view() { return opts.view; }, map});
     if (P) panels.push(P);
     // the last map you had open (the Home Screen app goes back to it: LAST)
     const mine = areaKey, remember = () => setTimeout(() => { if (areaKey === mine) lsSet(LAST, {u: location.pathname + location.hash, area: mine, t: Date.now()}); }, 60);
@@ -1400,6 +1401,15 @@
     here(areaKey);
     const clock = setInterval(() => { if (!document.hidden) here(mine); }, 600e3);
     bye.push(() => { clearInterval(clock); clearTimeout(still); });
+    // terrain that isn't saved here can't come with no connection: the map is flat until it is back
+    const terrain = async () => {
+      const regions = await loadRegions(), b = map.getBounds();
+      const dem = regions.some(r => r.dz && r.b[0][0] <= b.getNorth() && r.b[1][0] >= b.getSouth() && r.b[0][1] <= b.getEast() && r.b[1][1] >= b.getWest());
+      if (!dem && !net.on && map.getTerrain && map.getTerrain()) { undo = undo || {}; undo.terrain = map.getTerrain(); map.setTerrain(null); }
+      return dem;
+    };
+    turned = () => { if (P) P.turned(); if (!net.on) terrain(); };
+    bye.push(() => { turned = () => {}; });
     let satZ = 0;
     // with no connection the satellite choice stays where a view was saved with satellite: USGS imagery is drawn
     // over Esri's (which can't be kept), while that choice is picked
@@ -1430,9 +1440,7 @@
         undo = undo || {base: cur ? cur.value : null, labels: lbl ? lbl.checked : null};
         if (cur && cur.value !== "topo" && !(satZ && cur.value === "sat")) opts.setBase("topo");
         if (lbl && lbl.checked) { lbl.checked = false; opts.labels(false); }
-        const regions = await loadRegions(), b = map.getBounds();
-        const dem = regions.some(r => r.dz && r.b[0][0] <= b.getNorth() && r.b[1][0] >= b.getSouth() && r.b[0][1] <= b.getEast() && r.b[1][1] >= b.getWest());
-        if (!dem && map.getTerrain && map.getTerrain()) { undo.terrain = map.getTerrain(); map.setTerrain(null); }
+        const dem = await terrain();
         toast(map.getContainer(), (dem ? "No connection: saved topo map and terrain"
           : "No connection, and no terrain saved here: the map is flat") + (satZ ? "; satellite where you saved it" : ""), dem ? 6000 : 9000);
       } else if (on && undo) {
@@ -1450,7 +1458,7 @@
 
   // What was on the screen before the connection went ({base, labels, terrain, shade}), put back when it is: one for the
   // page, as the one map goes from the country into a region and on with no connection too
-  let undo = null, onShade = () => {};
+  let undo = null, onShade = () => {}, turned = () => {};      // turned: the open region's part when the map goes to 2D or 3D
 
   // ---- the front page's list and its map of the country (lib/streams/onemap.js) ----
   // o: {cards(): the list's cards (data-k: the region), areas, box(): the map's box, hushed(): a region is open (map3d
@@ -1531,7 +1539,7 @@
     }
   }
 
-  window.StreamsOffline = {map3d, overview, enter, leave, page, check, onNet, yieldTo, test: setTest, root: ROOT, area: areaKey, tool,
+  window.StreamsOffline = {map3d, overview, enter, leave, turned: () => turned(), page, check, onNet, yieldTo, test: setTest, root: ROOT, area: areaKey, tool,
                            auto: {settings, keep: autoKeep, here, busy: () => autoBusy, total: autoTotal,
                                   reset: () => { autoRuns = []; updTried.clear(); }},   // reset: tests (the hourly limits)
                            net: () => net.on, canSave: CAN, say: (box, text, ms) => { style(); toast(box, text, ms); },

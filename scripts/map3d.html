@@ -114,7 +114,7 @@
   <div class="ph"><b>View &amp; layers</b><button class="tg" title="Hide / show">+</button></div>
   <div class="pb">
     <div class="sec">Terrain</div>
-    <div id="terr2d" hidden><label class="li"><input type="checkbox" id="hshade" checked>Terrain shading</label></div>
+    <div id="terr2d"><label class="li"><input type="checkbox" id="hshade" checked>Terrain shading</label></div>
     <div id="terr3d"><div class="row"><span class="dm">Height ×</span><input id="exag" type="range" min="0" max="3" step="0.1" value="1.6"><span id="exv">1.6</span></div>
     <div class="btns"><button id="tilt">Flat (2D)</button><button id="north">Face north</button></div>
     <div class="dm" style="margin-top:4px">Scroll or pinch to zoom (Ctrl + scroll too). Option/Alt + scroll, right-drag or Ctrl-drag to tilt and turn. Two fingers on a phone.</div></div>
@@ -134,14 +134,17 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   }
   const D = window.MAP3D;
   // the 2D map is this page flat (06_map.py writes it as stream_map.html with window.MAP_FLAT set, 2026-11-30: the user
-  // moved the 2D map to MapLibre): no terrain or tilt, OpenTopoMap among the base maps, a switch for the terrain
-  // shading, the pointer's coordinates; its link goes to the 3D map
-  const FLAT = !!window.MAP_FLAT, MODE = FLAT ? " · 2D" : " · 3D", OTHER = FLAT ? "stream_map_3d.html" : "stream_map.html";
-  if (D.lbl && D.lbl.title) { document.title = D.lbl.title + MODE; document.getElementById("ttl").textContent = D.lbl.title + MODE; }
-  if (FLAT) {
-    document.getElementById("terr2d").hidden = false; document.getElementById("terr3d").hidden = true;
-    document.getElementById("to2d").textContent = "3D map ↗"; document.getElementById("to2d").href = OTHER;
+  // moved the 2D map to MapLibre): no terrain or tilt, the pointer's coordinates; its link goes to the 3D map. The map
+  // goes from one to the other in place (lib/streams/onemap.js turn), and FLAT with it: see StreamsOne.turns below
+  let FLAT = !!window.MAP_FLAT;
+  const other = () => FLAT ? "stream_map_3d.html" : "stream_map.html";
+  function face() {
+    const t = (D.lbl || {}).title, a = document.getElementById("to2d");
+    if (t) document.title = document.getElementById("ttl").textContent = t + (FLAT ? " · 2D" : " · 3D");
+    document.getElementById("terr3d").hidden = FLAT;
+    a.textContent = FLAT ? "3D map ↗" : "2D map ↗"; a.href = other();
   }
+  face();
   if (D.lbl && D.lbl.stale_line) { const e = document.getElementById("asof"); e.textContent = D.lbl.stale_line; e.hidden = false;
     e.title = "These layers' downloads failed when the map was built: they show the last good copy, of that day"; }
   // ---- the map keeps what you set (the user, 2026-12-02: "when i click from 3d to 2d and when i go from the profile
@@ -323,7 +326,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     isolate,
     // a tap inside the isolated result's drainage keeps it (its creeks open as any tap's do); outside, it ends
     inside: pt => { const a = drainAt(pt); return !!(iso && iso.d) && (a === null || a === iso.d); }}) : null;
-  map.addControl(new maplibregl.NavigationControl({visualizePitch: !FLAT, showCompass: !FLAT}), "top-left");
+  map.addControl(new maplibregl.NavigationControl(), "top-left");
   map.addControl(new maplibregl.FullscreenControl(), "top-left");
   // "my location", as on the 2D map: a dot that follows you once the browser has a fix
   map.addControl(new maplibregl.GeolocateControl({positionOptions: {enableHighAccuracy: true}, trackUserLocation: true}),
@@ -333,8 +336,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   map.once("idle", () => document.querySelectorAll(".maplibregl-ctrl-attrib.maplibregl-compact-show").forEach(e => {
     e.classList.remove("maplibregl-compact-show"); e.removeAttribute("open"); }));
   map.addControl(new maplibregl.ScaleControl({unit: "imperial"}), "bottom-right");
-  // the 2D map's tools (map_tools.js): measuring, the pointer's coordinates (flat), the creek profile viewer's spot
-  if (window.mapTools) { mapTools.measure(map); if (FLAT) mapTools.coords(map); }
+  // the map's tools (map_tools.js): measuring, the pointer's coordinates (shown flat: onemap.js), the creek profile viewer's spot
+  if (window.mapTools) { mapTools.measure(map); mapTools.coords(map); }
   const showPin = window.mapTools ? mapTools.pin(map, D.tiles.view) : () => {};
 
   let mode = "d", focus = null;
@@ -418,12 +421,20 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   // The 2D map's are thinner (2026-12-28, of Andrew's ideas): the rivers and the white edges by about a third, the small
   // creeks by less (0.55 px at zoom 5, 0.9 at 7, 1.6 at 10, 2 at 13), so they stay in sight far out. A tap looks as far
   // round itself as before (pick). In 3D the ground hides part of a line, so its widths stay
-  const ZW = FLAT ? [[5, 0.55, 0.12, 0, 0.3], [6, 0.72, 0.16, 0, 0.3], [7, 0.9, 0.2, 0, 0.3], [8, 1.25, 0.28, 0, 0.35],
+  const ZW = [[5, 0.55, 0.12, 0, 0.3], [6, 0.72, 0.16, 0, 0.3], [7, 0.9, 0.2, 0, 0.3], [8, 1.25, 0.28, 0, 0.35],
               [9, 1.5, 0.42, 0, 0.4], [10, 1.6, 0.6, 0, 0.55], [11, 0.95, 1.0, 1.7, 0.7], [12, 1.1, 1.25, 1.8, 0.7],
-              [13, 1.4, 1.6, 2.0, 0.75], [16, 2.8, 3.2, 0, 0.8]]
-           : [[5, 0.6, 0.15, 0, 0.35], [6, 0.8, 0.2, 0, 0.35], [7, 1.0, 0.25, 0, 0.35], [8, 1.5, 0.35, 0, 0.4],
+              [13, 1.4, 1.6, 2.0, 0.75], [16, 2.8, 3.2, 0, 0.8]];
+  const ZW2 = [...ZW], ZW3 = [[5, 0.6, 0.15, 0, 0.35], [6, 0.8, 0.2, 0, 0.35], [7, 1.0, 0.25, 0, 0.35], [8, 1.5, 0.35, 0, 0.4],
               [9, 2.0, 0.6, 0, 0.5], [10, 2.2, 0.9, 0, 0.75], [11, 1.2, 1.5, 2.3, 1], [12, 1.49, 1.86, 2.4, 1],
               [13, 1.92, 2.4, 2.6, 1], [16, 3.6, 4.5, 0, 1]];
+  // ZW is the widths of the map as it is, 2D or 3D (one array: map_public.js reads it too); the lines beside a creek by them
+  const beside = new Map(), widths = () => ZW.splice(0, ZW.length, ...(FLAT ? ZW2 : ZW3));      // layer -> its half(z)
+  widths();
+  function rewiden() {
+    widths();
+    restyle();
+    beside.forEach((half, id) => map.setPaintProperty(id, "line-offset", besideOffset(half)));
+  }
   const zwStop = (k, add) => ([z, b, g, fl, af]) =>
     [z, ["+", ["max", fl, ["+", b, ["*", ["max", 0, ["-", PX(k), 0.8]], g]]], ["*", add, af]]];
   const zw = (k, add = 0) => ["interpolate", ["exponential", 1.5], ["zoom"], ...ZW.flatMap(zwStop(k, add))];
@@ -595,7 +606,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         attribution: "Roads, parking © <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors · USFS"});
       const rw3 = (add, hov = 0) => ["interpolate", ["linear"], ["zoom"], ...[[10, 1.2], [13, 2.8], [16, 5]].flatMap(([z, w]) =>
         [z, ["+", w + add, hov ? ["case", ["boolean", ["feature-state", "hover"], false], hov, 0] : 0]])];
-      const roadOff = besideOffset(z => (at([[10, 1.2], [13, 2.8], [16, 5]], z) + 2.2) / 2);
+      const roadHalf = z => (at([[10, 1.2], [13, 2.8], [16, 5]], z) + 2.2) / 2, roadOff = besideOffset(roadHalf);
       const roadClasses = new Set(D.tiles.classes.roads);
       Object.entries(ROAD).forEach(([c, [label, core, edge, dash, minz, on]]) => {
         if (!roadClasses.has(c)) return;          // a class the area has no road of isn't listed (as on the 2D map)
@@ -607,6 +618,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
           layout: {visibility: vis, "line-join": "round"},
           paint: {"line-color": core, "line-width": rw3(0), "line-offset": roadOff, ...(dash ? {"line-dasharray": dash} : {})}});
         roadCoreIds.push("road-core-" + c);
+        ["road-edge-", "road-core-"].forEach(e => beside.set(e + c, roadHalf));
         ov.splice(2, 0, ["road-" + c, "Roads: " + label, `<span class="rsym" style="background:${core};border-color:${edge}` +
                          `${dash ? ";border-style:dashed" : ""}"></span>`, ["road-edge-" + c, "road-core-" + c], on]);
       });
@@ -629,7 +641,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         attribution: "Trails &amp; PCT © <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors · USGS National Digital Trails · USFS"});
       const MINZ = {1: 10, 2: 11, 3: 12, 4: 13};
       const tw3 = (f, add = 0) => ["interpolate", ["linear"], ["zoom"], 10, f + add, 13, 2.2 * f + add, 16, 3.2 * f + add];
-      const trailOff = k => besideOffset(z => (at([[10, 1], [13, 2.2], [16, 3.2]], z) * (k === "trail" ? 1 : 1.25) + 3.6) / 2);
+      const trailHalf = k => z => (at([[10, 1], [13, 2.2], [16, 3.2]], z) * (k === "trail" ? 1 : 1.25) + 3.6) / 2, trailOff = k => besideOffset(trailHalf(k));
       // rank 4 trails are the possibly unofficial paths: more than half of all trail pieces, and they were never drawn
       const combos = [[4, "trail"], [4, "fire road"], [3, "trail"], [2, "fire road"], [1, "fire road"], [1, "trail"]];
       const flt = (rk, k) => ["all", ["==", ["get", "rk"], rk], ["==", ["get", "k"], k]];
@@ -640,6 +652,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
           paint: {"line-color": "#ffffff", "line-width": tw3(k === "trail" ? 1 : 1.25, 2.4), "line-offset": trailOff(k),
                   "line-opacity": ["case", ["==", ["get", "cl"], 1], 0.35, 0.75]}});
         trailIds.push(tid("trail-halo", rk, k));
+        ["trail-halo", "trail-bike", "trail-line"].forEach(e => beside.set(tid(e, rk, k), trailHalf(k)));
       });
       // mountain bike access (02d_trails.py) as the colour of a wider edge under the trail line; unknown: none
       const bikeIds = [];
@@ -970,7 +983,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // offline use (offline.js): "Offline use" in this panel; with no connection the saved topo, no Esri layers
     // the 2D map (flat) can save the view on the screen: its topo, terrain and map data (offline.js "This view")
     if (window.StreamsOffline) StreamsOffline.map3d(map, {host: document.querySelector("#layers .pb"),
-      view: FLAT ? () => { const b = map.getBounds(); return [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]]; } : null,
+      get view() { return FLAT ? () => { const b = map.getBounds(); return [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]]; } : null; },
       setBase: k => { const r = document.querySelector(`input[name=base][value="${k}"]`);
                       if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change")); } },
       labels: on => { const c = document.getElementById("lbl");
@@ -1207,7 +1220,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // labels too), and the base map.
     const radios = [...document.querySelectorAll("input[name=base]")];
     const entries = () => [...document.querySelectorAll("input[data-o]")].map(cb => [keyOf(cb.dataset.o), cb])
-      .concat([["labels", document.getElementById("lbl")]], FLAT ? [["hillshade", document.getElementById("hshade")]] : []);
+      .concat([["labels", document.getElementById("lbl")], ["hillshade", document.getElementById("hshade")]]);
     document.getElementById("hshade").onchange = e => map.setLayoutProperty("hillshade", "visibility", e.target.checked ? "visible" : "none");
     const baseNow = () => (radios.find(r => r.checked) || {}).value || "";
     const opened = new Map(entries().map(([k, cb]) => [k, cb.checked])), openedBase = baseNow();
@@ -1226,9 +1239,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       entries().forEach(([k, cb]) => { if (cb.checked && !opened.get(k)) on.add(k); else if (!cb.checked && opened.get(k)) off.add(k); });
       return layerLink.part(on, off, b !== openedBase ? b : keep.base);
     };
-    const ex = document.getElementById("exag");
-    ex.oninput = () => { document.getElementById("exv").textContent = (+ex.value).toFixed(1);
-                         map.setTerrain(+ex.value > 0 ? {source: "dem", exaggeration: +ex.value} : null); };
+    const ex = document.getElementById("exag"), exv = () => { document.getElementById("exv").textContent = (+ex.value).toFixed(1); };
+    if (StreamsOne.relief) { ex.value = (StreamsOne.relief() || {exaggeration: 0}).exaggeration; exv(); }      // as set in the region before
+    ex.oninput = () => { exv(); map.setTerrain(+ex.value > 0 ? {source: "dem", exaggeration: +ex.value} : null); };
     document.getElementById("tilt").onclick = () => {
       const flat = map.getPitch() < 5;
       map.easeTo({pitch: flat ? 55 : 0, duration: 1200});
@@ -1678,7 +1691,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         stWrite(s);
       }, 300);
     };
-    const sync = () => { to2d.href = `${OTHER}#${viewNow()}${shown()}`; saveState(); };
+    // (the 3D map's link has the tilt and turn it was left with)
+    const tilt = () => { const s = FLAT && stRead(); return s && s.p >= 10 ? `,${s.p},${s.b}` : ""; };
+    const sync = () => { to2d.href = `${other()}#${viewNow()}${tilt()}${shown()}`; saveState(); };
     map.on("moveend", sync); sync();
     document.getElementById("layers").addEventListener("change", sync);
     document.addEventListener("streamfilter", sync);
@@ -1686,6 +1701,15 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     document.addEventListener("streamsearch", sync);
     document.addEventListener("creeklist", sync);
     to2d.addEventListener("click", sync);
+    // 2D <-> 3D in place: the map, its layers and an open card stay; what says which of the two it is goes over
+    if (StreamsOne.turns) StreamsOne.turns(flat => {
+      if (flat) stWrite(Object.assign(stRead() || {}, {p: Math.round(map.getPitch()), b: Math.round(map.getBearing())}));
+      FLAT = flat;
+      face();
+      sync();
+      if (window.mapShell && mapShell.turned) mapShell.turned(flat);
+      map.once("moveend", rewiden);
+    });
     // "Go to": another area's 3D map, or the map of all areas at this view
     const asel = document.getElementById("areasel");
     ((D.lbl || {}).areas || []).filter(a => a.k !== D.lbl.area).forEach(a => asel.add(new Option(a.t, a.k)));

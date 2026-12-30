@@ -30,7 +30,7 @@ const layerRank = key => { const i = LAYER_ORDER.indexOf(key); return i < 0 ? LA
 // The layers go along with the switch between an area's 2D and 3D maps (the user, 2026-11-24: "keep my active layers
 // when switching from 2d to 3d"), in the link itself, after the view: #lat,lon,zoom[,pitch,bearing]&on=..&off=..&base=..
 // with the keys above. "on" lists the layers the page shows that it opens without, "off" those it opens with that are
-// off, "base" its base map when that isn't the one it opens with (gray, topo, sat; otm on the 2D map only). The page the
+// off, "base" its base map when that isn't the one it opens with (gray, topo, sat, otm). The page the
 // link opens turns on and off the layers it has and leaves its others as it opens them (both pages open with the same
 // ones: streams, drainages, the long trail, lakes, terrain shading and labels), and keeps the rest of the list (the
 // layers only the other page has) in its own link back, so they are on again after a round trip. A link without the

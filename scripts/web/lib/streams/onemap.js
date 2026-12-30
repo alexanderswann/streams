@@ -28,7 +28,9 @@
   const ROOT = document.currentScript.src.replace(/lib\/streams\/onemap\.js([?#].*)?$/, "");
   const at = location.href.split(/[?#]/)[0], rest = at.startsWith(ROOT) ? at.slice(ROOT.length) : "";
   const HERE = /^([^/]+)\/stream_map(_3d)?\.html$/.exec(rest);          // the region whose page this is (null: the front page)
-  const PAGE = HERE && HERE[2] ? "stream_map_3d.html" : "stream_map.html", FLAT = PAGE === "stream_map.html";
+  // 2D or 3D: the same map, flat or tilted over its terrain, and the page its address names (turn, below, goes over)
+  const PAGES = {flat: "stream_map.html", tilted: "stream_map_3d.html"};
+  let PAGE = HERE && HERE[2] ? PAGES.tilted : PAGES.flat, FLAT = PAGE === PAGES.flat;
   const ONE = 1;                         // what map3d.html and this file agree on (its data-one): change both when that changes
   const HOME = ROOT, QUERY = location.search;
   const narrow = () => window.innerWidth <= 640;
@@ -117,10 +119,10 @@
     ["gray", "Light gray + terrain (default)", raster(`${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, "Esri, HERE, Garmin", 16)],
     ["sat", "Satellite (Esri)", raster(`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, "Esri, Maxar, Earthstar Geographics")],
     ["topo", "USGS Topo (its own streams)", raster("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", "USGS The National Map", 16)],
-    // the 2D map's fourth, with the credit OpenTopoMap's terms ask for
-    ...(FLAT ? [["otm", "OpenTopoMap", raster(["a", "b", "c"].map(s => `https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`),
+    // with the credit OpenTopoMap's terms ask for
+    ["otm", "OpenTopoMap", raster(["a", "b", "c"].map(s => `https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`),
       "Map data: © <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors, SRTM | Map display: © " +
-      "<a href='https://opentopomap.org'>OpenTopoMap</a> (<a href='https://creativecommons.org/licenses/by-sa/3.0/'>CC-BY-SA</a>)", 17)]] : []),
+      "<a href='https://opentopomap.org'>OpenTopoMap</a> (<a href='https://creativecommons.org/licenses/by-sa/3.0/'>CC-BY-SA</a>)", 17)],
   ];
   // The hillshade is made from the elevation tiles (75-85 KB each); farther out than zoom 6 it is Esri's own shading (a few
   // KB a tile), and between 6 and 7 one fades into the other
@@ -152,7 +154,7 @@
       {id: "om-regions", type: "background", layout: {visibility: "none"}},
       {id: "om-top", type: "background", layout: {visibility: "none"}},
     ],
-    ...(FLAT ? {} : {terrain: {source: "dem", exaggeration: 1.6}}),
+    ...(FLAT ? {} : {terrain: relief}),
     sky: {"sky-color": "#a9c9e8", "horizon-color": "#e9eef3", "fog-color": "#eef2f5", "sky-horizon-blend": 0.6,
           "horizon-fog-blend": 0.7, "fog-ground-blend": 0.85, "atmosphere-blend": 0.6},
   });
@@ -160,8 +162,7 @@
   function makeMap(opts) {
     map = quiet(() => new maplibregl.Map(Object.assign({container: "map", style: style(),
       transformRequest: (url, kind) => ({url: kind === "Glyphs" ? fontDir(url) : url}),
-      fitBoundsOptions: {padding: 30}, pitch: FLAT ? 0 : 50, bearing: FLAT ? 0 : -12, maxPitch: FLAT ? 0 : 80,
-      dragRotate: !FLAT, touchPitch: !FLAT,
+      fitBoundsOptions: {padding: 30}, pitch: FLAT ? 0 : 50, bearing: FLAT ? 0 : -12,
       // MapLibre's own credit link, as its default credits have it (options given here replace those defaults)
       attributionControl: {compact: true, customAttribution: `<a href="${ROOT}credits.html">Data sources</a> · <a href="https://maplibre.org/" target="_blank">MapLibre</a>`}}, opts)));
     window.map3d = map;                                  // handy from the browser console
@@ -186,7 +187,7 @@
       quiet(() => ids.forEach(id => { const k = id.replace(/\/vt$/, ""); if (twins.has(k)) twinDrop(k, true); else if (map.getSource(id) && map.refreshTiles) map.refreshTiles(id); }));
       twinSync();
     }, null);
-    if (FLAT) map.touchZoomRotate.disableRotation();
+    ways();
     wheel();
     [map.getContainer(), map.getCanvasContainer(), map.getCanvas()].forEach(listen);
     map.getContainer().querySelectorAll(".maplibregl-control-container, .maplibregl-control-container *").forEach(listen);
@@ -195,6 +196,79 @@
     map.on("moveend", rest_);
     map.on("click", tap);
     return map;
+  }
+  // ---- 2D and 3D: this map flat, or tilted over its terrain ----
+  // (their pages are one page: map3d.html.) What can tilt and turn the map, and the terrain, are there in 3D only: a
+  // phone's graphics memory holds about 120 MB more with the terrain (the map drawn onto its tiles, then the screen)
+  let relief = {source: "dem", exaggeration: 1.6};      // the terrain in 3D as last set (map3d.html's "Height ×"; null: none)
+  function terrain(t) {
+    const now = map.terrain;
+    if (!t || !now) { if (t || now) map.setTerrain(t); return; }
+    // Set again over itself, MapLibre makes a second terrain and drops the first without giving its textures back (30 steps
+    // of the height slider: 140 -> 2,600 MB on a phone's screen). Only the height differs: it is a number the drawing reads
+    now.options = t;
+    high(now, 1);
+  }
+  // k: how much of its height the terrain has (0 to 1); the middle of the map stays on its ground
+  function high(t, k) {
+    const c = map.transform.center, z = map.transform.tileZoom;
+    t.k = k; t.exaggeration = t.options.exaggeration * k;
+    if (!map.isMoving()) {
+      map.transform.setMinElevationForCurrentTile(t.getMinTileElevationForLngLatZoom(c, z));
+      map.transform.setElevation(t.getElevationForLngLatZoom(c, z));
+    }
+    map.triggerRepaint();
+  }
+  // The ground comes up once the map stands and its tiles are in (4 s at most), and goes down before it is taken away, so that nothing jumps
+  let rises = 0;
+  function rise(up, ms) {
+    const t = map.terrain, n = ++rises;
+    if (!t) return;
+    const from = up ? 0 : t.k === undefined ? 1 : t.k, start = performance.now();
+    const on = () => map.terrain === t && n === rises;
+    function go() {
+      const t0 = performance.now();
+      (function step() {
+        if (!on()) return;
+        const x = Math.min(1, (performance.now() - t0) / ms), e = x * x * (3 - 2 * x);
+        high(t, up ? e : from * (1 - e));
+        if (x < 1) quiet(() => requestAnimationFrame(step));
+      })();
+    }
+    if (!up) { go(); return; }
+    high(t, 0);
+    let in_ = 0;                                    // (twice in a row: the first look comes before they are asked for)
+    (function wait() {
+      if (!on()) return;
+      in_ = !map.isMoving() && map.isSourceLoaded("dem") ? in_ + 1 : 0;
+      if (in_ > 1 || performance.now() - start > 4000) go(); else quiet(() => setTimeout(wait, 60));
+    })();
+  }
+  function ways() {
+    const what = FLAT ? "disable" : "enable";
+    map.setMaxPitch(FLAT ? 0 : 80);
+    map.dragRotate[what](); map.touchPitch[what](); map.touchZoomRotate[what + "Rotation"]();
+    map.getContainer().classList.toggle("om-flat", FLAT);
+    if (FLAT) window.MAP_FLAT = 1; else delete window.MAP_FLAT;      // for the region's code (map_gauges.js)
+  }
+  const TILT = [60, -12];                 // the tilt and turn of a 3D map whose address has none
+  // Over from one to the other in place, and true; false where it can't be (a region's page from before this, one being
+  // opened): the link's page is loaded then, as ever. hash: the link's words after "#" (lat,lon,zoom[,pitch,bearing]&...),
+  // the region's code having put in it what is on; push: Back returns; fast: no movement (Back itself)
+  function turn(flat, {hash = "", push = true, fast} = {}) {
+    if (flat === FLAT) return true;
+    if (!map || !started || busy || flying || (rec && !(rec.up && rec.turned))) return false;
+    const v = hash.split("&")[0].split(","), at = {center: map.getCenter(), zoom: map.getZoom()};
+    quiet(() => map.stop());
+    FLAT = flat; PAGE = flat ? PAGES.flat : PAGES.tilted;
+    if (rec) { if (push) address(page(rec.key) + QUERY + "#" + (hash || viewPart()), true); rec.turned(flat); }
+    const end = () => { if (FLAT !== flat) return; if (flat) terrain(null); ways(); };
+    if (!flat) { ways(); if (rec) terrain(relief); }
+    if (!fast) rise(!flat, flat ? 700 : 500);
+    const to = Object.assign(at, flat ? {pitch: 0, bearing: 0} : {pitch: v[3] ? +v[3] : TILT[0], bearing: v[4] ? +v[4] : TILT[1]});
+    if (fast) { map.jumpTo(to); end(); } else { map.once("moveend", end); map.easeTo(Object.assign({duration: 900, essential: true}, to)); }
+    if (window.StreamsOffline && StreamsOffline.turned) StreamsOffline.turned();
+    return true;
   }
   // ---- the mouse wheel: one kind and one direction a gesture (the user, 2026-12-02: "sometimes when im scrolling in 3d
   // while holding control my mouse randomly reverses direction") ----
@@ -236,6 +310,7 @@
   const kindOf = c => KINDS.find(k => c instanceof maplibregl[k]);
   function share(k, c, where) {
     if (controls[k]) return;
+    if (k === "NavigationControl") c = new maplibregl.NavigationControl({visualizePitch: true});      // its compass shows in 3D only (CSS)
     controls[k] = c;
     quiet(() => map.addControl(c, where));
     if (c._container) [c._container, ...c._container.querySelectorAll("*")].forEach(listen);
@@ -245,7 +320,7 @@
   }
   function ownControls() {
     const put = (k, c, where) => share(k, c, where);
-    put("NavigationControl", new maplibregl.NavigationControl({visualizePitch: !FLAT, showCompass: !FLAT}), "top-left");
+    put("NavigationControl", new maplibregl.NavigationControl(), "top-left");
     put("FullscreenControl", new maplibregl.FullscreenControl(), "top-left");
     put("GeolocateControl", new maplibregl.GeolocateControl({positionOptions: {enableHighAccuracy: true}, trackUserLocation: true}), "top-left");
     put("ScaleControl", new maplibregl.ScaleControl({unit: "imperial"}), "bottom-right");
@@ -399,6 +474,7 @@
         quiet(() => map.addControl(c, where));
         return face;
       },
+      setTerrain(t) { relief = t || null; if (!FLAT) terrain(relief); return face; },       // (flat: for when it is 3D again)
       removeControl(c) { if (!kindOf(c)) { s.controls = s.controls.filter(x => x !== c); map.removeControl(c); } return face; },
     };
     // a region opened from the map starts where the map is: until it is ready its code moves nothing (map3d.html go())
@@ -712,7 +788,8 @@
       const d = new DOMParser().parseFromString(t, "text/html"), code = [];
       for (const s of d.querySelectorAll("script")) {
         const src = s.getAttribute("src");
-        if (!src) { if (!s.type || /javascript/.test(s.type)) code.push(s.textContent); continue; }
+        // (what makes a page the 2D one is this file's to say: enter)
+        if (!src) { if ((!s.type || /javascript/.test(s.type)) && !/^\s*window\.MAP_FLAT = 1;\s*$/.test(s.textContent)) code.push(s.textContent); continue; }
         if (/(maplibre-gl|pmtiles|offline|load|onemap)\.js/.test(src)) continue;           // here once for all
         const f = await fetch(new URL(src, base).href + "?one-map=" + k);
         if (!f.ok) throw new Error(`${f.status} for ${src}`);
@@ -734,7 +811,7 @@
   function kept() {
     const set = {on: new Set(), off: new Set()}, ps = [];
     carried.forEach(p => { const [, k, v] = /^(\w+)=(.*)$/.exec(p) || []; if (set[k]) v.split(",").filter(Boolean).forEach(x => set[k].add(x)); else if (k !== "base") ps.push(p); });
-    [...(FLAT ? [["hillshade", "hillshade"]] : []), ["labels", "labels-ref"]].forEach(([k, id]) => { set.on.delete(k); set.off.delete(k); set[on(id) ? "on" : "off"].add(k); });
+    [["hillshade", "hillshade"], ["labels", "labels-ref"]].forEach(([k, id]) => { set.on.delete(k); set.off.delete(k); set[on(id) ? "on" : "off"].add(k); });
     ["on", "off"].forEach(k => { if (set[k].size) ps.unshift(k + "=" + [...set[k]].join(",")); });
     return [...ps, "base=" + baseNow()].map(p => "&" + p).join("");
   }
@@ -763,19 +840,21 @@
       s = rec = new Region(k);
       s.still = true;
       document.body.classList.add("om-wait");
-      document.title = P.title;
+      document.title = P.title.replace(/ · [23]D$/, FLAT ? " · 2D" : " · 3D");
       const h = how.hash || viewPart() + kept();
       address(page(k) + QUERY + "#" + h);
       if (window.StreamsOffline && StreamsOffline.enter) StreamsOffline.enter(k);
       document.body.append(...P.nodes.map(n => document.importNode(n, true)));
       s.names = namesIn(P.code);
       s.names.add("StreamsTiles");
+      ways();
       if (!scripts.has(P.code)) scripts.set(P.code, new Function(P.code));
       scripts.get(P.code).call(window);
       await Promise.race([s.ready, sleep(20000)]);
       if (s !== rec) return;
       s.still = false;
       s.up = true;
+      if (!FLAT && !map.terrain) { terrain(relief); rise(true, 500); }
       const ids = new Set();                                     // a style of the region's code that is there already
       document.querySelectorAll("style[id]").forEach(e => { if (ids.has(e.id)) e.remove(); else ids.add(e.id); });
       fillGo();
@@ -931,12 +1010,13 @@
     if (k === "*") { step(); all(); } else if (areaOf(k)) go(k); else return false;
     return true;
   }
-  // links between the maps open in place: another region's map, this one's at another spot, the front page
+  // links between the maps open in place: another region's map, this one's at another spot or in 3D
   document.addEventListener("click", e => {
-    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !AREAS.length) return;
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest("a[href]");
     if (!a || !a.href.startsWith(ROOT) || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
     const m = /^([^/?#]+)\/(stream_map(?:_3d)?\.html)(?:\?[^#]*)?(?:#(.*))?$/.exec(a.href.slice(ROOT.length));
+    if (m && m[2] !== PAGE && rec && rec.key === m[1] && turn(m[2] === PAGES.flat, {hash: m[3]})) { e.preventDefault(); return; }      // "3D", "2D"
     if (!m || m[2] !== PAGE || !areaOf(m[1])) return;
     e.preventDefault();
     const list = document.body.classList.contains("om-list");
@@ -945,14 +1025,15 @@
   });
   // Back and Forward, and an address typed in: the list, a view of the country, a region
   function follow() {
-    const p = location.href.split(/[?#]/)[0].slice(ROOT.length), m = /^([^/]+)\/stream_map/.exec(p), h = location.hash.slice(1);
+    const p = location.href.split(/[?#]/)[0].slice(ROOT.length), m = /^([^/]+)\/(stream_map.*)/.exec(p), h = location.hash.slice(1);
+    if (m && m[2] !== PAGE && !turn(m[2] === PAGES.flat, {hash: h, push: false, fast: true})) { location.reload(); return; }
     if (m) { if (rec && rec.key === m[1]) return; if (areaOf(m[1])) go(m[1], {hash: h, fast: true, push: false}); else location.reload(); return; }
     if (rec || busy) leave();
     const v = /^(-?[\d.]+),(-?[\d.]+)(?:,([\d.]+))?/.exec(h);
     if (v) { document.body.classList.remove("om-list"); map.jumpTo({center: [+v[2], +v[1]], zoom: v[3] ? +v[3] - 1 : 8}); }
     else { listShow(); if (!narrow()) all(true); }
   }
-  window.addEventListener("popstate", () => { if (map && AREAS.length) follow(); });
+  window.addEventListener("popstate", () => { if (map && (AREAS.length || (rec && location.pathname.includes(`/${rec.key}/stream_map`)))) follow(); });
   window.addEventListener("hashchange", () => { if (map && !rec && AREAS.length) follow(); });
 
   // ================================================================ a tap on the country, or on the creeks next door
@@ -992,6 +1073,7 @@
     document.title = frontT;
     document.body.classList.add("om-front");
     homeControls();
+    if (map.terrain) terrain(null);       // so far out it can't be seen; a region puts it back
     layersRead();
     if (saves) saves.again();             // maps saved meanwhile
   }
@@ -1094,7 +1176,13 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", begin, {once: true}); else begin();
   }
 
-  window.StreamsOne = {regionMap, bases: BASES, flat: FLAT, tileFile, protocol, archive, goTo, enter, go, all, leave, front,
+  const own_css = document.createElement("style");
+  own_css.id = "om-own";
+  own_css.textContent = ".om-flat .maplibregl-ctrl-compass,#map:not(.om-flat) .mt-coords{display:none!important}";
+  document.head.appendChild(own_css);
+  window.StreamsOne = {regionMap, bases: BASES, tileFile, protocol, archive, goTo, enter, go, all, leave, front, turn,
+                       // map3d.html: f(flat) is called as the map goes over to 2D (flat) or 3D; the terrain as set
+                       turns: f => { if (rec) rec.turned = f; }, relief: () => relief,
                        // map3d.html: a region opened from the map takes the kept layers, colours and filters, not the kept search or focus
                        entering: () => !!(rec && rec.still),
                        first: name => !seen.has(name) && !!seen.add(name),      // once a visit, not once a region

@@ -1,5 +1,5 @@
-"""The one map in a browser: the front page, into a region and out again with no page load, the list and Back, a saved
-region with no connection (deploy.sh's check beside pagecheck.py, whose Chrome this uses).
+"""The one map in a browser: the front page, into a region, to 3D and back, and out again with no page load, the list and
+Back, a saved region with no connection (deploy.sh's check beside pagecheck.py, whose Chrome this uses).
     python onemap_check.py <site folder> [region] [another region]      (default: the two smallest on the front page)
 Serves the folder itself (scripts/serve.py, byte ranges), so that it can take the connection away. Exit 1 on a failure."""
 import json, os, re, subprocess, sys, time
@@ -59,6 +59,9 @@ def main():
     time.sleep(1)
     opened = lambda c, k: c.until(f"!StreamsOne.state().busy && StreamsOne.state().open === {json.dumps(k)}")
     drawn = lambda c, k: c.until(f"StreamsOne.map.getLayer('{k}/streams') && StreamsOne.map.queryRenderedFeatures({{layers: ['{k}/streams', '{k}/streams-lo'].filter(l => StreamsOne.map.getLayer(l))}}).length > 5")
+    turns = lambda c, page, tilted: (c.js("document.getElementById('to2d').click()"), c.until(
+        f"location.pathname.endsWith('/{page}') && !StreamsOne.map.isMoving() && StreamsOne.map.getPitch() {'> 5' if tilted else '=== 0'}"
+        f" && {'!!' if tilted else '!'}StreamsOne.map.getTerrain()"))[1]
 
     def ok(what, v):
         print(("ok    " if v else "FAIL  ") + what, flush=True)
@@ -79,6 +82,8 @@ def main():
                 say("Back comes to the front page", opened(c, None))
                 c.js(f"StreamsOne.goTo('{b}')")
                 say(f"on to {b}", opened(c, b) and drawn(c, b))
+                say("over to 3D in place", turns(c, "stream_map_3d.html", True) and drawn(c, b))
+                say("and to 2D", turns(c, "stream_map.html", False) and drawn(c, b))
                 c.js("StreamsOne.goTo('*')")
                 say("out to the whole country", opened(c, None))
                 say("all of it one page, no page load", c.js("window.__same") == 1)
@@ -97,6 +102,10 @@ def main():
                     say("no connection: the front page draws", c.until("window.StreamsOne && StreamsOne.map && StreamsOne.map.loaded()"))
                     c.js(f"document.querySelector('.om-a[data-k={a}]').click()")
                     say(f"no connection: {a} opens", opened(c, a) and drawn(c, a))
+                    say("no connection: over to 3D", turns(c, "stream_map_3d.html", True))
+                    c.js("window.__same = 2")
+                    c.do("Page.reload")
+                    say("no connection: a reload in 3D", c.until("window.__same !== 2 && window.StreamsOne && StreamsOne.state().open") and drawn(c, a))
                     c.js(f"StreamsOne.goTo('{b}')")
                     say(f"no connection: {b}, not saved, says so", b == a or c.until("/isn't saved here/.test((document.querySelector('.ofl-net') || {}).textContent)"))
                     e = c.errors(True)
