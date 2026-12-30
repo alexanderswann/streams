@@ -75,6 +75,7 @@ assert not re.search(r"ne_ct|central_vt|smokies|n_georgia", open(f"{R}/scoring.p
 def score(**k):
     f = dict(sid=["s"], name=["Mill Brook"], flow="perennial", len_m=900.0, area_km2=20.0, area_full_km2=20.0, elev_m=200.0, gradient_pct=2.0, shade_pct=60.0, canopy_pct=70, northness=0.05, approach_med_min=30.0, bike_med_min=0,
              trout_water=None, trout_found=np.nan, trout_stocked=np.nan, trout_absent=np.nan, trout_survey=np.nan, brook_found=np.nan, air_aug=18.0, below_dam="", burn_year=np.nan, none_alone=np.nan, none_state=None)
+    k = {"stream_km2": k.get("area_full_km2", f["area_full_km2"]), "trout_class": None, **k}      # (as 11_context.py writes them)
     return scoring.score(gpd.GeoDataFrame({**f, **k}, geometry=[LineString([at(0), at(900)])], crs=CRS)).iloc[0]
 raw = lambda r: 100 * r.t_water * (0.30 * r.t_size + 0.30 * (0.5 * r.t_cool + 0.35 * 1 + 0.15 * min(max((0.05 + .15) / .3, 0), 1)) + 0.15 + 0.25 * 30 / 120)
 plain, cut = score(), score(none_alone=2012.0, none_state="CT")
@@ -106,7 +107,7 @@ assert (scoring.none_factor(gpd.GeoDataFrame([old]), np.array([20.0])) == 1).all
 
 # ---- the popup: 06_map.py's string, its own check, map_score.js ----
 src = ast.parse(open(f"{R}/06_map.py").read()).body
-m = dict(np=np, pd=pd)
+m = dict(np=np, pd=pd, CLASS_LIFT=scoring.CLASS_LIFT)
 exec(compile(ast.Module([n for n in src if getattr(n, "name", None) in ("_fs_dec", "_fs_page", "fs_parts")], []), "06_map", "exec"), m)
 rows = [cut, plain, both, score(none_alone=1998.0, none_state="VT", canopy_pct=20, gradient_pct=6.3, area_full_km2=3.0, area_km2=3.0), score(none_alone=2020.0, none_state="NC", air_aug=26.0),
         score(nat_c=1, nat_found=1, n_norec=0, spp_found="brook 2015", trout_found=2015.0, canopy_pct=20, approach_med_min=5.0, area_full_km2=3.0, area_km2=3.0)]

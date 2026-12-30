@@ -660,7 +660,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       graded: ["Graded dirt: car OK when dry", "#f3d9a4", "#8a6d3b", null, 10, false],
       high_clearance: ["Rough dirt: high clearance advised", "#ffc078", "#b35900", null, 10, false],
       "4wd": ["Very rough: 4WD only", "#ffa8a8", "#a51d2d", [3, 2], 10, false],
-      bike: ["Closed to cars, open to bikes", "#b2f2bb", "#2b8a3e", [3, 2], 10, false],
+      bike: ["Closed to cars, bikes usually allowed", "#b2f2bb", "#2b8a3e", [3, 2], 10, false],
       dirt: ["Dirt road, condition unknown", "#e9ecef", "#7a828c", [1.5, 2], 11, false],
       closed: ["Closed to the public", "#ffc9c9", "#c92a2a", [2, 2], 10, false],
     };
@@ -1378,25 +1378,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
            p.src ? "<span class='dm'>From Forest Service records only; not in OpenStreetMap, may be overgrown or gated</span>" : ""]
             .filter(Boolean).join("<br>");
       }
-      if (id.startsWith("trail-line")) return `<b>${esc(p.n || (p.k === "fire road" ? "Unnamed fire road" : "Unnamed trail"))}</b>` +
-        `<div class="dw">${p.k === "fire road" ? (p.g ? "Fire road, gated to cars" : "Fire road / dirt road") : "Trail"}` +
-        `${p.rt && p.rt !== p.n ? " · " + esc(p.rt) : ""}</div>` +
-        [p.of ? `Official trail · ${esc(p.of)}${p.no ? " #" + esc(p.no) : ""}` : "",
-         p.us ? "Open to: " + esc(p.us) : "",
-         p.g ? `USFS road ${esc(p.g)}: closed to public vehicles, open on foot` : "",
-         p.u ? "<span class='dm'>Possibly unofficial: not in agency trail data</span>" : "",
-         p.src ? "<span class='dm'>From agency records only; not in OpenStreetMap, may be faint or abandoned</span>" : "",
-         p.s ? "Difficulty: " + esc(p.s) : "", p.sf ? "Surface: " + esc(p.sf) : "",
-         p.cl ? `<span class='warn'>Closed${p.cw ? ": " + esc(p.cw) : " or private"}</span>` : "",
-         p.f && !p.u && !p.src ? "Informal or faint trail" : "", (() => {
-           if (!p.b) return "";
-           const BK = {yes: "Open to bikes", likely: "Likely OK for bikes", unlikely: "Probably no bikes", no: "No bikes",
-                       unknown: "Unknown"};
-           const why = String(p.bw || "").replace(/:\s*(no bikes|open to bikes)$/i, ""), lab = BK[p.b] || p.b;
-           return `<span style="color:${p.b === "no" ? "#c92a2a" : p.b === "yes" ? "#2b8a3e" : "inherit"}">Bikes: ${lab}</span>` +
-             (why && why.toLowerCase() !== lab.toLowerCase() && p.b !== "unknown" ? ` <span class="dm">(${esc(why)})</span>` : "") +
-             (p.mtb ? ` · MTB difficulty S${esc(p.mtb)}` : "");
-         })()].filter(Boolean).join("<br>");
+      if (id.startsWith("trail-line")) return trailCard(p, D.lbl);          // a trail's card (map_trails.js)
       if (id === "land" || id === "land-p") return window.landTip ? landTip(p) : "";
       if (id === "parcels-f" || id === "parcels-pb") return window.landParcelTip ? landParcelTip(p) : "";
       if (id === "bedrock") {
@@ -1427,7 +1409,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       const e = pending;
       pending = null;
       if (!e) return;
-      const f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hoverIds})[0];
+      let f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hoverIds})[0];
+      if (f && f.layer.type === "fill") f = map.queryRenderedFeatures(e.point, {layers: hoverIds})[0] || f;      // the area under the pointer, not its neighbour
       map.getCanvas().style.cursor = f ? "pointer" : "";
       if (!f) { tip.remove(); setHover(null); return; }
       tip.setLngLat(e.lngLat).setHTML(tipHtml(f.layer.id, f.properties)).addTo(map);
@@ -1571,10 +1554,11 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // a creek is a 1-3 px line, so a tap looked 4 px round missed most creeks (it opened nothing, or the land or
     // wilderness area under the creek): on a touch screen it looks 4, then 10, then 16 px round, the nearest ring with
     // something in it winning, and within 10 px a line or a point (a creek, a trail, a fall, a gauge) wins over an
-    // area it lies in.
+    // area it lies in. Of the areas the one under the finger itself comes first, one near it only where there is none: a tap
+    // 26 ft inside a parcel opened its neighbour's card (2026-12-30).
     const coarse = matchMedia("(pointer: coarse)").matches;
     const pick = pt => {
-      let area = null;
+      let area = map.queryRenderedFeatures(pt, {layers: hoverIds}).find(x => x.layer.type === "fill") || null;
       for (const r of coarse ? [4, 10, 16] : [4]) {
         const fs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], {layers: hoverIds});
         const f = fs.find(x => x.layer.type !== "fill");

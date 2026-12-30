@@ -1700,7 +1700,7 @@ def attrs(gdf, key, buf, region=None):
         # label above; brook_among: the one that names brook trout where they do not make it that (the card's words alone)
         out["brook_water" + ed_], out["brook_among" + ed_] = brookpatches.brook_lists(t_, out[key], size_, shared_)
     # the state's class of trout water that is the reach's own (classscope.own_class: a key of troutdata.CLASSES), and the drainage of the stream it
-    # is a piece of (stream_size): scoring.RIVER_SCORE's, which no map reads while that is "off"
+    # is a piece of (stream_size): read by scoring.RIVER_SCORE
     if key == "sid":
         out["trout_class"] = out[key].map(classscope.own_class(t, gdf, key, buf, NAME_NEAR_M, fishw, creek_lines(gdf), size_.to_numpy(float),
                                                               troutdata.trout_class, lambda c_: troutdata.CLASSES[c_][0]))

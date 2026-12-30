@@ -22,18 +22,19 @@ Each way gets a rank, used by the maps to reveal detail with zoom:
 Writes data/raw/_shared/trails.gpkg (EPSG:4326). Needs every region's DEM (01_download_dem.py) for the relief test.
 Map attribution: trails and fire roads (c) OpenStreetMap contributors (ODbL), USGS National Digital Trails, USFS.
 """
-import os, re, time, requests, numpy as np, pandas as pd, geopandas as gpd, rasterio, shapely
+import json, os, re, time, requests, numpy as np, pandas as pd, geopandas as gpd, rasterio, shapely
 from scipy.ndimage import maximum_filter, minimum_filter
 from config import REGIONS, CRS, ROOT, SHARED, raw_dir, has
 from areaterrain import min_relief_m
 MIN_RELIEF_M = min_relief_m()     # worked out from the map's own creeks' relief (areaterrain.py)
 from geomatch import wilderness_path
-import trailrules
+import bikerules, closedwaters, trailrules
 
 MATCH_M = 25            # an OSM way follows an official line if most of it lies within this distance
 MATCH_SHARE = 0.6
 TAGS = ["name", "ref", "highway", "footway", "sac_scale", "mtb:scale", "trail_visibility", "informal", "surface", "access", "foot",
         "bicycle", "horse", "motor_vehicle", "operator", "tracktype", "is_sidepath"]
+READ = {}               # the day each source's copy on this map was read: trails_read.json, for the trail cards (06_map.py)
 STREET = {"sidewalk", "crossing", "traffic_island", "access_aisle", "link", "alley"}
 WALK_OK = {"yes", "designated", "permissive"}
 UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
@@ -45,7 +46,15 @@ CACHE_DAYS = 7
 os.makedirs(CACHE, exist_ok=True)
 
 
-def cached(name, fetch, days=CACHE_DAYS, need=()):
+def cached(name, fetch, days=CACHE_DAYS, need=(), src=None):
+    """copy() (below), and the day its answer was read, for the cards (src: the source's name there)."""
+    out = copy(name, fetch, days, need)
+    if src and os.path.exists(f"{CACHE}/{name}"):
+        READ.setdefault(src, []).append(time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(f"{CACHE}/{name}"))))
+    return out
+
+
+def copy(name, fetch, days=CACHE_DAYS, need=()):
     """fetch() result cached as JSON (OSM elements) or GeoJSON (GeoDataFrame) under data/raw/_shared/cache. Written
     through a temporary file, and only from a whole answer (an empty one too); when a refresh fails, the earlier copy
     is used (with a dated NOTE, netfetch.keep_old). A GeoJSON copy without one of the columns in `need` (saved before
@@ -53,7 +62,7 @@ def cached(name, fetch, days=CACHE_DAYS, need=()):
     import json
     import netfetch
     path = f"{CACHE}/{name}"
-    fresh = os.path.exists(path) and time.time() - os.path.getmtime(path) < days * 86400 \
+    fresh = os.path.exists(path) and time.time() - os.path.getmtime(path) < max(days, float(os.environ.get("TRAILS_KEEP_DAYS", 0))) * 86400 \
         and os.environ.get("REFRESH") != "1"
     if name.endswith(".json"):
         if fresh:
@@ -134,7 +143,7 @@ for key, reg in REGIONS.items():
 way["highway"~"^(path|footway|bridleway|track|steps)$"]({S},{W},{N},{E})->.w;
 .w out geom;
 rel(bw.w)["route"~"^(hiking|foot)$"];
-out body;"""))
+out body;"""), src="OpenStreetMap")
     n0 = len(ways)
     for e in els:
         if e["type"] == "way" and "geometry" in e and len(e["geometry"]) >= 2:
@@ -162,6 +171,11 @@ g = gpd.GeoDataFrame(list(ways.values()), crs=4326)
 g["route"] = [", ".join(sorted(route_of.get(i, ()))) or None for i in g.osm_id]
 g = g[~g.footway.isin(STREET)]
 gu = g.to_crs(CRS).reset_index(drop=True)
+twice = trailrules.mapped_twice(gu)              # one trail that OpenStreetMap holds as two ways (Third Divide, Downieville): drawn and named once
+if twice.any():
+    print(f"mapped twice in OpenStreetMap, one left out: {int(twice.sum())} ways, {round(gu.length[twice].sum() / 1000)} km "
+          f"({', '.join(sorted(set(gu['name'][twice].dropna()))[:6])})")
+    gu = gu[~twice].reset_index(drop=True)
 gu["kind"] = np.where(gu.highway == "track", "fire road", "trail")
 gu["source"] = "OSM"
 
@@ -170,9 +184,9 @@ off_parts, gated_parts = [], []
 for key, bb in boxes.items():
     off_parts.append(cached(f"trails_usgs_{key}.geojson", lambda: esri_lines(
         USGS, bb, "permanentidentifier,name,trailnumber,sourceoriginator,hikerpedestrian,bicycle,packsaddle,trailtype,"
-                  "trailsurface"), need=("trailtype", "trailsurface")))
+                  "trailsurface"), need=("trailtype", "trailsurface"), src="USGS National Digital Trails"))
     gated_parts.append(cached(f"usfs_closed_roads_{key}.geojson", lambda: esri_lines(
-        USFS_CLOSED_ROADS, bb, "objectid,id,name,openforuseto")))
+        USFS_CLOSED_ROADS, bb, "objectid,id,name,openforuseto"), src="U.S. Forest Service"))
 def stack(parts, key):
     parts = [p for p in parts if len(p)]
     if not parts:
@@ -180,6 +194,9 @@ def stack(parts, key):
     out = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=4326)
     return out.pipe(lambda d: d.drop_duplicates(key) if key in d else d[~d.geometry.to_wkb().duplicated()]).to_crs(CRS).reset_index(drop=True)
 off = stack(off_parts, "permanentidentifier")
+for c in ("hikerpedestrian", "bicycle", "packsaddle"):       # "Y", "Yes", "N", "No", and "Null" (the Fish and Wildlife Service's: read as "no" until 2026-12-30)
+    if c in off:
+        off[c] = off[c].map(lambda v: {"y": "Y", "yes": "Y", "n": "N", "no": "N"}.get(str(v).strip().lower()))
 gated = stack(gated_parts, "objectid")
 # official water trails (canoe and paddle routes down a river: the Chattooga River and Toccoa canoe trails, the
 # Schuylkill River and Tidal Delaware water trails, Tennessee's river segments such as "Little River | Peery's Mill to
@@ -198,7 +215,10 @@ if len(off):
     water = (tagged | by_name).values
     print(f"official water trails left out: {int(water.sum())} lines, {round(off.length[water].sum() / 1000)} km "
           f"({int((by_name & ~tagged).sum())} of them by name, having no trail type)")
-print(f"official trail lines {len(off) - int(water.sum())}, gated USFS road lines {len(gated)}")
+# winter trails (NDT's type "Snow Trail": the Forest Service's groomed snowmobile, ski and snowshoe routes) are no summer trails either: no OSM way takes
+# their name, uses or bikes; where nothing else has a path they stay, named for what they are (`winter`), and no way in uses them (08_hike.py)
+snow = (off["trailtype"].eq("Snow Trail") | off["trailsurface"].eq("Snow")).to_numpy(bool) if "trailtype" in off else np.zeros(len(off), bool)
+print(f"official trail lines {len(off) - int(water.sum())} ({int(snow.sum())} winter trails), gated USFS road lines {len(gated)}")
 
 
 def follow(lines, ref):
@@ -234,7 +254,7 @@ for s_ in trailtable.take(set(area_states())):
     for key, bb in boxes.items():
         try:
             ag_parts.append(cached(f"agency_trails_{s_['key']}_{key}.geojson",
-                                   lambda s_=s_, bb=bb: trailtable.read(s_, bb, esri_lines)))
+                                   lambda s_=s_, bb=bb: trailtable.read(s_, bb, esri_lines), src=s_["source"]))
         except Exception as e:          # noqa: BLE001
             netfetch.note(f"{s_['source']} trails not read and no saved copy ({str(e)[:80]}): left out")
 ag = stack(ag_parts, "permanentidentifier")
@@ -242,24 +262,38 @@ if len(ag):
     on_ndt = follow(ag, off) if len(off) else np.full(len(ag), -1)
     for c in ("hikerpedestrian", "bicycle", "packsaddle"):
         for j, i in zip(np.flatnonzero(on_ndt >= 0), on_ndt[on_ndt >= 0]):
-            if c in off and pd.isna(off[c].iat[i]) and isinstance(ag[c].iat[j], str):
+            if c in off and isinstance(ag[c].iat[j], str) and (pd.isna(off[c].iat[i]) or trailtable.own_word(ag.permanentidentifier.iat[j], off.sourceoriginator.iat[i])):
                 off.loc[off.index[i], c] = ag[c].iat[j]
+    # what is left of NDT's copy where the agency's own layer has no such line: its "N" is the road bike's column, no word on mountain bikes ("L")
+    if "bicycle" in off:
+        off.loc[off.sourceoriginator.map(trailtable.copied_by_ndt).astype(bool) & off.bicycle.eq("N") & ~off.index.isin(off.index[on_ndt[on_ndt >= 0]]), "bicycle"] = "L"
     new_ = ag[on_ndt < 0]
     print(f"agency trail lines {len(ag)}: {int((on_ndt >= 0).sum())} on NDT's lines, {len(new_)} added "
           f"({new_.sourceoriginator.value_counts().to_dict()})")
     off = gpd.GeoDataFrame(pd.concat([off, new_], ignore_index=True), crs=CRS)
     water = np.concatenate([water, new_.trailtype.eq("Water Trail").values])
+    snow = np.concatenate([snow, np.zeros(len(new_), bool)])
 
 yn = lambda v: str(v).upper().startswith("Y")
 uses = [", ".join(u for u, flag in (("hikers", r.hikerpedestrian), ("bikes", r.bicycle), ("horses", r.packsaddle))
                   if yn(flag)) or None for r in off.itertuples()] if len(off) else []
-m_off = follow(gu, off)
+summer = np.flatnonzero(~snow)
+m_off = follow(gu, off.iloc[summer])          # (matched to the winter trails too, until 2026-12-30: a road under a groomed ski loop took its name and its bikes)
+m_off = np.where(m_off >= 0, summer[np.maximum(m_off, 0)], -1) if len(summer) else m_off
 if water.any():           # a way along a water trail takes nothing from it
     m_off = np.where((m_off >= 0) & water[np.maximum(m_off, 0)], -1, m_off)
+# a footway closed to bikes beside a trail its agency lists for bikes, where a bike path or another way open to bikes follows the same line, is the walk next
+# to the trail, not the trail (the Schuylkill River Trail's footways in Philadelphia): it takes nothing from the trail's record
+beside_ = trailrules.walk_beside(gu, m_off, off["bicycle"].to_numpy(dtype=object) if "bicycle" in off else np.full(len(off), None, dtype=object))
+if beside_.any():
+    print(f"footways beside an official bike trail, not the trail: {int(beside_.sum())} ways, {round(gu.length[beside_].sum() / 1000, 1)} km")
+    m_off = np.where(beside_, -1, m_off)
 m_gate = np.where(gu.kind == "fire road", follow(gu, gated), -1)
 gu["official"] = [off.sourceoriginator.iat[i] if i >= 0 else None for i in m_off]
 gu["trail_no"] = [None if i < 0 or pd.isna(off.trailnumber.iat[i]) else str(off.trailnumber.iat[i]) for i in m_off]
 gu["uses"] = [uses[i] if i >= 0 else None for i in m_off]
+gu["own_name"] = gu["name"]                                                                         # OpenStreetMap's, or none
+gu["off_name"] = [off.name.iat[i] if i >= 0 and isinstance(off.name.iat[i], str) else None for i in m_off]
 gu["name"] = gu["name"].where(gu["name"].notna(), [off.name.iat[i] if i >= 0 else None for i in m_off])
 gu["gated"] = [gated.id.iat[i] if i >= 0 else None for i in m_gate]     # USFS road number, e.g. 2N50
 gu["off_bike"] = [off.bicycle.iat[i] if i >= 0 and "bicycle" in off else None for i in m_off]   # Y / N / None
@@ -280,7 +314,7 @@ if len(off):
     lengths = shapely.length(gu.geometry.values)
     old_idx = np.flatnonzero(~gu.highway.isin(["cycleway", "steps"]).values)
     for r in off[off.name.notna()].itertuples():
-        wet_trail = bool(water[r.Index])   # a water trail's piece: undrawn, for the parking test only (as before 2026-11-25)
+        wet_trail, snow_trail = bool(water[r.Index]), bool(snow[r.Index])   # a water trail's piece: undrawn, for the parking test only (as before 2026-11-25)
         near = old_tree.query(r.geometry, predicate="dwithin", distance=40)      # (a bike path crossing it cuts nothing)
         rest = r.geometry.difference(shapely.union_all(shapely.buffer(old_ways[near], 40))) if len(near) \
             else r.geometry
@@ -303,8 +337,13 @@ if len(off):
                 continue
             add.append(dict(name=r.name, kind="trail", official=r.sourceoriginator, source="official only",
                             trail_no=None if pd.isna(r.trailnumber) else str(r.trailnumber), uses=uses[r.Index],
-                            off_bike=getattr(r, "bicycle", None), water_trail=wet_trail, geometry=piece))
+                            off_bike=getattr(r, "bicycle", None), water_trail=wet_trail, snow_trail=snow_trail, geometry=piece))
 if add:
+    # a winter trail where the agencies have a summer trail too is that trail's, as far as it goes (another source has a path there)
+    land_ = [a["geometry"] for a in add if not a["snow_trail"] and not a["water_trail"]]
+    if land_ and any(a["snow_trail"] for a in add):
+        near_ = trailrules.share_near(np.array([a["geometry"] for a in add], dtype=object), land_, 40.0) >= MATCH_SHARE
+        add = [a for a, n_ in zip(add, near_) if not (a["snow_trail"] and n_)]
     gu = gpd.GeoDataFrame(pd.concat([gu, gpd.GeoDataFrame(add, crs=CRS)], ignore_index=True), crs=CRS)
     print(f"added {len(add)} official trail pieces missing from OSM, "
           f"{round(sum(a['geometry'].length for a in add) / 1000)} km")
@@ -361,46 +400,114 @@ gu = gu[keep & ~private_road].copy()
 gu["name"] = gu["name"].fillna(gu.route.str.split(", ").str[0])   # an unnamed piece of a named route takes its name
 named = gu["name"].notna()
 gu["unofficial"] = (gu.kind == "trail") & ~named & gu.official.isna() & gu.route.isna() & gu.highway.ne("cycleway")
-gu["closed"] = gu.foot.isin(["no", "private"]) | (gu.access.isin(["no", "private"]) & ~gu.foot.isin(WALK_OK))
+# (a way closed to walkers and open to bikes is a bikes-only trail, not a closed one: Powerline Jumps near Jackson)
+gu["closed"] = (gu.foot.isin(["no", "private"]) | (gu.access.isin(["no", "private"]) & ~gu.foot.isin(WALK_OK))) & ~gu.bicycle.isin(WALK_OK)
 # ---- agency designations and current closures (matched like the official lines: 25 m over 60 % of the way) ----
 #   USFS trails (EDW TrailNFSPublish): allowed_terra_use digits 1 hiker, 2 pack and saddle, 3 bicycle, 4+ motorized,
-#     so "3" in it means bikes allowed; bicycle_restricted holds the dates of an order closing it to bikes
-#     ("01/01-12/31" = all year). Many records are "N/A" throughout: no information, not a ban (forest trails are
-#     open to bikes unless an order closes them)
+#     so "3" in it means bikes allowed; <use>_managed and _accpt hold the months a use is kept up for or accepted, _restricted those of an order
+#     against it ("01/01-12/31" = all year); trail_type SNOW is a winter trail. Many records are "N/A" throughout: no information, not a
+#     ban (forest trails are open to bikes unless an order closes them). bikerules.forest() reads a record
+#   NPS Public Trails: the parks' own lines with the uses they list (TRLUSE), and their park
 #   CA State Parks RecreationalRoutes: TRAILDES "Hike, Bike and Horse" / "Hike and Bike" vs "Hike" / "Hike and Horse"
 #   NPS Santa Monica Mountains trail inventory: CU multi-use (MU) vs hikers / horses only (HE, HO); CS existing
 #     official (EO) vs existing unofficial (EU)
+#   Connecticut's blue-blazed trails (the Connecticut Forest and Park Association's, published by the state): walkers only
 #   LA County Eaton Fire impacted trails and roads: Status Open / Closed / Closed Vehicles, plus closure areas
 # Closures are re-read daily, designations weekly.
 EDW_ = "https://apps.fs.usda.gov/arcx/rest/services/EDW"
 CSP_ = "https://services2.arcgis.com/AhxrK3F6WM8ECvDi/arcgis/rest/services"
 LAC_ = "https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer"
-def layer(name, url, fields, key, days=CACHE_DAYS):
-    return stack([cached(f"{name}_{k}.geojson", lambda bb=bb: esri_lines(url, bb, fields), days) for k, bb in boxes.items()], key)
-fs_tr = layer("usfs_trails_v2", f"{EDW_}/EDW_TrailNFSPublish_01/MapServer/0",
-              "objectid,trail_name,trail_no,allowed_terra_use,bicycle_restricted", "objectid")
+NPS_ = "https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails/FeatureServer/0"
+CTB_ = "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/BlueBlazedHikingTrails/FeatureServer/0"
+FS_FIELDS = "objectid,trail_name,trail_no,trail_type,allowed_terra_use,allowed_snow_use," + ",".join(
+    f"{u}_{k}" for u in ("bicycle", "hiker_pedestrian", "e_bike_class1", "e_bike_class2", "e_bike_class3") for k in ("managed", "accpt", "disc", "restricted")) + \
+    ",snowmobile_managed,xcountry_ski_managed,snowshoe_managed"
+def layer(name, url, fields, key, days=CACHE_DAYS, src=None, without=None):
+    """An agency's lines over the map's boxes. without: what the map does without a box that can't be read and has no saved copy (a note, and that box from
+    `without`'s own layer(...) where it is one, or empty), for a layer the step can work without; else such a box stops the step."""
+    parts = []
+    for k, bb in boxes.items():
+        try:
+            parts.append(cached(f"{name}_{k}.geojson", lambda bb=bb: esri_lines(url, bb, fields), days, src=src))
+        except Exception as e:         # noqa: BLE001
+            if without is None:
+                raise
+            netfetch.note(f"{name} ({k}) not read and no saved copy ({str(e)[:80]}): {without[0]}")
+            if without[1]:
+                parts.append(cached(f"{without[1]}_{k}.geojson", lambda bb=bb: esri_lines(url, bb, without[2]), days, src=src))
+    return stack(parts, key)
 none = gpd.GeoDataFrame(geometry=[], crs=CRS)
+fs_tr = layer("usfs_trails_v3", f"{EDW_}/EDW_TrailNFSPublish_01/MapServer/0", FS_FIELDS, "objectid", src="U.S. Forest Service",
+              without=("its earlier copy is used, without months, e-bikes and winter trails", "usfs_trails_v2",
+                       "objectid,trail_name,trail_no,allowed_terra_use,bicycle_restricted"))
+np_tr = layer("nps_public_trails", NPS_, "OBJECTID,TRLNAME,TRLSTATUS,TRLTYPE,TRLFEATTYPE,TRLUSE,UNITCODE,UNITNAME,OPENTOPUBLIC,SEASONAL,SEASDESC,NOTES,ACCESSNOTES,EDITDATE",
+              "OBJECTID", src="National Park Service", without=("its park trails go by the general rule", None))
+blue = layer("ct_blue_blazed", CTB_, "OBJECTID,TrailName,Par_Name,Blaze", "OBJECTID", src="Connecticut DEEP",
+             without=("the blue-blazed trails are left out", None)) if "CT" in area_states() else none
 LA = has("la_trail_layers")     # the State Parks, NPS Santa Monica Mountains and Eaton Fire layers exist only there
-csp = layer("csp_routes", f"{CSP_}/RecreationalRoutes/FeatureServer/0", "*", "OBJECTID") if LA else none
-nps = layer("nps_trail_inventory", f"{CSP_}/NPS_Trail_Inventory__Current_Trail_Usage/FeatureServer/0", "FID,NAME1,CS,CU", "FID") if LA else none
-eaton = layer("eaton_lines", f"{LAC_}/14", "OBJECTID,Name,Agency,Status,Line_Type", "OBJECTID", days=1) if LA else none
-eaton_areas = layer("eaton_areas", f"{LAC_}/16", "OBJECTID,Agency,Closure_Date", "OBJECTID", days=1) if LA else none
-print(f"USFS trails {len(fs_tr)}, State Parks routes {len(csp)}, NPS inventory {len(nps)}, Eaton Fire lines {len(eaton)}, "
+csp = layer("csp_routes", f"{CSP_}/RecreationalRoutes/FeatureServer/0", "*", "OBJECTID", src="California State Parks") if LA else none
+nps = layer("nps_trail_inventory", f"{CSP_}/NPS_Trail_Inventory__Current_Trail_Usage/FeatureServer/0", "FID,NAME1,CS,CU", "FID", src="National Park Service") if LA else none
+eaton = layer("eaton_lines", f"{LAC_}/14", "OBJECTID,Name,Agency,Status,Line_Type", "OBJECTID", days=1, src="LA County, Eaton Fire closures") if LA else none
+eaton_areas = layer("eaton_areas", f"{LAC_}/16", "OBJECTID,Agency,Closure_Date", "OBJECTID", days=1, src="LA County, Eaton Fire closures") if LA else none
+print(f"USFS trails {len(fs_tr)}, NPS trails {len(np_tr)}, State Parks routes {len(csp)}, NPS inventory {len(nps)}, Eaton Fire lines {len(eaton)}, "
       f"closure areas {len(eaton_areas)}")
+
+# ---- land closed to everybody (closedwaters.py: a city's drinking water, military land): a way that runs into it is cut at its edge, so that the part outside
+# keeps its own label ----
+places = closedwaters.areas(CRS, f"{SHARED}/netcache")
+gu = trailrules.cut_at(gu.reset_index(drop=True), [g_.buffer(-e_) for _, g_, e_ in places])
+row_ = closedwaters.inside(gu.geometry.interpolate(0.5, normalized=True).values, places)      # (its middle, clear of the edge)
+gu["shut"] = pd.Series([r_ and r_["t"] for r_ in row_], index=gu.index, dtype=object)
+gu["kept"] = gu.shut.notna() & gu.official.notna() & ~gu.closed & ~gu.get("snow_trail", pd.Series(False, index=gu.index)).fillna(False).astype(bool)   # as closedwaters.ways has it
+if gu.shut.notna().any():
+    print(f"in land closed to everybody: {round(gu.length[gu.shut.notna()].sum() / 1000, 1)} km, of which on trails an agency keeps through it "
+          f"{round(gu.length[gu.kept].sum() / 1000, 1)} km ({', '.join(sorted(set(gu['name'][gu.kept].dropna()))[:8])})")
+
 val = lambda df, m, c: pd.Series([df[c].iat[i] if i >= 0 and c in df else None for i in m], index=gu.index)
-m_fs = follow(gu, fs_tr)
-atu = val(fs_tr, m_fs, "allowed_terra_use").fillna("").astype(str).str.strip().replace("N/A", "")
-b_ban = val(fs_tr, m_fs, "bicycle_restricted").fillna("").astype(str).str.strip().replace("N/A", "")
-fs_bike = pd.Series(np.where(b_ban.str.len() > 0, "N", np.where(atu.str.contains("3"), "Y", "")), index=gu.index)
+fs_kind = [bikerules.forest(r_) for r_ in fs_tr.drop(columns="geometry").to_dict("records")]
+fs_snow = np.array([bool(r_["winter"]) for r_ in fs_kind], bool)
+m_fs = trailrules.by_name(gu, follow(gu, fs_tr[~fs_snow]), fs_tr[~fs_snow], ("trail_name",))
+m_fs = np.where(m_fs >= 0, np.flatnonzero(~fs_snow)[np.maximum(m_fs, 0)], -1) if (~fs_snow).any() else np.full(len(gu), -1)
+for c_, k_ in (("fs_bike", "bike"), ("fs_why", "why"), ("fs_when", "when"), ("fs_ebike", "ebike")):
+    gu[c_] = [fs_kind[i][k_] or None if i >= 0 else None for i in m_fs]
+# what a winter trail is (the Forest Service's own record of it: for skis, snowmobiles or snowshoes)
+gu["winter"] = None
+sn_ = np.flatnonzero(gu.get("snow_trail", pd.Series(False, index=gu.index)).fillna(False).to_numpy(bool))
+if len(sn_):
+    m_sn = follow(gu.iloc[sn_], fs_tr[fs_snow]) if fs_snow.any() else np.full(len(sn_), -1)
+    # (not one the Forest Service also has a summer record of, with its uses: Swan's Mill, a bike trail in summer)
+    gu.iloc[sn_, gu.columns.get_loc("winter")] = [None if w_ else fs_kind[np.flatnonzero(fs_snow)[i]]["winter"] if i >= 0 else "snow trail"
+                                                  for i, w_ in zip(m_sn, gu.fs_bike.iloc[sn_].notna())]
+m_np = follow(gu, np_tr)
+gu["park_use"] = [bikerules.park_use(v) for v in val(np_tr, m_np, "TRLUSE")]
+gu["uses_park"] = [None if not isinstance(v, str) else "walkers and horses" if re.search(r"(?i)pack|saddle|horse", v) else "walkers" for v in val(np_tr, m_np, "TRLUSE")]
 tdes = val(csp, follow(gu, csp), "TRAILDES").fillna("")
-csp_bike = pd.Series(np.where(tdes.str.contains("Bike"), "Y", np.where(tdes.isin(["Hike", "Hike and Horse"]), "N", "")),
-                     index=gu.index)
+gu["csp"] = np.where(tdes.str.contains("Bike"), "Y", np.where(tdes.isin(["Hike", "Hike and Horse"]), "N", ""))
 m_nps = follow(gu, nps)
 cu, cs = val(nps, m_nps, "CU").fillna(""), val(nps, m_nps, "CS").fillna("")
-nps_bike = pd.Series(np.where(cu.eq("MU"), "Y", np.where(cu.isin(["HE", "HO"]), "N", "")), index=gu.index)
+gu["inv"] = np.where(cu.eq("MU"), "Y", np.where(cu.isin(["HE", "HO"]), "N", ""))
 gu["unofficial"] = gu.unofficial | cs.eq("EU")                       # NPS lists it as an unofficial trail
-e_status = val(eaton, follow(gu, eaton), "Status").fillna("")
+gu["blue"] = trailrules.by_name(gu, follow(gu, blue), blue, ("TrailName", "Par_Name"), whole=False) >= 0
+
+# ---- whose land it runs on (PAD-US, the kept copy of 11c_land.py): national parks, Connecticut's state parks and forests, Pennsylvania's game lands ----
+bike_rows = bikerules.table()
+land = trailrules.land_units(f"{SHARED}/netcache", CRS)
 mid_pts = gu.geometry.interpolate(0.5, normalized=True)
+park_land = trailrules.unit_at(mid_pts.values, land, "park")
+gu["state_open"] = trailrules.unit_at(mid_pts.values, land, "ct").astype(bool)
+gu["game"] = trailrules.unit_at(mid_pts.values, land, "game").astype(bool)
+codes = {r_["land"]: r_["where"] for r_ in bike_rows if r_["kind"] == "park"}
+unit_ = val(np_tr, m_np, "UNITCODE")
+# (not of a trail the park only draws on its map, "Non-NPS Trail": the Mountains-to-Sea Trail beyond the Blue Ridge Parkway's own land)
+rec_ = (gu.official.fillna("").str.contains("National Park Service|NPS", case=False) | (m_np >= 0)) & val(np_tr, m_np, "TRLFEATTYPE").fillna("").ne("Non-NPS Trail")
+gu["park"] = [codes.get(u_, u_) if u_ else None for u_ in park_land]
+# a park's record of a trail that the land layer has outside the park is still the park's word, unless the forest keeps the trail there
+gu["park_rec"] = rec_ & (gu.park.notna() | (m_fs < 0))
+gu["park"] = gu.park.where(gu.park.notna(), unit_.where(gu.park_rec, None))
+gu["park_use"] = gu.park_use.where(gu.park_rec | gu.park.notna(), "")
+gu["park_list"] = bikerules.lists(bike_rows, gu.park, zip(gu["name"], gu.off_name, val(np_tr, m_np, "TRLNAME"), val(nps, m_nps, "NAME1"), "(" + gu.kind + ")"))
+
+e_status = val(eaton, follow(gu, eaton), "Status").fillna("")
 in_area = mid_pts.within(eaton_areas.union_all()) if len(eaton_areas) else pd.Series(False, index=gu.index)
 gu["closed_why"] = np.select([e_status.eq("Closed"), in_area], ["Eaton Fire closure (LA County / USFS)",
                                                                  "inside the Eaton Fire closure area"], None)
@@ -410,64 +517,28 @@ if len(eaton_areas):   # for the road layer (02e_access.py) and the maps
     eaton_areas.to_crs(4326).to_file(f"{SHARED}/closure_areas.tmp.gpkg", driver="GPKG")
     os.replace(f"{SHARED}/closure_areas.tmp.gpkg", f"{SHARED}/closure_areas.gpkg")
 
-# ---- mountain bikes: one status per way, first rule that applies ----
-#   no        in a wilderness (no bikes in any wilderness); the PCT (no bikes anywhere on it); OSM bicycle=no;
-#             the agency's trail record says no bikes; closed or private
-#   yes       OSM bicycle=yes / designated / permissive; the agency's record says bikes; a fire road outside wilderness
-#   unlikely  state-park singletrack (state parks allow bikes on fire roads and designated trails only)
-#   likely    a Forest Service system trail with no restriction recorded (forest trails are open to bikes unless an
-#             order closes them), or an OSM mountain-bike difficulty (mtb:scale) on it
-#   unknown   anything else (mostly unofficial paths)
+# ---- mountain bikes: one label per way, the first rule that applies (bikerules.py) ----
 wild = gpd.read_file(wilderness_path()).to_crs(CRS).union_all()   # downloaded here if 08_hike.py hasn't yet
-in_wild = gu.geometry.interpolate(0.5, normalized=True).within(wild)
-bik = gu.bicycle.fillna("") if "bicycle" in gu else pd.Series("", index=gu.index)
-offb = gu.off_bike.fillna("").astype(str).str.upper()
-agency = gu.official.fillna("")
-pct = gu.route.fillna("").str.contains("PCT|Pacific Crest", case=False) | \
-    gu["name"].fillna("").str.contains("Pacific Crest", case=False)
-# the other long trails closed to bikes over their whole length: the Appalachian Trail, and Vermont's Long Trail
-at = (gu.route.fillna("") + "|" + gu["name"].fillna("")).str.contains(r"Appalachian (?:National Scenic )?Trail", case=False)
-lt = (gu.route.fillna("") + "|" + gu["name"].fillna("")).str.contains(r"\bLong Trail\b(?! Road)")
-# National Park Service trails are closed to bikes unless a park designates them (36 CFR 4.30). Where a park's own
-# inventory says which are (the Santa Monica Mountains), its yes or no comes first in the rules below; this is for every
-# other NPS trail, LA's included (until 2026-12-02 the rule was off on the whole LA map)
-nps_trail = agency.str.contains("National Park Service|NPS", case=False) & (gu.kind == "trail")
+gu["wild"] = gu.geometry.interpolate(0.5, normalized=True).within(wild)
 mtb = gu["mtb:scale"] if "mtb:scale" in gu else pd.Series(None, index=gu.index)
-rules = [
-    (gu.get("water_trail", pd.Series(False, index=gu.index)).fillna(False).astype(bool), "no", "a water trail"),
-    (in_wild, "no", "wilderness: no bikes"),
-    (pct, "no", "Pacific Crest Trail: no bikes"),
-    (at, "no", "Appalachian Trail: no bikes"),
-    (lt, "no", "Long Trail: foot travel only"),
-    (bik.isin(["no", "dismount", "private"]), "no", "posted no bikes"),
-    (offb.str.startswith("N"), "no", "agency: no bikes"),
-    (gu.closed, "no", "closed"),
-    (fs_bike.eq("N"), "no", "Forest Service: closed to bikes by order"),
-    (csp_bike.eq("N"), "no", "State Parks: no bikes"),
-    (nps_bike.eq("N"), "no", "NPS: hikers / horses only"),
-    (gu.highway.eq("cycleway"), "yes", "bike path"),
-    (fs_bike.eq("Y"), "yes", "Forest Service: bikes allowed"),
-    (csp_bike.eq("Y"), "yes", "State Parks: bikes allowed"),
-    (nps_bike.eq("Y"), "yes", "NPS: multi-use trail"),
-    (bik.isin(["yes", "designated", "permissive"]), "yes", "open to bikes"),
-    (nps_trail, "no", "National Park Service trail: no bikes unless posted"),
-    (offb.str.startswith("Y"), "yes", "agency: open to bikes"),
-    (gu.kind == "fire road", "yes", "fire road outside wilderness"),
-    (agency.str.contains("State Park", case=False), "unlikely", "state park singletrack: bikes only where posted"),
-    (agency.str.contains("Forest Service|USFS", case=False) | mtb.notna(), "likely",
-     "forest trail, no bike restriction on record"),
-]
-gu["bike"] = np.select([c for c, _, _ in rules], [v for _, v, _ in rules], "unknown")
-gu["bike_why"] = np.select([c for c, _, _ in rules], [w for _, _, w in rules], "no bike information")
+gu["mtb"] = mtb
+said = bikerules.decide(gu, bike_rows)
+for c_ in said:
+    gu[c_] = said[c_]
+print(f"labels carried along a trail nobody speaks of piece by piece: {bikerules.carry(gu)} ways")
 gu["mtb_scale"] = mtb
+named = gu["name"].notna()
 gu["rank"] = np.select([gu.route.notna() | (named & (gu.kind == "trail")), named, (gu.kind == "trail") & ~gu.unofficial],
                        [1, 2, 3], 4)
 cols = ["osm_id", "name", "ref", "kind", "rank", "route", "official", "trail_no", "uses", "gated", "unofficial", "closed_why",
-        "closed", "bike", "bike_why", "mtb_scale", "sac_scale", "trail_visibility", "informal", "surface", "access", "foot", "source",
+        "closed", "bike", "bike_why", "bike_odds", "bike_when", "ebike", "rule", "winter", "mtb_scale", "sac_scale", "trail_visibility", "informal", "surface", "access", "foot", "source",
         "highway", "old_rule", "undrawn", "geometry"]
 gu = gu[[c for c in cols if c in gu]]
 gu.to_crs(4326).to_file(f"{SHARED}/trails.tmp.gpkg", driver="GPKG")
 os.replace(f"{SHARED}/trails.tmp.gpkg", f"{SHARED}/trails.gpkg")   # the map build may be reading the old file
+with open(f"{SHARED}/trails_read.json.tmp", "w") as f_:      # the oldest day over the map's ranges
+    json.dump({k: min(v) for k, v in sorted(READ.items())}, f_, indent=1)
+os.replace(f"{SHARED}/trails_read.json.tmp", f"{SHARED}/trails_read.json")
 km = gu.length / 1000
 print("kept", len(gu), "ways,", round(km.sum()), "km | km by rank:", km.groupby(gu["rank"].values).sum().round().to_dict())
 print("mountain bikes (km):", km.groupby(gu["bike"].values).sum().round().to_dict())

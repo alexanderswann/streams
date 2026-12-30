@@ -31,9 +31,12 @@ def _y(v):
 
 
 def H(feat, own, owner, unit, access="OA", mang=None, manager=None, holder=None, htype=None, des=None, own_code=None,
-      mang_code=None):
-    """One holding's PAD-US fields."""
-    return dict(FeatClass=feat, Own_Type=own, Own_Name=own_code or ("PVT" if own == "PVT" else None), Loc_Own=owner,
+      mang_code=None, says=True, deal=None, right=None):
+    """One holding's PAD-US fields. says: the layer itself speaks of the public's access (its field, or what it is a list of), so 11c_land.py
+    hears it beside other records of the same ground; False where the access here is only what such land usually is. deal: an agreement by
+    which the owner lets the public on, in words: no easement, and the agency neither owns nor holds the land. access "H": to hunters only.
+    right: what an easement is in words, where no designation code says it ("a right of way")."""
+    return dict(says=int(says), deal=deal, right=right, FeatClass=feat, Own_Type=own, Own_Name=own_code or ("PVT" if own == "PVT" else None), Loc_Own=owner,
                 Mang_Type=mang or own, Mang_Name=mang_code, Loc_Mang=manager, Unit_Nm=unit, Pub_Access=access,
                 EsmtHldr=holder, EHoldTyp=htype, Des_Tp=des, State_Nm=None)
 
@@ -44,12 +47,19 @@ def S(key, state, url, fields, fn, where="1=1", width=None):
     return dict(key=key, state=state, url=url, fields=fields, fn=fn, where=where, width=width)
 
 
+def _kind(v):
+    """An easement's kind as its layer names it, in a sentence: "Fishing Easements" -> "a fishing easement"."""
+    v = (_s(v) or "").lower()
+    return re.sub(r"s$", "", f"{'an' if v[0] in 'aeiou' else 'a'} {v}") if re.fullmatch(r"[a-z ]*easements?", v) else None
+
+
 def _mapland(agency, code):
     def fn(r):
         rs = _s(r.get("RESTRICTIONS")) or _s(r.get("restrictions")) or ""
         adm = re.search(r"(?i)administrative|no public|agency use only", rs)
         return H("Easement", "PVT", None, _s(r.get("FEATURE_NAME")) or _s(r.get("feature_name")) or f"{agency} access easement",
-                 access="UK" if adm else "OA", holder=agency, htype="FED", mang="FED", mang_code=code)
+                 access="UK" if adm else "OA", holder=agency, htype="FED", mang="FED", mang_code=code,
+                 right="an easement for the agency's own use" if adm else "an access easement")
     return fn
 
 
@@ -73,25 +83,36 @@ SOURCES = [
     S("BLM Wyoming public land access", "WY", "https://gis.blm.gov/wyarcgis/rest/services/Lands/BLM_WY_PublicLandAccessData_Polygon_HUB/FeatureServer/0",
       "SN_FULL,PRPRTY_INTRST_TYPE,ACS_RGHTS_TYPE",
       lambda r: H("Easement", "PVT", None, "BLM public access easement", holder="Bureau of Land Management", htype="FED",
-                  mang="FED", mang_code="BLM") if _s(r.get("ACS_RGHTS_TYPE")) == "Public" else None),
+                  mang="FED", mang_code="BLM", right="an access easement") if _s(r.get("ACS_RGHTS_TYPE")) == "Public" else None),
     S("BLM Oregon easements", "OR", "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_OR_Easements_and_Rights_of_Way_Polygon_Hub/FeatureServer/1",
       "ESMTROW_NM,ESMTROW_TP,ACCESS_ESMTROW,RGT_HOLDER",
+      # only a right that BLM holds on somebody else's land and that lets the public pass. The rest says nothing to a visitor: RROW and RWP are
+      # logging companies' and BLM's right-of-way agreements for their own trucks (8,300 of 9,700 records; until 2026-12-30 the card called
+      # that land "under a conservation easement"), and a private holder's (PVI) right of way is over BLM's land
       lambda r: H("Easement", "PVT", None, _s(r.get("ESMTROW_NM")) or "BLM easement",
-                  access={"PUBLIC": "OA", "MIXED": "RA"}.get(_s(r.get("ACCESS_ESMTROW")), "UK"),
-                  holder="Bureau of Land Management", htype="FED", mang="FED", mang_code="BLM")),
+                  access={"PUBLIC": "OA"}.get(_s(r.get("ACCESS_ESMTROW")), "RA"),
+                  holder="Bureau of Land Management", htype="FED", mang="FED", mang_code="BLM",
+                  right={"ESMT": "an access easement", "CNSC": "a conservation easement"}.get(_s(r.get("ESMTROW_TP")), "a right of way"))
+      if _s(r.get("RGT_HOLDER")) == "BL" and _s(r.get("ESMTROW_TP")) not in ("RROW", "RWP") and _s(r.get("ACCESS_ESMTROW")) in ("PUBLIC", "MIXED") else None,
+      where="RGT_HOLDER='BL' AND ESMTROW_TP NOT IN ('RROW','RWP') AND ACCESS_ESMTROW IN ('PUBLIC','MIXED')"),
     S("CDFW lands", "CA", "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3092_fpu/FeatureServer/0",
       "Name,PROP_TYPE,ACCESS,CDFW_OWN",
-      lambda r: H("Fee", "STAT", "California Department of Fish and Wildlife", _s(r.get("Name")),
-                  access="XA" if re.search(r"(?i)closed|no public", _s(r.get("ACCESS")) or "") else
-                  "OA" if re.search(r"(?i)open", _s(r.get("ACCESS")) or "") else "RA", own_code="SFW")),
+      # CDFW_OWN "No": a conservation easement on somebody else's land, most of them closed (387 of 525). Until 2026-12-30 they were
+      # filed as the state's own, and 34 sq mi of private land were drawn as public land, open to the public
+      lambda r: H(*(("Fee", "STAT", "California Department of Fish and Wildlife") if _s(r.get("CDFW_OWN")) == "Yes" else ("Easement", "PVT", None)),
+                  _s(r.get("Name")), access="XA" if re.search(r"(?i)closed|no public", _s(r.get("ACCESS")) or "") else
+                  "OA" if re.search(r"(?i)open", _s(r.get("ACCESS")) or "") else "RA",
+                  **(dict(own_code="SFW") if _s(r.get("CDFW_OWN")) == "Yes" else
+                     dict(mang="STAT", mang_code="SFW", holder="California Department of Fish and Wildlife", htype="STAT", des="CONE")))),
     S("CT areas open for hunting", "CT", "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Connecticut_Open_for_Hunting_New_Schema/FeatureServer/0",
       "HuntAName,Property_Type,Hunt_Class",
       # Property_Type: private land open by agreement (Private, Permit-Required, Co-op) is an access right DEEP holds;
       # federal, water-utility and flood-control land is its owner's (PAD-US names them); the rest is the state's
-      lambda r: (H("Easement", "PVT", None, _s(r.get("HuntAName")), access="RA", holder="Connecticut DEEP", htype="STAT",
-                   mang="STAT") if re.search(r"(?i)private|permit|co-op", _s(r.get("Property_Type")) or "")
+      lambda r: (H("Easement", "PVT", None, _s(r.get("HuntAName")), access="H", deal="Open to hunters with a permit, on Connecticut DEEP's "
+                   "list of hunting areas") if re.search(r"(?i)private|permit|co-op", _s(r.get("Property_Type")) or "")
                  else None if re.search(r"(?i)federal|MDC|flood", _s(r.get("Property_Type")) or "")
-                 else H("Fee", "STAT", "Connecticut DEEP", _s(r.get("HuntAName"))))),
+                 # (a list of hunting areas: that the state's own land is open to all is DEEP's property layer's to say, land_sources.csv)
+                 else H("Fee", "STAT", "Connecticut Department of Energy and Environmental Protection", _s(r.get("HuntAName")), says=False))),
     S("CT DEEP encumbrances", "CT", "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/DEEP_LAND_REGISTRY_ENCUMBRANCES_AGOLHost/FeatureServer/0",
       "Name,Type,GRANTEE,Public_Acc",
       lambda r: H("Easement", "PVT", None, _s(r.get("Name")),
@@ -100,15 +121,16 @@ SOURCES = [
     S("Georgia VPA leases", "GA", "https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Active_Leases_Public_View/FeatureServer/0",
       "Type,WMA,Tract",
       lambda r: H("Easement", "PVT", None, _s(r.get("WMA")) or _s(r.get("Tract")) or "Public access lease", access="RA",
-                  holder="Georgia DNR (public access lease)", htype="STAT", mang="STAT")),
+                  deal="Leased by Georgia DNR for the public's use, as a wildlife management area is")),
     S("Lake Lanier hunting zones", "GA", "https://services2.arcgis.com/sdTb0lsRURdKFejG/arcgis/rest/services/BufordDam_Hunting_public_view/FeatureServer/3",
       "CompartmentName,Access,Status",
       lambda r: H("Fee", "FED", "U.S. Army Corps of Engineers", _s(r.get("CompartmentName")) or "Lake Lanier public land",
-                  access="RA", own_code="USACE")),
+                  access="RA", own_code="USACE", says=False)),
     S("IDFG Access Yes!", "ID", "https://gisportal-idfg.idaho.gov/hosting/rest/services/Hosted/Access_Yes_2026_public/FeatureServer/0",
       "generalarea,fishing,publishstatus,accessbegin,accessend",
-      lambda r: H("Easement", "PVT", None, f"Access Yes! {_s(r.get('generalarea')) or ''}".strip(), access="RA",
-                  holder="Idaho Fish and Game (Access Yes!)", htype="STAT", mang="STAT")),
+      lambda r: H("Easement", "PVT", None, f"Access Yes! {_s(r.get('generalarea')) or ''}".strip(), access="RA" if str(_s(r.get("fishing"))) in ("1", "1.0", "Yes") else "H",
+                  deal="Open to the public by its owner's agreement with Idaho Fish and Game (Access Yes!)" if str(_s(r.get("fishing"))) in ("1", "1.0", "Yes")
+                  else "Open to hunters by its owner's agreement with Idaho Fish and Game (Access Yes!)")),
     S("IDL public access lands", "ID", "https://services2.arcgis.com/1cvrwLhZRFh3okEF/arcgis/rest/services/IDL_Public_Access/FeatureServer/0",
       "Access",
       lambda r: H("Fee", "STAT", "Idaho Department of Lands", "State endowment land",
@@ -116,7 +138,7 @@ SOURCES = [
     S("ODFW wildlife areas and A&H", "OR", "https://nrimp.dfw.state.or.us/arcgis/rest/services/ORHAM/ODFW_Wildlife_Areas/FeatureServer/0",
       "AreaName,TractName,LandTypeID,OpenAccess",
       lambda r: H("Fee", "STAT", "Oregon Department of Fish and Wildlife", _s(r.get("AreaName")),
-                  access="OA" if str(r.get("OpenAccess")) == "1" else "RA", own_code="SFW")),
+                  access={"1": "OA", "2": "RA"}.get(str(r.get("OpenAccess") or "").split(".")[0], "UK"), own_code="SFW")),
     S("PFBC properties", "PA", "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/PFBC_Properties/MapServer/1",
       "PropertyName,LandRights,PrimaryWaterName,PrimaryUse",
       # LandRights: "Fee Title" and "Condemnation" are the Commission's land; easements and agreements are rights on
@@ -124,16 +146,16 @@ SOURCES = [
       lambda r: (H("Fee", "STAT", "Pennsylvania Fish and Boat Commission", _s(r.get("PropertyName")), own_code="SFW")
                  if re.search(r"(?i)fee|condemn", _s(r.get("LandRights")) or "") else
                  H("Easement", "PVT", None, _s(r.get("PropertyName")), holder="Pennsylvania Fish and Boat Commission",
-                   htype="STAT", mang="STAT",
+                   htype="STAT", mang="STAT", right=_kind(r.get("LandRights")),
                    access="OA" if re.search(r"(?i)fish|boat|access", _s(r.get("LandRights")) or "") else "UK"))),
     S("PGC cooperative areas", "PA", "https://services1.arcgis.com/k8yxvICm95iIFicb/arcgis/rest/services/Cooperative_Wildlife_Management_Areas/FeatureServer/300",
       "cwma_name,cwma_status,cooperator",
-      lambda r: H("Easement", "PVT", None, _s(r.get("cwma_name")) or "Cooperative wildlife management area", access="RA",
-                  holder="Pennsylvania Game Commission (cooperative area)", htype="STAT", mang="STAT")
+      lambda r: H("Easement", "PVT", None, _s(r.get("cwma_name")) or "Cooperative wildlife management area", access="H",
+                  deal="Open to hunters by its owner's agreement with the Pennsylvania Game Commission (a cooperative area)")
       if _s(r.get("cwma_status")) == "Active" else None),
     S("SCDNR heritage preserves", "SC", "https://services.arcgis.com/acgZYxoN5Oj8pDLa/arcgis/rest/services/HeritagePreserves/FeatureServer/0",
       "NAME,HPtype",
-      lambda r: H("Fee", "STAT", "South Carolina DNR", _s(r.get("NAME")), access="RA", own_code="SFW")),
+      lambda r: H("Fee", "STAT", "South Carolina DNR", _s(r.get("NAME")), access="RA", own_code="SFW", says=False)),
     S("Tennessee recreation areas", "TN", "https://services1.arcgis.com/YuVBSS7Y1of2Qud1/arcgis/rest/services/Tennessee_Statewide_Recreation_Areas_Public/FeatureServer/0",
       "Name,Managing_Entity_Name,Managing_Entity_Level",
       lambda r: H("Fee", "STAT" if re.search(r"(?i)state", _s(r.get("Managing_Entity_Level")) or "") else
@@ -143,12 +165,12 @@ SOURCES = [
       "ANRUnit,ANRUnitType,SOVInterest,ANRDept",
       lambda r: (H("Easement", "PVT", None, _s(r.get("ANRUnit")), access="UK", holder="State of Vermont (ANR)",
                    htype="STAT", mang="STAT") if _s(r.get("SOVInterest")) == "Easement"
-                 else H("Fee", "STAT", "Vermont Agency of Natural Resources", _s(r.get("ANRUnit")))
+                 else H("Fee", "STAT", "Vermont Agency of Natural Resources", _s(r.get("ANRUnit")), says=False)
                  if _s(r.get("SOVInterest")) == "Fee" else None)),         # the codes: Fee, Easement, ROW ...
     S("Vermont river corridor easements", "VT", "https://anrmaps.vermont.gov/arcgis/rest/services/Open_Data/OPENDATA_ANR_CADASTRAL_SP_NOCACHE_v2/MapServer/40",
       "NAME,SOVInterest",
       lambda r: H("Easement", "PVT", None, _s(r.get("NAME")) or "River corridor easement", access="UK",
-                  holder="State of Vermont (river corridor easement)", htype="STAT", mang="STAT")),
+                  holder="State of Vermont", htype="STAT", mang="STAT", right="a river corridor easement")),
     S("WDFW wildlife areas", "WA", "https://geodataservices.wdfw.wa.gov/arcgis/rest/services/WP_RealEstate/WildlifeAreas/FeatureServer/0",
       "WildlifeAreaName,WildlifeAreaUnitName",
       lambda r: H("Fee", "STAT", "Washington Department of Fish and Wildlife",
@@ -166,18 +188,17 @@ SOURCES = [
       lambda r: (H("Fee", "STAT", "West Virginia DNR", _s(r.get("Name")), own_code="SFW")
                  if re.search(r"(?i)\bDNR\b|division of natural|state of w", _s(r.get("Ownership")) or "")
                  and not re.search(r"(?i)/DNR", _s(r.get("Ownership")) or "") else
-                 H("Easement", "PVT", None, _s(r.get("Name")), holder="West Virginia DNR (public fishing site)",
-                   htype="STAT", mang="STAT"))),
+                 H("Easement", "PVT", None, _s(r.get("Name")), deal="A public fishing site by its owner's agreement with West Virginia DNR"))),
     S("WGFD access easements", "WY", "https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/PAA_Easements/FeatureServer/0",
       "PAA_Name,Type,Width,PublicView",
       lambda r: H("Easement", "PVT", None, f"{_s(r.get('PAA_Name')) or 'Public'} access easement ({(_s(r.get('Type')) or 'access').lower()})",
-                  holder="Wyoming Game and Fish (access easement)", htype="STAT", mang="STAT")
+                  holder="Wyoming Game and Fish", htype="STAT", mang="STAT", right="an access easement")
       if _s(r.get("PublicView")) == "Public" and not re.match(r"(?i)administrative", _s(r.get("Type")) or "") else None,
       width=lambda r: max(float(r.get("Width") or 0) * 0.3048, 10.0)),
     S("WGFD public access areas", "WY", "https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/PAA_Boundaries/FeatureServer/1",
       "PAA_Name,PublicView",
       lambda r: H("Easement", "PVT", None, f"{_s(r.get('PAA_Name'))} Public Access Area" if _s(r.get("PAA_Name")) else
-                  "Public Access Area", holder="Wyoming Game and Fish (Public Access Area)", htype="STAT", mang="STAT")
+                  "Public Access Area", deal="A Public Access Area of Wyoming Game and Fish, by its owner's agreement")
       if _s(r.get("PublicView")) == "Public" else None),
 ]
 
@@ -206,7 +227,7 @@ def holdings(states, read):
         if s["width"] is not None:       # an easement line: the strip along it (the map's CRS is in metres)
             w = [s["width"](recs[i]) if callable(s["width"]) else s["width"] for i in keep]
             geom = shapely.buffer(geom, np.asarray(w, float) / 2, cap_style="flat")
-        d = gpd.GeoDataFrame([rows[i] for i in keep], geometry=geom, crs=g.crs)
+        d = gpd.GeoDataFrame([rows[i] for i in keep], geometry=geom, crs=g.crs).assign(src=s["key"])
         print(f"  land: {s['key']} {len(d)} holdings")
         parts.append(d)
     if not parts:
