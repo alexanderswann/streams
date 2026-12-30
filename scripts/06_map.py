@@ -1080,7 +1080,7 @@ def card_flow(r):
     elif rule == "gauge" and pd.notna(r.gauge_share):
         why = f"{gauge_words(r)} kept flowing {r.gauge_share:.0%} of summers in {r.gauge_years}, which the score uses"
     elif rule == "tailwater releases":
-        tw = r.tailwater if isinstance(getattr(r, "tailwater", None), str) else "the dam"
+        tw = r.below_res if isinstance(getattr(r, "below_res", None), str) else "the dam"
         why = f"below {tw}: its releases keep it flowing every summer, which the score uses"
     elif rule == "bare channel":
         why = ("likely dry most summers: no green along the channel in late summer anywhere on this creek between its "
@@ -1237,7 +1237,7 @@ def model_flow(r):
                 + ", ".join(bits))
     # scoring.py's water (3): a tailwater, which its dam's releases keep flowing
     if rule == "tailwater releases":
-        tw = r.tailwater if isinstance(getattr(r, "tailwater", None), str) else "the dam"
+        tw = r.below_res if isinstance(getattr(r, "below_res", None), str) else "the dam"
         return (f"{c} · below {tw}: its releases keep it flowing every summer, which the score uses · the {src}, "
                 f"which sees only the natural flow, said: " + ", ".join(bits) + f" · {nhd_tag(r)}")
     # scoring.py's water (5): trout found here
@@ -1864,15 +1864,16 @@ props = pd.DataFrame({
                 f"August air averages {degf(a)}" if pd.notna(a) else "",
                 f"summer water about {degf(w)} ({how})"
                 + (f"; {degf_diff(-CARB_C * cw)} cooler for the limestone in its watershed"   # watertemp.py's credit
-                   if CARB_C and pd.notna(cw) and cw >= DRAINS_MIN and -CARB_C * cw >= 0.3 and not how.startswith(measuredwords.HERE) else "")
+                   if CARB_C and pd.notna(cw) and cw >= DRAINS_MIN and -CARB_C * cw >= 0.3 and not how.startswith((measuredwords.HERE, "below ")) else "")
                 + (f"; about {degf(wo)} over its first {ft(round(om * FT_PER_M / 50) * 50 / FT_PER_M)}, just below a lake"
                    if pd.notna(wo) and pd.notna(om) else "")      # scoring.py's water_outlet: the reach is scored as a whole
                 + (f"; no warm-water mark: {why}" if isinstance(why, str) else "")                  # (scoring.no_mark)
                 if pd.notna(w) and not isinstance(tw, str) else "",
-                f"tailwater below {tw}: the dam releases cold water from the bottom of the reservoir" if isinstance(tw, str) else "")
+                f"tailwater below {tw}: summer water about {degf(tc)}, as the dam releases cold water from the bottom of the reservoir ({ty})"
+                if isinstance(tw, str) else "")
                        if x)
-            for h, p, n, cv, a, w, tw, wo, om, cw, how, why in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
-                                                     pd.to_numeric(s_show.air_aug), pd.to_numeric(s_show.water_aug), s_show.tailwater,
+            for h, p, n, cv, a, w, tw, tc, ty, wo, om, cw, how, why in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
+                                                     pd.to_numeric(s_show.air_aug), pd.to_numeric(s_show.water_aug), s_show.tailwater, s_show.tail_c, s_show.tail_why,
                                                      pd.to_numeric(s_show.water_outlet), pd.to_numeric(s_show.outlet_m),
                                                      pd.to_numeric(s_show.carb_in), wt_how_all,
                                                      s_show["mark_why"] if "mark_why" in s_show else [None] * len(s_show))],

@@ -84,6 +84,8 @@ def temperature_words(r, how, degf, mi, summers=""):
     """How the reach's summer water temperature is known, for the brackets after the figure. how: how the map's estimate is
     made ("estimated from elevation and stream size, ± 3 °F"); summers: which summers the figure stands for."""
     k = temperature(r)
+    if k != HERE and _text(r, "tail_why"):                  # (tailwaters.py: a dam's cold water, warming on its way down)
+        return f"below {_text(r, 'below_res')}, whose dam releases cold water; it warms on its way down; {_text(r, 'tail_why')}"
     if k not in (HERE, CREEK):
         return how
     made = re.sub(rf"^{GUESS}(?: for .*?)? from ", "", how).split(",")[0].split(";")[0]

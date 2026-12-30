@@ -4,7 +4,8 @@
     creek beside it, not a stretch of another drainage, nor of another name
   - the 74 F mark goes by the same figure: taken off where the logger reads less, put on where it reads more
   - the card says that it is measured, what was read, in which years, by whom, and whether it was one summer only or long ago
-  - loggers(): readings by hand, a record whose owner gives no licence and one its own name contradicts are not in the table
+  - loggers(): readings by hand, a record whose owner gives no licence and one its own name contradicts are not in the table; the rivers'
+    own table (watertemp.RIVERS, for tailwaters.py) has the readings by hand
 AREA is ne_ct; reads the area's config only."""
 import json, os, subprocess, sys, tempfile
 SCR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
@@ -17,7 +18,7 @@ import scoring, watertemp as wt
 from config import CRS
 nan = np.nan
 tmp = tempfile.TemporaryDirectory()
-wt.LOGGERS, wt.FIT, wt.NEAR = (f"{tmp.name}/{x}" for x in ("loggers.csv", "fit.json", "near.csv"))
+wt.LOGGERS, wt.RIVERS, wt.FIT, wt.NEAR = (f"{tmp.name}/{x}" for x in ("loggers.csv", "rivers.csv", "fit.json", "near.csv"))
 f = lambda c: c * 9 / 5 + 32
 c = lambda x: (x - 32) * 5 / 9
 
@@ -32,6 +33,7 @@ if on:      # ---- which records are in the table
     d.loc[1, "source"], d.loc[2, "source"], d.loc[3, "name"], d.loc[3, "water"] = "wqp", "added", "Mill Brook at Main Street", "Stony River"
     d.loc[4, "in_lake"], d.loc[5, "drawn"] = True, False
     d.loc[6, ["source", "daily"]] = "wqp", "2015:62:17.0"                        # (a provider's daily means are a logger's)
+    d.loc[[0, 1, 2, 4], "da_km2"] = 300.0                                       # (rivers)
     wt._sites_on, wt._by, wt._bad_record = lambda more: d, lambda q: [None if s == "added" else "USGS" for s in q.source], lambda q, miss, left=(): (np.zeros(len(q), bool), np.zeros(len(q), bool), np.full(len(q), "", object))
     wt._logger_near = lambda q, shown: (np.full(len(q), -1), np.full(len(q), nan))
     wt._fit_sites, wt._estimate, wt.SLOPE = lambda q: (dict(ok=True), q.assign(wt=0.5), q.iloc[:0]), lambda *a: np.full(len(a[1]), 17.0), (0.8, 0, 0, 0.0)
@@ -40,6 +42,8 @@ if on:      # ---- which records are in the table
     assert set(d.name) - set(kept.name) == {"Creek 1", "Creek 2", "Mill Brook at Main Street", "Creek 4", "Creek 5"}, set(d.name) - set(kept.name)
     assert kept.logger.all() and kept.use.all() and kept.mark.all() and kept.set_index("name")["read"].loc[["Creek 0", "Creek 6"]].tolist() == [18.0, 17.0]
     assert np.allclose(kept.rel, wt._logger_weight(kept.summers, kept.y1), atol=1e-4)
+    rivers = pd.read_csv(wt.RIVERS).set_index("name")                            # (what tailwaters.py reads: the readings by hand too, on rivers)
+    assert rivers.logger.to_dict() == {"Creek 0": True, "Creek 1": False}, rivers
     raise SystemExit
 
 # ---- five stretches: a creek in two, the small brook beside it, a warm river, a creek whose logger stood there in hot summers
