@@ -76,6 +76,8 @@ with tempfile.TemporaryDirectory() as d:
     acc = gpd.GeoDataFrame({"name": ["Smith Creek Road", "Open Forest Road", None], "highway": "track", "cls": ["bike", "graded", "bike"], "fs_id": ["38N86", "12", None], "open_dates": [None, "cars 01/01-12/31", None]},
                            geometry=[LineString([(x, y), (x + 1600, y)]), LineString([(x, y + 1000), (x + 1600, y + 1000)]), LineString([(x + 1600, y), (x + 1700, y)])], crs=UTM)
     acc.to_file(f"{d}/shared/access_roads.gpkg")
+    acc = pd.concat([acc, gpd.GeoDataFrame({"name": ["Ingleside Road"], "highway": "secondary", "cls": "bike", "fs_id": "112", "open_dates": None}, geometry=[LineString([(x, y + 6000), (x + 900, y + 6000)])], crs=UTM)])
+    acc.to_file(f"{d}/shared/access_roads.gpkg")          # (a state highway the Forest Service's record calls closed: it isn't)
     osm = gpd.GeoDataFrame({"highway": "track", "name": ["Open Forest Road", "Oak Lane"], "access": [None, "private"], "motor_vehicle": ["no", None]},
                            geometry=[LineString([(x, y + 1000), (x + 1600, y + 1000)]), LineString([(x, y + 2000), (x + 800, y + 2000)])], crs=UTM)
     osm.to_file(f"{d}/raw/r1/osm_roads.gpkg")
@@ -86,6 +88,9 @@ with tempfile.TemporaryDirectory() as d:
     L = W.lines(f"{d}/shared", [f"{d}/raw/r1"], cl, UTM)
     assert "Open Forest Road" not in set(L.name), "the Forest Service's map opens it, whatever OSM's tag"
     assert set(L.name.dropna()) == {"Smith Creek Road", "Oak Lane", "SR-2 (East / West)"}, set(L.name.dropna())
+    # a map none of whose closures is counted in July (jackson), one with gates alone, and one without any
+    for none in (cl[~cl.in_season], cl.iloc[:1], cl.iloc[:0], None):
+        assert set(W.lines(f"{d}/shared", [f"{d}/raw/r1"], none, UTM).name.dropna()) == {"Smith Creek Road", "Oak Lane"} and len(W.gates(none, UTM)) == 2
     # segments run from the creek toward the car: 0 the first 400 m, 1 on from there; the others one each
     segs = [LineString([(x + 400, y), (x, y)]), LineString([(x + 1700, y), (x + 400, y)]), LineString([(x + 1600, y + 1000), (x, y + 1000)]),
             LineString([(x + 800, y + 2000), (x, y + 2000)]), LineString([(x + 900, y + 3000), (x, y + 3000)]), LineString([(x + 900, y + 4000), (x, y + 4000)])]
