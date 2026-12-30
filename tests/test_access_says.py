@@ -104,6 +104,15 @@ assert lk.agency_name.tolist()[0] == "Rose Valley Lake" and lk.name_who[0] == "P
 shut = L.shut_sites(lk, acc)
 assert shut[0] and shut[0][0][:2] == ("Rose Valley Lake", "Closed: the lake is drawn down.") and shut[1] is None and shut[2] is None, shut
 
+# ... and the search finds the lake by both names, and says that a ramp is closed
+import mapsearch
+from shapely.geometry import mapping
+f_ = lambda g, **p: dict(type="Feature", properties=p, geometry=mapping(g))
+rows_ = mapsearch.lakes(dict(lakes=dict(features=[f_(shapely.box(-81, 36, -80.99, 36.01), tip="Hall Pond · 362 acres · trout", aka="Rose Valley Lake"), f_(shapely.box(-82, 36, -81.99, 36.01), tip="Mill Pond · 5 acres")])))
+assert [r[0] for r in rows_] == ["Hall Pond", "Rose Valley Lake", "Mill Pond"] and "Hall Pond on this map" in rows_[1][1] and rows_[1][2:] == rows_[0][2:], rows_
+rows_ = mapsearch.access(dict(parking=dict(features=[f_(at(0), k="access", n="Penland", t="fishing pier", st="closed", src="NCWRC"), f_(at(9), k="trailhead", n="High Prairie", st="closed", src="USFS"), f_(at(9), k="access", n="Open", t="boat ramp", src="NCWRC")])))
+assert [r[2] for r in rows_] == ["Fishing pier · closed · NCWRC", "Trailhead · closed · USFS", "Boat ramp · NCWRC"], rows_
+
 # ---- 5. one mark a place; a pier no ramp ----
 c = S.clean(pts(dict(name="Bigelow Pond Boat Launch", kind="access", source="CT DEEP", atype="boat ramp", x=0), dict(name="Bigelow Pond", kind="parking", source="CT DEEP", x=80),
                 dict(name="Bigelow Pond", kind="parking", source="CT DEEP", x=2500), dict(name="Ridge Lake Fishing Pier", kind="access", source="NCWRC", atype="boat ramp", x=6000)), said(), CRS)
