@@ -1,11 +1,15 @@
 """Context layers for all study areas, plus per-reach / per-drop attributes:
-  - Fire perimeters since FIRE_SINCE (burn scars degrade trout habitat for years): CAL FIRE's historic perimeters
+  - Fire perimeters since FIRE_SINCE (burn scars degrade trout habitat for years), one list out of several agencies'
+    (firelist.py: each fire once, its acres measured on its outline): CAL FIRE's historic perimeters
     (published once a year) and this year's interagency perimeters (WFIGS) in California; elsewhere the interagency
-    history (NIFC) and WFIGS's all-years wildfires (the history is thin after 2019); and for a fire in none the outline
-    of its Forest Service BAER soil burn severity map
+    history (NIFC) and WFIGS's all-years wildfires; then on every map the fires those lack, from the Forest Service's
+    final perimeters, MTBS's outlines and the outlines of the BAER soil burn severity maps
   - Burn severity of a reach's latest fire: BAER's soil burn severity (the live layer, and the raster archive since
     2017), else LANDFIRE's annual disturbance severity
     (burn_sev_src says which), and the USGS post-fire debris-flow hazard below recent burns
+  - The fire the card names (fire_*: firelist.py): the one that burned most of the land above the reach, whether or not
+    it reaches the creek, else of the stretch, with its share and its severity (MTBS's for the fires from before
+    LANDFIRE's first year here). Words only: the fish score reads the latest fire at the reach (burn_*), as before
   - USFS tree canopy cover (NLCD TCC, latest year, so it reflects recent fires) along each reach: riparian shade
   - USGS real-time streamflow gauges vs. the daily percentiles for today's date (USGS Water Data APIs), plus CDEC's
     two Piru Creek gauges (above Pyramid Lake, and the dam's release to lower Piru Creek)
@@ -50,7 +54,7 @@ from rasterio.transform import from_origin
 from rasterio.windows import from_bounds
 from scipy.ndimage import uniform_filter
 from shapely.geometry import box
-from config import AREA_STATES, REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir, has
+from config import AREA_STATES, REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir, derived_dir, has
 from scoring import BROOK_RIVER_KM2, HEAT_START
 from geomatch import wilderness_path, valid_polygons
 import troutdata
@@ -66,6 +70,7 @@ import nhdline      # records that name an NHDPlus line and no point (2026-12-29
 import derive       # the states' outlines (state_of)
 import usgssprings  # USGS's field-found springs and sinking creeks, beside NHD's (2026-12-29)
 import finds        # how far a find speaks along its creek (2026-12-29)
+import firelist     # one list of the map's fires, and what each burned of the land above a creek (2026-12-30)
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
 import classscope   # which reaches a class speaks for: its own creek, not one that meets it (2026-12-29)
 import brookpatches # the brook trout patches' two editions, and what the cards say of them (2026-12-29)
@@ -80,7 +85,7 @@ AQUATIC_RE = (r"(?i)\b(trout|salmon|sturgeon|darter|shiner|chub|dace|sucker|madt
               r"hellbender|waterdog|crayfish|frog|toad)\b")
 CTX = f"{MAP_OUT}/context"
 os.makedirs(CTX, exist_ok=True)
-UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
+UA = {"User-Agent": "stream-map-research/0.1 (automated reader; academic)"}
 
 area = gpd.GeoSeries([box(*v["bbox"]).buffer(3000) for v in REGIONS.values()], crs=CRS)
 area_u = area.union_all()
@@ -135,52 +140,65 @@ def esri(url, where="1=1", fields="*", page=1000, what=None):
     return g[g.intersects(area_u)] if len(g) else g
 
 # ---- fires ----
+NIFC = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/"
+EDW = "https://apps.fs.usda.gov/arcx/rest/services/EDW/"
 if has("cal_fire"):
-    fires = esri("https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/"
-                 "FeatureServer/0", where=f"YEAR_ >= {FIRE_SINCE}", fields="YEAR_,FIRE_NAME,GIS_ACRES,ALARM_DATE",
-                 what="CAL FIRE perimeters")
-    fires = fires.rename(columns={"YEAR_": "year", "FIRE_NAME": "fire", "GIS_ACRES": "acres"})
     HIST = "CAL FIRE"
+    g_ = esri("https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/"
+              "FeatureServer/0", where=f"YEAR_ >= {FIRE_SINCE}", fields="YEAR_,FIRE_NAME,IRWINID", what="CAL FIRE perimeters")
+    fires = firelist.layer(g_, ["FIRE_NAME"], "YEAR_", HIST + netfetch.asof("CAL FIRE perimeters"), ["IRWINID"])
 else:   # outside California: the interagency fire perimeter history (NIFC), every agency's perimeters in one layer
-    fires = esri("https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/"
-                 "InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0",
-                 where=f"FIRE_YEAR_INT >= {FIRE_SINCE}", fields="FIRE_YEAR_INT,INCIDENT,GIS_ACRES", what="NIFC perimeters")
-    fires = fires.rename(columns={"FIRE_YEAR_INT": "year", "INCIDENT": "fire", "GIS_ACRES": "acres"})
     HIST = "NIFC"
-    if len(fires):   # this layer has unnamed and self-crossing perimeters
-        fires = fires[fires.fire.notna() & fires.year.notna()].copy()
-        fires["fire"] = fires.fire.str.strip()
-        fires["geometry"] = fires.geometry.buffer(0)
-if len(fires):
-    fires["year"] = fires.year.astype(int)
-    fires["fire"] = fires.fire.str.title()
-    fires = fires.dissolve(by=["fire", "year"], as_index=False, aggfunc={"acres": "sum"}).assign(
-        src=HIST + netfetch.asof(f"{HIST} perimeters"))
-else:
-    fires = gpd.GeoDataFrame({"fire": pd.Series(dtype=str), "year": pd.Series(dtype=int), "acres": pd.Series(dtype=float),
-                              "src": pd.Series(dtype=str)}, geometry=[], crs=CRS)
-# CAL FIRE publishes once a year: this year's fires come from the interagency year-to-date perimeters (WFIGS), and a
-# fire in neither from the outline of its Forest Service BAER soil burn severity map (e.g. the 2026 Bouquet Fire).
-# Outside California the history layer stops being whole after 2019 (counted 2026-12-10: 2,555-3,533 perimeters a year
-# for 2016-19, then 151 for 2020 and 31-60 a year for 2021-24), so there the wildfires come from WFIGS's all-years
-# layer (1,380 of 10+ acres in 2020 alone: Oregon's Labor Day fires), each fire the history layer lacks by name and year
+    g_ = esri(NIFC + "InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0", where=f"FIRE_YEAR_INT >= {FIRE_SINCE}",
+              fields="FIRE_YEAR_INT,INCIDENT,IRWINID,UNQE_FIRE_ID,FEATURE_CA", what="NIFC perimeters")
+    if len(g_):     # it holds prescribed burns too, which no other source here gives
+        g_ = g_[~g_.FEATURE_CA.fillna("").str.contains("Prescribed", case=False)]
+    fires = firelist.layer(g_, ["INCIDENT"], "FIRE_YEAR_INT", HIST + netfetch.asof("NIFC perimeters"), ["IRWINID", "UNQE_FIRE_ID"])
+# the history layer gives a perimeter of unknown year as 9999: no age, so no burn term (until 2026-12-10 such fires
+# counted as this year's, x0.4 on 64 reaches of the Oregon Cascades' map, most of them "Unknown" or "Lightly Burned")
+late_ = (fires.year > dt.date.today().year).to_numpy(bool)
+print("fires of no known year left out:", sorted({n_ for v_ in fires.names[late_] for n_ in v_}))
+fires = firelist.whole(fires[~late_].reset_index(drop=True))
+print(f"{HIST} fires", len(fires))
+
+
+def more_fires(g, names, year, src, id_cols=(), size_cols=()):
+    """The list of fires with those of one more layer that it lacks."""
+    global fires
+    rec = firelist.layer(g, names, year, src, id_cols, size_cols)
+    fires, n_, grew = firelist.join(fires, rec)
+    print(f"{src}: {len(rec)} perimeters, {n_} fires added, {grew} outlines from a fire's first days replaced by its larger one")
+
+
+# CAL FIRE publishes once a year: this year's fires come from the interagency year-to-date perimeters (WFIGS). Outside
+# California the history layer is thin after 2019 (counted 2026-12-10: 2,555-3,533 perimeters a year for 2016-19, then 151
+# for 2020 and 31-60 a year for 2021-24), so there the wildfires come from WFIGS's all-years layer (1,380 of 10+ acres in
+# 2020 alone: Oregon's Labor Day fires). Neither holds the whole of 2016-19 either: of the 65 fires of 500 acres and more
+# since 2016 on the four southern Appalachian maps 26 were in neither (an outside audit, 2026-12-30: Rough Ridge, Rock
+# Mountain, Tellico, Party Rock). So on every map the Forest Service's own final perimeters and MTBS's outlines (every
+# fire of 500+ acres in the East, 1,000+ in the West, on any land) add the fires the list lacks (firelist.py)
 SEV = {"Very Low or Unburned": 0.15, "Low": 0.4, "Moderate": 0.75, "High": 1.0}   # share of the full burn penalty
-known = set(zip(fires.fire.str.lower(), fires.year))
 WF_WHAT = "WFIGS perimeters" if has("cal_fire") else "WFIGS perimeters (all years)"
-wf = esri("https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/"
-          + ("WFIGS_Interagency_Perimeters_YearToDate" if has("cal_fire") else "WFIGS_Interagency_Perimeters") + "/FeatureServer/0",
+wf = esri(NIFC + ("WFIGS_Interagency_Perimeters_YearToDate" if has("cal_fire") else "WFIGS_Interagency_Perimeters") + "/FeatureServer/0",
           where="attr_IncidentTypeCategory = 'WF'"
                 + ("" if has("cal_fire") else f" AND attr_FireDiscoveryDateTime >= DATE '{FIRE_SINCE}-01-01'"),
-          fields="poly_IncidentName,poly_GISAcres,attr_FireDiscoveryDateTime", what=WF_WHAT)
+          fields="poly_IncidentName,attr_IncidentName,attr_FireDiscoveryDateTime,poly_IRWINID,attr_IrwinID,attr_UniqueFireIdentifier,"
+                 "poly_GISAcres,attr_IncidentSize",
+          what=WF_WHAT)
 if len(wf):
-    wf = wf.assign(fire=wf.poly_IncidentName.str.strip().str.title(), acres=wf.poly_GISAcres.astype(float),
-                   year=pd.to_datetime(wf.attr_FireDiscoveryDateTime, unit="ms").dt.year)
-    wf = wf[wf.fire.notna().values & wf.year.notna().values].assign(geometry=lambda d: d.geometry.buffer(0))
-    wf = wf[(wf.acres >= 10).values & np.array([(f.lower(), y) not in known for f, y in zip(wf.fire, wf.year)], bool)]
-    wf = wf.dissolve(by=["fire", "year"], as_index=False, aggfunc={"acres": "max"}).assign(
-        src="WFIGS" + netfetch.asof(WF_WHAT))
-    known |= set(zip(wf.fire.str.lower(), wf.year))
-baer = esri("https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_BurnedAreaEmergencyResponse_01/MapServer/1",
+    more_fires(wf.assign(year=pd.to_datetime(wf.attr_FireDiscoveryDateTime, unit="ms").dt.year), ["poly_IncidentName", "attr_IncidentName"],
+               "year", "WFIGS" + netfetch.asof(WF_WHAT), ["poly_IRWINID", "attr_IrwinID", "attr_UniqueFireIdentifier"],
+               ["poly_GISAcres", "attr_IncidentSize"])
+fs_ = esri(EDW + "EDW_FireOccurrenceAndPerimeter_01/MapServer/10", where=f"fireyear >= {FIRE_SINCE}", fields="firename,fireyear,uniqfireid,totalacres",
+           what="Forest Service fire perimeters")
+if len(fs_):
+    more_fires(fs_, ["firename"], "fireyear", "USFS" + netfetch.asof("Forest Service fire perimeters"), ["uniqfireid"], ["totalacres"])
+mtbs = esri(EDW + "EDW_MTBS_01/MapServer/63", where=f"year >= {FIRE_SINCE} AND fire_type IN ('Wildfire','Wildland Fire Use','Complex')",
+            fields="fire_id,fire_name,year,irwinid", what="MTBS fire outlines")
+if len(mtbs):       # (a prescribed burn typed a wildfire there says so in its name: "SINGECAT FY2023 RX")
+    mtbs = mtbs[~mtbs.fire_name.fillna("").str.contains(r"\bRX\b", case=False)].reset_index(drop=True)
+    more_fires(mtbs, ["fire_name"], "year", "MTBS" + netfetch.asof("MTBS fire outlines"), ["irwinid"])
+baer = esri(EDW + "EDW_BurnedAreaEmergencyResponse_01/MapServer/1",
             fields="baer_name,soil_burn_severity,est_containment_date,created_date", what="BAER burn severity")
 if len(baer):
     nm = baer.baer_name.fillna("")
@@ -191,11 +209,7 @@ if len(baer):
                     .str.split().str.join(" ").str.title())
     baer["sev"] = baer.soil_burn_severity.map(SEV)
     baer["geometry"] = baer.geometry.buffer(0)
-    new = baer[np.array([(f.lower(), y) not in known for f, y in zip(baer.fire, baer.year)], bool)]
-    if len(new):
-        bo = new.dissolve(by=["fire", "year"], as_index=False)
-        bo = bo.assign(acres=bo.area / 4046.86, src="BAER" + netfetch.asof("BAER burn severity"))
-        wf = pd.concat([wf, bo[bo.acres >= 10][["fire", "year", "acres", "src", "geometry"]]], ignore_index=True)
+    more_fires(baer.dissolve(by=["fire", "year"], as_index=False), ["fire"], "year", "BAER" + netfetch.asof("BAER burn severity"))
     baer = baer[baer.sev.notna()][["fire", "year", "sev", "geometry"]]
 # The live BAER layer above keeps a rolling window (fires of 2024-2026 when read 2026-12-10); its raster archive holds
 # every BAER map since 2017 (811 rasters: 79 of 2021, 58 of 2022, 86 of 2023 ...; la 28, or_cascades 33, s_sierra 14).
@@ -303,17 +317,11 @@ baer_arc = baer_archive()
 print("BAER raster archive polygons", len(baer_arc), sorted(set(baer_arc.fire + " " + baer_arc.year.astype(str))))
 if len(baer_arc):
     baer = gpd.GeoDataFrame(pd.concat([baer, baer_arc], ignore_index=True), crs=CRS) if len(baer) else baer_arc
-if len(wf):
-    fires = gpd.GeoDataFrame(pd.concat([fires, wf[["fire", "year", "acres", "src", "geometry"]]], ignore_index=True), crs=CRS)
-fires["year"] = fires.year.astype(int)
-# the history layer gives a perimeter of unknown year as 9999: no age, so no burn term (until 2026-12-10 such fires
-# counted as this year's, x0.4 on 64 reaches of the Oregon Cascades' map, most of them "Unknown" or "Lightly Burned")
-print("fires of no known year left out:", sorted(set(fires[fires.year > dt.date.today().year].fire)))
-fires = fires[fires.year <= dt.date.today().year]
+fires = firelist.finish(fires)
 fires.to_crs(4326).to_file(f"{CTX}/fires.gpkg")
 print("fires", len(fires), fires.src.value_counts().to_dict(), "| big:",
-      sorted(fires[fires.acres > 5000].apply(lambda r: f"{r.fire} {r.year}", axis=1)),
-      "| added (WFIGS, BAER):", sorted(f"{r.fire} {r.year} ({r.acres:.0f} ac)" for r in fires[~fires.src.str.startswith(HIST)].itertuples()
+      sorted(fires[fires.acres > 5000].apply(lambda r: f"{r.fire} {r.year}", axis=1)) if len(fires) else [],
+      f"| added to {HIST}'s:", sorted(f"{r.fire} {r.year} ({r.acres:.0f} ac)" for r in fires[~fires.src.str.startswith(HIST)].itertuples()
                                    if r.acres >= 100))
 print("BAER burn severity polygons", len(baer), sorted(set(baer.fire + " " + baer.year.astype(str))) if len(baer) else [])
 # USGS post-fire debris-flow hazard (combined likelihood and volume class) for channels below burns of the last 4
@@ -410,6 +418,249 @@ def lf_severity():
 
 lfsev = lf_severity()
 print("LANDFIRE burn severity polygons", len(lfsev), lfsev.year.value_counts().sort_index().to_dict() if len(lfsev) else {})
+
+# Severity of the fires from before LANDFIRE's first year here (2016-19): MTBS's thematic burn severity, 30 m, one raster of
+# the country a year, asked for one fire's box at a time and kept in NATIONAL like BAER's. For the cards alone (firelist.py):
+# a fire that old lowers no score (scoring.BURN_YEARS)
+MTBS_SEV = "https://imagery.geoplatform.gov/iipp/rest/services/Fire_Aviation/USFS_EDW_MTBS_CONUS/ImageServer"
+MTBS_PX = {1: SEV["Very Low or Unburned"], 2: SEV["Low"], 3: SEV["Moderate"], 4: SEV["High"]}    # 5 greener than before, 6 not mapped
+
+
+def mtbs_severity(outlines, folder=None):
+    """MTBS's burn severity of its outlines: polygons of (year, sev), in CRS. A fire whose raster can't be read has none:
+    its card says that the severity isn't known, and the publish gate is told."""
+    import json as _json, rasterio.features
+    d_ = folder or f"{NATIONAL}/mtbs_sev"
+    empty = gpd.GeoDataFrame({"year": pd.Series(dtype=int), "sev": pd.Series(dtype=float)}, geometry=[], crs=CRS)
+    if not len(outlines):
+        return empty
+    os.makedirs(d_, exist_ok=True)
+    year_oid, parts, o5 = {}, [], outlines.to_crs(5070)
+    for fid_, y_, g_ in zip(outlines.fire_id, outlines.year.astype(int), o5.geometry):
+        p_ = f"{d_}/{re.sub(r'[^A-Za-z0-9]', '', fid_)}.tif"
+        if not os.path.exists(p_):
+            x0, y0, x1, y1 = (np.array(g_.bounds) / 30 + [-1, -1, 1, 1]).round() * 30
+            w_, h_, arr, why = int((x1 - x0) / 30), int((y1 - y0) / 30), None, "no raster of its year"
+            for try_ in range(3):
+                try:
+                    if y_ not in year_oid:
+                        f_ = netfetch.fetch("GET", f"{MTBS_SEV}/query", headers=UA, timeout=120, params=dict(
+                            where=f"year = {y_} AND category = 1", outFields="objectid", returnGeometry="false", f="json")).json()["features"]
+                        year_oid[y_] = f_[0]["attributes"]["objectid"] if f_ else None
+                    if year_oid[y_] is None:
+                        break
+                    rr = netfetch.get(f"{MTBS_SEV}/exportImage", headers=UA, timeout=300, params=dict(
+                        bbox=f"{x0},{y0},{x1},{y1}", bboxSR=5070, imageSR=5070, size=f"{w_},{h_}", format="tiff",
+                        mosaicRule=_json.dumps({"mosaicMethod": "esriMosaicLockRaster", "lockRasterIds": [year_oid[y_]]}),
+                        interpolation="RSP_NearestNeighbor", f="image"))
+                    with rasterio.MemoryFile(rr.content) as mf, mf.open() as src:
+                        arr = src.read(1)
+                    break
+                except Exception as e:
+                    why = type(e).__name__
+                    if isinstance(e, (netfetch.NetworkDown, netfetch.Refused)):
+                        break
+                    time.sleep(5 * (try_ + 1))
+            if arr is None:
+                netfetch.note(f"MTBS burn severity of {fid_} not downloaded ({why})")
+                baer_missing.append(dict(state="", source="MTBS burn severity", reason=f"{fid_} not downloaded ({why})"))
+                continue
+            with rasterio.open(p_ + ".tmp", "w", driver="GTiff", height=arr.shape[0], width=arr.shape[1], count=1, dtype="uint8",
+                               crs="EPSG:5070", transform=from_origin(x0, y1, 30, 30), nodata=0, compress="deflate") as dst:
+                dst.write(np.where(arr <= 6, arr, 0).astype(np.uint8), 1)
+            os.replace(p_ + ".tmp", p_)
+        with rasterio.open(p_) as src:
+            arr, tr = src.read(1), src.transform
+        m_ = np.isin(arr, list(MTBS_PX)) & rasterio.features.geometry_mask([g_], arr.shape, tr, invert=True)
+        shp = [(shapely.geometry.shape(g), MTBS_PX[int(v)]) for g, v in rasterio.features.shapes(arr, mask=m_, transform=tr)]
+        if shp:
+            parts.append(gpd.GeoDataFrame({"year": y_, "sev": [v for _, v in shp]}, geometry=[g for g, _ in shp], crs=5070).to_crs(CRS))
+    q = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=CRS) if parts else empty
+    return q[q.intersects(area_u)].reset_index(drop=True)
+
+
+mtsev = mtbs_severity(mtbs[mtbs.year < min(LF_DIST)] if len(mtbs) else mtbs)
+print("MTBS burn severity polygons", len(mtsev), mtsev.year.value_counts().sort_index().to_dict() if len(mtsev) else {})
+
+# ---- the fires along a reach or at a drop ----
+def cut_lines(s):
+    """The line each reach is part of. 05_score.py cuts a creek 200 m below a lake for its water temperature alone (a
+    first piece's cut_sid names the rest of its line), so the two pieces are one creek for what this step reads off
+    other layers along it: trout records, trout water, fires and critical habitat are the whole line's for each, as
+    the uncut line had them. Measured on its own, a first piece below a pond often missed a designated trout water or
+    brook trout patch that starts lower down, and a record goes to the nearest reach: one piece. A reach that isn't
+    cut is its own line. (Land and wilderness, read at a reach's middle, canopy and air stay each piece's own.)"""
+    line = pd.Series(s.sid.values, index=s.index)
+    if "cut_sid" not in s:
+        return line
+    nxt = dict(zip(s.sid, s.cut_sid.where(s.cut_sid.notna(), None)))     # a line cut twice: A -> B -> C is C's
+    def end(x):
+        for _ in range(len(nxt)):
+            if not isinstance(nxt.get(x), str):
+                return x
+            x = nxt[x]
+        return x
+    return pd.Series([end(x) for x in s.sid], index=s.index)
+
+
+
+def buffers(gdf, key, buf):
+    """The reaches or drops with buf m of ground around each."""
+    g = gdf[[key, "geometry"]].copy()
+    g["geometry"] = g.buffer(buf)
+    if key == "sid":    # the two pieces of a line cut below a lake: each the whole line's buffer (cut_lines)
+        line = cut_lines(gdf)
+        two = line.duplicated(keep=False).to_numpy()
+        if two.any():
+            whole = g[two].assign(_line=line[two].values).dissolve("_line").geometry
+            g.loc[two, "geometry"] = whole.reindex(line[two].values).values
+    return g
+
+
+def burn_attrs(out, g, key):
+    """burn_year, burn_fire, burn_fid, burn_count: the latest fire within a reach's or drop's buffer (g), which the fish score
+    reads (scoring.py's burn term)."""
+    # the latest fire; between fires of one year, the one covering more of the reach's buffer, then by name, not by row
+    # order (its name gives the burn severity read below: 9 LA reaches changed fire when rows moved, 2026-11-25)
+    fs_ = fires[["fid", "fire", "year", "geometry"]].reset_index(drop=True)
+    j = gpd.sjoin(g, fs_, predicate="intersects")
+    j["_cov"] = shapely.area(shapely.intersection(j.geometry.values, fs_.geometry.values[j.index_right.to_numpy()]))
+    j = j.sort_values(["year", "_cov", "fire"], ascending=[False, False, True], kind="mergesort")
+    first = j.groupby(key).first()
+    out["burn_year"] = out[key].map(first.year)
+    out["burn_fire"] = out[key].map(first.fire)
+    out["burn_fid"] = out[key].map(first.fid)
+    out["burn_count"] = out[key].map(j.groupby(key).size()).fillna(0).astype(int)
+
+
+def severity_attrs(out, g, key):
+    """burn_sev, burn_sev_src, debris_flow: the severity of that fire there, and the debris-flow hazard (the score's too)."""
+    if len(baer):   # area-weighted soil burn severity of the reach's latest fire, where BAER mapped it (>= 30 % cover):
+        # BAER's maps of that year on the reach, whatever their name. Until 2026-12-10 the name had to match the
+        # perimeter's, and a complex BAER mapped as one (Virginia's North Zone Complex, 2024) lost its severity on the
+        # reaches whose latest perimeter is one of its fires (Capon, Waterfall Mountain: WFIGS's all-years layer)
+        x = gpd.overlay(g, baer, how="intersection", keep_geom_type=True)
+        if len(x):
+            x["a"] = x.area
+            x["w"] = x.sev * x.a
+            agg = x.groupby([key, "year"])[["w", "a"]].sum()
+            agg = agg[agg.a.values / g.set_index(key).area.reindex(agg.index.get_level_values(0)).values >= 0.3]
+            lk = {(k_, int(y)): round(w / a, 2) for (k_, y), w, a in zip(agg.index, agg.w, agg.a)}
+            out["burn_sev"] = [lk.get((k_, int(y)), np.nan) if pd.notna(y) else np.nan
+                               for k_, y in zip(out[key], out.burn_year)]
+    if "burn_sev" not in out:
+        out["burn_sev"] = np.nan
+    out["burn_sev_src"] = np.where(out.burn_sev.notna(), "BAER", None)
+    # where BAER has none: LANDFIRE's severity of the same year inside the reach's latest fire's perimeter, area-weighted
+    # over the reach's buffer, where it covers >= 30 % of it (as BAER's)
+    need = out.burn_sev.isna().to_numpy() & out.burn_year.notna().to_numpy() & out.burn_year.isin(lfsev.year).to_numpy()
+    if len(lfsev) and need.any():
+        gn = g[need].merge(out.loc[need, [key, "burn_fid", "burn_year"]], on=key)
+        gn["geometry"] = shapely.intersection(gn.geometry.values, fires.set_index("fid").geometry.reindex(gn.burn_fid.astype(int)).values)
+        gn = gn[~gn.geometry.is_empty & gn.geometry.notna()]
+        x = gpd.overlay(gn, lfsev, how="intersection", keep_geom_type=True)
+        x = x[x.year.astype(int).values == x.burn_year.astype(int).values]
+        if len(x):
+            x["a"] = x.area
+            x["w"] = x.sev * x.a
+            agg = x.groupby(key)[["w", "a"]].sum()
+            agg = agg[agg.a.values / g.set_index(key).area.reindex(agg.index).values >= 0.3]
+            lf = (agg.w / agg.a).round(2)
+            fill = out[key].map(lf).to_numpy(float)
+            take = np.isnan(out.burn_sev.to_numpy(float)) & ~np.isnan(fill)
+            out.loc[take, "burn_sev"] = fill[take]
+            out.loc[take, "burn_sev_src"] = "LANDFIRE"
+    if len(dfh):    # highest post-fire debris-flow hazard on the channel
+        dj = gpd.sjoin(g, dfh, predicate="intersects")
+        if len(dj):
+            top = dj.sort_values(["hz", "year"]).groupby(key).last()
+            w_ = netfetch.when("USGS debris-flow hazard")    # (scoring.py reads the class and the year from it)
+            out["debris_flow"] = out[key].map(top.hz.map({1: "low", 2: "moderate", 3: "high"})
+                                              + " (" + top.year.astype(int).astype(str) + " fire"
+                                              + (f"; hazard map as of {w_}" if w_ else "") + ")")
+
+
+def card_fires():
+    """{sid: the fire its card names} for every reach of the map, as a table of firelist.CARD: what each fire burned of the land
+    above it, down the boxes' D8 directions and across their edges, and of its own stretch."""
+    pts, full, sids, here, side = {}, {}, {}, [], {}
+    for r in REGIONS:
+        s = gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg").to_crs(CRS)
+        own = s[["own_x", "own_y"]].to_numpy(float).copy()
+        bad_ = ~np.isfinite(own).all(1)             # a piece with no own point: the second-to-last vertex, as 05c reads it
+        if bad_.any():
+            own[bad_] = [g_.coords[-2] if len(g_.coords) >= 2 else g_.coords[0] for g_ in s.geometry.values[bad_]]
+        pts[r], sids[r] = own, s.sid.to_numpy()
+        a_ = f"{MAP_OUT}/{r}/area_streams.csv"
+        full[r] = (pd.read_csv(a_).set_index("sid").area_full_km2.reindex(s.sid).to_numpy(float) if os.path.exists(a_)
+                   else s.area_km2.to_numpy(float))
+        if "side_sid" in s:
+            side |= dict(s.loc[s.side_sid.notna(), ["sid", "side_sid"]].itertuples(index=False))
+        j = gpd.sjoin(buffers(s, "sid", 30), fires[["fid", "geometry"]], predicate="intersects")
+        if len(j):
+            ln, fg = s.set_index("sid").geometry.reindex(j.sid).values, fires.set_index("fid").geometry.reindex(j.fid).values
+            here.append(pd.DataFrame(dict(sid=j.sid.to_numpy(), fid=j.fid.to_numpy(),
+                                          here=shapely.length(shapely.intersection(ln, fg)) / np.maximum(shapely.length(ln), 1e-9))))
+
+    def grid(r):
+        with rasterio.open(f"{derived_dir(r)}/flowdir.tif") as src:
+            return src.read(1), src.transform
+    ab, seen = firelist.above(pts, fires, [("BAER", baer), ("LANDFIRE", lfsev), ("MTBS", mtsev)], REGIONS, grid, full)
+    ab["sid"] = [sids[r][i] for r, i in zip(ab.region, ab.i)] if len(ab) else pd.Series(dtype=object)
+    if side and len(ab):        # a side channel's water is its river's: the land above it is the river's too
+        river = ab[ab.sid.isin(set(side.values()))].rename(columns={"sid": "_of"})
+        ab = pd.concat([ab[~ab.sid.isin(side)], pd.DataFrame(side.items(), columns=["sid", "_of"]).merge(river, on="_of")], ignore_index=True)
+    ok = [np.nanmedian(seen[r] / np.maximum(full[r], 1e-9)) for r in REGIONS if len(full[r])]
+    print("land above the reaches, gathered on the boxes' grids: of the reach's whole drainage, the boxes' median "
+          f"{min(ok):.2f}-{max(ok):.2f}" if ok else "no reaches")
+    here = pd.concat(here, ignore_index=True) if here else pd.DataFrame({"sid": pd.Series(dtype=object), "fid": pd.Series(dtype=int), "here": pd.Series(dtype=float)})
+    got = firelist.pick(ab, here, fires)
+    print(f"cards that name a fire: {len(got):,} reaches, {int((~got.sid.isin(here.sid)).sum()):,} of them by one that burned the land above "
+          f"and doesn't reach the creek; severity known on {int(got.fire_sev.notna().sum()):,}")
+    return got
+
+
+def add_card(t, key, card, sid=None):
+    """t with the fire its card names (card: card_fires()): a reach's own; a drop's is its reach's (sid: the reach of each)."""
+    c = card.set_index("sid").reindex(t[key].to_numpy() if sid is None else np.asarray(sid, object))
+    for k_ in firelist.CARD:
+        t[k_] = c[k_].to_numpy()
+    return t
+
+
+def reach_of(d, s):
+    """The reach of each drop (its sid, None where none passes within 60 m)."""
+    return d.did.map(gpd.sjoin_nearest(d[["did", "geometry"]], s[["sid", "geometry"]], max_distance=60).drop_duplicates("did")
+                     .set_index("did").sid)
+
+
+card = card_fires()
+if os.environ.get("FIRES_ONLY"):
+    # `FIRES_ONLY=1 AREA=<map> python 11_context.py` (2026-12-30): the fires of the map and the fire columns of its tables alone,
+    # every other value in them kept to the letter; 06_map.py (and 12_profiles.py, 06p_pages.py) then draw it
+    import json
+    for r in REGIONS:
+        s = gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg").to_crs(CRS)
+        d = gpd.read_file(f"{MAP_OUT}/{r}/waterfall_candidates.gpkg").to_crs(CRS)
+        for q_, key_, buf_, p_ in ((s, "sid", 30, "context_streams.csv"), (d, "did", 60, "context_drops.csv")):
+            t_ = pd.read_csv(f"{MAP_OUT}/{r}/{p_}", dtype=str, keep_default_na=False)
+            if list(t_[key_]) != list(q_[key_]):
+                raise SystemExit(f"{r}/{p_} doesn't list the reaches or drops the map has now: run the whole step")
+            o_ = pd.DataFrame({key_: q_[key_]})
+            g_ = buffers(q_, key_, buf_)
+            burn_attrs(o_, g_, key_)
+            severity_attrs(o_, g_, key_)
+            add_card(o_, key_, card, None if key_ == "sid" else reach_of(d, s))
+            t_ = t_.drop(columns=[c_ for c_ in ("debris_flow", *firelist.CARD) if c_ in t_])
+            for c_ in o_.columns[1:]:
+                t_[c_] = o_[c_].to_numpy()
+            t_.to_csv(f"{MAP_OUT}/{r}/{p_}", index=False)
+    p_ = f"{CTX}/missing_sources.json"
+    kept_ = json.load(open(p_)) if os.path.exists(p_) else []
+    with open(p_, "w") as f_:
+        json.dump([m_ for m_ in kept_ if m_["source"] not in ("BAER burn severity archive", "MTBS burn severity")] + baer_missing, f_, indent=1)
+    print("FIRES_ONLY: the fires and the fire columns of the tables are written, nothing else")
+    raise SystemExit(0)
 
 # ---- springs and seeps (NHD points, FType 458) from every range's NHD download, and USGS's (usgssprings.py) ----
 sp_ = [gpd.read_file(p_).to_crs(CRS) for p_ in (f"{raw_dir(r)}/nhd_points.gpkg" for r in REGIONS) if os.path.exists(p_)]
@@ -911,25 +1162,6 @@ elif os.path.exists(f"{CTX}/dna_not_found.gpkg"):
 GENERIC = {"creek", "canyon", "wash", "river", "ck", "cyn"}
 def norm(n):
     return " ".join(sorted(long_name(n).replace("secco", "seco").split()))
-
-def cut_lines(s):
-    """The line each reach is part of. 05_score.py cuts a creek 200 m below a lake for its water temperature alone (a
-    first piece's cut_sid names the rest of its line), so the two pieces are one creek for what this step reads off
-    other layers along it: trout records, trout water, fires and critical habitat are the whole line's for each, as
-    the uncut line had them. Measured on its own, a first piece below a pond often missed a designated trout water or
-    brook trout patch that starts lower down, and a record goes to the nearest reach: one piece. A reach that isn't
-    cut is its own line. (Land and wilderness, read at a reach's middle, canopy and air stay each piece's own.)"""
-    line = pd.Series(s.sid.values, index=s.index)
-    if "cut_sid" not in s:
-        return line
-    nxt = dict(zip(s.sid, s.cut_sid.where(s.cut_sid.notna(), None)))     # a line cut twice: A -> B -> C is C's
-    def end(x):
-        for _ in range(len(nxt)):
-            if not isinstance(nxt.get(x), str):
-                return x
-            x = nxt[x]
-        return x
-    return pd.Series([end(x) for x in s.sid], index=s.index)
 
 CREEK_SHARE = 0.25      # of a link's creek a designation must cover to be read on every creek piece of the link
 NAME_NEAR_M = 90.0      # a designation naming the reach's own creek is read this far: 05_score.py's name vote (60 m) + 30 m
@@ -1520,7 +1752,6 @@ gauges.to_file(f"{CTX}/gauges.gpkg")
 print("gauges", len(gauges), gauges.status.value_counts().to_dict())
 
 # ---- per-reach / per-drop attributes ----
-fire_s = fires.sort_values("year", ascending=False)
 def public_beds(gdf, mid):
     """{sid: the popup's line} for the reaches on a state's list of navigable waters (nav and nav_limits above): the
     reach's midpoint within NAV_M of a listed line or parcel, and the reach of that stream (same_water) or unnamed
@@ -1570,25 +1801,9 @@ def water_rules(gdf, mid):
 
 
 def attrs(gdf, key, buf, region=None):
-    g = gdf[[key, "geometry"]].copy()
-    g["geometry"] = g.buffer(buf)
-    if key == "sid":    # the two pieces of a line cut below a lake: each the whole line's buffer (cut_lines)
-        line = cut_lines(gdf)
-        two = line.duplicated(keep=False).to_numpy()
-        if two.any():
-            whole = g[two].assign(_line=line[two].values).dissolve("_line").geometry
-            g.loc[two, "geometry"] = whole.reindex(line[two].values).values
+    g = buffers(gdf, key, buf)
     out = pd.DataFrame({key: gdf[key]})
-    # the latest fire; between fires of one year, the one covering more of the reach's buffer, then by name, not by row
-    # order (its name gives the burn severity read below: 9 LA reaches changed fire when rows moved, 2026-11-25)
-    fs_ = fire_s[["fire", "year", "geometry"]].reset_index(drop=True)
-    j = gpd.sjoin(g, fs_, predicate="intersects")
-    j["_cov"] = shapely.area(shapely.intersection(j.geometry.values, fs_.geometry.values[j.index_right.to_numpy()]))
-    j = j.sort_values(["year", "_cov", "fire"], ascending=[False, False, True], kind="mergesort")
-    first = j.groupby(key).first()
-    out["burn_year"] = out[key].map(first.year)
-    out["burn_fire"] = out[key].map(first.fire)
-    out["burn_count"] = out[key].map(j.groupby(key).size()).fillna(0).astype(int)
+    burn_attrs(out, g, key)
     mid = gdf[[key]].assign(geometry=gdf.geometry.representative_point())
     mid = gpd.GeoDataFrame(mid, crs=CRS)
     out["wilderness"] = out[key].map(gpd.sjoin(mid, wild[["wilderness", "geometry"]]).groupby(key).wilderness.first())
@@ -1772,51 +1987,7 @@ def attrs(gdf, key, buf, region=None):
                                     .length / max(line_[k_].length, 1e-9)) >= OWN_SHARE - 1e-9:
                     water.setdefault(k_, set()).add(x_)
         out["spp_water"] = out[key].map({k_: ", ".join(troutspecies.ordered(v)) for k_, v in water.items()})
-    if len(baer):   # area-weighted soil burn severity of the reach's latest fire, where BAER mapped it (>= 30 % cover):
-        # BAER's maps of that year on the reach, whatever their name. Until 2026-12-10 the name had to match the
-        # perimeter's, and a complex BAER mapped as one (Virginia's North Zone Complex, 2024) lost its severity on the
-        # reaches whose latest perimeter is one of its fires (Capon, Waterfall Mountain: WFIGS's all-years layer)
-        x = gpd.overlay(g, baer, how="intersection", keep_geom_type=True)
-        if len(x):
-            x["a"] = x.area
-            x["w"] = x.sev * x.a
-            agg = x.groupby([key, "year"])[["w", "a"]].sum()
-            agg = agg[agg.a.values / g.set_index(key).area.reindex(agg.index.get_level_values(0)).values >= 0.3]
-            lk = {(k_, int(y)): round(w / a, 2) for (k_, y), w, a in zip(agg.index, agg.w, agg.a)}
-            out["burn_sev"] = [lk.get((k_, int(y)), np.nan) if pd.notna(y) else np.nan
-                               for k_, y in zip(out[key], out.burn_year)]
-    if "burn_sev" not in out:
-        out["burn_sev"] = np.nan
-    out["burn_sev_src"] = np.where(out.burn_sev.notna(), "BAER", None)
-    # where BAER has none: LANDFIRE's severity of the same year inside the reach's latest fire's perimeter, area-weighted
-    # over the reach's buffer, where it covers >= 30 % of it (as BAER's)
-    need = out.burn_sev.isna().to_numpy() & out.burn_year.notna().to_numpy() & out.burn_year.isin(lfsev.year).to_numpy()
-    if len(lfsev) and need.any():
-        gn = g[need].merge(out.loc[need, [key, "burn_fire", "burn_year"]], on=key)
-        per = fire_s.drop_duplicates(["fire", "year"]).set_index(["fire", "year"]).geometry
-        gn["geometry"] = shapely.intersection(gn.geometry.values,
-                                              per.reindex(list(zip(gn.burn_fire, gn.burn_year.astype(int)))).values)
-        gn = gn[~gn.geometry.is_empty & gn.geometry.notna()]
-        x = gpd.overlay(gn, lfsev, how="intersection", keep_geom_type=True)
-        x = x[x.year.astype(int).values == x.burn_year.astype(int).values]
-        if len(x):
-            x["a"] = x.area
-            x["w"] = x.sev * x.a
-            agg = x.groupby(key)[["w", "a"]].sum()
-            agg = agg[agg.a.values / g.set_index(key).area.reindex(agg.index).values >= 0.3]
-            lf = (agg.w / agg.a).round(2)
-            fill = out[key].map(lf).to_numpy(float)
-            take = np.isnan(out.burn_sev.to_numpy(float)) & ~np.isnan(fill)
-            out.loc[take, "burn_sev"] = fill[take]
-            out.loc[take, "burn_sev_src"] = "LANDFIRE"
-    if len(dfh):    # highest post-fire debris-flow hazard on the channel
-        dj = gpd.sjoin(g, dfh, predicate="intersects")
-        if len(dj):
-            top = dj.sort_values(["hz", "year"]).groupby(key).last()
-            w_ = netfetch.when("USGS debris-flow hazard")    # (scoring.py reads the class and the year from it)
-            out["debris_flow"] = out[key].map(top.hz.map({1: "low", 2: "moderate", 3: "high"})
-                                              + " (" + top.year.astype(int).astype(str) + " fire"
-                                              + (f"; hazard map as of {w_}" if w_ else "") + ")")
+    severity_attrs(out, g, key)
     return out
 
 drawn, cards = [], {}
@@ -1826,9 +1997,10 @@ for r in REGIONS:
     d = gpd.read_file(f"{MAP_OUT}/{r}/waterfall_candidates.gpkg").to_crs(CRS)
     cs, cd = attrs(s, "sid", 30, r), attrs(d, "did", 60)
     # a drop's designated waters are its reach's: read by its own 60 m, it took the class of a creek beside it
-    at_ = gpd.sjoin_nearest(d[["did", "geometry"]], s[["sid", "geometry"]], max_distance=60).drop_duplicates("did").set_index("did").sid
+    at_ = reach_of(d, s)
+    cs, cd = add_card(cs, "sid", card), add_card(cd, "did", card, at_)
     for c_ in [x_ for x_ in ("trout_water", "brook_water", "brook_among", "trout_water_2024", "brook_water_2024", "brook_among_2024", "brook_list") if x_ in cs]:
-        cd[c_] = cd.did.map(at_).map(cs.set_index("sid")[c_])
+        cd[c_] = at_.map(cs.set_index("sid")[c_]).to_numpy()
     cs["canopy_pct"] = canopy_pct(s, r)
     cs["air_aug"] = air_along(s)
     cs = cs.merge(trout_attrs(s), on="sid", how="left")

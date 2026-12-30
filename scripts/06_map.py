@@ -30,7 +30,7 @@ LBL = dict(
     flow="TNC Natural Flows model" if has("tnc_flows") else "NHDPlus mean flow × this area's gauge records",
     falls="Waterfalls &amp; swimming holes: known (OSM, USGS, " + ("CDFW surveys, " if has("cdfw_pad") else "")
           + "guidebooks), and pools worked out from height and flow, which nobody has checked",
-    fires="Fire perimeters since 2016 (" + ("CAL FIRE; this year's: WFIGS" if has("cal_fire") else "NIFC, WFIGS") + ", BAER)",
+    fires="Fire perimeters since 2016 (" + ("CAL FIRE; this year's: WFIGS" if has("cal_fire") else "NIFC, WFIGS") + ", Forest Service, MTBS, BAER)",
     fire_src="CAL FIRE" if has("cal_fire") else "NIFC",
     trout_waters="CDFW Wild / Heritage Trout Waters" if CA else "Trout waters (state designations, brook trout patches)",
     access="Restricted or no public access (" + ("CPAD" if has("cpad") else "PAD-US") + ")",
@@ -38,12 +38,13 @@ LBL = dict(
     trout_ev="Trout evidence: " + ("CDFW" if CA else "state") + " surveys (red = none found), stocking, iNaturalist",
     credits="USGS National Digital Trails · USFS · " + ("California State Parks · " if has("la_trail_layers") else "")
             + ("CDFW · " if CA else "") + "iNaturalist · "
-            + ("CAL FIRE · " if has("cal_fire") else "NIFC fire history · ") + "NIFC WFIGS · USGS gauges &amp; debris-flow hazard · USACE CWMS · NOAA NWPS · "
+            + ("CAL FIRE · " if has("cal_fire") else "NIFC fire history · ") + "NIFC WFIGS · Forest Service fire perimeters · MTBS · USGS gauges &amp; debris-flow hazard · USACE CWMS · NOAA NWPS · "
             + ("CDEC · " if has("cdec") else "") + ("TNC Natural Flows" if has("tnc_flows") else "NHDPlus V2 (EROM)")
             + " · PRISM Group, Oregon State University"
             + (" · NOAA Regional Climate Centers (ACIS) · EPA StreamCat" if WATER_SUMMERS != "off" else "")
             + " · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
-from scoring import attach, attach_barriers, score, written_over, CLASS_LIFT, SIDE_NHD, SIDE_BELOW, THIS_YEAR
+import firelist      # which fire a card names, and its line (2026-12-30)
+from scoring import attach, attach_barriers, burn_factor, score, written_over, CLASS_LIFT, SIDE_NHD, SIDE_BELOW, THIS_YEAR
 import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
@@ -721,7 +722,7 @@ LBL["acc_asof"] = ("Times for summer (mid-July)" if _rc is None else
 # ---- merged exports ----
 ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "bike_check", "bike_check_min", "walk_min",
           "approach_min", "th_closed"]
-CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "burn_sev_src", "debris_flow",
+CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "burn_sev_src", "debris_flow", "burn_fid", *firelist.CARD,
            "trout_water", "trout_found", "trout_stocked", "stock_where", "stock_until", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "state_class", "crit_habitat",
            "wilderness", "non_fs_land", "cpad_access", "public_bed", "fishing_rule", "spp_found", "spp_water", "dna_none", "trout_none"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
@@ -1244,13 +1245,6 @@ def model_flow(r):
                  + ": NHDPlus's mean flow can't see a creek drying, so it may stop flowing in a dry summer)")
     return (" · ".join([c + doubt] + bits) + f" ({src})" + (f" · below {dam}: releases set the flow" if dam else "")
             + (f" · {gauge}" if gauge else "") + f" · {nhd_tag(r)}")
-
-
-def sev_label(v, src=None):
-    """BAER maps the soil's burn severity, LANDFIRE the vegetation's (11_context.py, burn_sev_src)"""
-    what = "burn severity (LANDFIRE)" if src == "LANDFIRE" else "soil burn severity"
-    return ("mostly high " if v >= 0.85 else "moderate to high " if v >= 0.6
-            else "low to moderate " if v >= 0.3 else "very low ") + what
 
 
 # how this area's water-temperature estimate is made (watertemp.py), for the popups
@@ -1873,11 +1867,9 @@ props = pd.DataFrame({
            for a, f, w, k, how in zip(pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
                                           s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show), wt_how_all)],
     "burn": [" · ".join(x for x in (
-                 f"{f} fire {y:.0f}" + (f" ({sev_label(sv, ss)})" if pd.notna(sv) else "") if pd.notna(y) else "",
-                 f"⚠ debris-flow hazard {dfl}" if isinstance(dfl, str) else "") if x)
-             for f, y, sv, ss, dfl in zip(s_show.burn_fire, s_show.burn_year, pd.to_numeric(s_show.burn_sev),
-                                          s_show["burn_sev_src"] if "burn_sev_src" in s_show else [None] * len(s_show),
-                                          s_show.debris_flow)],
+                 firelist.line(r_, b_), f"⚠ debris-flow hazard {r_.debris_flow}" if isinstance(r_.debris_flow, str) else "") if x)
+             for r_, b_ in zip(s_show[["burn_fire", "burn_year", "burn_sev", "burn_fid", "debris_flow", *firelist.CARD]].itertuples(index=False),
+                               burn_factor(pd.to_numeric(s_show.burn_year), pd.to_numeric(s_show.burn_sev)))],
     # the brook trout designation the size term reads (scoring.brook_water), where another designation is the label; last,
     # the DNA tests that did not find their one species (11_context.py's dna_none: words only, no score reads it)
     "tr": [" · ".join(x for x in (first, t if isinstance(t, str) else "", b if isinstance(b, str) and b != t else "",
@@ -2575,7 +2567,7 @@ for r in kp_ll.rename(columns={"pass": "pass_n"}).itertuples():   # "pass" is a 
             + f" · elev {ft(r.elev_m)}<br>"
             f"<b>Access:</b> {approach(r)}<br>"
             + (f"Shade: {r.sun_hours:.1f} h direct sun mid-July ({r.shade_pct:.0f}% shaded)<br>" if pd.notna(r.sun_hours) else "")
-            + (f"<span style='color:#a61e4d'>Burned: {r.burn_fire} fire {r.burn_year:.0f}</span><br>" if pd.notna(r.burn_year) else "")
+            + (f"<span style='color:#a61e4d'>{firelist.line(r)}</span><br>" if firelist.line(r) else "")
             + (f"<span style='color:#2b8a3e'>{r.trout_water}</span><br>" if isinstance(r.trout_water, str) else "")
             + (f"<span style='color:#c92a2a'>⚠ Critical habitat: {r.crit_habitat} (check seasonal closures)</span><br>"
                if isinstance(r.crit_habitat, str) else "")
@@ -3111,7 +3103,7 @@ if fires is not None:
     note_stale("fires", fires.src)
     fcm = matplotlib.colormaps["YlOrRd"]
     yr0, yr1 = fires.year.min(), fires.year.max()
-    fires = fires.assign(geometry=r6(fires.geometry.simplify(0.0003)))
+    fires = fires.assign(geometry=r6(fires.geometry.simplify(0.0003)), acres=fires.acres.round().astype(int))
     X3D["fires"] = gj(fires[["fire", "year", "acres", "src", "geometry"]].assign(
         c=[colors.to_hex(fcm(0.3 + 0.7 * (y - yr0) / max(yr1 - yr0, 1))) for y in fires.year]))
 for name, fields in [("wild_trout_waters", ["Name", "Designation", "Designation_Boundary"]),

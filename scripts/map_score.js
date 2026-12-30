@@ -139,7 +139,7 @@
     const fl = String(p.fl || "").replace(/^summer: /, "");
     const mult = [["Summer flow", fl, r.W]];
     if (r.T !== 1) mult.push(["Trout", r.No !== 1 ? "designated trout water" : "trout found or trout water", r.T]);
-    if (r.B !== 1) mult.push(["Fire", "a fire since 2016 (see Fire)", r.B]);
+    if (r.B !== 1) mult.push(["Fire", fireWhy(p), r.B]);
     if (r.H !== 1) mult.push(["Heat", "desert heat gate (see Heat)", r.H]);
     if (r.Ch !== 1) mult.push(["Channel", r.chWhy === "nhd" ? "a built channel: NHD maps it as a canal or concrete flood channel"
       : r.chWhy === "buried" ? "buried under the city's streets (culvert or tunnel)" : "a built channel, by its name", r.Ch]);
@@ -171,6 +171,8 @@
   const LASTD = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   const SW = [0.35, 0.20, 0.25, 0.20], DHB = 1.2, SFULL = 16;     // stocked.WEIGHTS, DH_BONUS, SEASON_FULL
   const span = (a, b) => { const o = []; for (let h = a; ; h = (h + 1) % 24) { o.push(h); if (h === b) break; } return o; };
+  // the fire term is the stronger of the latest fire at the reach and the debris-flow hazard below a recent one (scoring.py)
+  const fireWhy = p => /debris-flow hazard/.test(p.burn || "") ? "a recent fire, or the debris-flow hazard below it (see Fire)" : "a fire since 2016 (see Fire)";
   function ssParts(p) {
     if (!p || p.ss == null || typeof p.sx !== "string" || p.gr == null) return null;
     const t = p.sx.split(" ");
@@ -207,7 +209,7 @@
     if (r.dh) mult.push(["Delayed harvest", "catch and release keeps the fish", DHB]);
     // the state's published count (stocked.AMOUNT: 170 a mile or fewer × 0.85, 1,550 or more × 1.15)
     if (r.F !== 1) mult.push(["Stocking amount", p.sf || "trout stocked a mile a year", r.F]);
-    if (r.B !== 1) mult.push(["Fire", "a fire since 2016 (see Fire)", r.B]);
+    if (r.B !== 1) mult.push(["Fire", fireWhy(p), r.B]);
     h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");
     const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;
     h += row("Score", `${hab.toFixed(1)} ${mult.map(m => times(m[2])).join(" ")} = ${r.raw.toFixed(1)}` +
