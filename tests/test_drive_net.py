@@ -58,6 +58,14 @@ with tempfile.TemporaryDirectory() as d:
     # a driveway, and the branch beside the way to the lot, start nothing; the way to the lot, a named or opened one, one on public land do
     svc = r[r.highway.eq("service")]
     assert [(round(g.coords[-1][0] - X), bool(q)) for g, q in zip(svc.geometry, svc.doubt)] == [(8000, True), (7000, False), (7300, False), (6700, True), (2000, False), (2500, False), (9000, False)]
+    # an ordinary road that is rough dirt: driven, and said; with the switch off it is ridden
+    facts2 = pd.concat([facts, gpd.GeoDataFrame([fact(roads.geometry[13], highway="secondary", name="Highway 9", fs_level=2.0, cls="high_clearance")], crs=CRS)])
+    facts2.to_file(f"{shared}/road_facts.gpkg")
+    assert D.build(roads, shared, CRS, quiet=True)[0].set_index("name").rough["Highway 9"]
+    D.ROUGH_DRIVEN = False
+    r2, out2 = D.build(roads, shared, CRS, quiet=True)
+    assert "Highway 9" not in set(r2["name"]) and out2.set_index("name").ride["Highway 9"] and "Main Road" in set(r2["name"])
+    D.ROUGH_DRIVEN = True
     # without 02e's facts (a road layer from before): OpenStreetMap's tags alone, as it was, and a note
     os.rename(f"{shared}/road_facts.gpkg", f"{d}/kept.gpkg")
     r0, out0 = D.build(roads, shared, CRS, lots=lots, quiet=True)
@@ -81,4 +89,6 @@ says = ["A Road is closed November to May", "B Road is open to cars May 1 to Nov
 assert km.tolist() == [0, 4, 7, 9, 10, 5] and rough.tolist() == [0, 0, 0, 2, 2, 0]
 tell = lambda j: D.on_the_way(j, pred, say, at, says, rough[j])
 assert tell(4) == f"{says[1]} \u00b7 {says[0]} \u00b7 2.0 mi of the drive is rough dirt, high clearance advised" and tell(5) == tell(2) == says[0] and tell(0) == "", [tell(j) for j in range(6)]
+assert D._one_each(["G Road is open to cars May 1 to November 30", "X is closed November to May", "G Road is open to cars June 1 to November 30"]) == ["G Road is open to cars June 1 to November 30", "X is closed November to May"]
+assert [D._days(x) for x in ("A is open to cars May 1 to November 30", "A is closed November to March", "A is open in summer only", "A is open to cars September 1 to the end of February")] == [214, 214, 200, 182]
 print("test_drive_net: OK")
