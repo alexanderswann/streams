@@ -155,6 +155,8 @@ def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name)
     creek with cutthroat in 2015 said that a survey of 2005 found no trout). ev: the trout records; hits: record_hits' rows (sid, e)
     of every reach; cards: {sid: the card's records of trout}; fish: every stored sample (kind, water, year, species);
     names_trout(species), why(kind), side_stream(water), lake_name(water): troutdata's. A reason nobody gave is NO_REASON."""
+    import shapely
+    from waternames import same_water
     out = []
     def near(g):
         """The index in s of the nearest drawn reach within HERE_M of each, -1 for none."""
@@ -181,7 +183,14 @@ def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name)
     if len(f):
         # (a survey that caught stocked trout alone is told as that)
         k = ev[ev.trout & (~ev.kind.str.contains("stocking") | ev.kind.str.startswith("stocking (fish in a")) & ev.geometry.notna()]
-        a, b = k.sindex.query(f.geometry, predicate="dwithin", distance=SITE_M)
+        # (a sample known by its creek and a square, near: within that of its place a record of that creek is at it, as told_once has it.
+        # Wyoming's surveys in MARIS are the University of Wyoming's: 95 of them stood here with no reason, 2026-12-30)
+        far = np.maximum(pd.to_numeric(f["near"], errors="coerce").fillna(SITE_M).to_numpy(float), SITE_M) if "near" in f else np.full(len(f), float(SITE_M))
+        a, b = k.sindex.query(f.geometry, predicate="dwithin", distance=far)
+        if (far > SITE_M).any():
+            here = shapely.distance(f.geometry.values[a], k.geometry.values[b]) <= SITE_M
+            here |= np.array([not h and same_water(w, v) for h, w, v in zip(here, f.water.to_numpy()[a], k.water.to_numpy()[b])], bool)
+            a, b = a[here], b[here]
         same = k.year.to_numpy(float)[b] == f.year.to_numpy(float)[a]
         newer = k.year.to_numpy(float)[b] > f.year.to_numpy(float)[a]
         told, later = set(a[same]), set(a[newer])
