@@ -27,7 +27,8 @@ in OSM only as a park, Triple Buckets not at all, and USGS names some falls that
             waterfalls, cascades and gorges) and swimming-hole guides, each with its source page; each row's note says
             how its point was placed. Rows can also rename, replace or drop a source's point (see below).
 One fall listed by several sources becomes one point: same name (ignoring words like falls, creek and the) within
-500 m (exactly the same name: 2 km, since GNIS is sometimes that far off), an unnamed point within 100 m of a
+500 m (exactly the same name: 2 km, since GNIS is sometimes that far off, and 5 miles where one of the two is a guide's approximate place and the
+name stands nowhere else within 15 miles), an unnamed point within 100 m of a
 named one, or any two within 25 m. A point never absorbs a second one from
 the same source: two OSM nodes are two falls. The kept point is the best placed one (OSM node, curated point marked
 precise, NHD, OSM way, other curated, GNIS, OSM area feature, Wikidata), the name the most deliberate one (curated,
@@ -594,6 +595,14 @@ for i, j in zip(*tree.query(d.geometry.values, predicate="dwithin", distance=200
         pairs.append((1, dist, i, j))
     elif dist <= 25:
         pairs.append((2, dist, i, j))
+# a place a guide knows only roughly (swimmingholes.org's approximate and general places, Portland State University's list, a point looked up by
+# hand as approximate) and the same written name up to 5 miles away: Three Pools stood on the map twice, 2 miles apart (fallnotes.rough_pairs)
+import fallnotes
+rough = [(s_ in ("swimholes", "or_swim") and not p_) or bool(fallnotes.rough_note(n_)) for s_, p_, n_ in zip(d.src, d.precise, d.note)]
+far_pairs = fallnotes.rough_pairs(d.name.tolist(), d.src.tolist(), rough, xy)
+pairs += [(1, dist, i, j) for dist, i, j in far_pairs if dist > 2000]
+print(f"places known only roughly, one with the same name farther off than 2 km: {len([1 for f_ in far_pairs if f_[0] > 2000])}: "
+      + "; ".join(f"{d.name[i]} ({d.src[i]}, {d.src[j]}) {dist / 1609.344:.1f} mi" for dist, i, j in far_pairs if dist > 2000))
 # a named point on whole arc-minutes and the one unnamed fall within 1.2 km on the creek its name names (NHD's name for
 # the line within 60 m of that fall): one fall (docstring)
 named_lines = fl[fl.ftype.isin([460, 558]) & fl.gnis_name.notna()].reset_index(drop=True)
