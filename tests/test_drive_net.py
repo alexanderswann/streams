@@ -73,6 +73,12 @@ with tempfile.TemporaryDirectory() as d:
                                         for n, g in zip(("Resort Way", "Lift Road", "Dam Road"), resort.geometry[-3:])], crs=CRS)]).to_file(f"{shared}/road_facts.gpkg")
     rides = D.build(resort, shared, CRS, quiet=True)[1].set_index("name").ride
     assert not rides["Resort Way"] and not rides["Lift Road"] and rides["Dam Road"]
+    # a listed site on a closed road, far from an open one: no way in starts there; beside an open one, or off any road, it does
+    shut_ = gpd.GeoDataFrame(dict(why=["closed to the public by the Forest Service", None]), geometry=[line((0, 0), (900, 0)), line((0, 5000), (900, 5000))], crs=CRS)
+    open1 = gpd.GeoDataFrame(geometry=[line((900, 0), (900, 900))], crs=CRS)
+    at_ = [shapely.Point(X + x[0], Y + x[1]) for x in ((100, 1), (850, 1), (100, 60), (100, 5001))]
+    assert D.site_shut(at_, shut_, open1).tolist() == [True, False, False, False]
+    assert D.site_shut(at_, shut_, open1.iloc[:0]).tolist() == [True, True, False, False] and not D.site_shut(at_, shut_.iloc[:0], open1).any()
     # without 02e's facts (a road layer from before): OpenStreetMap's tags alone, as it was, and a note
     os.rename(f"{shared}/road_facts.gpkg", f"{d}/kept.gpkg")
     r0, out0 = D.build(roads, shared, CRS, lots=lots, quiet=True)

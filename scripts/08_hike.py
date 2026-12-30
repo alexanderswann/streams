@@ -197,6 +197,10 @@ if os.path.exists(f"{SHARED}/parking_trailheads.gpkg"):
             _near = shapely.STRtree(open_roads.geometry.values).query(acc_pts.geometry.values, predicate="dwithin",
                                                                        distance=ACCESS_ROAD_M)[0]
             acc_pts = acc_pts.iloc[np.unique(_near)]
+            _off = drivenet.site_shut(acc_pts.geometry.values, shut_roads, open_roads)
+            if _off.any():
+                print(f"{LABEL}: {int(_off.sum())} official access sites stand on a road closed to cars and start no route: " + ", ".join(str(n) for n in acc_pts.name[_off])[:400])
+                acc_pts = acc_pts[~_off]
             _new = burn(acc_pts.geometry.buffer(RES * 1.5)) & ~source
             source |= burn(acc_pts.geometry.buffer(RES * 1.5))
             print(f"{LABEL}: {len(acc_pts)} official access sites with parking start routes ({int(_new.sum())} cells off the roads)")
