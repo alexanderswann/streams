@@ -614,12 +614,15 @@ def channel_factor(s):
 def acid_factor(s):
     """chemistry.ACID_FACTOR where chemistry.py measured the water too acid for trout (acid_ph), 1 elsewhere; never
     where trout are recorded (trout_signs): water that holds trout is no fishless water. Nor where the state designates
-    trout water, unless a probe or a laboratory read a pH under chemistry.PH_SURE (the user, 2026-12-28); a colour kit's
-    reading backed by the state's pH listing alone (acid_by "list") doesn't outrank it."""
+    trout water, or a survey older than trout_signs' ten years found trout and none since came up empty (Als Run, pH 4.5: 41
+    brook trout in 2015), unless a probe or a laboratory read a pH under chemistry.PH_SURE (the user, 2026-12-28); a colour
+    kit's reading backed by the state's pH listing alone (acid_by "list") doesn't outrank it."""
     import chemistry
     ph = num(s, "acid_ph") if "acid_ph" in s else pd.Series(np.nan, index=s.index)
     sure = ph.lt(chemistry.PH_SURE) & (s["acid_by"].eq("probe") if "acid_by" in s else False)
-    spared = trout_signs(s)[0] | (s.trout_water.notna() & ~sure)
+    found, absent = num(s, "trout_found"), num(s, "trout_absent")
+    once = found.notna() & (absent.isna() | (found >= absent))
+    spared = trout_signs(s)[0] | ((s.trout_water.notna() | once) & ~sure)
     return np.where(ph.notna() & ~spared, chemistry.ACID_FACTOR, 1.0)
 
 
