@@ -171,6 +171,7 @@
     // no connection (every Esri tile failing) the map was left loaded without its "load", so without its layers. Until
     // then a failed tile asks for one (and its error is still logged, as MapLibre does when nothing listens)
     map.once("load", () => { started = true; });
+    map.once("style.load", lend);
     map.on("error", e => {
       console.error(e && e.error ? e.error : e);
       if (!started) map.triggerRepaint();
@@ -203,11 +204,21 @@
   let relief = {source: "dem", exaggeration: 1.6};      // the terrain in 3D as last set (map3d.html's "Height ×"; null: none)
   function terrain(t) {
     const now = map.terrain;
-    if (!t || !now) { if (t || now) map.setTerrain(t); return; }
+    if (!t || !now) { if (t || now) { map.setTerrain(t); lend(); } return; }
     // Set again over itself, MapLibre makes a second terrain and drops the first without giving its textures back (30 steps
     // of the height slider: 140 -> 2,600 MB on a phone's screen). Only the height differs: it is a number the drawing reads
     now.options = t;
     high(now, 1);
+  }
+  // Whenever a neighbor of an elevation tile comes in, MapLibre (5.24.1) gives the tile a new texture and drops the old one
+  // without giving it back: 4 MB each time the map tilts, more as it is moved in 3D. Handed back, it is used again
+  function lend() {
+    const tiles = map.terrain && map.terrain.tileManager, get = tiles && tiles.getSourceTile;
+    if (get) tiles.getSourceTile = (...a) => {
+      const t = get.apply(tiles, a);
+      if (t && t.demTexture && t.needsTerrainPrepare) t.clearTextures(map.painter);
+      return t;
+    };
   }
   // k: how much of its height the terrain has, 0 to 1 (each frame puts the middle of the map on its ground again)
   function high(t, k) { t.k = k; t.exaggeration = t.options.exaggeration * k; map.triggerRepaint(); }
