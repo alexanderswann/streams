@@ -2856,6 +2856,10 @@ _dk_pool = gpd.GeoSeries(gpd.points_from_xy(kp_ll.pool_lon.fillna(kp_ll.lon), kp
 _dk_reach, _dk_preach = near_reach(_dk_ll), near_reach(_dk_pool)
 _kf_tree = shapely.STRtree(_kf_m) if len(_kf_m) else None
 _kf_label = [fall_label(r_) for r_ in known_falls.itertuples()]
+_hs = [h_[1] for h_ in _kf_h]
+print(f"known falls {len(known_falls):,}: height as listed {_hs.count('l'):,}, lidar's steepest step {_hs.count('d'):,}, the terrain's drop {_hs.count('t'):,}, none {_hs.count(''):,}; "
+      f"a stretch's length and no height {sum(f_ is not None for _, f_ in _said):,}; a survey's code or remark for a name {sum(n_.endswith(', unnamed') for n_ in _kf_label):,}; "
+      f"approximate places {sum('Approximate place' in str(n_) for n_ in known_falls.nb):,}; gone or under water {sum(g_ is not None for g_ in _gone):,}")
 _to_ll = lambda gs: gpd.GeoSeries(gs, crs=EPSG).to_crs(4326).values
 _drop_feats, _pool_feats, _link_feats, _off, _moved = [], [], [], 0, []
 _dk_rule = _rule_at(_dk_ll)
