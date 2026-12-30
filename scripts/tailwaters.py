@@ -290,7 +290,8 @@ def temper(s, found, est, flow, lakes, sites, crs):
                 continue
             out.iloc[i] = [t[k], sd[k], cold, None, r["reservoir"]]
             if speaks:
-                j, x = min(speaks, key=lambda v: abs(far[v[0]] - far[k]))
+                # the nearest one is quoted; a logger before a few readings by hand up to 2 mi nearer (Raystown: 555 days at 78 F, not 2 at 70)
+                j, x = min(speaks, key=lambda v: abs(far[v[0]] - far[k]) + (0 if v[1].logger else 2))
                 out.iloc[i, 3] = (f"{'a thermometer' if x.logger else 'readings by hand'} {max(far[j], 0.1):.1f} mi below the dam: {x.read * 1.8 + 32:.0f} °F, "
                                   + (f"{_plain(x.by)}, " if isinstance(x.by, str) else "") + f"{int(x.y0)}" + (f"–{int(x.y1)}" if x.y1 > x.y0 else ""))
             else:
