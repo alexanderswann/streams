@@ -117,6 +117,7 @@ chk("where another fire lowers the score the line names it", W_("L1", factor=.76
 chk("... only then", "score" not in W_("L1", factor=1.0, **b) and "score" not in W_("L1", factor=.6, **{**b, "burn_fid": 1.0}))
 chk("no fire: no line; a table from before: the latest fire", F.line(type("R", (), dict(fire_year=np.nan, burn_year=np.nan))()) == ""
     and F.line(type("R", (), dict(burn_year=2019.0, burn_fire="Woolsey"))()) == "Woolsey fire 2019")
+chk("... with its severity where they have one", F.line(type("R", (), dict(burn_year=2024.0, burn_fire="Capon", burn_sev=.4))()) == "Capon fire 2024, at low to moderate severity")
 chk("the lines are short", max(len(W_(s)) for s in p.index) <= 90)
 
 # ---- 11_context.py: MTBS's severity, one fire at a time; the score reads none of the card's columns ----
@@ -151,6 +152,24 @@ with tempfile.TemporaryDirectory() as t:
     chk("one that can't be read is said, and the gate is told", len(n.notes) == 1 and len(miss) == 1 and miss[0]["source"] == "MTBS burn severity")
     n = Net([5]); q, miss = sevs(n, t)
     chk("a kept one is not asked for again; ground greener than before has no severity", len(n.asked) == 1 and set(q.year) == {2016} and not miss)
+# ---- 06_map.py's own line, run on a table as it reads it; map_score.js's reason for the fire term ----
+m6 = open(f"{R}/06_map.py").read()
+expr = m6[m6.index('"burn": [" · ".join(x for x in (') + 8:]
+expr = expr[:expr.index("# the brook trout designation the size term reads")].strip().rstrip(",")
+from scoring import burn_factor, THIS_YEAR
+cols = {c: [p.loc["L1", c], np.nan if c not in ("fire_name", "fire_sev_src") else None] for c in F.CARD}
+t6 = pd.DataFrame(cols | dict(burn_fire=["Summit", None], burn_year=[THIS_YEAR, np.nan], burn_sev=[.4, np.nan], burn_fid=[2.0, np.nan],
+                              debris_flow=["high (2024 fire)", None]))
+got = eval(expr, dict(s_show=t6, firelist=F, burn_factor=burn_factor, pd=pd, zip=zip, isinstance=isinstance, str=str))
+chk("the card's Fire row", got == [f"Bridge fire 2024 burned 99% of the land above, at moderate to high severity · the score counts the Summit fire {THIS_YEAR} "
+                                   "at this stretch · ⚠ debris-flow hazard high (2024 fire)", ""])
+JSC = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc"
+if os.path.exists(JSC):
+    import subprocess
+    why = re.search(r"const fireWhy = .*;", open(f"{R}/map_score.js", encoding="utf8").read()).group(0)
+    o = subprocess.run([JSC, "-e", why + 'print(fireWhy({burn: "Bridge fire 2024 · ⚠ debris-flow hazard high"})); print(fireWhy({burn: "Bridge fire 2024"})); print(fireWhy({}))'],
+                       capture_output=True, text=True).stdout.splitlines()
+    chk("the score's breakdown names the debris-flow hazard where the card has one", len(o) == 3 and "debris-flow" in o[0] and "debris-flow" not in o[1] + o[2])
 code = open(f"{R}/scoring.py").read()
 chk("the fish score reads none of the card's columns", not any(re.search(rf'["\'.]{c}\b', code) for c in F.CARD))
 chk("no perimeter is left out for an empty acre field", "poly_GISAcres.astype" not in src and not re.search(r"acres >= 10\b", src))

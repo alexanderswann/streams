@@ -473,7 +473,10 @@ def line(r, factor=None):
     g = lambda c: getattr(r, c, None)
     has = lambda v: v is not None and v == v
     if not has(g("fire_year")):
-        return f"{g('burn_fire')} fire {int(g('burn_year'))}" if has(g("burn_year")) else ""       # tables from before Dec 30, 2026
+        if not has(g("burn_year")):
+            return ""
+        return f"{g('burn_fire')} fire {int(g('burn_year'))}" + (       # tables from before Dec 30, 2026: the latest fire at the reach
+            f", {severity_words(g('burn_sev'))}" if has(g("burn_sev")) else "")
     same = has(g("burn_fid")) and int(g("burn_fid")) == int(g("fire_fid"))
     sev = g("fire_sev") if has(g("fire_sev")) else g("burn_sev") if same else None
     t = words(g("fire_name"), g("fire_year"), g("fire_above"), g("fire_here"), sev)
