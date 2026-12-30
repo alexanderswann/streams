@@ -405,6 +405,7 @@
       },
     };
   };
+  window.landLoad = () => { D = D || window.LAND || null; P = P || window.PARCELS || null; return !!D; };    // the tables a page has already (tests)
   window.landPopup = popup;
   window.landTip = tip;
   window.landParcelPopup = parcelPopup;
