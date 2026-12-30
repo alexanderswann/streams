@@ -73,4 +73,12 @@ assert D.attach([], A).tolist() == [] and D.attach(A, []).tolist() == [-1] * 3
 row = [x and x["t"][:16] for x in D.land_rows(gpd.GeoDataFrame({"highway": ["track", "tertiary", "track"]}, geometry=[line((100, 100), (200, 100)), line((100, 100), (200, 100)), line((900, 0), (950, 0))], crs=CRS),
                                               [(dict(t="Closed to the public: x"), box(X, Y, X + 500, Y + 500), 12)])]
 assert row == ["Closed to the pu", None, None], row
+
+# what a drive asks: home 0 - 1 - 2 - 3 - 4, and 5 off 1; the legs to 1 and 3 on roads with a season (3's the same as 4's), 2 mi of rough dirt to 3
+pred, say = np.array([-1, 0, 1, 2, 3, 1]), np.array([0, 1, 0, 2, 2, 0])
+km, rough, at = D.down(np.array([0.0, 5, 9, 12, 20, 6]), pred, np.array([0, 4.0, 3, 2, 1, 1]), np.array([0, 0, 0, 2.0, 0, 0]), say)
+says = ["A Road is closed November to May", "B Road is open to cars May 1 to November 30"]
+assert km.tolist() == [0, 4, 7, 9, 10, 5] and rough.tolist() == [0, 0, 0, 2, 2, 0]
+tell = lambda j: D.on_the_way(j, pred, say, at, says, rough[j])
+assert tell(4) == f"{says[1]} \u00b7 {says[0]} \u00b7 2.0 mi of the drive is rough dirt, high clearance advised" and tell(5) == tell(2) == says[0] and tell(0) == "", [tell(j) for j in range(6)]
 print("test_drive_net: OK")

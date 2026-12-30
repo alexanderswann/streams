@@ -200,25 +200,8 @@ def leg(v):
     out[has] = np.asarray(X[pred[has], has]).ravel()
     return out
 leg_say, leg_rough = leg(si).astype(int), leg(np.where(ro, d, 0.0)) / 1609.344
-km, rough_mi, said_at = np.zeros(M), np.zeros(M), np.full(M, -1)
-for j in np.argsort(t_min)[:int(np.isfinite(t_min).sum())]:
-    if pred[j] >= 0:
-        km[j] = km[pred[j]] + leg_km[j]
-        rough_mi[j] = rough_mi[pred[j]] + leg_rough[j]
-        said_at[j] = j if leg_say[j] else said_at[pred[j]]
-
-
-def on_the_way(j):
-    """What the drive to node j asks of a visitor: the seasons of its roads, the last road first, and its rough dirt."""
-    out, k = [], said_at[j]
-    while k >= 0:
-        s_ = says[leg_say[k] - 1]
-        if s_ not in out:
-            out.append(s_)
-        k = said_at[pred[k]] if pred[k] >= 0 else -1
-    if rough_mi[j] >= ROUGH_MI:
-        out.append(f"{rough_mi[j]:.1f} mi of the drive is rough dirt, high clearance advised")
-    return " \u00b7 ".join(out)
+km, rough_mi, said_at = drivenet.down(t_min, pred, leg_km, leg_rough, leg_say)
+on_the_way = lambda j: drivenet.on_the_way(j, pred, leg_say, said_at, says, rough_mi[j] if rough_mi[j] >= ROUGH_MI else 0)
 
 
 # today's uncounted closures along each fastest drive: each node's last leg's bits, OR-ed down the tree from HOME by

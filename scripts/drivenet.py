@@ -285,3 +285,28 @@ def land_rows(roads, places):
             for i in np.flatnonzero(shapely.intersects(core, mid) & ~public):
                 out[i] = out[i] or row
     return out
+
+
+# ---- what a drive asks of a visitor (09_drive.py's tree of fastest drives: pred, each node's node before it, -1 at home) ----
+def down(t_min, pred, leg_km, leg_rough, leg_say):
+    """Down the tree, from home on: each node's miles and rough miles, summed (km, mi: in the units given), and the nearest node on its drive, itself first,
+    whose last leg is a road with a season (leg_say > 0), or -1."""
+    n = len(pred)
+    km, rough, at = np.zeros(n), np.zeros(n), np.full(n, -1)
+    for j in np.argsort(t_min)[:int(np.isfinite(t_min).sum())]:
+        if pred[j] >= 0:
+            km[j], rough[j] = km[pred[j]] + leg_km[j], rough[pred[j]] + leg_rough[j]
+            at[j] = j if leg_say[j] else at[pred[j]]
+    return km, rough, at
+
+
+def on_the_way(j, pred, leg_say, said_at, says, rough_mi=0):
+    """What the drive to node j asks: the seasons of its roads (says, by leg_say - 1), the last road's first, each once, then its rough dirt; "" for nothing."""
+    out, k = [], said_at[j]
+    while k >= 0:
+        if says[leg_say[k] - 1] not in out:
+            out.append(says[leg_say[k] - 1])
+        k = said_at[pred[k]] if pred[k] >= 0 else -1
+    if rough_mi:
+        out.append(f"{rough_mi:.1f} mi of the drive is rough dirt, high clearance advised")
+    return " \u00b7 ".join(out)
