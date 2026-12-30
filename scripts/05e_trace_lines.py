@@ -17,8 +17,8 @@ the overview's notes). Today's line is kept:
   disk, or with no survey there. A dated NOTE says how many.
 
 Lidar: lidarstore.py, one file per lidar tile on the external drive (LIDAR_STORE), only the blocks the creeks need,
-each downloaded once (~1.5 MB per km of creek on a first build). USGS's 1 m DEM first; where it has no ground, the
-gap fill: USGS's OPR DEMs and NOAA Digital Coast's DEMs (lidarstore.catalog(); the user's choice, 2026-12-01).
+each downloaded once (~1.5 MB per km of creek on a first build). The newest survey first, whatever its source; where it
+and the next have no ground, the ones after them, one by one, until the ground is there (lidarstore.Down, 2026-12-29).
 Where no DEM has ground at all, a 2 m ground grid is made from a public point cloud's ground points (USGS's
 usgs-lidar-public surveys, with PDAL from the conda env fishing-pdal, PDAL_BIN; the user's "Yes, download + PDAL",
 2026-12-01): the Smokies park survey of 2011 for the Tennessee side's 249 reaches. The traced lines are kept by each reach's inputs
@@ -198,22 +198,26 @@ if todo and store is None and cat is not None:
     note.append(f"the lidar store {lidarstore.STORE} is not there (the external drive unplugged?): nothing was "
                 f"downloaded or written elsewhere")
 elif (todo or repick) and cat is not None and store is not None:
-    def windows(i):
+    def pieces(i):
+        """(window, corridor) of each stretch tracelines.trace reads of reach i."""
         g = L[i]
         n_ch = max(1, int(np.ceil((g.length - P["OVERLAP"]) / (P["CHUNK"] - P["OVERLAP"]))))
         s_ = np.linspace(0, g.length, n_ch + 1)
         for k in range(n_ch):
             a = max(0.0, s_[k] - (P["OVERLAP"] / 2 if k else 0))
             b = min(g.length, s_[k + 1] + (P["OVERLAP"] / 2 if k < n_ch - 1 else 0))
-            c = shapely.ops.substring(g, a, b).buffer(P["W"] + 2).bounds
-            yield (np.floor(c[0]), np.floor(c[1]), np.ceil(c[2]), np.ceil(c[3]))
-    def download(idx, gap_fill_only=False):
+            corr_ = shapely.ops.substring(g, a, b).buffer(P["W"] + 2)
+            c = corr_.bounds
+            yield (np.floor(c[0]), np.floor(c[1]), np.ceil(c[2]), np.ceil(c[3])), corr_
+    def windows(i):
+        return [w for w, _ in pieces(i)]
+    def download(idx):
         t0 = time.time()
-        need = lidarstore.plan(cat, EPSG, [w for i in idx for w in windows(i)], gap_fill_only) if not offline else {}
+        need = lidarstore.plan(cat, EPSG, [w for i in idx for w in windows(i)]) if not offline else {}
         miss = {u: b - lidarstore.held(u) for u, b in need.items()}
         miss = {u: b for u, b in miss.items() if b}
         nb = sum(len(b) for b in miss.values())
-        print(f"lidar{' (gap fill)' if gap_fill_only else ''}: {len(need)} tiles, {sum(len(b) for b in need.values())} "
+        print(f"lidar: {len(need)} tiles, {sum(len(b) for b in need.values())} "
               f"blocks of 1 km needed; {nb} to download into {len(miss)} tile files ({time.time() - t0:.0f} s to plan)",
               flush=True)
         if not offline and not lidarstore.STORE_ONLY and miss:
@@ -261,6 +265,30 @@ elif (todo or repick) and cat is not None and store is not None:
             note.append(f"lidar downloads stopped: {stop[0]}")
         if fails:
             note.append(f"{len(fails)} lidar tiles not downloaded")
+    def further_down(idx):
+        """The surveys further down the list, one a window at a time, until each of the reaches' windows is full of
+        ground or the list ends (lidarstore.Down). The reaches whose windows are all full now."""
+        t0 = time.time()
+        who, wins, shapes_ = [], [], []
+        for i in idx:
+            for w, c in pieces(i):
+                who.append(i); wins.append(w); shapes_.append(c)
+        down = lidarstore.Down(cat, EPSG, wins, shapes_)
+        rnd = 0
+        while True:
+            miss = down.next()
+            if not miss:
+                break
+            rnd += 1
+            print(f"further down the list, round {rnd}: {sum(len(b) for b in miss.values())} blocks to download into "
+                  f"{len(miss)} tile files for the {len(wins) - len(down.filled)} of {len(wins)} windows still without "
+                  f"ground ({time.time() - t0:.0f} s)", flush=True)
+            fetch_all(miss, time.time())
+            if any(n_.startswith("lidar downloads stopped") for n_ in note):
+                break                                 # (the disk or the network: no use going on)
+        short = {who[k] for k in range(len(wins)) if k not in down.filled}
+        return [i for i in idx if i not in short]
+
     if offline:
         note.append("offline (NET_FAIL=1): no lidar downloaded")
     if todo:
@@ -333,14 +361,15 @@ if (todo or repick) and store is not None:
         print(f"traced {len(idx)} reaches in {time.time() - t0:.0f} s", flush=True)
     if todo:
         run(todo)
-    # the 1 m product's gaps (no tile, or no ground inside its tiles): those reaches once more, with the gap fill's
-    # blocks (USGS OPR and NOAA surveys) downloaded for them
+    # no ground in the surveys planned first (the newest over the reach by its outline, and one spare): the next ones down
+    # the list, whatever their source, until one has ground there; then those reaches once more
     gaps = [i for i in todo if res.get(i, ("",))[0] == "no_lidar"]
-    if gaps and cat is not None and not offline and (cat.units["src"] != "1m").any():
-        download(gaps, gap_fill_only=True)
-        run(gaps)
-        print(f"gap fill: {sum(res[i][0] != 'no_lidar' for i in gaps)} of {len(gaps)} reaches without the 1 m "
-              f"product's ground traced from USGS OPR or NOAA surveys", flush=True)
+    if gaps and cat is not None and not offline and not lidarstore.STORE_ONLY:
+        full = further_down(gaps)
+        if full:
+            run(full)
+        print(f"further down the list: {sum(res[i][0] != 'no_lidar' for i in full)} of {len(gaps)} reaches without ground "
+              f"in the surveys planned first traced from an older one", flush=True)
     # still no ground (no DEM there at all): a 2 m ground grid made from a public point cloud's ground points (PDAL)
     gaps = [i for i in todo if res.get(i, ("",))[0] == "no_lidar"]
     if gaps and cat is not None and not offline:
