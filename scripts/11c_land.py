@@ -606,7 +606,12 @@ if os.environ.get("LAND_WHO"):
     raise SystemExit(0)
 
 # ---- the pieces: every outline cut against every other ----
-lines = shapely.boundary(np.concatenate([[area], pad.geometry.values, flags.geometry.values, water,
+# (the owners' own rules of closed land inside a forest or a city's land, a condor sanctuary, a town's drinking water, are cut out of it too:
+# closedwaters.py's table, which the creeks and places read)
+import closedwaters
+SHUT = [(row_, polys([g_.buffer(-edge_)])[0]) for row_, g_, edge_ in closedwaters.areas(CRS, land=True) if g_.intersects(area)]
+SHUT = [(row_, g_) for row_, g_ in SHUT if not g_.is_empty]
+lines = shapely.boundary(np.concatenate([[area], pad.geometry.values, flags.geometry.values, [g_ for _, g_ in SHUT], water,
                                          cty.geometry.values if len(cty) else []]).astype(object))
 net = shapely.union_all(lines[~shapely.is_empty(lines)], grid_size=GRID_M)
 faces = np.asarray(shapely.get_parts(shapely.polygonize(shapely.get_parts(net))))
@@ -640,7 +645,6 @@ if len(flags):
 print(f"{len(faces):,} pieces cut; {int((hold >= 0).sum()):,} in PAD-US holdings, "
       f"{sum(map(bool, fl_of)):,} under access flags")
 # what else is recorded of the ground of each piece: an agency's own layer that speaks of access, and another record of the same holding
-# (and the owners' own rules of closed land, a city's drinking water: closedwaters.py's table, which the creeks and places read too)
 _un = [landwords.unit_key(u, "") for u, _ in units]
 _says, _src = pad.says.values == 1, pad.src.values
 heard = [[] for _ in range(len(pts))]
@@ -651,11 +655,9 @@ if len(pad):
         if g_ != h_ and acc[g_] in ("OA", "RA", "XA") and (_says[g_] or (_un[g_] and _un[g_] == _un[h_])):
             heard[p_].append((acc[g_], _src[g_]))
 
-import closedwaters
 shut_by = [[] for _ in range(len(pts))]
-for row_, g_, edge_ in closedwaters.areas(CRS, land=True):
-    core_ = g_.buffer(-edge_)
-    in_ = np.flatnonzero(shapely.within(pts, core_)) if core_.intersects(area) else []
+for row_, core_ in SHUT:
+    in_ = np.flatnonzero(shapely.within(pts, core_))
     if len(in_):
         d_ = dt.date.fromisoformat(row_["d"]) if row_.get("d") else None
         SRCS[row_["s"]] = [row_["s"], f"read {d_:%b} {d_.day}, {d_.year}" if d_ else ""]
