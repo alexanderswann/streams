@@ -60,6 +60,7 @@ import areaclip, netfetch, landsrc, landwords
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PADUS = "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0"
+CPAD = "https://gis.cnra.ca.gov/arcgis/rest/services/Boundaries/CPAD_AccessType/MapServer/0"
 COUNTIES = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1"
 FIELDS = ("FeatClass,Own_Type,Own_Name,Loc_Own,Mang_Type,Mang_Name,Loc_Mang,Des_Tp,Unit_Nm,State_Nm,Pub_Access,"
           "EsmtHldr,EHoldTyp")
@@ -157,7 +158,7 @@ shapely.prepare(area)
 W, S, E, N = gpd.GeoSeries([boxes], crs=CRS).to_crs(4326).total_bounds
 
 
-def arcgis(url, fields, what, where="1=1"):
+def arcgis(url, fields, what, where="1=1", also=()):
     """Every feature of an ArcGIS layer in the map's boxes, in the area's CRS, as 11_context.py's esri(): a page the
     server can't answer is asked for in smaller ones; the last good copy when the layer can't be read."""
     def fetch():
@@ -179,7 +180,8 @@ def arcgis(url, fields, what, where="1=1"):
                 return netfetch.once(feats) if short else feats
             short = short or len(js["features"]) < size
             off += len(js["features"])
-    feats = netfetch.last_good(f"land-{netfetch.key(url, where, fields, W, S, E, N, EPSG)}", fetch, what)
+    key_ = netfetch.key(url, where, fields, W, S, E, N, EPSG)
+    feats = netfetch.last_good(f"land-{key_}", fetch, what, also=[a + key_ for a in also])
     return gpd.GeoDataFrame.from_features(feats, crs=CRS) if feats else gpd.GeoDataFrame(geometry=[], crs=CRS)
 
 
@@ -236,6 +238,8 @@ if len(cty):
 # ---- PAD-US: fee holdings, easements, tribal and military boundaries ----
 def day(what, stated=""):
     """The day of a source as a card says it: its publisher's own, or else the day it was read (a last good copy's own day)."""
+    m = re.fullmatch(r"(20\d\d)(0[1-9]|1[0-2])", stated)          # "202612", as WeConservePA writes it
+    stated = f"{dt.date(int(m[1]), int(m[2]), 1):%b %Y}" if m else stated
     d = netfetch.stale(what) or dt.date.today()
     return f"as of {stated}" if stated else f"read {d:%b} {d.day}, {d.year}"
 
@@ -248,7 +252,7 @@ SRCS[PADNAME][1] = day("PAD-US land")
 # (accessareas.py, 2026-12-10), in PAD-US's fields: overlaps with PAD-US are settled by the ranking below
 import accesspoints, accessareas
 _extra = accessareas.holdings(set(accesspoints.area_states()), arcgis)
-pad["src"], pad["says"], pad["deal"] = PADNAME, 0, None
+pad["src"], pad["says"], pad["deal"], pad["right"] = PADNAME, 0, None, None
 if _extra is not None and len(_extra):
     pad = pd.concat([pad, _extra.to_crs(CRS)], ignore_index=True)
     for k_ in _extra.src.unique():
@@ -270,7 +274,7 @@ for xs in EXTRA:
     for c in FIELDS.split(","):
         if c not in xp:
             xp[c] = None
-    xp["extra"], xp["src"], xp["deal"] = xs["key"], xs["key"], None
+    xp["extra"], xp["src"], xp["deal"], xp["right"] = xs["key"], xs["key"], None, None
     xp["says"] = xp.Pub_Access.isin(["OA", "RA", "XA"]).astype(int)       # its own access field speaks for it
     SRCS[xs["key"]] = [f"{xs['name']} ({xs['publisher']})", day(xs["name"], xs["as_of"] if re.search(r"\d{4}", xs["as_of"] or "") else "")]
     pad = pd.concat([pad, xp[list(pad.columns)]], ignore_index=True)
@@ -287,7 +291,14 @@ if _right.any():
     pad.loc[_right, "EsmtHldr"] = pad.loc[_right, "Loc_Own"]
     pad.loc[_right, "EHoldTyp"] = pad.loc[_right, "Mang_Type"] = pad.loc[_right, "Own_Type"]
     pad.loc[_right, "Mang_Name"] = pad.loc[_right, "Own_Name"]
-    pad.loc[_right, ["FeatClass", "Own_Type", "Own_Name", "Loc_Own", "Des_Tp"]] = ["Easement", "UNK", None, None, "CONE"]
+    pad.loc[_right, ["FeatClass", "Own_Type", "Own_Name", "Loc_Own"]] = ["Easement", "UNK", None, None]
+    pad.loc[_right, "Des_Tp"] = np.where(pad.loc[_right, "Unit_Nm"].str.contains(r"(?i)conserv|preserv|deed", regex=True), "CONE", "OTHE")
+# and an easement is nobody's public land for its owner type: PAD-US puts the holder's there ("JNT", "STAT") on the farms of whole counties
+_typed = pad.FeatClass.eq("Easement") & pad.Own_Type.isin([*PUBLIC, "NGO"]) & ~np.array([landwords.owns_under(*(
+    x if isinstance(x, str) else None for x in r)) for r in zip(pad.Own_Type, pad.Loc_Own, pad.EsmtHldr, pad.EHoldTyp, pad.Des_Tp)], bool)
+if _typed.any():
+    print(f"land rules: {int(_typed.sum()):,} easements whose owner type is only their holder's: on private land")
+    pad.loc[_typed, ["Own_Type", "Own_Name", "Loc_Own"]] = ["UNK", None, None]
 FC = pad.FeatClass.values
 fee, ease, procl = FC == "Fee", FC == "Easement", FC == "Proclamation"
 own = pad.Own_Type.fillna("UNK").values
@@ -324,9 +335,19 @@ rank = rank + np.where(pad.extra.values != "", 5e11, 0)       # a land_sources.c
 pad["cls"], pad["typ"], pad["acc"] = cls, typ, acc
 print(f"PAD-US 4.1: {len(pad):,} holdings in the boxes:", pad.groupby(["FeatClass", "cls"]).size().to_dict())
 
-# ---- 11_context.py's restricted and closed holdings: the reaches' access flags ----
+# ---- 11_context.py's restricted and closed holdings: the reaches' access flags. CPAD's are read whole here (or 11_context.py's kept copy of
+# the same answer): its file leaves out the ones under 2,000 m2, and 283 closed or restricted holdings of water districts and the like in
+# and around Los Angeles said "Open to the public" for it ----
 fp = f"{MAP_OUT}/context/cpad_restricted.gpkg"
-if os.path.exists(fp):
+cpad = None
+if has("cpad"):
+    try:
+        cpad = arcgis(CPAD, "ACCESS_TYP,UNIT_NAME,MNG_AGNCY", "CPAD", "ACCESS_TYP <> 'Open Access'", also=("esri-",))
+    except Exception as e:      # noqa: BLE001 (no network and no copy)
+        netfetch.note(f"CPAD's holdings by access not read ({netfetch.reason(e)}): the flags of 11_context.py's file, without the small ones")
+if cpad is not None and len(cpad):
+    flags = cpad[["ACCESS_TYP", "UNIT_NAME", "geometry"]].reset_index(drop=True)
+elif os.path.exists(fp):
     flags = gpd.read_file(fp).to_crs(CRS)
 else:
     netfetch.note("no context/cpad_restricted.gpkg (11_context.py not run): the land layer shows no access flags")
@@ -521,6 +542,9 @@ for h, r in enumerate(pad.itertuples()):
         hn = CANON.get((ht, st, hn.lower()), hn)
         if hn:
             p["h"] = s_(hn)
+        words_ = landwords.right_words(r.Des_Tp, r.right)
+        if words_ != "a conservation easement":
+            p["z"] = s_(words_)        # a farm easement, an access easement, a right of way: said as what it is
         if ht in NAMED:
             who = f"easement|{ht}|{st}|{named(r.EsmtHldr)}|{hc}"
         if d and "d" not in p:
@@ -580,6 +604,7 @@ if len(flags):
 print(f"{len(faces):,} pieces cut; {int((hold >= 0).sum()):,} in PAD-US holdings, "
       f"{sum(map(bool, fl_of)):,} under access flags")
 # what else is recorded of the ground of each piece: an agency's own layer that speaks of access, and another record of the same holding
+# (and the owners' own rules of closed land, a city's drinking water: closedwaters.py's table, which the creeks and places read too)
 _un = [landwords.unit_key(u, "") for u, _ in units]
 _says, _src = pad.says.values == 1, pad.src.values
 heard = [[] for _ in range(len(pts))]
@@ -589,6 +614,15 @@ if len(pad):
         h_ = hold[p_]
         if g_ != h_ and acc[g_] in ("OA", "RA", "XA") and (_says[g_] or (_un[g_] and _un[g_] == _un[h_])):
             heard[p_].append((acc[g_], _src[g_]))
+
+import closedwaters
+for row_, g_, edge_ in closedwaters.areas(CRS):
+    core_ = g_.buffer(-edge_)
+    in_ = np.flatnonzero(shapely.within(pts, core_)) if core_.intersects(area) else []
+    if len(in_):
+        SRCS[row_["s"]] = [row_["s"], ""]
+        for p_ in in_:
+            heard[p_].append(("XA", row_["s"]))
 
 says = [None] * len(faces)          # (code, its source, (another code, its source) or None)
 for i in range(len(faces)):

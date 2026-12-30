@@ -15,7 +15,7 @@
     {c: "#2f9e44", e: "#2b8a3e", f: 0.42, t: "Public land", w: "mostly open; tap it for its rules", lc: "#1e6b30"},
     {c: "#1098ad", e: "#0b7285", f: 0.42, t: "Conservation land", w: "often open; tap it for its rules", lc: "#0b7285"},
     {c: "#7048e8", e: "#5f3dc4", f: 0.38, t: "Tribal land", w: "the tribe's rules apply; ask for its permit", lc: "#5f3dc4"},
-    {c: "#e03131", e: "#e03131", f: 1, t: "Private land", w: "ask the owner", lc: "#c92a2a"}];
+    {c: "#e03131", e: "#e03131", f: 1, t: "Private land", w: "or no public land recorded: ask the owner", lc: "#c92a2a"}];
   // a town's, county's or other public body's parcel by its owner's name (publicowner.py), which PAD-US lacks
   const PUB = {c: "#b7e4c0", e: "#2b8a3e", f: 0.85, t: "Publicly owned land", w: "access not recorded", lc: "#1e6b30"};
   // military land (x on a piece: 11c_land.py, landwords.military): drawn as private land is, in grey; never "public", never "open"
@@ -94,6 +94,13 @@
   const source = i => { const t = D && D.t && D.t[i]; return t ? t[0] + (t[1] ? ", " + t[1] : "") : ""; };
   const brief = i => { const t = D && D.t && D.t[i]; return t ? t[0].replace(/ \((?!CCED).*$/, "").replace(/ \[[^\]]*\]/, "") : "another record"; };
   const SAID = {OA: "open to the public", RA: "open with rules or by permit", XA: "closed to the public"};
+  // what kind of easement: only a conservation easement is called one (z: 11c_land.py, landwords.right_words)
+  const right = p => S(p.z) || "a conservation easement";
+  const cap = t => t ? t[0].toUpperCase() + t.slice(1) : "";
+  // land no list and no record says anything of: not known to be private, to be treated so
+  const bare = p => p.c === 3 && !p.x && !p.a && !p.e && !S(p.n) && !S(p.o) && !arr(p.g).length;
+  const madeOn = () => { const m = D && /^(\d{4})-(\d\d)-(\d\d)/.exec(D.built || "");
+    return m ? `${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m[2] - 1]} ${+m[3]}, ${m[1]}` : ""; };
   // whose word the access is, where it isn't the holding's own record, and the record that says otherwise (v: 11c_land.py, landwords.careful)
   function whoSays(p) {
     const v = arr(p.v);
@@ -133,30 +140,30 @@
     if (!D) return `<div class="pp lp"><strong>${swatch(look(p))}${esc(look(p).t)}</strong>` +
       `<div class="dm" style="margin-top:4px">Its owner and access records haven't loaded (no connection?). Tap it again in a moment.</div></div>`;
     const k = look(p), easement = !!p.e, name = S(p.n), own = S(p.o), from = source(p.s);
-    const title = p.x ? k.t : p.c === 3 ? (easement ? "Private land under a conservation easement" : "Private land") : p.u !== undefined && p.u !== null ? "Private land open by agreement" : k.t;
+    const title = p.x ? k.t : p.c === 3 ? (easement ? "Private land under " + right(p) : bare(p) ? "No public land recorded here" : "Private land") : p.u !== undefined && p.u !== null ? "Private land open by agreement" : k.t;
     const o = p.k !== undefined && p.k !== null ? D.o[p.k] : null;
-    const site = siteNote(lat, lon);
+    const site = siteNote(lat, lon), ask = bare(p) ? "treat it as private and ask" : "ask";
     const contact = o ? `<a href="${esc(o[1])}" target="_blank" rel="noopener">${esc(o[0])} ↗</a>` + (o[2] ? `<br>${tel(o[2])}` : "") : "";
     // (<strong>, not <b>: the phone placement, map_phone.js and map3d.html, keeps the part down to a popup's first <b>
     // in view; here all of it is what matters, the owner and the record at its foot)
     return `<div class="pp lp"><strong>${swatch(k)}${esc(title)}</strong>` + site +
       (p.x ? `<div class="dw">${site ? "Beyond the site: closed" : "Closed"} unless the base says otherwise; ask the base</div>` :
-       p.c === 3 ? `<div class="dw">${site ? "Beyond the site: ask" : "Ask"} the owner before you fish or cross it</div>` : "") +
+       p.c === 3 ? `<div class="dw">${site ? "Beyond the site: " + ask : cap(ask)} the owner before you fish or cross it</div>` : "") +
       (name ? `<div class="dw">${esc(name)}</div>` : "") + `<table>` +
       row("Owner", own ? `${esc(own)}${p.q ? `<div class="dm">as ${esc(brief(p.s))} files it; its name is a members' club's</div>` : ""}` :
         S(p.w) ? `${esc(S(p.w))}<div class="dm">No source gives its name</div>` : "") +
       row(own ? "Managed by" : "Manager", esc(S(p.m))) + row("Public use", esc(S(p.u))) +
-      (easement ? row("Easement", p.h !== undefined && p.h !== null ? "Held by " + esc(S(p.h)) : "A conservation easement") : "") +
+      (easement ? row("Easement", p.h !== undefined && p.h !== null ? (S(p.z) ? cap(esc(S(p.z))) + ", held by " : "Held by ") + esc(S(p.h)) : cap(esc(right(p)))) : "") +
       row("Kind", esc(S(p.d))) + (p.c === 3 && !p.a && !arr(p.g).length ? "" : row("Access", accessText(p))) +
       row("Contact", contact) +
       (p.c === 3 && !p.x ? record(p.y, lat, lon, own ? "Record" : "Owner", own ? "" : "Look it up in") : "") +
       `</table><div class="dm">${from ? "Names and outlines: " + esc(from) : "On none of this map's lists of public and conservation land: " + esc((D.t || []).map((_, i) => brief(i)).join(", ") || D.src)}` +
-      `; outlines are approximate, not a survey</div></div>`;
+      `; outlines are approximate, not a survey${madeOn() ? "; layer made " + madeOn() : ""}</div></div>`;
   }
   function tip(p) {
     if (!D) return "";
     const k = look(p), n = S(p.n) || S(p.o) || S(p.m) || S(p.h);
-    return `<b>${esc(p.x ? `${k.t}: ${k.w}` : p.c === 3 ? (p.e ? "Private: conservation easement" : "Private land: ask the owner") : k.t)}</b>${n ? "<br>" + esc(n) : ""}` +
+    return `<b>${esc(p.x ? `${k.t}: ${k.w}` : p.c === 3 ? (p.e ? "Private: " + right(p).replace(/^an? /, "") : bare(p) ? "No public land recorded: treat it as private" : "Private land: ask the owner") : k.t)}</b>${n ? "<br>" + esc(n) : ""}` +
            (arr(p.g).length ? `<br><span class="warn">⚠ ${esc(D.g[arr(p.g)[0]][0])}</span>` : "");
   }
   // a parcel's popup: q is {n: its owner's name (an index), src, y: its county, pb: publicowner.kind(), eh and ep, or i: the easement on it},
@@ -168,11 +175,11 @@
     const site = siteNote(lat, lon), k = PBS[q.pb], water = !q.pb && WATERCO.test(nm);
     const ask = q.pb === 2 ? "Closed unless the base says otherwise: ask the base" : q.pb === 3 ? "The tribe's rules apply, and you may need its permit: ask the tribe" :
       q.pb ? "Public access not recorded: check with the owner" : water ? "A water company's land, often closed to guard the supply: ask the company" : "Ask the owner";
-    const ez = q.eh != null ? [q.eh, q.ep] : q.i != null && P.ez && P.ez[q.i] || null;
+    const ez = q.eh != null ? [q.eh, q.ep, q.ek] : q.i != null && P.ez && P.ez[q.i] || null;
     return `<div class="pp lp"><strong>${q.pb ? swatch(q.pb === 1 ? "pb" : q.pb === 2 ? "mil" : 2) + k.t : swatch(3) + "Private land"}</strong>${site}<div class="dw">` +
       `${site ? "Beyond the site: " + ask[0].toLowerCase() + ask.slice(1) : ask} before you fish or cross it</div><table>` +
       row("Owner", nm ? esc(nm) : `<span class="dm">Withheld by law at the owner's request</span>`) +
-      (ez ? row("Easement", `${+ez[1] ? "A conservation easement on part of it" : "A conservation easement"}${ez[0] ? ", held by " + esc(ez[0]) : ""}` +
+      (ez ? row("Easement", `${cap(esc(ez[2] || "a conservation easement"))}${+ez[1] ? " on part of it" : ""}${ez[0] ? ", held by " + esc(ez[0]) : ""}` +
         `<div class="dm">The owner keeps the land: an easement doesn't open it to the public</div>`) : "") +
       row("Source", `${esc(ds)} (${esc(pub)})${asof ? (/^read /.test(asof) ? ", " : ", as of ") + esc(asof) : ""}` +
                     `<div class="dm">${terms ? `<a href="${esc(terms)}" target="_blank" rel="noopener">${esc(lic)} ↗</a>` : esc(lic)}</div>`) +
@@ -188,7 +195,7 @@
     `<div>${swatch("mil")}<b>${MIL.t}</b>: ${MIL.w}</div>` +
     `<div>${swatch("pb")}<b>Town, county or other public owner</b>: ${PUB.w}</div>` +
     `<div><svg width="15" height="11" style="vertical-align:-1px;margin-right:6px"><rect x="1" y="1" width="13" height="9" fill="none" stroke="${FLAG}" stroke-width="1.8" stroke-dasharray="3 2"/></svg>No public access or restricted</div>` +
-    `<div class="dm">Owners' names once zoomed in, from county and state records; tap the land for the source</div></div>`;
+    `<div class="dm">Owners' names once zoomed in, from county and state records; tap the land for the source${madeOn() ? ". Layer made " + madeOn() : ""}</div></div>`;
   function showKey(parent, on) {
     if (!parent) return;
     let el = parent.querySelector(".landkey");

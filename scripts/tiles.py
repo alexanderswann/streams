@@ -330,7 +330,7 @@ def land(src, out):
             g.append(shp)
             pb = {"pb": f[6]} if len(f) > 6 else {}
             ez = (P.get("ez") or {}).get(str(i_))           # the easement it lies on: its holder, and whether on part of it only
-            pr.append({"n": f[3], "src": f[4], "y": f[5], "nm": nm, **pb, **({"eh": ez[0], "ep": ez[1]} if ez else {})})
+            pr.append({"n": f[3], "src": f[4], "y": f[5], "nm": nm, **pb, **({"eh": ez[0], "ep": ez[1]} if ez else {}), **({"ek": ez[2]} if ez and len(ez) > 2 else {})})
             if nm:
                 lg.append(shapely.Point(f[2] / 1e5, f[1] / 1e5))
                 lp.append({"t": nm, **pb})

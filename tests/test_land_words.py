@@ -59,6 +59,16 @@ for x in ("Village of Mossy Pines", "Doe Jane", "Fernvale Village Shops LLC", "V
 assert [po.kind(x) for x in ("Department Of Military Affairs", "United States Navy", "U S Army Corps of Engineers", "Salvation Army", "Army Navy Store Inc")] == [2, 2, 1, 0, 0]
 assert [po.kind(x) for x in ("Eastern Band Of Cherokee Indians", "Pit River Tribe", "Mossy Indian Nation", "Tribe Properties LLC", "Doe Cherokee Jane", "Red Men Tribe Lodge")] == [3, 3, 3, 0, 0, 0]
 
+# ---- an easement: whose land it is on, and what kind it is ----
+assert not w.owns_under("JNT", "JNT", "Fernvale County", "LOC", "AGRE") and not w.owns_under("STAT", "STAT", "Fernland", "STAT", "CONE")
+assert not w.owns_under("LOC", "Local", "Fernvale Township", "LOC") and not w.owns_under("NGO", "Non-Governmental Organization", "Fernvale Land Trust", "NGO")
+assert not w.owns_under("FED", "USDA FOREST SERVICE", "Forest Service Region 06", "FED") and not w.owns_under("STAT", "Commonwealth of Virginia", "Commonwealth of Virginia", "STAT")
+assert not w.owns_under("LOC", None, "Fernvale Township", "LOC") and not w.owns_under("LOC", "City Land", "x", "LOC") and not w.owns_under("STAT", "Other State Land", "", "UNK")
+assert w.owns_under("LOC", "Town of Fernvale", "Vermont Land Trust", "NGO", "CONE") and w.owns_under("STAT", "VT Department of Fish and Wildlife", "USDA Natural Resource Conservation Service", "FED")
+assert w.owns_under("NGO", "The Nature Conservancy", "VT Housing and Conservation Board", "STAT") and w.owns_under("STAT", "University of Fernland", "Fernvale Land Trust", "NGO")
+assert [w.right_words(*x) for x in (("CONE",), ("AGRE",), ("OTHE",), (None,), (None, "a right of way"))] == \
+    ["a conservation easement", "a farm easement", "an easement", "an easement", "a right of way"]
+
 # ---- the agencies' own layers: an agreement isn't an easement, a list of hunting areas says nothing of fishing ----
 src = {s["key"]: s for s in accessareas.SOURCES}
 yale = src["CT areas open for hunting"]["fn"]({"HuntAName": "Fernvale Forest (Owned By Fernvale University)", "Property_Type": "Permit-Required Area"})
@@ -70,6 +80,13 @@ cdfw = lambda own, acc: src["CDFW lands"]["fn"]({"Name": "Fernvale Conservation 
 assert (cdfw("No", "Closed")["FeatClass"], cdfw("No", "Closed")["Own_Type"], cdfw("No", "Closed")["Pub_Access"]) == ("Easement", "PVT", "XA")      # a ranch, not the state's
 assert (cdfw("Yes", "Open; Refer to regulations")["FeatClass"], cdfw("Yes", "Open; Refer to regulations")["Pub_Access"]) == ("Fee", "OA")
 assert [src["ODFW wildlife areas and A&H"]["fn"]({"OpenAccess": v})["Pub_Access"] for v in (1, 2, 0, 9, None)] == ["OA", "RA", "UK", "UK", "UK"]
+blm = lambda tp, who="BL", acc="PUBLIC": src["BLM Oregon easements"]["fn"]({"ESMTROW_TP": tp, "RGT_HOLDER": who, "ACCESS_ESMTROW": acc})
+assert blm("RROW") is None and blm("RWP") is None and blm("ROW", "PVI") is None and blm("ESMT", acc="ADMIN") is None and blm("RROW", "PVI", "NA") is None
+assert (blm("ROW")["right"], blm("ESMT")["right"], blm("ESMT", acc="MIXED")["Pub_Access"]) == ("a right of way", "an access easement", "RA")
+assert accessareas._kind("Fishing Easements") == "a fishing easement" and accessareas._kind("Access Easement") == "an access easement" and accessareas._kind(None) is None
+farm = next(s for s in landsrc.sources() if s["key"] == "pa_conserved_farms")
+f_ = landsrc.holdings(farm, [{"sitename": "Fernvale Farm #1", "eholdtype": "Joint", "esmthldr": "Fernvale County", "pub_access": "Closed"}])[0]
+assert (f_["FeatClass"], f_["Own_Type"], f_["Des_Tp"], f_["Pub_Access"], f_["EHoldTyp"]) == ("Easement", "PVT", "AGRE", "XA", "JNT")
 deep = next(s for s in landsrc.sources() if s["key"] == "ct_deep_property")
 said = lambda v: landsrc.holdings(deep, [{"PROPERTY": "Fernvale", "AV_LEGEND": v}])[0]["Pub_Access"]
 assert [said(v) for v in ("State Forest", "State Park Trail", "Water Access", "Wildlife Area", "Wildlife Sanctuary", "Fish Hatchery", "Flood Control")] == ["OA", "OA", "OA", "RA", None, None, None]
@@ -81,7 +98,7 @@ good = {"s": S, "g": [["No Public Access", "", ""]], "t": [["PAD-US 4.1 (USGS)",
         "f": [{"c": 3, "x": 1, "a": "M", "n": 0, "m": 1, "d": 2, "s": 0}, {"c": 2, "a": "T", "n": 3, "d": 4, "s": 0}, {"c": 3, "a": "C", "n": 5, "o": 6, "s": 0, "q": 1},
               {"c": 0, "a": "OA", "o": 6, "s": 0}, {"c": 0, "a": "XA", "o": 6, "g": [0], "s": 0}, {"c": 3}]}
 assert land_says.broken(good) == [], land_says.broken(good)
-bad = [(0, dict(c=0, a="OA", x=0)), (0, dict(a="OA")), (1, dict(a="OA")), (1, dict(c=0)), (2, dict(c=0, a="OA")), (4, dict(a="OA")), (3, dict(o=7)), (3, dict(s=None))]
+bad = [(0, dict(c=0, a="OA", x=0)), (0, dict(a="OA")), (1, dict(a="OA")), (1, dict(c=0)), (2, dict(c=0, a="OA")), (4, dict(a="OA")), (3, dict(o=7)), (3, dict(s=None)), (3, dict(e=1, o=None, h=6)), (3, dict(e=1, h=6))]
 for i, ch in bad:
     L = json.loads(json.dumps(good))
     L["f"][i].update(ch)
@@ -94,10 +111,10 @@ assert len(land_says.parcels(P)) == 1
 # ---- the cards ----
 if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     js = open(os.path.join(HERE, "..", "scripts", "map_land.js")).read()
-    LAND = {"src": "PAD-US 4.1 (USGS); Another list", "s": S + ["Yale", "State of Fernland", "Fernvale State Forest", "A city or town", "Open to hunters with a permit", "Fernvale Land Trust"],
+    LAND = {"src": "PAD-US 4.1 (USGS); Another list", "s": S + ["Yale", "State of Fernland", "Fernvale State Forest", "A city or town", "Open to hunters with a permit", "Fernvale Land Trust", "a farm easement", "a right of way"], "built": "2026-12-30",
             "t": [["PAD-US 4.1 (USGS)", "read Dec 3, 2026"], ["Fernvale Forests (Fernvale DEP)", "as of 2026"]], "o": [], "y": [["Mossy County, VA", "", "", ""]], "g": [["No Public Access", "Fernvale Marsh", ""]], "f": []}
     PARC = {"s": ["Town of Fernvale", "Doe Jane", "Fernvale Water Co", "Eastern Band Of Cherokee Indians", "Department Of Military Affairs"],
-            "src": [["NC Parcels", "Fernland GIS", "public", "read Dec 18, 2026", "", "k"]], "ez": {"1": ["Fernvale Land Trust", 1]}, "f": []}
+            "src": [["NC Parcels", "Fernland GIS", "public", "read Dec 18, 2026", "", "k"]], "ez": {"1": ["Fernvale Land Trust", 1], "4": ["Fernvale County", 0, "a farm easement"]}, "f": []}
     ask = "var window = {LAND: %s, PARCELS: %s}, document = {};\n%s\n" % (json.dumps(LAND), json.dumps(PARC), js) + """
     // (the tables load once in a page; here they are in the window already)
     var out = {}, L = window.landLoad(), pop = p => window.landPopup(p, 38, -78), par = q => window.landParcelPopup(q, 38, -78);
@@ -106,6 +123,7 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     out.forest = pop({c: 0, a: "OA", n: 10, o: 9, s: 0, v: [1]}); out.both = pop({c: 0, a: "XA", n: 10, o: 9, s: 0, v: [1, "OA", 0]});
     out.club = pop({c: 3, a: "C", n: 5, o: 6, s: 0, q: 1, v: [0, "OA", 0]}); out.nobody = pop({c: 0, a: "OA", w: 11, s: 0}); out.hunt = pop({c: 3, a: "H", o: 8, u: 12, s: 1});
     out.flag = pop({c: 0, a: "XA", g: [0], o: 9, s: 0, v: [0, "OA", 0]}); out.plain = pop({c: 3, y: 0}); out.ease = pop({c: 3, e: 1, h: 13, a: "XA", s: 0});
+    out.farm = pop({c: 3, e: 1, h: 13, z: 14, a: "XA", s: 0}); out.way = pop({c: 3, e: 1, z: 15, a: "UK", s: 0}); out.baretip = window.landTip({c: 3, y: 0}); out.farmpar = par({n: 1, src: 0, y: 0, i: 4});
     out.town = par({n: 0, src: 0, y: 0, pb: 1, i: 0}); out.doe = par({n: 1, src: 0, y: 0, i: 1}); out.tile = par({nm: "Doe Jane", src: 0, y: 0, eh: "", ep: 0});
     out.water = par({n: 2, src: 0, y: 0, i: 2}); out.trust = par({n: 3, src: 0, y: 0, pb: 3, i: 3}); out.guard = par({n: 4, src: 0, y: 0, pb: 2, i: 4});
     JSON.stringify(out)"""
@@ -123,6 +141,10 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     assert "A city or town" in o["nobody"] and "No source gives its name" in o["nobody"]
     assert "To hunters only" in o["hunt"] and "with a permit" in o["hunt"] and "asement" not in o["hunt"] and "Fernvale Forests (Fernvale DEP), as of 2026" in o["hunt"], o["hunt"]
     assert "No Public Access: Fernvale Marsh" in o["flag"] and "Another record of it lists it as open" in o["flag"], o["flag"]
+    assert "No public land recorded here" in o["plain"] and "Treat it as private and ask the owner" in o["plain"] and "layer made Dec 30, 2026" in o["plain"], o["plain"]
+    assert "Private land under a conservation easement" in o["ease"] and "Private land under a farm easement" in o["farm"] and "A farm easement, held by Fernvale Land Trust" in o["farm"], o["farm"]
+    assert "Private land under a right of way" in o["way"] and "onservation" not in o["way"].split("Names and outlines")[0] and "No public land recorded" in o["baretip"], o["way"]
+    assert "A farm easement, held by Fernvale County" in o["farmpar"] and "conservation easement" not in o["farmpar"], o["farmpar"]
     assert "On none of this map" in o["plain"] and "PAD-US 4.1, Fernvale Forests" in o["plain"], o["plain"]
     assert "Held by Fernvale Land Trust" in o["ease"] and "Closed to the public" in o["ease"]
     assert "Publicly owned land" in o["town"] and "Public access not recorded: check with the owner" in o["town"] and ", read Dec 18, 2026" in o["town"]

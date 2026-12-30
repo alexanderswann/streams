@@ -3,6 +3,7 @@ and 11d_parcels.py, in a build's output):
   - military land (landwords.military on the names and the kind the card prints) is drawn and worded as military, never public, never open;
   - tribal land says the tribe's rules, never "open to the public";
   - land that an agency's record closes ("No Public Access"), a club's, an association's or a firm's land filed as public, a golf course: never "open";
+  - an easement is public land only where a public body is named as the owner under it, and that isn't the holder;
   - private land is never "open to the public"; no owner reads "a city or town" or "THOMPSON, TOWN OF"; every holding names its source;
   - every parcel of a public body, a base or a tribe is marked by its owner's name (publicowner.kind), so none is worded as a private owner's.
 FAILS (exit 1) on any of these. The published site has no land_data.js (land.pmtiles holds the shapes), so its maps are read from the build's
@@ -41,6 +42,8 @@ def broken(L):
             what = "a club's or a firm's by name, and open to the public"
         elif a == "OA" and W.golf(n):
             what = "a golf course, and open to the public"
+        elif p["c"] == 0 and p.get("e") and (not o or W.TYPE_WORD.match(o) or o == S(p.get("h"))):
+            what = "public land only by the type of its easement's holder"
         elif p["c"] == 3 and a == "OA":
             what = "private land, open to the public"
         elif p.get("a") and p.get("s") is None:

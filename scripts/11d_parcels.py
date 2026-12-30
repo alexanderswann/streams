@@ -146,7 +146,7 @@ for f in L["f"]:
             priv_y.append(f["y"])
             if f.get("e"):
                 ease.append(priv[-1])
-                ease_h.append(L["s"][f["h"]] if f.get("h") is not None else "")
+                ease_h.append((L["s"][f["h"]] if f.get("h") is not None else "", L["s"][f["z"]] if f.get("z") is not None else ""))
 priv = gpd.GeoSeries(priv, crs=4326).to_crs(CRS)
 priv_y = np.asarray(priv_y)
 ptree = shapely.STRtree(priv.values)
@@ -155,7 +155,8 @@ etree = shapely.STRtree(ease)
 
 
 def easements(geoms):
-    """For each parcel, (the holder of the easement on most of it, whether on part of it only), or None. An easement counts from a tenth
+    """For each parcel, (the holder of the easement on most of it, whether on part of it only, what kind it is where it isn't a
+    conservation easement), or None. An easement counts from a tenth
     of the parcel, or 2 acres of it."""
     out = [None] * len(geoms)
     if not len(ease) or not len(geoms):
@@ -169,7 +170,8 @@ def easements(geoms):
     for i, d in by.items():
         whole, x = shapely.area(geoms[i]), sum(d.values())
         if x >= min(0.1 * whole, 8094):
-            out[i] = (max(d, key=d.get), x < 0.9 * whole)
+            h, z = max(d, key=d.get)
+            out[i] = (h, x < 0.9 * whole, z)
     return out
 here = set(cty_names[i] for i in set(priv_y.tolist()))
 
@@ -540,7 +542,7 @@ for src in SRC:
         if not rings or lab.is_empty:
             continue
         if held[i]:
-            under[str(len(out))] = [held[i][0], int(held[i][1])]
+            under[str(len(out))] = [held[i][0], int(held[i][1])] + ([held[i][2]] if held[i][2] else [])
         out.append([rings, round(lab.y * 1e5), round(lab.x * 1e5), s_(name), si, int(on[i])])
         yn.setdefault(cty_names[int(on[i])], [0, 0])[0 if name else 1] += 1
         kept += 1

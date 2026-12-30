@@ -119,6 +119,9 @@ NO_ONE = re.compile(r"(?i)^(?:land trusts?|county ?/ ?local government|local(?: 
 OFFICE_UNIT = re.compile(r"(?i)\bfield office\b|\bdistrict office\b|\bregional office\b")
 # a record filed as owned land whose own name says it is a right on somebody else's ("NC Land and Water Fund Conservation Agreement")
 RIGHT_ON = re.compile(r"(?i)\b(?:easements?|conservation agreement|deed restrict\w*|preservation restriction)\b")
+# an easement's owner field that only says the kind of its holder ("STAT", "JNT", "Local"): PAD-US has no owner there
+TYPE_WORD = re.compile(r"(?i)^(?:stat|state|loc|local|jnt|joint|fed|federal|us|dist|ngo|pvt|private|trib|unk|unkl|unknown|none|"
+                       r"non-?governmental organization|(?:city|county|state|federal|local|joint|other|unknown)\b.*\b(?:land|government|ownership|owner)|joint owners?)?$")
 OWNED_BY = re.compile(r"(?i)\s*\(owned by ([^)]+)\)")
 
 
@@ -151,6 +154,27 @@ def unit_key(name, owner):
     """Two records' spellings of one holding under one owner: "Airline State Park Trail (North Trail)" and "... (Northern Section)" stay two."""
     n = re.sub(r"[^a-z0-9]+", " ", str(name or "").lower()).strip()
     return (n, re.sub(r"[^a-z0-9]+", " ", str(owner or "").lower()).strip()) if n else None
+
+
+def owns_under(own_type, owner, holder, holder_type, des=None):
+    """Does an easement's record name a public body, a tribe or a land trust as the owner of the land under it? Not by the owner's type
+    alone: on most records that is the holder's (a county's farm easement on private land: "JNT", "STAT"), and nobody holds an easement on
+    his own land."""
+    o = re.sub(r"\s+", " ", owner or "").strip()
+    if TYPE_WORD.match(o) or NO_ONE.match(o):
+        return False
+    key = lambda x: re.sub(r"[^a-z]", "", re.sub(r"(?i)\b(?:us|u\.s\.|usda|the|of|department|dept)\b", "", x or "").lower())
+    return not (key(o) == key(holder) or own_type == "FED" and holder_type == "FED")
+
+
+# what kind of right it is, by PAD-US's designation; an agency's own layer says it itself (accessareas.py, right)
+RIGHTS = {"CONE": "a conservation easement", "AGRE": "a farm easement", "FORE": "a forest easement", "HCAE": "a historic easement",
+          "RANE": "a ranch easement", "RECE": "a recreation or education easement"}
+
+
+def right_words(des, said=None):
+    """"a conservation easement" only where the record says so, else its own kind, else "an easement"."""
+    return said if isinstance(said, str) and said else RIGHTS.get(des if isinstance(des, str) else "", "an easement")
 
 
 def easement_name(name):
