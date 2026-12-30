@@ -93,4 +93,15 @@ def check(marks, some=None):
 assert check(None).ok, check(None).to_dict()
 assert not check({str(i) for i in range(10)}).ok and "miles" in check({str(i) for i in range(10)}).why          # 6 of 10 miles off the state's line
 assert not check(set()).ok and "waters" in check(set()).why
+# a short line on long reaches (Peters Mill Creek VA: 1.2 miles on reaches of 5.9 and 3.1, so 8 and 23 %): its creek is marked, as part of the stretch
+lg = gpd.GeoDataFrame(dict(sid=["a:l0", "a:l1", "a:l2", "a:l3"], name=["Peters Mill Creek", "Peters Mill Creek", "Mill Run", "Peters Mill Creek"], in_lake=False, area_km2=10.0),
+                      geometry=[line(0, 0, 9.5), line(9.5, 0, 5), LineString([(9.5 * KM, 0), (9.5 * KM, 900)]), line(14.5, 0, 6)], crs=CRS)
+rec_ = lambda *g_, **kw: gpd.GeoDataFrame(dict(Name=["Peters Mill Creek"] * len(g_), **kw), geometry=[x_.buffer(25) for x_ in g_], crs=CRS)
+mk = lambda r_: stocked.marked(lg, r_, waternames.same_water, C["norm"], CRS)
+short = mk(rec_(line(8.75, 0, 1.9)))
+assert sorted(short.i) == [0, 1] and set(short["where"]) == {"part"} and short.share.max() < stocked.STOCK_OWN_SHARE, short
+assert not len(mk(rec_(line(9.47, 0, .02))))                                      # a line that only crosses there marks nothing
+assert sorted(mk(rec_(line(8.75, 0, 1.9), line(9.5, 0, 5))).i) == [1, 1]          # its creek marked by the rule itself: nothing is added
+two = mk(rec_(line(8.75, 0, 1.9), line(8.75, 0, 1.9), year=[Y, Y - 4]))
+assert set(two.k) == {0}, two                                                     # the newest year's mark stands, no older one beside it
 print("ok: a stocking marks the reaches on its line, a site or a name is somewhere on the creek, and the card and the score agree")

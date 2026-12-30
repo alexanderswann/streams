@@ -325,6 +325,8 @@ STOCK_SHARE = 0.5      # of a reach's line a stocked line must lie along (within
 STOCK_OWN_SHARE = 0.25  # ... or this much where the stocked line names the reach's own creek (same_water)
 STOCK_M = 30.0          # read this far from the stocked lines (themselves buffered 25 m: troutdata._stocked)
 STOCK_PT_M = 3000.0     # a stocking site counts for its creek, by name, this far along it
+STOCK_LEFT_SHARE = 0.25 # a line that marks no reach by these: the reaches of its creek's name that hold this much of what the line covers
+STOCK_LEFT_M = 150.0    # ... where it covers this much of them in all (less is a line that crosses a mouth)
 WHOLE_SHARE = 0.75     # from this much of a reach's line up the record is the whole reach's; less is "part of this stretch"
 SAME_CREEK_M = 150.0   # lines of one name closer than this are one creek (a point's record stays on the creek nearest it)
 
@@ -339,6 +341,8 @@ def marked(s, rec, same_water, norm, CRS):
     lines are taken together, the newest year's first (a reach is a year's where the lines of that year and later pass). A
     named reach reads only lines of its own name: one named otherwise is a tributary at its mouth, not the stocked water
     (Rottenwood Creek's last reach beside the Chattahoochee's delayed-harvest line). An unnamed reach goes by the share alone.
+    A line that marks nothing so, short on long reaches, still marks its creek: the reaches of its name that hold STOCK_LEFT_SHARE
+    of what it covers, as "part" (Peters Mill Creek's 1.2 miles on reaches of 5.9 and 3.1; Moormans River, Pads Creek, Cabin Creek WY).
     A point marks its creek within STOCK_PT_M, by name, and only the creek nearest it (two Deer Creeks), else the nearest reach
     within 300 m and its creek within 1.5 km.
     Reaches lying in a lake are left out. Returns (i, k, share, where), i the reach's row in s, k the record's index label, where
@@ -370,6 +374,7 @@ def marked(s, rec, same_water, norm, CRS):
                     by = near.geometry.intersection(zone.at[k]).length.groupby(near.n.values).sum()
                     called.at[k] = by.idxmax()
                     stream_.at[k] = True
+        left = {}       # line -> {reach: metres of it the line covers}, on the reaches of the line's own creek
         for i, g_ in j.groupby("i"):
             ln, ks = s.geometry.iat[i], np.sort(g_.k.unique())      # (two lines that lie along it alike: always the first read, not the join's order)
             own = [k for k in ks if same_water(names.iat[i], called.at[k])]
@@ -387,6 +392,16 @@ def marked(s, rec, same_water, norm, CRS):
                     for k in kk:
                         if year.at[k] == y:
                             out.append((i, k, round(sh, 2), "creek" if some.at[k] else "here" if sh >= WHOLE_SHARE else "part"))
+            for k in own:
+                left.setdefault(k, {})[i] = ln.intersection(zone.at[k]).length
+        # a listed water is never left without a mark because its line is short on long reaches (2026-12-30); the newest year's lines first
+        for y in sorted({year.at[k] for k in left}, reverse=True):
+            has = {i for i, *_ in out}
+            for k, m_ in left.items():
+                if year.at[k] != y or has & set(m_) or sum(m_.values()) < STOCK_LEFT_M:
+                    continue
+                out += [(i, k, round(v / max(s.geometry.iat[i].length, 1e-9), 2), "creek" if some.at[k] else "part")
+                        for i, v in m_.items() if v >= STOCK_LEFT_SHARE * sum(m_.values())]
     pts = rec[pt]
     if len(pts):
         nm = names.fillna("").map(norm)
