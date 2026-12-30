@@ -500,17 +500,21 @@ def mark_water(s, inputs, own, near):
     readings by hand too few or too old to say so (watertemp._may_mark), without them; and which reaches those are.
     inputs: watertemp.estimate's; own: measured_on()'s table; near: what the card's estimate was corrected by."""
     guess = np.asarray(watertemp.estimate(*inputs, mark=True), float)
+    every = np.asarray(watertemp.estimate(*inputs, mark=True, sure=False), float) if watertemp.REGIONAL else guess
     pull = watertemp.own_pull(own, guess, mark=True)
     here = np.isfinite(pull)                 # (a logger speaks, or readings by hand that may bring it over the mark:)
     sure = own["mark"].eq(True).to_numpy() | ~own["use"].eq(True).to_numpy()
     comid, big = s["comid"] if "comid" in s else None, inputs[2]
-    out = guess + np.where(here, pull, near)
-    by_hand = np.zeros(len(s), bool)
+    out = np.where(here, guess + pull, every + near)
+    by_hand = np.zeros(len(s), int)
     j = np.flatnonzero(out * 9 / 5 + 32 >= WARM_GATE_F)
     if len(j):
         only = watertemp.near_correction(comid.iloc[j], np.asarray(big, float)[j], sure=True) if comid is not None else 0.0
         out[j] = np.minimum(out[j], guess[j] + np.where((here & sure)[j], pull[j], only))
         by_hand[j] = out[j] * 9 / 5 + 32 < WARM_GATE_F
+    if watertemp.REGIONAL:                   # (2: the model of all maps would mark it, the map's own fit wouldn't)
+        one = np.asarray(watertemp.estimate(*inputs, mark=True, sure=False, alone=True), float) + near
+        by_hand[~here & (by_hand == 0) & (one * 9 / 5 + 32 >= WARM_GATE_F) & (out * 9 / 5 + 32 < WARM_GATE_F)] = 2
     return out, by_hand
 
 
@@ -524,6 +528,8 @@ def no_mark(s, warm_f, by_hand, tw, brook):
     for i in np.flatnonzero(todo):
         if f(s.water_mark.iat[i]) >= WARM_GATE_F:           # only what warm_factor() spares
             out.iat[i] = "this is wild brook trout water" if np.asarray(brook, bool)[i] else f"a survey found trout here in {found.iat[i]:.0f}"
+        elif by_hand[i] == 2:
+            out.iat[i] = "an estimate from this map's thermometers alone is lower"
         elif by_hand[i]:
             out.iat[i] = "it rests on readings by hand too few or too old for one"
         elif f(s.water_aug.iat[i]) < WARM_GATE_F or watertemp.todays() == watertemp.todays(mark=True):
@@ -979,6 +985,8 @@ def score(s, left_out=None):
         s.loc[by_gauge, "water_class"] = np.where(gw[by_gauge] <= 0.2, "mostly dry", "seasonal")
     s["thermal"] = thermal.round(2)
     s["water_aug"] = wt.round(1)
+    if watertemp.REGIONAL and watertemp.regional_share():      # C each way that hold the water of 8 of 10 stretches like it without a thermometer
+        s["water_width"] = watertemp.regional(num(s, "air_aug"), s.elev_m, big, lake, carb, land).width.round(2).to_numpy()
     if own is not None:
         s["water_mark"] = mark_wt.round(2)
         s["mark_why"] = no_mark(s, warm_f, by_hand, tw, brook)

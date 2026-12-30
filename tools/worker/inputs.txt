@@ -55,3 +55,6 @@ project  data/raw/{area}/_shared/netcache/     only=nid-years-*                 
 project  data/raw/_national/stream_temp_wtdb/  only=summer_years.csv,summer_sites.csv,providers.csv
 project  data/raw/_national/                   only=stream_temp_half_months.csv.gz,stream_temp_added.csv   # (the second: tempsites.added, where there is one)
 project  data/raw/_national/prism_tmean_4km/
+# ... and with WATER_REGIONAL on: the model learned from all maps' places (regionaltemp.py), and what it reads of StreamCat a map
+project  data/raw/_national/                   only=water_temp_regional.npz
+project  data/raw/{area}/_shared/              only=streamcat_temp.csv,water_temp_places.csv
