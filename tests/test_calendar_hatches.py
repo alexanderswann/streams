@@ -48,7 +48,7 @@ w = shown(c, gr=1.0)
 assert w["sulphurs"] == "in 2 of 8 samples, nearest 10 mi", w           # 9 samples, one of which names only the family
 assert w["tan caddis"] == "in 7 of 9 samples, nearest 2 mi", w
 one = shown(cal([full(0.3, sul)]), gr=1.0)
-assert one["sulphurs"] == "in the only sample, this creek under 1 mi", one           # (like water within 2 km)
+assert one["sulphurs"] == "in the only sample, this creek <1 mi", one           # (like water within 2 km)
 # a table made before 2026-12-29 doesn't say how many of a place's samples hold the insect: places are counted
 old = shown(cal([[-72.0, 41.8 + 5 * KM, 100.0, tan, 4], [-72.0, 41.8 + 8 * KM, 100.0, 0, 7]]), gr=1.0)
 assert old["tan caddis"] == "in 1 of 2 sampled places, nearest 3 mi", old
@@ -134,7 +134,7 @@ at12 = {x["name"]: x["tb"] for x in o["h"]["12"]["on"]}
 assert at12["sulphurs"] == "c" and at12["tan caddis"] == "c" and "golden stones" not in at12, at12
 assert o["off"]["goldens"] == "not on this river's hatch chart"
 assert "sulphurs" not in shown(c, 9, gr=1.0) and "brown drakes" in shown(c, 9, gr=1.0)     # the chart's months; an insect only charts can tell
-assert o["h"]["12"]["words"] == "Hatch times are from Test River's own hatch chart (A Shop).", o["h"]["12"]["words"]
+assert o["h"]["12"]["words"] == "Hatch times from Test River's own chart (A Shop).", o["h"]["12"]["words"]
 assert "sulphurs" in shown(c, 9, gr=1.0, n="Another River") and "sulphurs" in shown(c, 9, gr=1.0, a=20.0)     # not another river, nor its small head
 
 # --- the words of the times
@@ -147,11 +147,11 @@ print(t(null, false, ["midges", "w"])); print(t(null, false, ["sulphurs", "a"], 
 print(t(R, false, ["sulphurs", "c"])); print(t(R, false, ["sulphurs", "c"], ["Tricos", "c"], ["midges", "w"], ["tan caddis", "a"]));"""
 o = subprocess.run([hatch_card.JSC, "-e", js], capture_output=True, text=True)
 assert o.stdout.strip().split("\n") == [
-    "Hatch times are worked out from our estimated water temperature.",
-    "Hatch times are worked out from hatch charts of eastern trout rivers and our estimated water temperature.",
-    "Hatch times are worked out from hatch charts of western trout rivers, dated sightings in the region and our estimated water temperature.",
-    "Hatch times are from Penns Creek's own hatch charts (A; B).",
-    "Times of sulphurs and Tricos are from Penns Creek's own hatch charts (A; B); the rest are worked out from hatch charts of eastern "
+    "Hatch times worked out from our estimated water temperature.",
+    "Hatch times worked out from charts of eastern trout rivers and our estimated water temperature.",
+    "Hatch times worked out from charts of western trout rivers, dated sightings in the region and our estimated water temperature.",
+    "Hatch times from Penns Creek's own charts (A; B).",
+    "Times of sulphurs and Tricos from Penns Creek's own charts (A; B); the rest worked out from charts of eastern "
     "trout rivers and our estimated water temperature."], o.stdout + o.stderr
 
 # --- benthic.py's table: whole-community samples and others apart, how many hold each group, the creek's name

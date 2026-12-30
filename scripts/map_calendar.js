@@ -518,7 +518,7 @@
   // an insect's tick: in how many of the samples near the reach that could tell it was found (nearby()), and how far the
   // nearest of those that hold it is; with an older table, which doesn't say how many of a place's samples hold it, the places
   // a line an insect on a phone: short words, the rest under the list
-  const miles = km => km < 0.8 ? "under 1 mi" : `${Math.round(km / 1.609344)} mi`;
+  const miles = km => km < 0.8 ? "<1 mi" : `${Math.round(km / 1.609344)} mi`;
   const sampleWords = (b, i) => { const [h, n, one] = b.exact ? [b.hit[i], b.all[i], "sample"] : [b.ph[i], b.pn, "sampled place"];
     return (n === 1 ? `in the only ${one}, ` : `in ${h} of ${n} ${one}s, ${b.at[i] ? "" : "nearest "}`) + (b.at[i] ? "this creek " : "") + miles(b.km[i]); };
   // what the hatches' times come from, in a line or two (tb): c, the river's own hatch chart, named; a, the hatch charts of this
@@ -527,15 +527,15 @@
   const listed = xs => xs.join(", ").replace(/, (?=[^,]*$)/, " and ");
   const timeWords = (show, ch, west) => {
     const by = t => show.some(x => x.tb === t), c = show.filter(x => x.tb === "c").map(x => x.name);
-    const of = listed([by("a") ? `hatch charts of ${west ? "western" : "eastern"} trout rivers` : "", by("i") ? "dated sightings in the region" : "",
+    const of = listed([by("a") ? `charts of ${west ? "western" : "eastern"} trout rivers` : "", by("i") ? "dated sightings in the region" : "",
       by("p") ? "pupae in samples" : "", by("a") || by("i") || by("w") ? "our estimated water temperature" : ""].filter(Boolean));
-    const own = c.length ? `${ch.n}'s own hatch chart${ch.src.length > 1 ? "s" : ""} (${ch.src.join("; ")})` : "";
-    return !c.length ? `Hatch times are worked out from ${of}.` : !of ? `Hatch times are from ${own}.`
-      : `Times of ${listed(c)} are from ${own}; the rest are worked out from ${of}.`; };
+    const own = c.length ? `${ch.n}'s own chart${ch.src.length > 1 ? "s" : ""} (${ch.src.join("; ")})` : "";
+    return !c.length ? `Hatch times worked out from ${of}.` : !of ? `Hatch times from ${own}.`
+      : `Times of ${listed(c)} from ${own}; the rest worked out from ${of}.`; };
   const flyLines = k => !k ? "" : `<div class="calfk">` +
     (k.show.length ? `<div><span class="calt">Hatching</span></div>` + k.show.map(x => `<div class="calhx">${esc(`${x.name} ${x.sz}`)}` +
       (x.smp ? ` <span class="cdm calk">✓ ${esc(x.smp)}</span>` : "") + "</div>").join("") +
-      `<div class="cdm calk">${k.show.some(x => x.smp) ? `✓ found in insect samples within ${Math.round(tab().fly.smp.km / 1.609344)} mi on water of about this size, and how far the nearest of those is. ` : ""}${esc(k.words)}</div>` : "") +
+      `<div class="cdm calk">${k.show.some(x => x.smp) ? `✓ found in insect samples within ${Math.round(tab().fly.smp.km / 1.609344)} mi on water of like size; the nearest that holds it. ` : ""}${esc(k.words)}</div>` : "") +
     `<div><span class="calt">Flies</span> ${esc(k.flies.concat(k.str ? [k.str[0]] : []).join(", "))}</div>` +
     `<div><span class="calt">Spin</span> ${esc(k.spin)}</div>` +
     `<div><span class="calt">Bait, where allowed</span> ${esc(k.bait)}</div></div>`;
