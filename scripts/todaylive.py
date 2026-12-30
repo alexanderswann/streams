@@ -392,15 +392,16 @@ PAR = dict(
     # the day before's rain, that x standing, a constant
     step=[0.972, -0.159, 0.222, 0.108, 0.02, -0.014, 0.326, -0.14, -0.043],
     depth=0.247,                 # average depth goes as flow^0.247 (26 USGS gauges, SNAKE.md)
-    # high water is called dangerous to wade from this flow on (cfs): wade[0] x (sq mi)^wade[1]. There depth x speed in the
-    # deepest, fastest part of a usual creek of that size reaches 3.2 sq ft a second (0.3 m2/s), up to which water is
-    # "generally safe for vehicles, people and buildings": Australian Institute for Disaster Resilience, Guideline 7-3
-    # (2017), table 2; the strictest line with a number found. At 6.5 it is unsafe for children and the elderly; US field
+    # high water: from wade[0] x (sq mi)^wade[2] cfs on the card says to wade with care, from wade[1] x that on that wading
+    # is dangerous, below both that the water is high for this creek. There depth x speed in the deepest, fastest part of a
+    # usual creek of that size reaches 3.2 sq ft a second (0.3 m2/s), up to which water is "generally safe for vehicles,
+    # people and buildings", and 6.5 (0.6), from which it is "unsafe for vehicles, children and the elderly": Australian
+    # Institute for Disaster Resilience, Guideline 7-3 (2017), table 2, the strictest lines with a number found. US field
     # crews stay out from 10 (New Mexico Environment Department, SOP 7.0). The Weather Service's "6 inches of fast-moving
-    # flood water" has no speed; at 6 inches this line stands at 6.5 ft/s. The creeks' width: 64,995 USGS measurements at
-    # 831 places of the Lexington map (11.2 x, rounded down), each place hidden: of 2,237 visits at high water under the line none
-    # was over 10 and one over 6.5; the crews waded 98.5 % of those told (tools/today_test/wading.py)
-    wade=[10.5, 0.38],
+    # flood water" names no speed. The creeks' width: 64,995 USGS measurements at 831 places of the Lexington map, each place
+    # hidden (11.2 and 30.3, rounded down). High water under the first line: 2,237 visits, none over 10, crews waded 98.5 %;
+    # between: 3,837, 2.6 % over 10, a quarter over 6.5, waded 93 %; over the second: waded 32 % (tools/today_test/wading.py)
+    wade=[10.5, 30.0, 0.37],
     stop=[65, 68], margin=2,     # deg F: brook, brown and rainbow trout; an estimate warns 2 deg sooner (94 % of 68+ readings caught)
     # a spring creek's flow (limestone): the share of the neighbours' news let through: of the last weeks, the months before,
     # a year and longer; one share for all where the slow parts aren't known; and the share of the season's own swing. Each
