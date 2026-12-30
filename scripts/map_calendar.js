@@ -436,7 +436,7 @@
       else if (smp && !sampled && S.miss && S.miss[g.k] === 0) no = "seldom found by samples, and by none near";
       else if (smp && !own && p.dr && S.lime && S.lime.includes(g.k)) no = "scarce in limestone water, and in no sample on this creek";
       else if (!sampled && (!d || d.n < F.pres)) no = "no sample or record near";
-      else if (!own && !habOk(g.hab)) no = "not its water by size and slope";
+      else if (!own && !habOk(g.hab) && !(smp && nn >= S.fewn && nh >= S.many * nn)) no = "not its water by size and slope";
       else if (g.s && ch && ch.full && !own && !(ch.any && /caddis|sedge/.test(g.k + names.map(v => v[4]).join()))) no = "not on this river's hatch chart";
       // when: by the water, for the hatches without charts enough and those that hatch all year (below)
       const pu = S && S.pu && S.pu[i], x = Math.round(h - (c.sh || 0));

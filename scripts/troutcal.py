@@ -362,8 +362,11 @@ FLY_GROUPS = [
 #    creek's next place, 11 or more 1 in 8;
 #  - found near in a share under few of what a creek that has it shows (own, FLY_MISS), of fewn samples or more: such a creek
 #    holds it itself in 1 case of 8 (a share of 12 %: half; of 35 %: 8 in 10), so it isn't named; under stray of that in the
-#    creek's own samples: a stray.
-FLY_SAMPLE = dict(km=20.0, dex=1.0, absent=3, p=0.05, near_p=0.2, sure=11, few=0.08, fewn=20, stray=0.03, pupae=6, near=[2.0, 0.1])
+#    creek's own samples: a stray;
+#  - found near in many of them or more (of fewn samples): there, whatever hab says. The rule of thumb adds little to what the
+#    samples on like water say: where 35 % or more of those near hold an insect, one on the creek itself does in 72 % of cases
+#    where hab fits in the East and in 63 % where it doesn't (the West: 77 and 63).
+FLY_SAMPLE = dict(km=20.0, dex=1.0, absent=3, p=0.05, near_p=0.2, sure=11, few=0.08, fewn=20, many=0.2, stray=0.03, pupae=6, near=[2.0, 0.1])
 # How large a share of the samples hold an insect that a sample at another place of the same creek holds, and of those near it on
 # other creeks (all 14 maps' samples, by side, 2026-12-29); sample_miss() makes each map's own from its samples. 0: under 5 % of
 # all samples hold it (it lives where nets don't go, or in few creeks), so only one near that does puts it on a card, not the
