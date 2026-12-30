@@ -25,12 +25,13 @@ body.om-front{--top:calc(env(safe-area-inset-top,0px) + 8px)}
 #om-front *{box-sizing:border-box}
 #om-front [hidden]{display:none!important}
 #om-side{position:fixed;z-index:6;left:0;top:0;bottom:0;width:380px;background:#fff;box-shadow:2px 0 12px rgba(0,0,0,.14);overflow-y:auto;
-  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 18px)}
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(var(--top) + 6px) 18px calc(env(safe-area-inset-bottom) + 18px)}
 #om-side h1{font-size:25px;letter-spacing:-.4px;margin:4px 0 4px}
 .om-lede{color:#555c63;margin:0 0 14px}
-.om-near,.om-tomap{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;border-radius:12px;font:600 16px system-ui,-apple-system,sans-serif;cursor:pointer}
+.om-two{display:flex;gap:8px}
+.om-near,.om-tomap{display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;min-height:46px;padding:4px 6px;border-radius:12px;font:600 15px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer}
 .om-near{background:#fff;color:#1864ab;border:1.5px solid #1864ab}
-.om-tomap{background:#1864ab;color:#fff;border:0;margin-top:16px}
+.om-tomap{background:#1864ab;color:#fff;border:0}
 .om-msg{color:#a61e4d;font-size:13px;margin-top:6px}
 .om-a{display:flex;align-items:center;gap:12px;border-radius:14px;background:#f5f7f9;padding:12px 14px;margin-top:9px;color:inherit;text-decoration:none}
 .om-a b{display:block;font-size:16px}.om-a small{display:block;color:#6b7280;font-size:13px}
@@ -87,11 +88,10 @@ if (innerWidth <= 640 && !/^#-?[\d.]+,-?[\d.]+/.test(location.hash)) document.bo
 <div id="om-side">
 <h1>Stream maps</h1>
 <p class="om-lede">Trout water, waterfalls, swimming holes and the way in, for __NAREAS__ mountain areas. Pick one, or zoom in on the map.</p>
-<button type="button" class="om-near">◎ Maps near me</button><div class="om-msg" hidden></div>
+<div class="om-two"><button type="button" class="om-tomap">Map of all areas</button><button type="button" class="om-near">Maps near me</button></div><div class="om-msg" hidden></div>
 <div class="om-cards">
 __CARDS__
 </div>
-<button type="button" class="om-tomap">All areas on a map</button>
 <p class="om-foot">Fish scores rank creeks within an area; they aren't comparable between areas. <a href="credits.html">Where the data comes from</a></p>
 </div>
 <div id="om-layers">

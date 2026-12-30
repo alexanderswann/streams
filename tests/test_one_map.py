@@ -36,6 +36,8 @@ def test_front():
         assert J["zw"] == frontmap.widths() and all(len(s) == 5 for s in J["zw"])
         for k in ("aa", "bb"):                                                  # the list is links, there with no script
             assert f'<a class="om-a" data-k="{k}" href="{k}/stream_map.html">' in t
+        body = t[t.index('id="om-side"'):]                                      # a phone opens on the list: the way to the map stands over it
+        assert body.count('class="om-tomap"') == 1 and body.index('class="om-tomap"') < body.index('class="om-near"') < body.index('class="om-a"')
         assert len(t) < 40e3, len(t)                                            # it was 21 MB with every region's rivers inside
     try:
         frontmap.widths("const NONE = 1;")
