@@ -1056,7 +1056,8 @@ def score(s, left_out=None):
     s["thermal"] = thermal.round(2)
     s["water_aug"] = wt.round(1)
     if watertemp.REGIONAL and watertemp.regional_share():      # C each way that hold the water of 8 of 10 stretches like it without a thermometer
-        s["water_width"] = watertemp.regional(num(s, "air_aug"), s.elev_m, big, lake, carb, land).width.round(2).to_numpy()
+        w = watertemp.regional(num(s, "air_aug"), s.elev_m, big, lake, carb, land)
+        s["water_width"] = w.width.where(w.share > 0).round(2).to_numpy()       # (none of it in the figure: the map's own fit speaks)
     if own is not None:
         s["water_mark"] = mark_wt.round(2)
         s["mark_why"] = no_mark(s, warm_f, by_hand, tw, brook)
