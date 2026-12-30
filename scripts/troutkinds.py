@@ -616,7 +616,7 @@ def bigger_score(r, P, reg="East", model=None, own=None, words=None, sizes_=None
     if words is not None:
         w = np.array([words[k] for k in ks], object)
         any_ = lambda x: (w == x).any(axis=0)
-        q = np.where(any_("v"), np.maximum(q, 0.9), np.where(any_("l"), np.maximum(q, 2 / 3), np.where((w == "u").all(axis=0), np.minimum(q, 0.1), q)))
+        q = np.where(any_("v"), np.maximum(q, 0.9), np.where(any_("l"), np.maximum(q, 2 / 3), np.where((w == "u").all(axis=0), np.minimum(q, 0.1), np.where((w != "u").sum(axis=0) < 2, np.minimum(q, 0.66), q))))
     most = np.interp(np.where(q < 2 / 3, np.minimum(q, 0.66), q), *(m.get("most") or BIG["most"]))       # (no step between: likely, or not)
     inch, _ = bigger_inches(r, reg, model, sizes_, ks)
     F, g = summer(r, area), _num(r, "gradient_pct")
@@ -884,11 +884,12 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
     words = {k: [next(w for w, k_, *_ in rows[i] if k_ == k) for i in range(n)] for k in big_}
     of_own = np.any([own_[k] for k in big_], axis=0) if big_ else np.zeros(n, bool)
     bs = bigger_score(r, P, reg, model, of_own, words, sizes_, area, rib)
-    # (browns or rainbows likely, but not which: said on the row of the one with the better chance, "e")
+    # (browns or rainbows likely, but not which: said on the row of the one with the better chance, "e"; not where all but one are "unlikely":
+    # there it is that one's own word that counts)
     if big_:
         sure = bigger_chance(r, P, reg, model, of_own, area) >= 2 / 3
         for i in np.where(sure)[0]:
-            if len(big_) > 1 and not any(words[k][i] in "vl" for k in big_):
+            if sum(words[k][i] != "u" for k in big_) > 1 and not any(words[k][i] in "vl" for k in big_):
                 k0 = max(big_, key=lambda k: P[k][i])
                 j = next(j for j, q in enumerate(rows[i]) if q[1] == k0)
                 w, k, p_, f = rows[i][j]

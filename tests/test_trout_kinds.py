@@ -158,11 +158,11 @@ w_, v_ = m_["scale"]["native"]["worth"], m_["scale"]["native"]["score"]
 assert (np.diff(w_) > 0).all() and (np.diff(v_) > 0).all() and v_[0] == 0 and v_[-1] == 100, "a scale only ever rises"
 
 # ---- bigger trout (the overview, 2026-12-30: "Possibly rainbow trout" stood at 94, above creeks where they are likely; Mossy Creek's 15 in browns below 9 in ones) ----
-# the evidence sets the most a score can be: 80 and over only where browns or rainbows are likely, "possible" 40 at most, "unlikely" 8
+# the evidence sets the most a score can be: 80 and over only where browns or rainbows are likely, "possible" 25 at most, "unlikely" 5
 big = lambda p, **k: K.bigger_score(k.pop("r", b_).assign(water_aug=k.pop("C", 16.0), area_full_km2=k.pop("km2", 900.0), gradient_pct=0.5, creek=k.pop("creek", "X|X")), {"brown": np.full(3, p), "rainbow": np.full(3, 0.0)}, "East", m_, **k)
 words = lambda w, u="u": {"brown": [w] * 3, "rainbow": [u] * 3}
 for p_ in (0.1, 0.5, 0.8, 0.95):
-    assert big(p_, words=words("u")).max() <= 8 and big(min(p_, 0.6), words=words("p"), own=np.zeros(3, bool)).max() <= 40
+    assert big(p_, words=words("u")).max() <= 5 and big(min(p_, 0.6), words=words("p"), own=np.zeros(3, bool)).max() <= 25
 assert big(0.6, words=words("l")).min() > big(0.6, words=words("p")).max() and big(0.97, words=words("v")).min() >= 80 > big(0.6, words=words("l")).max()
 curve = m_["bigger"]["East"]
 assert all((np.diff(curve[c][1]) >= 0).all() for c in ("own", "hidden")) and np.interp(0.5, *curve["own"]) < 2 / 3 < np.interp(0.9, *curve["own"]), "what surveys found, rising with the chance"
@@ -193,6 +193,9 @@ assert smith([(2016, "brown trout (3)"), (2022, "brown trout (2)")])[0]["n"] == 
 # browns or rainbows likely, but which isn't known: the row of the likelier says so, and the list does
 x = K.for_map(r2.assign(area_full_km2=250.0, water_aug=17.0), V[:0], T[:0], H[:0], none_, {}, ["VA"], {**m_, "East": {"brown": model(0.65), "rainbow": model(0.62), "brook": model(0.05)}, "size": {}}, area="lexington_va").iloc[0]
 assert "e" in next(q for q in x.tk.split("|") if q[0] == "n").split(";")[8].split(",") and "n;l" not in x.tk and x.bs < 90 and "nE" in K.short(x.tk), x.tk
+assert big(0.65, words=words("p", "u"), own=np.ones(3, bool)).max() <= 25, "one possible and the other unlikely: possible"
+x = K.for_map(r2.assign(area_full_km2=250.0, water_aug=17.0), V[:0], T[:0], H[:0], none_, {}, ["VA"], {**m_, "East": {"brown": model(0.68), "rainbow": model(0.05), "brook": model(0.05)}, "size": {}}, area="lexington_va").iloc[0]
+assert "e" not in x.tk.split("|")[0].split(";")[8].split(",") and x.bs <= 25, x.tk
 # fish measured are a find of theirs, once
 v2, t2, h2 = K.add_measured(V[:0], T[:0], H[:0], r2, s3(9.0, 2078))
 assert len(v2) == 1 and t2.iloc[0].k == "brown" and t2.iloc[0].n == 2078 and set(h2.sid) == {"smith"} and len(K.add_measured(v2, t2, h2, r2, s3(9.0, 2078))[0]) == 1
