@@ -1,7 +1,8 @@
 """Two pages of the Forest Service's site, which refuses automated readers (www.fs.usda.gov, HTTP 403 since December 2026): the project doesn't ask
 them. What was read of them while they answered is kept in data/fs_pages.json with its day, and is said with that day on every card ("as of Dec 17").
-A person can save a page from a browser (as a web page, .html) and hand it over:
-    .venv/bin/python scripts/fspages.py <saved page>        (which of the two it is, is seen from its text; the day is the file's own)
+A person can save a page from a browser (as a web page, .html) into ~/fishing-inbox/user-fetched/usfs/closure_pages/:
+    .venv/bin/python scripts/fspages.py        reads the newest of each there into data/fs_pages.json (commit it: the build machine has no inbox)
+    .venv/bin/python scripts/fspages.py <saved page>...        (which of the two a page is, is seen from its text; the day is the file's own)
 The seasons of the same forests' roads also come fresh from the motor vehicle use map's open service (02e_access.py, apps.fs.usda.gov)."""
 import datetime as dt, json, os, re, sys
 
@@ -76,6 +77,25 @@ def take(path, day=None):
     raise ValueError(f"{path}: neither of the two pages ({', '.join(URLS.values())})")
 
 
+def saved():
+    """The pages a person saved that are newer than what is held, the oldest first."""
+    import userfiles
+    d = os.path.join(userfiles.ROOT, "usfs", "closure_pages")
+    fs = sorted((os.path.join(d, f) for f in os.listdir(d) if f.lower().endswith((".html", ".htm"))), key=os.path.getmtime) if os.path.isdir(d) else []
+    last = min((kept_day(k) for k in URLS), default="")
+    return [f for f in fs if f"{dt.date.fromtimestamp(os.path.getmtime(f))}" > last]
+
+
+def kept_day(key):
+    """The day a held page was read ("2026-12-17"), or ""."""
+    try:
+        with open(KEPT, encoding="utf-8") as f:
+            return json.load(f)[key]["read"]
+    except (OSError, KeyError, ValueError):
+        return ""
+
+
 if __name__ == "__main__":
-    for p_ in sys.argv[1:]:
+    for p_ in sys.argv[1:] or saved():
         take(p_)
+    print("; ".join(f"{k}: as of {kept_day(k) or 'never'}" for k in URLS))
