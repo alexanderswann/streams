@@ -159,8 +159,13 @@ priv_y = np.asarray(priv_y)
 ptree = shapely.STRtree(priv.values)
 
 
+def areal(geoms):
+    """valid polygons only: a line or a point left over from a repaired outline stops an overlay ("mixed-dimension")"""
+    return shapely.make_valid(np.asarray(geoms, dtype=object), method="structure", keep_collapsed=False)
+
+
 def flat(geoms):
-    return shapely.make_valid(gpd.GeoSeries(geoms, crs=4326).to_crs(CRS).values) if len(geoms) else np.asarray([], dtype=object)
+    return areal(gpd.GeoSeries(geoms, crs=4326).to_crs(CRS).values) if len(geoms) else np.asarray([], dtype=object)
 
 
 opened, others = flat(opened), flat(others)
@@ -170,6 +175,7 @@ def share(geoms, pieces):
     """the area of each parcel that lies on these pieces, square metres"""
     out = np.zeros(len(geoms))
     if len(geoms) and len(pieces):
+        geoms, pieces = areal(geoms), areal(pieces)
         a, b = shapely.STRtree(pieces).query(geoms, predicate="intersects")
         np.add.at(out, a, shapely.area(shapely.intersection(geoms[a], pieces[b], grid_size=0.01)))
     return out
@@ -185,7 +191,7 @@ def on_private(geoms):
     on[pi] = priv_y[gi]
     rest = np.flatnonzero(on < 0)
     if len(rest) and len(priv_y):
-        g = geoms[rest]
+        g = np.asarray(geoms, dtype=object)[rest]
         mine, public_ = share(g, priv.values) + share(g, opened), share(g, others)
         ix = ptree.query_nearest(g, max_distance=NEAR_M, all_matches=False)
         ok = (mine >= public_)[ix[0]]

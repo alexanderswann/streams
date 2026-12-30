@@ -55,7 +55,7 @@ class Values(list):
 
 
 ns["priv"] = Values(); ns["ptree"] = shapely.STRtree(Values.values)
-for f in ("share", "on_private"):
+for f in ("areal", "share", "on_private"):
     exec(re.search(rf"^def {f}\(.*?(?=^\S)", src11d, re.S | re.M)[0], ns)
 got = ns["on_private"](np.array([sq(10, 10, 60, 60), sq(80, 10, 220, 60), sq(110, 10, 180, 60), sq(310, 10, 390, 90), sq(0, 210, 90, 290), sq(0, 90, 90, 290), sq(9000, 0, 9100, 100)], dtype=object))
 assert got[[0, 3, 4, 5, 6]].tolist() == [4, 7, -1, -1, -1] and got[1] in (4, 7) and got[2] in (4, 7), got
