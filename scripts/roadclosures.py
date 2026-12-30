@@ -114,6 +114,23 @@ def tell(cl):
     return cl.drop(cl.index[gone]).reset_index(drop=True) if gone else cl
 
 
+def notice(words, names, key):
+    """[(road, what the notice says of it)] of the roads of `names` that a notice for several roads names. words: its title and its texts; key(name): the
+    pattern of a name. The longest names first, each taken out of the text once found: "Little Greenbrier Road" doesn't close Greenbrier Road.
+    What it says of a road is the title and the sentence that names it, not another road's."""
+    parts = [" ".join(re.sub(r"<[^>]+>|&nbsp;", " ", str(w or "")).split()) for w in words]
+    left, out = " \u00b6 ".join(parts), []
+    for nm in sorted(names, key=lambda n: (-len(str(n).split()), -len(str(n)), n)):
+        k = key(nm)
+        if not k or not re.search(k, left, re.I):
+            continue
+        left = re.sub(k, " \u00b6 ", left, flags=re.I)
+        said = [s.strip() for p in parts[1:] for s in re.split(r"(?<=[.!?;])\s+", p) if re.search(k, s, re.I)]
+        said = next((s for s in sorted(said, key=lambda s: ("closed" not in s.lower(), len(s))) if len(s) <= 300), None)
+        out.append((nm, " \u00b7 ".join(dict.fromkeys(x for x in (parts[0], said) if x)) or None))
+    return sorted(out)
+
+
 # ---- what a list's words and dates say of a closure: 07_road_closures.py asks as it writes them, 06_map.py for the lists written before ----
 EVENTS = {"Virginia 511", "TDOT SmartWay", "Georgia 511", "NCDOT (DriveNC)", "New England Compass (VTrans)", "Idaho 511 (ITD)", "Caltrans", "DelDOT", "MDOT SHA", "WSDOT"}
 PASSING_DAYS = 2.0        # a closure shorter than this is over before a map built once a week is read
