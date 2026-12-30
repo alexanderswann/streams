@@ -3,7 +3,8 @@
 // worked out as the card opens: a closure that has ended says nothing, one that comes back each winter says it is in
 // force only while it is, and a road closure written as "upcoming" at the build reads as closed, or over, by its dates.
 //   lbl.place_rules    a place's rule {t: the sentence, s: whose word, u: its address, d: the day it was read, k: in (closed) / ask / care}
-//   lbl.orders         the closed areas and the rules on a creek: the same, with z the day it ends and y [first, last day] of each winter
+//   lbl.orders         the closed areas and the rules on a creek (a feature's "oc") and what a way in depends on ("wn", waysin.py): the same, with z the day it
+//                      ends (e: what is said after it) and y [first, last day, first, last day ...] of the stretches of each year it holds
 //   lbl.closed_places  [lat, lon, name, its rule's place in place_rules, a(ccess) / t(railhead) / p(arking)]: a way in that starts there says so
 // pages.py puts this file in both pages, before map3d.html's own script; map_shell.js and map_land.js ask it too.
 (function () {
@@ -16,10 +17,11 @@
   function state(r) {
     if (!r) return null;
     const t = today(), md = t.slice(5);
-    if (r.z && t > r.z) return null;
+    if (r.z && t > r.z) return r.e ? {r: Object.assign({}, r, {t: r.e}), now: false} : null;      // (e: what is left to say of a day that was only planned)
     if (!r.y) return {r, now: true};
-    const [a, b] = r.y;
-    return {r, now: a <= b ? md >= a && md <= b : md >= a || md <= b};
+    // y: a first and a last day for each stretch of the year it holds
+    for (let i = 0; i < r.y.length; i += 2) { const a = r.y[i], b = r.y[i + 1]; if (a <= b ? md >= a && md <= b : md >= a || md <= b) return {r, now: true}; }
+    return {r, now: false};
   }
   // a rule as its card says it: the sentence, and under it whose word it is and when it was read (map3d.html .shut)
   function line(r, off) {
@@ -30,6 +32,12 @@
   // the closed areas and creek rules a feature lies in (its "oc": "0,3")
   const orders = (p, D) => p.oc == null ? [] : String(p.oc).split(",").map(i => state((lbl(D).orders || [])[+i])).filter(Boolean);
   const orderLines = (p, D) => orders(p, D).sort((a, b) => b.now - a.now).map(x => line(x.r, !x.now)).join("");
+  // what the way in depends on today (its "wn", waysin.py: a closed road on the drive, the season of the road it starts from, a closed area it crosses):
+  // in force first, grey what is another season's
+  const wayLines = (p, D) => p.wn == null ? "" : String(p.wn).split(",").map(i => state((lbl(D).orders || [])[+i])).filter(Boolean)
+    .sort((a, b) => b.now - a.now).map(x => line(x.r, !x.now).replace('class="shut', 'class="way shut')).join("");
+  // ... and the roads on it that are closed to cars, private ones and gates: the access line's own words after its steps
+  const wayRoads = t => String(t || "").split(" · ").filter(x => /^(?:Closed|Gate|[\d.,]+ (?:mi|ft) of the way)/.test(x)).map(x => `<div class="way-note">${esc(x)}</div>`).join("");
   // nobody may go in today: no directions there
   const noWay = (p, D) => orders(p, D).some(x => x.now && x.r.k === "in");
   // the closed place a way in starts at, within 200 ft (an access site) or 300 ft: {name, r, hard: its lot or trailhead itself is closed}
@@ -106,16 +114,52 @@
 
   // ---- a road closure by its dates today, not by what the build called it ----
   const stamp = () => { if (window.PLACES_DAY) return window.PLACES_DAY + " 12:00"; const d = new Date(); return `${today()} ${two(d.getHours())}:${two(d.getMinutes())}`; };
-  const short = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ""); return m ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1] + " " + +m[3] : ""; };
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const short = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ""); return m ? MON[+m[2] - 1] + " " + +m[3] + (m[1] === today().slice(0, 4) || +m[1] === +today().slice(0, 4) + 1 && +m[2] < 7 ? "" : ", " + m[1]) : ""; };
   function closureNow(p) {
     const n = stamp(), dated = s => /^\d{4}-\d\d-\d\d/.test(s || "");
     if (dated(p.end) && p.end < n) return "over";
     if (dated(p.start) && p.start > n) return "ahead";
     return "now";
   }
-  const closureWhen = p => ({over: `Over since ${short(p.end)}, by its dates`, ahead: `Planned from ${short(p.start)}${short(p.end) ? " to " + short(p.end) : ""}`, now: "In force" + (short(p.end) ? ` until ${short(p.end)}` : "")})[closureNow(p)];
-  // the layer without the closures that are over
-  const closureFilter = () => ["any", ["!", ["has", "end"]], ["<", ["length", ["to-string", ["get", "end"]]], 11], [">=", ["to-string", ["get", "end"]], stamp()]];
+  // read: the day its list was read (06_map.py); a closure without an end is said of that day, not of today, and one whose end was a guess (est)
+  // "was to end" once that day is past
+  function closureWhen(p) {
+    const a = short(p.start), b = short(p.end), read = short(p.read) || p.read, now = closureNow(p), part = !/^full closure$/.test(p.severity || "full closure");
+    if (now === "over") return +p.est ? `Was to end ${b}${read ? `; still on the list read ${read}` : ""}. Look it up before you go.` : `Over since ${b}, by its dates`;
+    if (now === "ahead") return `Planned from ${a}${b ? " to " + b : ""}`;
+    if (+p.wx) return `Closed for weather when read, ${read}. Look it up before you go.`;
+    const end = b ? `, until ${b}${+p.est ? " as planned" : ""}` : "";
+    if (!a) return (read ? `${part ? "So" : "Closed"} when its list was read, ${read}` : "On the list of closures") + (end || ", no end given");
+    return (part ? "Since " : "Closed since ") + a + (end || (read ? `; still so on ${read}, no end given` : ", no end given"));
+  }
+  // what is shown: not a job or an event that is over; a closure that "was to end" stays, pale, until its list is read again
+  const over = () => ["all", ["has", "end"], [">", ["length", ["to-string", ["get", "end"]]], 9], ["<", ["to-string", ["get", "end"]], stamp()]];
+  const closureFilter = () => ["any", ["!", over()], ["==", ["to-number", ["get", "est"], 0], 1]];
+  const closureOpacity = () => ["case", over(), 0.35, 0.85];
+  // the card of a road closure: what is closed, since when and until when, the whole of it where the map's edge cuts it, why, whose word it is
+  function closureCard(p) {
+    const ends = [p.from, p.to].map(x => String(x || "").trim()).filter(Boolean), mi = +p.mi;
+    const what = {"full closure": "Closed to all traffic", "full closure (one direction)": "Closed in one direction", "lane / one-way": "Open, with a lane closed or one-way traffic",
+                  "phased closure": "Closed in stages as the work goes on", "trail closure": "Trail closed", "ramp / rest area closed": "A ramp or rest area closed, the road open"}[p.severity] || p.severity;
+    const len = mi >= 0.3 ? `${mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi${+p.cut ? " in all; the map shows the part inside its edge" : ""}` : "";
+    return `<div class="pp"><b>${esc(p.road || "Unnamed road")}</b><div class="${/^full/.test(p.severity) ? "warn" : "dw"}">${esc(what)}</div>` +
+      `<div><b>${esc(closureWhen(p))}</b></div>` + (ends.length ? `<div>${ends.length > 1 ? esc(ends[0]) + " to " + esc(ends[1]) : esc(ends[0])}</div>` : "") + (len ? `<div>${len}</div>` : "") +
+      (p.reason ? `<div>${esc(p.reason)}</div>` : "") + (p.times ? `<div class="dm">The map's drive and walk times: ${esc(p.times)}</div>` : "") +
+      `<div class="dm">Source: ${p.u ? `<a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.source || "")} ↗</a>` : esc(p.source || "")}${p.read ? `, read ${esc(short(p.read) || p.read)}` : ""}</div></div>`;
+  }
+  // a tap inside a fire's closure area
+  const areaCard = p => `<div class="pp"><b>Closed after a fire</b><div class="warn">Nobody may go in: the Eaton Fire closure area</div>` +
+    `<div class="dm">Closed by ${esc(p.Agency || "the agency")}${p.Closure_Date ? `, ${esc(p.Closure_Date)}` : ""}. Source: <a href="https://trails.lacounty.gov/" target="_blank" rel="noopener">LA County Parks' map of the closures ↗</a></div></div>`;
 
-  window.placeSay = {state, line, orders, orderLines, noWay, closedAt, startLine, card, tip, landNote, officialNear, closureNow, closureWhen, closureFilter, facts, kindOf};
+  // under the layer's switch: what the lists say and the map can't draw. An empty road on the map is no promise that it is open
+  function closuresLeft(o, day) {
+    if (!o) return "";
+    const n = (o.unplaced || []).length;
+    return `<div class="sh-left">` + (o.flat ? `Left out on purpose: ${o.flat} closure${o.flat > 1 ? "s" : ""} in flat country, away from the hills. ` : "") +
+      ((o.unread || []).length ? `Not read${day ? " on " + esc(day) : ""}: ${o.unread.map(esc).join(", ")}; anything drawn from ${o.unread.length > 1 ? "them" : "it"} is older. ` : "") +
+      (n ? `<details><summary>${n} more on the lists, not placed on the map</summary><ul>${o.unplaced.map(t => `<li>${esc(t)}</li>`).join("")}</ul></details>` : "") + `</div>`;
+  }
+
+  window.placeSay = {closuresLeft, state, line, orders, orderLines, wayLines, wayRoads, closureOpacity, closureCard, areaCard, noWay, closedAt, startLine, card, tip, landNote, officialNear, closureNow, closureWhen, closureFilter, facts, kindOf};
 })();
