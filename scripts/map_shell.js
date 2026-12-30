@@ -783,6 +783,11 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       return {t: `${less ? up(less) : "No survey here yet"}; ${join(cs)} found ${d} mi ${w === "u" ? "upstream" : "downstream"}`}; }
     return {t: less ? up(less) : "No survey here yet (many creeks have none)"};
   }
+  // the walk in to public water, where some of it leaves the land on record as open (creekfacts.py wi, off trails and roads; "": nothing to say)
+  function walkWords(p) {
+    if (!p.wi) return "";
+    return `Check the walk in: off the trails and roads, about ${p.wi < 1000 ? `${p.wi} ft` : `${(p.wi / 5280).toFixed(1)} mi`} of it crosses land not recorded as open to the public. Ask first, or go another way.`;
+  }
   // whose land: [the line's words, the warning by Directions ("": none)]. Where the map has the public access lists
   // (map_public.js), their word stands (v: publicCard's), never the banks' alone: private land can be open by agreement
   function landWords(p, v) {
@@ -853,7 +858,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // are trout proven, and who may fish it (a map built since creekfacts.py)
     const pubr = $("tr.pubr", tbl), known = ((((O.D || {}).tiles || {}).classes || {}).drive) && !p.__err;
     const land = known ? landWords(p, pubr ? pubr.cells[1].dataset.v : "") : null;
-    if (known) { const w = proofWords(p); parts.push(make("div", "sh-know" + (w.good ? " good" : ""), `<b>${esc(w.t)}.</b>${shut ? "" : " " + esc(land[0])}`)); }
+    const walk = known && !noWay ? walkWords(p) : "";
+    if (known) { const w = proofWords(p); parts.push(make("div", "sh-know" + (w.good ? " good" : ""), `<b>${esc(w.t)}.</b>${shut ? "" : " " + esc(land[0]) + (walk ? " Check the walk in." : "")}`)); }
     // the season: the calendar's line for this half-month, the usual and not today's ("Usual for Dec 16–31: good")
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
     let band = null;
@@ -885,6 +891,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x));
     if (warn.length || bad.length) parts.push(make("div", "sh-warn", [...warn.map(r => r.cells[1].textContent), ...bad].map(x => `<div>${esc(x)}</div>`).join("")));
     if (land && land[1] && !noWay) parts.push(make("div", "sh-care", esc(land[1])));      // over the button, where it is read first
+    if (walk) parts.push(make("div", "sh-care", esc(walk)));
     // p.th: the parking outside closed land, or where to stop for a creek right by its road (06_map.py), which has no route
     const go = make("div", "sh-way"), th0 = typeof p.th === "string" ? JSON.parse(p.th) : p.th;
     if (th0) go.innerHTML = goHtml(th0, shut ? "Directions to the parking outside it" : "Directions to the creek", shut ? {} : p);

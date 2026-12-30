@@ -3372,7 +3372,7 @@ if _routes:
 elif os.path.exists(f"{MAP_OUT}/routes_data.js"):
     os.remove(f"{MAP_OUT}/routes_data.js")           # no range has its routes (08_hike.py not run since): none drawn
 import creekfacts
-creekfacts.add(X3D, MAP_OUT)        # each reach's drive (dm), trout proof (pf) and whose land it is (la); the falls' too
+creekfacts.add(X3D, MAP_OUT, _routes)        # each reach's drive (dm), trout proof (pf), whose land it is (la) and the walk in (wi); the falls' too
 # every card's links, before any file has them: one known to be dead is replaced or left out (deadlinks.py, data/links_dead.csv)
 _nd = deadlinks.collections.Counter()
 deadlinks.clean(X3D, n=_nd)
