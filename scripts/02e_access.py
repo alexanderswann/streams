@@ -177,7 +177,7 @@ mv_paved = mvcol("surfacetype").fillna("").str.match(r"^(AC|BST|PCC|P)\b")
 # current fire closures (LA County's Eaton Fire layer: roads closed, or closed to vehicles only; closure areas written
 # by 02d_trails.py): closed roads go in their own class, roads closed to vehicles only are bike roads
 LAC_ = "https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer"
-eaton = (stack([esri(f"{LAC_}/14", bb, "OBJECTID,Name,Status,Line_Type") for bb in boxes.values()], "OBJECTID")
+eaton = (stack([esri(f"{LAC_}/14", bb, "OBJECTID,Name,Status,Line_Type", may_empty=True) for bb in boxes.values()], "OBJECTID")
          if has("la_trail_layers") else [])
 e_status = pd.Series(pick(eaton, follow(rd, eaton), "Status") if len(eaton) else [None] * len(rd), index=rd.index).fillna("")
 areas_p = f"{SHARED}/closure_areas.gpkg"
