@@ -4,8 +4,9 @@ popups and tooltips, the same features for the 3D map (X3D["lakes"], X3D["lake_d
 Measured depth contours (lake_bathymetry.py's lake_depth.gpkg) are their own layer. Areas without lakes.gpkg get
 nothing.
 
-Fill: blue where the fisheries agency lists game fish or a dated survey or sighting records fish there, grey where
-the agency lists none, pale blue where there's no record either way. A dashed edge marks a lake whose lidar showed no
+Fill: blue where the fisheries agency lists game fish or the newest record is of trout there, grey where the agency lists
+none or the newest survey that could have caught trout caught none (lakesurveys.verdict: headline, colour, tooltip and
+species filter by one rule), pale blue where nothing says either way. A dashed edge marks a lake whose lidar showed no
 level water (it may be dry or marsh part of the year).
 Each lake also carries its trout species for the maps' species filter (map_filter.js), as the reaches do ("sp",
 06_map.py): a capital where a dated record at the lake names one (its records, the agency's surveys and stocking at it),
@@ -26,6 +27,8 @@ KIND = {"Alpine Lakes": "alpine lake (Game & Fish class)", "Lowland Lakes": "low
         "Lowland Reservoirs": "lowland reservoir (Game & Fish class)", "Trout Farm Ponds": "trout farm pond",
         "Unsuitable Standing Waters": "standing water Game & Fish rates unsuitable for fish"}
 from lakedata import SALMONIDS as SCI     # the trout family's names, as the popups say them
+import lakedepth     # a lake's depth, and what the number is
+import lakesurveys   # what a lake's records come to: the headline, and whose survey a survey was
 import fishspecies, spread, troutspecies   # the trout species a record or a list names (map_filter.js's species filter, 2026-11-30)
 
 
@@ -77,6 +80,7 @@ def _on_reach(st, pt, k, within=150):
     return any(st.k.iat[j] == k for j in st.sindex.query(pt.buffer(within), predicate="intersects"))
 
 
+SURVEY_M = 20      # how far outside a lake's outline a survey of it can have its point (the outline's own error)
 SIGHT_M = 100      # 11_context.py: a sighting this near a lake of 2 ha or more (or by a stocked one) scores no creek
 CREEK_M = 150      # spread.ANCHOR_M: how near a sighting's point must lie to its reach
 
@@ -194,7 +198,8 @@ def load(done):
                 lk.loc[i, "wilderness"] = hit.loc[hit.geometry.intersection(g).area.idxmax(), "wilderness"]
     # the state agency's stocking and survey records at the lake (11_context.py's trout evidence; iNaturalist comes
     # through GBIF already): a lake record within 150 m of the shore, or one naming the lake within 2 km
-    lk["agency_recs"], lk["agency_trout"] = None, False
+    # (agency_ev: every one of them, [year or 0, line, found trout, a stocking]; agency_recs: the lines lakes.csv keeps)
+    lk["agency_recs"], lk["agency_ev"], lk["frogs"] = None, None, False
     tp = f"{MAP_OUT}/context/trout_evidence.gpkg"
     # and the lake-only records 05d_lakes.py writes beside the lakes (New York: DEC's stocking list and lake fishing list)
     rp = f"{SHARED_DERIVED}/lake_records.gpkg"
@@ -257,7 +262,29 @@ def load(done):
         st = _named_reaches(done, lk.crs, key)
         creeks = _creeks(done, lk.crs)
         got, named_by = {}, {}
-        for e in te.itertuples():
+        # CDFW's surveys of its high mountain lakes: the water each was of, by its number, area and point (lakesurveys.py), not the
+        # drawn lake nearest to it
+        hl, at_hl = lakesurveys.high_lakes(lk.crs, lk.buffer(2000).total_bounds), None
+        hl_of, elsewhere = {}, 0
+        if hl is not None:
+            at_hl = lakesurveys.drawn(hl, lk, lambda n, i: bool(key(n)) and (key(n) in names[i] or words(n) in wsets[i]))
+            lk.loc[lk.index[sorted({i for i, f in zip(at_hl, hl.frogs) if f and i >= 0})], "frogs"] = True
+            cd = np.flatnonzero(te.kind.eq(lakesurveys.CDFW))
+            a_, b_ = hl.sindex.nearest(te.geometry.iloc[cd], max_distance=5, return_all=False)
+            hl_of = {cd[k]: j for k, j in zip(a_, b_)}
+        for n_, e in enumerate(te.itertuples()):
+            if n_ in hl_of:
+                h = hl.iloc[hl_of[n_]]
+                i, (how, found) = at_hl[hl_of[n_]], h.surveys.get(int(e.year), ("", "t" if e.trout else ""))
+                if i < 0:                             # a water the map doesn't draw: nobody else's
+                    elsewhere += 1
+                    continue
+                part = h.ha < 0.5 * lk.ha.iat[i]
+                line, trout = lakesurveys.words(str(e.label), how, found, part) if found else (str(e.label), bool(e.trout))
+                got.setdefault(i, []).append((int(e.year), line, trout, False))
+                if isinstance(e.water, str) and e.water.strip() and not part:
+                    named_by.setdefault(i, set()).add(e.water.strip())
+                continue
             near = [i for i in lk.sindex.query(e.geometry.buffer(2000), predicate="intersects")]
             if not near:
                 continue
@@ -267,20 +294,26 @@ def load(done):
             # sit at the inlets and outlets of 44 Connecticut ponds)
             lake_rec = getattr(e, "lake", False)
             lake_rec = bool(lake_rec) if pd.notna(lake_rec) else False
+            survey = "survey" in str(e.kind) and "stock" not in str(e.kind)
+            # ("Andover Lake, Unnamed tributary to", "Beach Pond Trib": a sample of the creek, whatever its reader said)
+            if survey and re.search(r"(?i)\btrib(?:utar(?:y|ies))?\b|\bou?t?flow\b", str(e.water or "")):
+                continue
             # and by name not a creek's record at a water body that carries the creek's name (NHD's wide spots and
             # mill ponds: "Butte Creek", 0.2 acres, had the creek's three ODFW surveys from 5,079 ft up the valley,
             # "Table Rock Fork", 0.3 acres, seven from up to 6,382 ft: or_cascades 2026-12-23). A record that is not a
             # lake's own, lies over 150 m from the water body and on a drawn reach of that name is the stream's
             if named and not lake_rec and _on_reach(st, e.geometry, key(e.water)):
                 named = [i for i in named if lk.geometry.iat[i].distance(e.geometry) <= 150]
-            close = [i for i in near if lk.geometry.iat[i].distance(e.geometry) <= 150] if lake_rec else []
+            # (a stocking point lies at the ramp, a survey's in the lake: farther off it was of another water)
+            close = [i for i in near if lk.geometry.iat[i].distance(e.geometry) <= (SURVEY_M if survey else 150)] if lake_rec else []
             pick = named or close
             if not pick and not key(e.water):
                 at = _nameless_at(e, near, lk, creeks)
                 pick = [] if at is None else [at]
             if pick:
                 i = min(pick, key=lambda i: lk.geometry.iat[i].distance(e.geometry))
-                got.setdefault(i, []).append((e.year if pd.notna(e.year) else 0, str(e.label), bool(e.trout)))
+                got.setdefault(i, []).append((int(e.year) if pd.notna(e.year) else 0, str(e.label), bool(e.trout),
+                                              bool(re.search(r"(?i)stock", str(e.kind)))))
                 if lake_rec and isinstance(e.water, str) and not named:
                     named_by.setdefault(i, set()).add(e.water.strip())
         for i, v in got.items():
@@ -289,17 +322,20 @@ def load(done):
             # species are read from these (species_code), so a record cut off would drop its species (la 2026-12-18:
             # Silverwood Lake's brown trout, NAS 2000, behind six newer stockings)
             keep, seen = [], set()
-            for n_, (_, l_, _) in enumerate(v):
+            for n_, (_, l_, *_) in enumerate(v):
                 sp_ = troutspecies.named(l_, "kokanee", with_kinds=True)
                 if n_ < 6 or sp_ - seen:
                     keep.append(l_)
                     seen |= sp_
             lk.loc[lk.index[i], "agency_recs"] = json.dumps(keep)
-            lk.loc[lk.index[i], "agency_trout"] = any(t for _, _, t in v)
+            lk.loc[lk.index[i], "agency_ev"] = json.dumps(v)
+        if elsewhere:
+            print(f"lakes: {elsewhere:,} of CDFW's lake surveys were of waters this map doesn't draw (left off the lakes beside them)")
         # a lake without a name takes the one its own stocking or survey record gives it (Yucaipa Lake, CDFW)
         for i, w in named_by.items():
             if not isinstance(lk.name.iat[i], str) and len(w) == 1:
                 lk.loc[lk.index[i], ["name", "name_src"]] = [w.pop(), "agency list"]
+    lk["depth_report"] = lakedepth.reports(lk)
     pt = lk.geometry.representative_point().to_crs(4326)
     lk["lat"], lk["lon"] = pt.y.round(6).values, pt.x.round(6).values
     # Oncorhynchus nerka at the lake by its scientific name (troutspecies.named's nerka): sockeye where a water a source
@@ -315,28 +351,34 @@ def load(done):
     return lk
 
 
-def _fish(r):
-    """(class, one-line summary, list of record lines) for a lake row."""
-    rec = json.loads(r.records) if isinstance(r.records, str) else []
-    seen, lines = set(), []
-    for x in rec:                                   # newest first; one line per species and source
+def _events(r):
+    """The lake's fish records, newest first, as lakesurveys.verdict reads them: (year or 0, line, found trout, a stocking, good
+    only to 0.75 mi), the agencies' (agency_ev) before GBIF's (records: one line per species and source) of the same year."""
+    ev = [(*e, False) for e in json.loads(r.agency_ev)] if isinstance(getattr(r, "agency_ev", None), str) else []
+    seen = set()
+    for x in json.loads(r.records) if isinstance(getattr(r, "records", None), str) else []:         # newest first
         k = (x["species"], x["source"], bool(x.get("near")))
         if k in seen:
             continue
         seen.add(k)
-        lines.append(f"{SCI.get(x['species'], x['species'])}: {x['source']}" + (f" {x['year']}" if x.get("year") else "")
-                     + (", within 0.75 mi" if x.get("near") else ""))        # (a rounded point: 05d_lakes.py)
-    ag = json.loads(r.agency_recs) if isinstance(getattr(r, "agency_recs", None), str) else []
-    lines = ag + lines
+        ev.append((x.get("year") or 0, f"{SCI.get(x['species'], x['species'])}: {x['source']}" + (f" {x['year']}" if x.get("year") else "")
+                   + (", within 0.75 mi" if x.get("near") else ""), True, False, bool(x.get("near"))))       # (05d_lakes.py)
+    return sorted(ev, key=lambda e: -e[0])
+
+
+def _fish(r):
+    """(class, headline, the record lines newest first, the tooltip's words) for a lake row. Wyoming lists every lake's game
+    fish ("None" too): its list is the headline there."""
+    ev = _events(r)
+    v = lakesurveys.verdict(ev)
+    every = lakesurveys.lines(ev, v["show"])
     if isinstance(r.game_fish, str) and r.game_fish != "None":
-        return "fish", f"{r.game_fish} ({r.agency})", lines
+        return "fish", f"{r.game_fish} ({r.agency})", every, r.game_fish
     if r.game_fish == "None":
-        return ("fish" if rec else "none"), f"No game fish ({r.agency})", lines
-    if getattr(r, "agency_trout", False) or rec:
-        return "fish", "Trout stocked or recorded here", lines
-    if ag:
-        return "unknown", "No trout in the agency's records here", lines
-    return "unknown", "No fisheries agency record", lines
+        return "none", f"No game fish ({r.agency})", every, "no game fish listed"      # (a record against it: the conflict line)
+    if getattr(r, "agency", None) == "Wyoming Game & Fish" and v["short"] == "no trout record":
+        v["short"] = "no fish record"
+    return v["cls"], v["head"], every, v["short"]
 
 
 def species_code(r):
@@ -352,18 +394,25 @@ def species_code(r):
 
 
 def _lake_named(r):
-    """The species and kinds (troutspecies.KINDS) a dated record at the lake names, and those its agency's list does."""
-    rec = json.loads(r.records) if isinstance(getattr(r, "records", None), str) else []
-    ag = json.loads(r.agency_recs) if isinstance(getattr(r, "agency_recs", None), str) else []
+    """The species and kinds (troutspecies.KINDS) a dated record at the lake names, and those its agency's list does. A record
+    that may be another water's (within 0.75 mi) names none here, nor one older than the last survey that caught no trout
+    (lakesurveys.verdict: the filter finds the lakes whose headline has trout)."""
+    ev = _events(r)
+    v = lakesurveys.verdict(ev)
     nk = getattr(r, "nerka", "kokanee") or "kokanee"
     # (a dated record of a species added on 2026-12-02 counts from troutspecies.RECORDS_SINCE on, as on the streams)
-    old_ = set(troutspecies.ADDED) | {k for k, v in troutspecies.KINDS.items() if v[0] in troutspecies.ADDED}
-    found = set().union(set(), *[troutspecies.named(x.get("species"), nk, with_kinds=True)
-                                 - (old_ if (x.get("year") or 0) < troutspecies.RECORDS_SINCE else set()) for x in rec],
-                        *[troutspecies.named(l, nk, with_kinds=True) for l in ag])
+    old_ = set(troutspecies.ADDED) | {k for k, w in troutspecies.KINDS.items() if w[0] in troutspecies.ADDED}
+    found = set()
+    for x in json.loads(r.records) if isinstance(getattr(r, "records", None), str) else []:
+        if v["cls"] != "none" and not x.get("near") and (x.get("year") or 0) >= v["since"]:
+            found |= troutspecies.named(x.get("species"), nk, with_kinds=True) - (old_ if (x.get("year") or 0) < troutspecies.RECORDS_SINCE else set())
+    for y, line, trout, *_ in json.loads(r.agency_ev) if isinstance(getattr(r, "agency_ev", None), str) else []:
+        if v["cls"] != "none" and trout and y >= v["since"]:
+            found |= troutspecies.named(line, nk, with_kinds=True)
     gf = getattr(r, "game_fish", None)
-    listed = troutspecies.named(gf, nk, with_kinds=True) if isinstance(gf, str) and gf != "None" else set()
-    return found, listed
+    if gf == "None":                       # (the headline: no game fish)
+        return set(), set()
+    return found, troutspecies.named(gf, nk, with_kinds=True) if isinstance(gf, str) else set()
 
 
 def kinds_code(r):
@@ -378,21 +427,10 @@ def _size(ha):
     return acres(ha)
 
 
-def _depth(r):
-    if pd.notna(r.depth_max_m):
-        s = f"max {ft(r.depth_max_m)}"
-        if pd.notna(r.depth_mean_m):
-            s += f", mean {ft(r.depth_mean_m)}"
-        return s + f" · {r.depth_src}" + (f" · {r.depth_note}" if isinstance(r.depth_note, str) and r.depth_note else "")
-    if isinstance(r.depth_note, str) and r.depth_note:
-        return r.depth_note
-    return "no measured depth found"
-
-
 def popup(r, approach, profile=None):
     """The lake's popup (cls, html, tip, short). profile(name, x, y): the link to that creek's profile where it opens at
     the point (x, y; the lakes' CRS), or None (06_map.py: only where 12_profiles.py draws it there)."""
-    cls, fish, recs = _fish(r)
+    cls, fish, recs, short = _fish(r)
     # the outlet creek's profile, or the profile of the named water an unnamed outlet flows to (05d_lakes.py's
     # outlet_links): the first that 12_profiles.py draws where that outlet leaves the shore or gets to it; else none
     plink = None
@@ -425,8 +463,9 @@ def popup(r, approach, profile=None):
             ("Fish", f"<b>{hesc(fish)}</b>" + ("<br>" + "<br>".join(hesc(x) for x in recs[:5]) if recs else "")
              + (f"<br>{hesc(r.survey)}" if isinstance(getattr(r, "survey", None), str) else "")
              + (f"<br><span class='warn'>Also recorded, not on the agency's list: {hesc(r.also_recorded)}</span>"
-                if isinstance(getattr(r, "also_recorded", None), str) else "")),
-            ("Depth", hesc(_depth(r))),
+                if isinstance(getattr(r, "also_recorded", None), str) else "")
+             + (f"<br><span class='warn'>{hesc(lakesurveys.FROGS)}</span>" if getattr(r, "frogs", False) is True else "")),
+            ("Depth", hesc(lakedepth.say(r))),
             ("Water", hesc("; ".join(conn) if conn else r.connection)),
             ("Access", hesc(acc)),
             *([("On site", hesc(r.access))] if isinstance(getattr(r, "access", None), str) else []),
@@ -456,15 +495,6 @@ def popup(r, approach, profile=None):
                if r.agency == "Wyoming Game & Fish" else "")
             + "".join(f" · <a href='{hesc(u)}' target='_blank'>Agency page ↗</a>"
                       for u in (str(getattr(r, "links", "") or "").split("; ")[:2]) if u.startswith("http")) + "</div>")
-    # Wyoming lists every lake's game fish ("None" too); elsewhere the agencies list stocking and samples, so a lake
-    # without a trout among them has "no trout record", not "no fish record" (Pachaug Pond: 12 species, no trout)
-    wy = r.agency == "Wyoming Game & Fish"
-    if cls == "fish":
-        short = fish.split(" (")[0] if wy and isinstance(r.game_fish, str) and r.game_fish != "None" else "trout stocked or recorded"
-    elif cls == "none":
-        short = "no game fish listed"
-    else:
-        short = "no fish record" if wy else "no trout record"
     tip = f"{nm} · {_size(r.ha)} · {short}" + (
         f" · {r.approach_min:.0f} min in" if pd.notna(r.approach_min) else "")
     return cls, html, tip, short
@@ -504,7 +534,9 @@ def add(m, X3D, done, approach, profile=None):
     full = lk.agency.eq("Wyoming Game & Fish").any()           # a full inventory (game fish or "None") only there
     legend = ("<span style='color:#1c7ed6'>■</span> game fish <span style='color:#adb5bd'>■</span> none listed "
               "<span style='color:#a5d8ff'>■</span> no record") if full else \
-             ("<span style='color:#1c7ed6'>■</span> trout stocked or recorded <span style='color:#a5d8ff'>■</span> no trout record")
+             ("<span style='color:#1c7ed6'>■</span> trout stocked or recorded " + (
+              "<span style='color:#adb5bd'>■</span> none caught in the newest survey " if lk.cls.eq("none").any() else "")
+              + "<span style='color:#a5d8ff'>■</span> no trout record")
     name = "<span style='color:#1c7ed6'>■</span> Lakes: " + legend
     X3D["lake_legend"] = "Lakes: " + legend
     lakes_layer = folium.GeoJson(js, name=name, show=True,      # on when the map opens (user, 2026-11-20)
@@ -532,8 +564,8 @@ def add(m, X3D, done, approach, profile=None):
             m.add_child(ContourClick(dl.get_name(), lakes_layer.get_name()))
             X3D["lake_depth"] = dj
     # table and GPX
-    tab = lk.assign(acres=(lk.ha * 2.47105).round(1))
-    keep = ["lid", "name", "agency_name", "lake_type", "ftype", "ha", "acres", "elev_m", "elev_src", "depth_max_m",
+    tab = lk.assign(acres=(lk.ha * 2.47105).round(1), depth=[lakedepth.say(r) for r in lk.itertuples()])
+    keep = ["lid", "name", "agency_name", "lake_type", "ftype", "ha", "acres", "elev_m", "elev_src", "depth", "depth_max_m",
             "depth_mean_m", "depth_src", "depth_note", "survey", "game_fish", "common_fish", "fish", "n_records", "conflict", "outlet_name",
             "inlet_names", "connection", "drainage", "fork", "approach_min", "bike_min", "walk_min", "route_km",
             "bike_check", "th_road", "th_lat", "th_lon", "drive_min", "drive_km", "th_closed", "land", "land_access", "access", "rules",
