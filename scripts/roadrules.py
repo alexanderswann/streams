@@ -323,6 +323,15 @@ def season(name, dates=None, cond=None, seasonal=None, today=None):
     return s and f"{name} is {s}"
 
 
+def less(text, row):
+    """An access line's words (09_drive.py's, " \u00b7 " between them) without the season of the road that a dated rule on the same card says already
+    (row: {"t": "Red Rock Ranch Road, where the way in starts, is open to cars ..."}); None where nothing is left."""
+    if not isinstance(text, str) or not row:
+        return text
+    road = row["t"].split(", where the way in starts")[0]
+    return " \u00b7 ".join(x for x in text.split(" \u00b7 ") if not x.startswith((f"{road} is open to ", f"{road} is closed "))) or None
+
+
 # ---- 2. what it takes, 3. cars ----
 PAVED = {"paved", "asphalt", "concrete", "concrete:plates", "chipseal", "paving_stones", "sett", "metal", "wood"}
 UNPAVED = {"unpaved", "gravel", "fine_gravel", "compacted", "dirt", "earth", "ground", "grass", "sand", "rock", "pebblestone", "mud", "woodchips"}
