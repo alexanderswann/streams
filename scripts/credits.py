@@ -1353,6 +1353,11 @@ SOURCES = [
       "lakedata",
       "Figures read from each report and credited to it in the popup.",
       hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov", "epd.georgia.gov", "oregonlakesatlas.org")),
+    S("closed_waters", "lakes", "Waters closed to the public", "City of Portland (Oregon), National Park Service",
+      "https://www.portland.gov/code/21/100/020",
+      "Portland's city code and the Water Bureau's map of the Bull Run Watershed; the park service's page of the Asheville Watershed.",
+      "The lakes inside them say \"closed to the public\" and link the source (data/closed_waters.geojson).",
+      ["st:OR,NC"], NONE_STATED, hosts=("www.portland.gov",)),
     S("gbif", "lakes", "GBIF occurrence records", "Global Biodiversity Information Facility (GBIF.org)",
       "https://www.gbif.org/",
       "Species records from museums, agencies, surveys and iNaturalist, gathered into one index.",
@@ -2056,7 +2061,7 @@ SOURCES = [
       "https://nid.sec.usace.army.mil/",
       "Every dam in the United States that meets the inventory's size or hazard criteria: location, height, storage.",
       "Which reservoirs are deep enough (a dam of 100 ft or more) to release cold water: the tailwaters below them "
-      "(the fish score's water temperature, flow class and warm-water gate).", "all",
+      "(the fish score's water temperature, flow class and warm-water gate). The dams' purposes: which lakes are water supply reservoirs.", "all",
       "Public information of the U.S. federal government.", "https://nid.sec.usace.army.mil/",
       hosts=("services2.arcgis.com/FiaPA4ga0iQKduv3",)),
 
