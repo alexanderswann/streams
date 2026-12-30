@@ -1198,6 +1198,7 @@ if os.path.exists(f"{MAP_OUT}/road_closures.csv"):
     try:
         b4 = pd.read_csv(f"{MAP_OUT}/road_closures.csv")
         b4 = b4[b4.severity.eq("full closure") & b4.in_season.astype(str).eq("True") & b4.long_term.astype(str).eq("True")]
+        b4 = b4[~b4.source.str.contains("Bridge Inventory|bridge list|SCDOT", regex=True)]          # (closedbridges.py says of each why it is out)
         k_ = lambda d: d[["road", "from", "to"]].fillna("").astype(str).agg("|".join, axis=1)
         for r in b4[~k_(b4).isin(set(k_(cl)) if len(cl) else set())].itertuples(index=False):
             print(f"NOTE {AREA}: {r.source}: {r.road} was closed in the last build (since {r.start}) and is in no feed now: "
