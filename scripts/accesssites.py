@@ -116,6 +116,8 @@ def _status(st, src, k):
         return dict(k="in", t="Closed for now.")
     if s == "not cleared":
         return dict(k="care", t="Not cleared yet: trees may lie across it.")
+    if s in ("seasonal", "winter") and all(x in LIST or x == "OSM" for x in src.split(", ")):          # (a table of before 2026-12-30: 02e took
+        return {}                                             # the word from a neighbour's point and not whose it was; "open" needs a source)
     if s == "seasonal":
         return dict(season="Open part of the year only")
     if s == "winter":

@@ -463,6 +463,18 @@ def area_bounds():
     return tuple(round(float(v), 5) for v in b)
 
 
+def both(*src):
+    """The sources of one place, each named once: ("FLTFI (FHWA)", "NPS") -> "FLTFI (FHWA), NPS"."""
+    return ", ".join(dict.fromkeys(", ".join(src).split(", ")))
+
+
+def take_status(hit, status, source):
+    """A kept point (02e_access.py) takes a neighbour's status where it has none, and with it whose word that is: a list that only names lots
+    says nothing of when one is open (Moose Overflow Parking D stood "open part of the year" on it: the National Park Service's word, 2026-12-30)."""
+    if isinstance(status, str) and not hit.get("status"):
+        hit.update(status=status, source=both(hit["source"], source))
+
+
 def official(states, bounds_ll, merge_m=75.0):
     """Every official access point in the lon/lat box from the sources for `states` and the federal ones, EPSG:4326,
     with columns COLS. Points within merge_m of each other are one site: its type the best of theirs (RANK), its name,
@@ -506,7 +518,7 @@ def official(states, bounds_ll, merge_m=75.0):
                 r[c] = next((v for v in grp[c] if isinstance(v, str)), None)
         pk = [v for v in grp.parking if v is not None and not (isinstance(v, float) and np.isnan(v))]
         r["parking"] = True if any(pk) else (False if pk else None)
-        r["source"] = ", ".join(dict.fromkeys(", ".join(grp.source).split(", ")))
+        r["source"] = both(*grp.source)
         rows.append(r)
     out = gpd.GeoDataFrame(rows, columns=COLS, crs=4326).reset_index(drop=True)
     # a boat ramp has room for the car and trailer unless the source says it has none

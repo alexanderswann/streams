@@ -348,8 +348,7 @@ for r in allp.itertuples():
         hit["name"] = hit["name"] or (r.name if isinstance(r.name, str) else None)
         hit["url"] = hit["url"] or r.url
         hit["note"] = hit["note"] or r.note
-        st = getattr(r, "status", None)
-        hit["status"] = hit.get("status") or (st if isinstance(st, str) else None)
+        accesspoints.take_status(hit, getattr(r, "status", None), r.source)
         if r.kind == "parking":
             hit["parking"] = True
             hit["fee"] = hit.get("fee") or getattr(r, "fee", None)
