@@ -204,6 +204,14 @@ t = roadclosures.tell(cl)
 assert t.road.tolist() == ["Little Greenbrier Road", "Rich Mountain Road", "Balsam Road", "US-220S"] and t.reason.tolist() == ["Seasonal road closures", why, cl.reason[3], cl.reason[4]], t[["road", "reason"]]
 assert roadclosures.tell(cl.iloc[[0]]).road.tolist() == ["Greenbrier Road"] and roadclosures.tell(None) is None          # (alone on its notice it stays)
 
+# the same at the source (07_road_closures.py): the names found longest first, each with the sentence that names it
+import re
+key = lambda n: r"\b" + r"\s+".join(re.escape(w) for w in re.sub(r"(?i)\b(?:road|motor nature trail)\b", " ", n).split()) + r"\b"
+got = dict(roadclosures.notice(["Seasonal road closures", "<p>Roaring Fork Motor Nature Trail is closed. Little Greenbrier Road is closed for the season.</p>", "", "Rich Mountain Road and Parson Branch Road are closed for the season."],
+                               {"Greenbrier Road", "Little Greenbrier Road", "Rich Mountain Road", "Parson Branch Road", "Roaring Fork Motor Nature Trail", "Kuwohi Road"}, key))
+assert sorted(got) == ["Little Greenbrier Road", "Parson Branch Road", "Rich Mountain Road", "Roaring Fork Motor Nature Trail"] and got["Little Greenbrier Road"] == "Seasonal road closures \u00b7 Little Greenbrier Road is closed for the season.", got
+assert dict(roadclosures.notice(["Greenbrier Road closed", "", "", ""], {"Greenbrier Road", "Little Greenbrier Road"}, key)) == {"Greenbrier Road": "Greenbrier Road closed"}
+
 # ---- reading them: the agencies' layers and pages as they answer; a source that fails keeps its last copy and its day ----
 import netfetch
 class R:
@@ -279,7 +287,7 @@ if shutil.which("osascript"):          # (a Mac's; the Linux builder has none)
     assert "Penland, where the way in starts" in ramp and "sh-go" in ramp and "Directions to the creek" in ramp and "shut" not in plain and "sh-go" in plain and area == none == ""
     assert "Lot, where the way in starts: McKenzie Bridge Campground is closed." in own, own          # (an agency's own sentence keeps its capitals)
     # a road closure's state comes from its dates on the day it is looked at
-    assert a["road"][1] == "Over since Dec 20, by its dates" and a["road"][2].startswith("Planned from Jan 10") and a["road"][3] == "In force until Feb 1" and "upcoming" not in " ".join(a["road"]), a["road"]
+    assert a["road"][1] == "Over since Dec 20, by its dates" and a["road"][2].startswith("Planned from Jan 10") and a["road"][3] == "Closed since Dec 1, until Feb 1" and "upcoming" not in " ".join(a["road"]), a["road"]
 # ---- 9. the audit's check on a built map: directions into a closed water supply break it; a start that says so, or on a public road, doesn't ----
 sys.path.insert(0, os.path.join(HERE, "..", "audit", "scripts"))
 import access_says as Q

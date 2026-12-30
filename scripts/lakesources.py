@@ -24,7 +24,7 @@ agency_lakes(states, bounds_ll)  A state's own list of trout lakes as outlines, 
                   floor were missing, Lower Storrs Pumping Station, Paine, Pasture and Mansfield Training Ponds)
 Stocking and fish surveys at lakes come from 11_context.py's trout evidence (troutdata.py), read by maplakes.py.
 """
-import os, re, json, time, requests, numpy as np, pandas as pd, geopandas as gpd
+import os, re, json, time, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
 from config import NATIONAL, SHARED
 from geomatch import esri
 import netfetch
@@ -247,11 +247,61 @@ def extras(states, bounds_ll):
         parts.append(ll)
     if not parts:
         return gpd.GeoDataFrame({"kind": [], "text": [], "url": []}, geometry=[], crs=4326)
-    return gpd.GeoDataFrame(pd.concat([q[["kind", "text", "url", "geometry"]] for q in parts], ignore_index=True), crs=4326)
+    # (match_name with them: without it a listed pond's row marked every lake of its town, 36 on central_vt with Lake Dunmore, until 2026-12-30)
+    return gpd.GeoDataFrame(pd.concat([q[[c for c in ("kind", "text", "url", "match_name", "geometry") if c in q]] for q in parts], ignore_index=True), crs=4326)
+
+
+def named_here(row, lk):
+    """The rows of the lakes lk a listed water (vt_closed_ponds: its names, its town) is: those of that name in the town or within 300 m of it (a
+    pond on the town line, as Sterling Pond on Cambridge's line with Stowe). row.geometry in lk's crs."""
+    key = lambda s: re.sub(r"[^a-z]", "", re.sub(r"\b(pond|lake|reservoir)\b", "", str(s).lower()))
+    want = {key(n) for n in row.match_name.split("|")} - {""}
+    also = lk["agency_name"] if "agency_name" in lk else pd.Series([None] * len(lk), index=lk.index)
+    return [i for i in lk.sindex.query(shapely.make_valid(row.geometry).buffer(300), predicate="intersects")
+            if key(lk["name"].iat[i]) in want or key(also.iat[i]) in want]
+
+
+def vt_closed_only(lk, listed):
+    """The lakes with Vermont's seasonal closure said of the listed ponds alone. listed: vt_closed_ponds' rows; None (the list can't be read) changes
+    nothing: a mark is taken off a lake that isn't on the list, never because a server is down; a listed one without it gets it. For lakes.gpkg written before 05d_lakes.py had the
+    names (06_map.py's late repair)."""
+    has = lk["rules"].fillna("").str.contains("Seasonally closed water", regex=False) if "rules" in lk else pd.Series(False, index=lk.index)
+    if not has.any() and (listed is None or not len(listed)):
+        return lk
+    if listed is None:
+        print(f"Vermont's seasonally closed ponds: the list can't be read, the {int(has.sum())} lakes said so stay as they are")
+        return lk
+    lk, ok = lk.copy(), set()
+    for r in listed.to_crs(lk.crs).itertuples():
+        here = named_here(r, lk)
+        ok |= set(here)
+        said = getattr(r, "text", None)
+        for i in here if isinstance(said, str) and "if this is the one in" not in said else ():        # on the list, in its town, and not told
+            if not has.iat[i] and "rules" in lk:
+                was = lk["rules"].iat[i]
+                lk.iloc[i, lk.columns.get_loc("rules")] = "; ".join(x for x in (was if isinstance(was, str) else "", said) if x)
+                has.iat[i] = True
+                print(f"  {lk['name'].iat[i]}: on Vermont's list of seasonally closed ponds, said now")
+    for i in np.flatnonzero(has):
+        if i not in ok:
+            rest = "; ".join(x for x in str(lk["rules"].iat[i]).split("; ") if not x.startswith("Seasonally closed water"))
+            lk.iloc[i, lk.columns.get_loc("rules")] = rest or None
+    print(f"Vermont's seasonally closed ponds: {len(ok)} of the map's lakes are on the rule's list, {int(has.sum()) - len(ok & set(np.flatnonzero(has)))} said so by mistake put right")
+    return lk
 
 
 VT_RULE = "https://legislature.vermont.gov/statutes/section/10APPENDIX/002/00122"
 TIGER_TOWNS = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/22"
+
+
+# the rule's list as last read, for a machine that has no copy when the legislature's site doesn't answer
+VT_KEPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "vt_closed_ponds.json")
+
+
+def _vt_names(item):
+    """The names of a listed pond, "|"-joined: "Zack Woods Pond (Perch Pond), Hyde Park" -> "Zack Woods Pond|Perch Pond"."""
+    nm = item.rsplit(", ", 1)[0]
+    return "|".join([re.sub(r"\s*\(.*?\)", "", nm).strip()] + re.findall(r"\((.*?)\)", nm))
 
 
 def _town_key(s):
@@ -277,25 +327,35 @@ def vt_closed_ponds(bounds_ll):
     try:
         items = netfetch.last_good("vt_closed_ponds", get, "Vermont closed waters rule")
     except Exception as ex:             # noqa: BLE001
-        print(f"  lake source unavailable: Vermont closed waters rule ({str(ex)[:80]})")
+        if not os.path.exists(VT_KEPT):
+            print(f"  lake source unavailable: Vermont closed waters rule ({str(ex)[:80]})")
+            return None
+        with open(VT_KEPT) as f:        # the project's own copy, dated
+            kept = json.load(f)
+        items, day = kept["items"], f" (as of {kept['read']})"
+        netfetch.note(f"Vermont closed waters rule: not read and no saved copy; the project's own list, of {kept['read']}")
+    else:
+        day = netfetch.asof("Vermont closed waters rule")
+    if not items:
         return None
     towns = _g(TIGER_TOWNS, bounds_ll, "NAME", where="STATE='50'")
-    if towns is None or not len(items):
-        return None
+    if towns is None:                   # no outlines: by the name alone, with the town in the words, so that no closed pond is passed over
+        print(f"  Vermont closed waters: {len(items)} listed, by name alone (no town outlines)")
+        return gpd.GeoDataFrame([dict(kind="rules", text=f"Seasonally closed water, if this is the one in {it.rsplit(', ', 1)[1]}: fishing only from the second Saturday in April "
+                                      f"through October 31 (Vermont rule 10 V.S.A. App. 122, 6.1){day}", url=VT_RULE, match_name=_vt_names(it), geometry=shapely.box(*bounds_ll)) for it in items], crs=4326)
     towns["k"] = towns.NAME.map(_town_key)
     rows = []
     for it in items:
-        nm, town = it.rsplit(", ", 1)
-        names = [re.sub(r"\s*\(.*?\)", "", nm).strip()] + re.findall(r"\((.*?)\)", nm)
+        town = it.rsplit(", ", 1)[1]
         for t_ in re.split(r" and ", town):
             hit = towns[towns.k == _town_key(t_)]
             for g in hit.geometry:
                 rows.append(dict(kind="rules", text="Seasonally closed water: fishing only from the second Saturday "
-                                 "in April through October 31 (Vermont rule 10 V.S.A. App. 122, 6.1)" +
-                                 netfetch.asof("Vermont closed waters rule"),
-                                 url=VT_RULE, match_name="|".join(names), geometry=g))
+                                 "in April through October 31 (Vermont rule 10 V.S.A. App. 122, 6.1)" + day,
+                                 url=VT_RULE, match_name=_vt_names(it), geometry=g))
     print(f"  Vermont closed waters: {len(items)} listed, {len(rows)} in this box")
-    return gpd.GeoDataFrame(rows, crs=4326) if rows else None
+    # (none of them here: an empty table, "none is closed"; None is "the list can't be read")
+    return gpd.GeoDataFrame(rows or {"kind": [], "text": [], "url": [], "match_name": []}, geometry=None if rows else [], crs=4326)
 
 
 def _nc_impoundments():
