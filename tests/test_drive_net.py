@@ -109,4 +109,32 @@ tell = lambda j: D.on_the_way(j, pred, say, at, says, rough[j])
 assert tell(4) == f"{says[1]} \u00b7 {says[0]} \u00b7 2.0 mi of the drive is rough dirt, high clearance advised" and tell(5) == tell(2) == says[0] and tell(0) == "", [tell(j) for j in range(6)]
 assert D._one_each(["G Road is open to cars May 1 to November 30", "X is closed November to May", "G Road is open to cars June 1 to November 30"]) == ["G Road is open to cars June 1 to November 30", "X is closed November to May"]
 assert [D._days(x) for x in ("A is open to cars May 1 to November 30", "A is closed November to March", "A is open in summer only", "A is open to cars September 1 to the end of February")] == [214, 214, 200, 182]
+# an agency's site 300 m past the end of the lane drawn to it: its lane, public; not one another road is nearer to, and not for just any lot
+lane = gpd.GeoDataFrame([road(line((0, 0), (1000, 0), (3000, 0), (5000, 0)), "tertiary", "Main Road"), road(line((1000, 0), (1000, 400)), "service"), road(line((3000, 0), (3000, 400)), "service")], crs=CRS)
+site = [shapely.Point(X + 1000, Y + 700), shapely.Point(X + 3300, Y + 100)]
+assert D.doubtful(lane, [], []).tolist() == [False, True, True] and D.doubtful(lane, [], [], site).tolist() == [False, False, True] and D.doubtful(lane, [], site).tolist() == [False, True, True]
+# ---- the road a start stands on ----
+S = lambda *c: np.array([[X + a, Y + b, X + e, Y + f] for a, b, e, f in c], float)
+seg = S((0, 0, 2000, 0), (900, -25, 1000, -25), (0, 300, 2000, 300), (0, 40, 2000, 40), (1500, 0, 1500, 8))       # a long highway, a lane over the creek, a far road, a freeway, a drive
+no, last = np.array([0, 0, 0, 1, 0], bool), np.array([0, 0, 0, 0, 1], bool)
+creek = [line((-100, -12), (3000, -12))]
+P = lambda *c: np.array([(X + a, Y + b) for a, b in c], float)
+row, share, off = D.own_road(P((950, 1), (950, -22), (500, 45), (1500, 9), (500, 700), (500, 900)), seg, no, last)
+assert row.tolist() == [0, 1, 0, 0, 2, -1] and abs(share[0] - 0.475) < 1e-9 and off[:2].round().tolist() == [1, 3], (row, share, off)      # by the line, not its vertex; never the freeway
+row, _, _ = D.own_road(P((950, 1), (950, 60), (1500, 25)), S((900, -25, 1000, -25), (1400, 60, 1600, 60)), np.zeros(2, bool), np.zeros(2, bool), creek)
+assert row.tolist() == [0, 0, 1], row                                                   # nothing but over the creek: the nearest all the same
+seg2 = S((900, -25, 1000, -25), (900, 200, 1000, 200))
+two = lambda ways=(): D.own_road(P((950, 20)), seg2, np.zeros(2, bool), np.zeros(2, bool), creek, ways)[0].tolist()
+assert two() == [1] and two([line((980, -40), (980, 40))]) == [0] and two([line((1100, -40), (1100, 40))]) == [1] and two([line((0, 5), (2000, 5))]) == [1]      # over the creek only by a bridge near by
+lake = D.barriers(lakes=[shapely.box(X, Y, X + 400, Y + 400)])
+assert D.crossed(np.array([line((-50, 200), (450, 200)), line((10, 200), (-60, 200)), line((-50, -50), (450, -50))]), lake, ()).tolist() == [True, False, False]
+fw = gpd.GeoDataFrame([road(line((0, 0), (9, 0)), "motorway"), road(line((0, 0), (9, 0)), "trunk")], crs=CRS)
+assert len(D.barriers(roads=fw)) == 1
+assert D.unwaded(pd.DataFrame(dict(area_km2=[2.0, 70.0, 3.0], river_km2=[None, None, 900.0]))).tolist() == [False, True, True]
+# ... and the two banks of a river are two places to park, one bank's starts one; a bridge makes them one
+xy = P((0, 0), (0, 5), (100, -60), (100, -60), (0, 0), (5000, 0))
+sq = np.array(["a", "a", "a", "a", "a", "b"])
+assert D.start_places(xy, sq, creek, ()).tolist() == [0, 0, 2, 2, 0, 5] and D.start_places(xy, sq, creek, [line((50, -90), (50, 90))]).tolist() == [0, 0, 0, 0, 0, 5]
+# what a drive asks: a private service road's miles, said
+assert D.on_the_way(0, [-1], [0], [-1], [], 0, 6.78) == "6.8 mi of the drive is on unnamed service roads that may be private or gated, timed at walking pace"
 print("test_drive_net: OK")

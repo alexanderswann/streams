@@ -164,7 +164,7 @@ def check_range(area, rng, ends):
     if road:
         hard.append(f"{road} routes drawn for reaches that start on the road (08_hike.py: no metres; a dot)")
     th = last[root[np.maximum(s2, 0)]]
-    gx = hs.th_id.str.extract(r":t(-?\d+)_(-?\d+)$").astype(float).to_numpy()
+    gx = hs.th_id.str.extract(r":t(-?\d+)_(-?\d+)[a-z]?$").astype(float).to_numpy()
     outside = ok & ((th[:, 0] < gx[:, 0] * 250 - ar.SNAP_M) | (th[:, 0] > gx[:, 0] * 250 + 250 + ar.SNAP_M) |
                     (th[:, 1] < gx[:, 1] * 250 - ar.SNAP_M) | (th[:, 1] > gx[:, 1] * 250 + 250 + ar.SNAP_M))
     if outside.any():
