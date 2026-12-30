@@ -193,7 +193,8 @@ window.StreamsTiles = (function () {
   const saved = async u => { try { return await caches.match(u, {cacheName: TILES, ignoreVary: true}); } catch (e) { return null; } };
   const files = () => [["map.pmtiles", 5, 13], ["detail.pmtiles", Z, Z], ...((D.tiles || {}).land ? [["land.pmtiles", 5, 13]] : []),
                        ...((D.tiles || {}).relief ? [["relief.pmtiles", ...D.tiles.relief.z]] : []),
-                       ...(window.publicTiles ? [[window.publicTiles, 5, 13]] : [])];              // map_public.js, on a map that has it
+                       ...(window.publicTiles ? [[window.publicTiles, 5, 13]] : []),
+                       ...(window.streetTiles ? [[window.streetTiles, 6, 13]] : [])];              // map_public.js, on a map that has it
   const templates = () => files().map(([f, z0, z1]) => [`${base}${f}/{z}/{x}/{y}`, z0, z1]);
   const tx = (lon, z) => Math.max(0, Math.min(2 ** z - 1, Math.floor((lon + 180) / 360 * 2 ** z)));
   const ty = (lat, z) => { const r = lat * Math.PI / 180;

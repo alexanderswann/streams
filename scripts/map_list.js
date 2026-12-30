@@ -80,6 +80,26 @@ window.creekList = (function () {
     return out.sort((a, b) => before(a, b) || a.r.id - b.r.id);
   }
 
+  // the creeks a filter lets some stretch of through, as a MapLibre expression true on every reach of them (null: none). map3d.html
+  // draws what the filter leaves out of these as a thin blue-gray line, so that a river is not cut into pieces (of Andrew's wishes, 2026-12-30).
+  // By name; where a map has several creeks of one name, by the box of each as well. names.js has no creek whose every stretch scores under 15
+  function whole(pass) {
+    return load().then(() => {
+      const plain = new Set(), twins = new Map(), P = 0.002;
+      C.forEach(c => {
+        if (!c.r.some(r => F[r.id] && pass(F[r.id].properties))) return;
+        const n = c.e[1], b = c.e[5];
+        if (!c.twin || !Array.isArray(b)) return plain.add(n);
+        const at = (k, i, op) => [op, ["get", k], (op === ">=" ? Math.floor : Math.ceil)((b[i] + (op === ">=" ? -P : P)) * 1e5)];
+        twins.set(n, (twins.get(n) || []).concat([["all", at("xi", 0, ">="), at("xi", 2, "<="), at("yi", 1, ">="), at("yi", 3, "<=")]]));
+      });
+      if (!plain.size && !twins.size) return null;
+      const arms = n => [n, n + " (side channel)"], used = new Set(), fresh = a => a.filter(n => !used.has(n) && used.add(n));      // (a label counts once in a "match")
+      const p = fresh([...plain].flatMap(arms)), t = [...twins].map(([n, bs]) => [fresh(arms(n)), ["any", ...bs]]).filter(x => x[0].length);
+      return ["match", ["get", "n"], ...(p.length ? [p, true] : []), ...t.flat(), false];
+    });
+  }
+
   // ---- the words ----
   const LAND = {o: "public land", h: "part public", p: "private land", r: "limited access"};
   function trout(pf) {
@@ -87,19 +107,22 @@ window.creekList = (function () {
     return {f: `trout found ${y}`, x: `none found ${y}`, d: `trout DNA ${y}`, w: "wild trout water", m: "trout water", i: `trout seen ${y}`, k: `stocked ${y}`}[k]?.trim() || "no survey yet";
   }
   // (each fact stays whole: a line too long for a phone breaks between two of them, it is never cut)
+  // (the state's list says open, the land records private: both)
+  const listed = r => { const t = window.publicListed && publicListed(r.id, F.length); return t === "listed as public" && (r.la || "")[0] === "p" ? "listed as public, private banks" : t; };
   const facts = x => [x.d < 1e6 ? `<span class="cl-d" aria-label="${o.mins(x.d)} drive">${o.ic("car")}${o.mins(x.d)}</span>` : "",
-    `<span>${esc(trout(x.r.pf))}</span>`, `<span>${(window.publicListed && publicListed(x.r.id, F.length)) || LAND[(x.r.la || "")[0]] || "access not known"}</span>`].join("");
-  const drainage = e => { const d = e[2].split(" · ").pop(); return /^(\d|under|fish score)/.test(d) ? "" : d; };
+    `<span>${esc(trout(x.r.pf))}</span>`, `<span>${listed(x.r) || LAND[(x.r.la || "")[0]] || "access not known"}${/w$/.test(x.r.la || "") && !/closed/.test(listed(x.r)) ? ", check the walk in" : ""}</span>`].join("");
+  const drainage = e => { const d = e[2].split(" · ").pop(); return /^(\d|under|fish score|(partly )?closed to)/.test(d) ? "" : d; };
 
   // ---- the box ----
   // the kinds of trout: the choice of the score, the sizes known here, and a row's own line
   const kinds = () => !!(window.troutKinds && C && C.some(c => c.r.some(r => r.t))), score = () => window.streamFilter ? streamFilter.score() : "";
-  const size = z => `${troutKinds.inch(z)} in`;
+  const size = z => `${troutKinds.inch(z)} in`, kind = () => window.troutKinds && troutKinds.nameOne ? troutKinds.nameOne(score()) : "";      // (one kind of trout chosen: its name)
   function choices() {
     const el = box.querySelector(".cl-k"), known = all.filter(x => x.z).length, pick = box.querySelector("select");
     el.hidden = !kinds();
     if (el.hidden) return;
-    el.innerHTML = `<div role="group" aria-label="Which trout">${troutKinds.choices().map(([k, w]) => `<button type="button" data-k="${k}" aria-pressed="${k === score()}"${k === score() ? ' class="on"' : ""}>${w}</button>`).join("")}</div>` +
+    const row = (say, list) => list.length ? `<div role="group" aria-label="${say}">${list.map(([k, w]) => `<button type="button" data-k="${k}" aria-pressed="${k === score()}"${k === score() ? ' class="on"' : ""}>${w}</button>`).join("")}</div>` : "";
+    el.innerHTML = row("Which trout", troutKinds.choices()) + row("One kind of trout", troutKinds.ones()) +
       (!all.length ? "" : !known ? "<p>Sizes aren't known here.</p>" : sort === "size" && known < all.length ? `<p>Average size, known on ${known.toLocaleString("en-US")} of ${all.length.toLocaleString("en-US")} creeks; the others follow by score.</p>` : "");
     pick.querySelector('[value="size"]').hidden = pick.querySelector('[value="size"]').disabled = !known;
     pick.value = sort;
@@ -114,7 +137,7 @@ window.creekList = (function () {
         `<span class="cl-pin">${i + 1}</span><span class="cl-t"><b>${esc(x.c.e[1])}${x.c.twin && drainage(x.c.e) ? `<i>${esc(drainage(x.c.e))}</i>` : ""}</b>` +
         `${x.r.t && kinds() ? `<small class="cl-w">${esc(troutKinds.line(x.r.t, score()))}${x.z ? ` · <b class="cl-z">${size(x.z)}</b>` : ""}</small>` : ""}<small>${facts(x)}</small></span><span class="cl-s" style="background:${o.col(x.s)}" aria-label="score ${x.s}">${x.s}</span></button>`).join("") +
       (n > shown ? `<button type="button" class="cl-more">Show ${Math.min(PAGE, n - shown)} more</button>` : "") +
-      (C ? `<div class="cl-foot">${n ? "" : `No named creek in view${window.streamFilter && streamFilter.on() ? " passes the filters" : ""}. Zoom out${window.streamFilter && streamFilter.on() ? ", or take a filter off" : ""}.<br>`}` +
+      (C ? `<div class="cl-foot">${n ? "" : kind() ? `No named creek in view scores ${LEAST} or more for ${kind()}; on some it isn't known. Zoom out to look farther.<br>` : `No named creek in view${window.streamFilter && streamFilter.on() ? " passes the filters" : ""}. Zoom out${window.streamFilter && streamFilter.on() ? ", or take a filter off" : ""}.<br>`}` +
         `${live ? `<b>Scores are for ${troutToday.day() ? "that day" : "today"}</b>, from the live gauges and weather${window.streamFilter && streamFilter.score() ? ". The stocking season isn't counted here" : ""}.<br>` : ""}Unnamed creeks and creeks scoring under ${LEAST} aren't listed. Drive times are from ${esc(o.from)}.</div>` : "");
     rowsEl.scrollTop = top;
     box.classList.toggle("cl-size", sort === "size");
@@ -280,7 +303,7 @@ window.creekList = (function () {
 .cl-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:1.3}.cl-t b i{font-weight:400;font-style:normal;color:#6c757d;font-size:13px;margin-left:6px}
 .cl-t small{color:#495057;font-size:12.5px;line-height:1.4}
 .cl-s{flex:none;min-width:38px;height:32px;border-radius:9px;color:#fff;font:700 16px/32px system-ui,sans-serif;text-align:center}
-.cl-k{flex:none;padding:0 14px 8px}.cl-k[hidden]{display:none}.cl-k div{display:flex;gap:5px}.cl-k p{margin:7px 0 0;font-size:13px;color:#495057}
+.cl-k{flex:none;padding:0 14px 8px}.cl-k[hidden]{display:none}.cl-k div{display:flex;gap:5px}.cl-k div+div{margin-top:5px}.cl-k p{margin:7px 0 0;font-size:13px;color:#495057}
 .cl-k button{flex:1 1 auto;min-width:0;min-height:40px;padding:0 4px;border:1px solid #b6c1ca;border-radius:9px;background:#fff;color:#1d2329;font:14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .cl-k button.on{background:#1864ab;border-color:#1864ab;color:#fff;font-weight:600}
 .cl-t small.cl-w{display:block;color:#1d2329}.cl-t b.cl-z{display:inline;font-size:inherit;font-weight:400}.cl-size .cl-t b.cl-z{font-weight:700}
@@ -295,5 +318,5 @@ window.creekList = (function () {
 .cl-back{display:flex;align-items:center;gap:4px;border:0;background:none;color:#1864ab;font:600 14px system-ui,sans-serif;min-height:40px;margin:-6px 0 0 -6px;padding:0 10px 0 0;cursor:pointer}
 .cl-back svg{width:20px;height:20px}`;
   document.head.appendChild(st);
-  return {has, mount, toggle, opened, on: () => on, part: () => on ? "&list=" + sort : ""};
+  return {has, mount, toggle, opened, whole, on: () => on, part: () => on ? "&list=" + sort : ""};
 })();

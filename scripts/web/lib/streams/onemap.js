@@ -553,6 +553,7 @@
       (s.names || new Set()).forEach(k => { try { delete window[k]; } catch (e) { window[k] = undefined; } });
       window.map3d = map;
       map.setPaintProperty("labels-ref", "raster-opacity", 0.55);         // (a region can set its own)
+      map.setPaintProperty("labels-ref", "raster-brightness-max", 1);
       if (window.StreamsOffline && StreamsOffline.leave) StreamsOffline.leave();
       if (rec === s) rec = null;
     });

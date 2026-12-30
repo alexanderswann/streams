@@ -48,6 +48,7 @@
     msg: '<path d="M4 5h16v11H9l-5 4z"/>',
     map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    sat: '<rect x="9.2" y="9.2" width="5.6" height="5.6" rx="1" transform="rotate(45 12 12)"/><path d="M8.6 8.6L5 5M4 8l4-4 2.5 2.5L6.5 10.5zM15.4 15.4L19 19M13.5 17.5l4-4L20 16l-4 4zM5 15a4.5 4.5 0 004 4"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     filter: '<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>',
@@ -83,6 +84,7 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 .sh-fab,#shell-fabs .maplibregl-ctrl-group{width:46px;height:46px;border-radius:23px!important;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2)!important;
   border:0;display:flex;align-items:center;justify-content:center;color:#343a40;font:700 14px system-ui,sans-serif;text-decoration:none;cursor:pointer;overflow:hidden}
 #shell-fabs .maplibregl-ctrl-group button{width:46px;height:46px;border:0}
+.sh-sat.on{background:#1864ab;color:#fff}
 .sh-sheet{position:fixed;z-index:6;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -3px 16px rgba(0,0,0,.18);
   padding:0 14px calc(12px + env(safe-area-inset-bottom));font:14px/1.4 system-ui,-apple-system,sans-serif;color:#1d2329;max-height:calc(100% - var(--top) - 60px);display:flex;flex-direction:column}
 .sh-grab{flex:none;height:22px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
@@ -388,7 +390,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     ["public", "p", "Where the public can fish", ["pub-ps", "pub-pb", "pub-pp"]],
     ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "gauges", "barriers"]],
     ["falls", "drop", "Waterfalls &amp; swimming", ["G:drops"]],
-    ["access", "boot", "Getting there", ["pct", "G:trails", "G:roads", "closures", "closures-fire", "poi-th", "poi-pk", "poi-ac"]],
+    ["access", "boot", "Getting there", ["pct", "G:trails", "G:roads", "closures", "closures-fire", "poi-th", "poi-pk", "poi-ac", "poi-bt"]],
     ["land", "tree", "Land &amp; signal", ["land", "cpad_restricted", "non_fs_land", "wilderness", "fires", "bedrock", "cell"]],
   ];
   function regroup() {
@@ -534,8 +536,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const h = narrow() ? (popped ? 0 : home.getBoundingClientRect().height) : 0;
     if (narrow() && !home.classList.contains("cl-on") && !!shKept().open !== home.classList.contains("open")) shKeep({open: home.classList.contains("open")});
     document.body.style.setProperty("--sheet", Math.round(h) + "px");
-    // the creek list drawn up over the notes under the search bar: they step aside (its filter chips say the same)
-    notes.classList.toggle("sh-under", narrow() && home.classList.contains("cl-on") && home.classList.contains("open"));
+    // a sheet drawn up over the notes under the search bar (the creek list, the open filters): they step aside (its filter chips say the same)
+    notes.classList.remove("sh-under");
+    notes.classList.toggle("sh-under", narrow() && (home.classList.contains("cl-on") && home.classList.contains("open") || !!h && notes.getBoundingClientRect().bottom > innerHeight - h));
     // a sheet tall enough (the falls list, the keys) to put the scale and credits over the round buttons hides them
     const fb = document.getElementById("shell-fabs");
     document.body.classList.toggle("sh-tall", !!(h && fb && fb.getBoundingClientRect().bottom + 56 > window.innerHeight - h));
@@ -690,6 +693,19 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       mirror(d, () => { d.textContent = O.FLAT ? "3D" : "2D"; d.title = O.FLAT ? "3D map" : "Flat map"; });
       f.appendChild(d);
     }
+    // the satellite picture and back to the map as it was, in one tap (of Andrew's wishes, 2026-12-30); all the backgrounds stay in Map layers
+    const pics = $$("input[name=base]"), sat = pics.find(r => r.value === "sat");
+    if (sat) {
+      const b = make("button", "sh-fab sh-sat", ic("sat")); let was = "";
+      const look = () => { b.classList.toggle("on", sat.checked); b.setAttribute("aria-pressed", String(sat.checked)); b.title = sat.checked ? "Back to the map" : "Satellite picture";
+        b.setAttribute("aria-label", b.title); };
+      b.type = "button";
+      b.addEventListener("click", () => { const now = pics.find(r => r.checked);
+        if (!sat.checked) was = now ? now.value : "";
+        (sat.checked ? pics.find(r => r.value === was && r !== sat) || pics.find(r => r !== sat) : sat).click(); look(); });
+      pics.forEach(r => r.addEventListener("change", look));
+      look(); f.appendChild(b);
+    }
     const geo = $(".maplibregl-ctrl-geolocate");
     if (geo) f.appendChild(geo.closest(".maplibregl-ctrl-group") || geo);
     const mw = $(".mwbtn");
@@ -767,12 +783,20 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       return {t: `${less ? up(less) : "No survey here yet"}; ${join(cs)} found ${d} mi ${w === "u" ? "upstream" : "downstream"}`}; }
     return {t: less ? up(less) : "No survey here yet (many creeks have none)"};
   }
+  // the walk in to public water, where some of it leaves the land on record as open (creekfacts.py wi, off trails and roads; "": nothing to say)
+  function walkWords(p) {
+    if (!p.wi) return "";
+    return `Check the walk in: off the trails and roads, about ${p.wi < 1000 ? `${p.wi} ft` : `${(p.wi / 5280).toFixed(1)} mi`} of it crosses land not recorded as open to the public. Ask first, or go another way.`;
+  }
   // whose land: [the line's words, the warning by Directions ("": none)]. Where the map has the public access lists
   // (map_public.js), their word stands (v: publicCard's), never the banks' alone: private land can be open by agreement
   function landWords(p, v) {
     const la = p.la || "", ASK = "ask first, unless posted open";      // (one line on a phone)
     if (v) {
-      if (/^listed as public/.test(v)) return ["Listed as open to the public.", ""];
+      // (Virginia lists 345 stretches of the Lexington map whose banks the land records show as private: owners who let people fish, for
+      // part of the year, where the state's signs stand. The list alone read as "go anywhere")
+      if (/^listed as public/.test(v)) return la === "p" ? ["Listed as open to the public, but the banks are private land.",
+        "Private banks: fish only where the state's signs allow it, and read “Who can fish here”"] : ["Listed as open to the public.", ""];
       if (/^open with/.test(v)) return ["Open with limits.", "Open with limits: read “Who can fish here” first"];
       if (/closed/.test(v)) return [/^part/.test(v) ? "Part is closed." : "Closed to the public.", "Closed" + (/^part/.test(v) ? " in part" : "") + ": read “Who can fish here” first"];
       if (/^public/.test(v)) return [la === "o" ? "Public land." : "Partly public land.", la === "o" ? "" : "Partly private land: stay on the public side"];
@@ -811,8 +835,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // score is chosen (or is the better under "Best") and the reach has one (stocked.py)
     const sk = window.streamFilter ? streamFilter.score() : "", ss = p.ss == null ? null : Math.round(+p.ss);
     const useS = ss !== null && (sk === "s" || (sk === "b" && ss > fs));
-    const bv = useS ? ss : fs, kb = (window.troutKinds && troutKinds.badge(p, sk)) || [bv, useS ? "STOCKED" : "ALL TROUT"];       // (Native, Bigger: map_kinds.js)
-    const hd = make("div", "sh-hd", `<div class="sh-badge" style="background:${fsCol(kb[0])}"><b>${kb[0]}</b><span>${kb[1]}</span></div><div class="sh-hx"></div>`);
+    const bv = useS ? ss : fs, kb = (window.troutKinds && (troutKinds.badge(p, sk) || troutKinds.blank(p, sk))) || [bv, useS ? "STOCKED" : "ALL TROUT"];       // (Native, Bigger: map_kinds.js)
+    const hd = make("div", "sh-hd", `<div class="sh-badge" style="background:${fsCol(+kb[0] || 0)}"><b>${kb[0]}</b><span>${kb[1]}</span></div><div class="sh-hx"></div>`);
     const hx = $(".sh-hx", hd);
     if (name) { name.classList.add("sh-name"); hx.appendChild(name); }
     if (where) hx.appendChild(where);
@@ -834,7 +858,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // are trout proven, and who may fish it (a map built since creekfacts.py)
     const pubr = $("tr.pubr", tbl), known = ((((O.D || {}).tiles || {}).classes || {}).drive) && !p.__err;
     const land = known ? landWords(p, pubr ? pubr.cells[1].dataset.v : "") : null;
-    if (known) { const w = proofWords(p); parts.push(make("div", "sh-know" + (w.good ? " good" : ""), `<b>${esc(w.t)}.</b>${shut ? "" : " " + esc(land[0])}`)); }
+    const walk = known && !noWay ? walkWords(p) : "";
+    if (known) { const w = proofWords(p); parts.push(make("div", "sh-know" + (w.good ? " good" : ""), `<b>${esc(w.t)}.</b>${shut ? "" : " " + esc(land[0]) + (walk ? " Check the walk in." : "")}`)); }
     // the season: the calendar's line for this half-month, the usual and not today's ("Usual for Dec 16–31: good")
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
     let band = null;
@@ -866,6 +891,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x));
     if (warn.length || bad.length) parts.push(make("div", "sh-warn", [...warn.map(r => r.cells[1].textContent), ...bad].map(x => `<div>${esc(x)}</div>`).join("")));
     if (land && land[1] && !noWay) parts.push(make("div", "sh-care", esc(land[1])));      // over the button, where it is read first
+    if (walk) parts.push(make("div", "sh-care", esc(walk)));
     // p.th: the parking outside closed land, or where to stop for a creek right by its road (06_map.py), which has no route
     const go = make("div", "sh-way"), th0 = typeof p.th === "string" ? JSON.parse(p.th) : p.th;
     if (th0) go.innerHTML = goHtml(th0, shut ? "Directions to the parking outside it" : "Directions to the creek", shut ? {} : p);

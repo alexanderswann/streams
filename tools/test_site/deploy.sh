@@ -74,7 +74,7 @@ LIVE=https://alexanderswann.github.io/streams/
 MAPS=(${=TEST_MAPS:-$(grep -v '^#' $S/maps.txt)})
 ROOT=$H/root; SITE=$H/site; DOCS=$SITE/docs
 # a map's files on the site (publish_site.sh's list)
-SITE_FILES=(stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js today_data.js public.pmtiles public_core.js facts.js build_stamp.json)
+SITE_FILES=(stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js today_data.js public.pmtiles public_core.js streets.pmtiles facts.js build_stamp.json)
 # A build that gets a page of its own beside the map's page (a trial for the user to look at, 2026-12-29): its output/<map>
 # as it came, in TEST_SITE_HOME/extra/<map>__<word>/, with extra.txt there, one line that says what it is. Every deploy here
 # carries it, made as it is, until its folder goes. (Nothing is rebuilt in it, and page_settings.txt doesn't speak of it.)

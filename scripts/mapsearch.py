@@ -9,7 +9,7 @@ What it holds, each entry [kind, name, detail, lon, lat, where, id, minzoom]:
            z ZIP code (Census ZCTA)
   name     as the map's popups name it (a stream's side channels go with it)
   detail   the short second line of a result ("12.3 mi · fish score 72 · Little River")
-  lon, lat where its popup opens (a stream's best reach: its highest fish score, of its main channel when it has one), or the place's interior point
+  lon, lat where its popup opens (a stream's best reach: its highest fish score, of its main channel when it has one, on open land when any is), or the place's interior point
   where    [w, s, e, n] the camera fits (a stream's every reach, a lake, a drainage), or the zoom it opens at (a point)
   id       the feature's id in its tile layer (tiles.py: a reach's number, a lake's, a fall's or an access point's
            own number), a gauge's place in D.gauges, -1 for a place
@@ -118,13 +118,15 @@ def streams(D, minzoom):
             own = [x for x in xs if ids[x] < n0] or xs           # the reaches outside lakes, when there are any
             # its card opens at its best reach: of its main channel's reaches when it has any (not a side channel's)
             main = [x for x in own if not SIDE.search(feats[ids[x]]["properties"].get("n") or "")] or own
-            ps = [feats[ids[x]]["properties"] for x in main]
-            best = max(main, key=lambda x: ((feats[ids[x]]["properties"].get("fs") or 0),
-                                            (feats[ids[x]]["properties"].get("a") or 0)))
+            # ... and never on land closed to the public (closedwaters.py) while another reach is open: nobody is sent there
+            shut = lambda x: feats[ids[x]]["properties"].get("shut") is not None
+            best = max(main, key=lambda x: (not shut(x), feats[ids[x]]["properties"].get("fs") or 0,
+                                            feats[ids[x]]["properties"].get("a") or 0))
             p = feats[ids[best]]["properties"]
             b = shapely.total_bounds(np.array([geoms[x] for x in xs], dtype=object))
             mi = sum(tiles.miles(feats[ids[x]]["geometry"]) for x in own if ids[x] < n0)
-            fs = max((q.get("fs") or 0) for q in ps)          # the score its card shows
+            closed = "" if not any(map(shut, own)) else "partly closed to the public" if not all(map(shut, own)) else "closed to the public"
+            fs = p.get("fs") or 0                             # the score its card shows
             # its drainage: the one most of its miles are in
             dn = Counter()
             for x in own:
@@ -132,7 +134,9 @@ def streams(D, minzoom):
                 dn[q.get("k") or q.get("d") or ""] += tiles.miles(feats[ids[x]]["geometry"])
             drain = dn.most_common(1)[0][0] if dn else ""
             det = [f"{mi:.1f} mi" if mi >= 0.1 else "under 0.1 mi"]
-            if fs:
+            if closed:                                         # (before the score: a phone cuts the row's end off)
+                det.append(closed)
+            if fs and not shut(best):
                 det.append(f"fish score {round(fs)}")
             if drain and drain != name:
                 det.append(drain)

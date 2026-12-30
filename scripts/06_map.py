@@ -2148,8 +2148,9 @@ import troutkinds
 from config import AREA_STATES
 _tk, LBL["kinds"] = troutkinds.on_map(s_show, CTX, AREA_STATES, AREA, {s_: (stocked.runs_text(h_) if h_ else "", y_, v_) for s_, h_, y_, v_, q_ in zip(
     s_show.sid, _sw, pd.to_numeric(s_show.trout_stocked, errors="coerce"), pd.to_numeric(props.ss), _q) if q_})
-for _c in ("ns", "bs", "tk") if _tk is not None else ():
-    props[_c] = _tk[_c].values
+for _c in ("ns", "bs", "kb", "kn", "kr", "kc", "tk") if _tk is not None else ():        # (kb..kc: one kind alone, where the map offers it)
+    if _c in _tk:
+        props[_c] = _tk[_c].values
 # ... and the kinds (troutspecies.KINDS: a subspecies, a run, a whitefish species) the same way, as "ssp": each kind's
 # three-letter id between commas, in capitals with the latest year where a record names it, small where a designated
 # water does (",SNC2019,yct,"). Written only where a reach has one
@@ -3372,7 +3373,7 @@ if _routes:
 elif os.path.exists(f"{MAP_OUT}/routes_data.js"):
     os.remove(f"{MAP_OUT}/routes_data.js")           # no range has its routes (08_hike.py not run since): none drawn
 import creekfacts
-creekfacts.add(X3D, MAP_OUT)        # each reach's drive (dm), trout proof (pf) and whose land it is (la); the falls' too
+creekfacts.add(X3D, MAP_OUT, _routes)        # each reach's drive (dm), trout proof (pf), whose land it is (la) and the walk in (wi); the falls' too
 # every card's links, before any file has them: one known to be dead is replaced or left out (deadlinks.py, data/links_dead.csv)
 _nd = deadlinks.collections.Counter()
 deadlinks.clean(X3D, n=_nd)

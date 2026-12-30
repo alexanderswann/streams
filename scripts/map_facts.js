@@ -8,7 +8,7 @@
 window.streamFacts = (function () {
   "use strict";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const SEC_Z = 10.3, NEAR_MI = 2, ROWS = 5;
+  const SEC_Z = 9.5, NEAR_MI = 2, ROWS = 5;
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   let O = null, F = null, loading = null, creekOf = null, linesOf = null, namesOf = null, damOf = null;
 
@@ -30,12 +30,15 @@ window.streamFacts = (function () {
   }
 
   // ---- the names on the map ----
+  // a section's kind as its agency lists it, where its name doesn't say it: "Pedlar River (Below dam)" is delayed harvest water
+  const kindUnder = n => { const k = RULES[n.e]; return k && !n.n.toLowerCase().includes(k.toLowerCase().replace(/s$/, "").replace(/ only$/, "")) ? k : ""; };
   function labels(map) {
     if (!F || map.getSource("facts-names")) return;
     map.addSource("facts-names", {type: "geojson", data: {type: "FeatureCollection", features: F.names.filter(n => n.k === "s").map(n => (
-      {type: "Feature", geometry: {type: "Point", coordinates: n.p}, properties: {t: n.n, z: n.ids.length}}))}});
+      {type: "Feature", geometry: {type: "Point", coordinates: n.p}, properties: {t: n.n, r: kindUnder(n), z: n.ids.length}}))}});
     map.addLayer({id: "facts-names", type: "symbol", source: "facts-names", minzoom: SEC_Z,
-      layout: {"text-field": ["get", "t"], "text-font": ["Noto Sans Medium"], "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10.5, 14, 13],
+      layout: {"text-field": ["case", ["==", ["get", "r"], ""], ["get", "t"], ["format", ["get", "t"], {}, "\n", {}, ["get", "r"], {"font-scale": 0.86, "text-color": "#6b4e00"}]],
+               "text-font": ["Noto Sans Medium"], "text-size": ["interpolate", ["linear"], ["zoom"], 9.5, 10.5, 14, 13],
                "text-max-width": 9, "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.7, "text-justify": "auto",
                "text-padding": 4, "symbol-sort-key": ["-", 0, ["get", "z"]]},
       paint: {"text-color": "#0b4f8a", "text-halo-color": "#fff", "text-halo-width": 1.8}});
@@ -211,5 +214,7 @@ window.streamFacts = (function () {
     return load().then(() => F.names.map(n => ["s", n.n, (n.k === "s" ? "river section" : n.k === "o" ? `${n.r} on this map` : "creek") +
       `${n.c ? " · " + n.c : ""} · named by ${(F.src[n.s] || [""])[0]}`, n.p[0], n.p[1], n.q, n.j, n.z, n.ids]));
   }
-  return {init, card, entries, load, _type: typeLine, _history: history};
+  // each reach's stream type, a letter (T S L F; small: probably; "" where the map has none), for the filters (map_filter.js)
+  const types = () => load().then(() => ((F || {}).type || {}).t || "");
+  return {init, card, entries, load, types, _type: typeLine, _history: history, _kind: kindUnder};
 })();

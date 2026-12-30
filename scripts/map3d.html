@@ -37,6 +37,7 @@
     font: 700 9px/1 system-ui, sans-serif; vertical-align: -2px; }
   .poi.th { background: #2b8a3e; border-radius: 50%; } .poi.pk { background: #1c7ed6; border-radius: 3px; }
   .poi.ac { background: #0c8599; border-radius: 3px 50% 50% 50%; }
+  .poi.bt { background: #0b3d5c; border-radius: 50%; }
   .bksym { display: inline-block; width: 16px; height: 6px; border-radius: 3px; vertical-align: 1px;
     background: linear-gradient(90deg, #37b24d 0 33%, #a9e34b 33% 66%, #f03e3e 66%); }
   .seg { display: flex; margin: 7px 0 6px; border: 1px solid #ced4da; border-radius: 6px; overflow: hidden; }
@@ -482,8 +483,15 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
                 ["max", 0, ["-", need, ["/", ["coalesce", ["get", "dm"], 0], 64750 / 2 ** z]]]]];
   })];
 
+  // Esri's names are a pale grey made for its own light map; over the terrain shading and the creeks nobody could read them. Dark there
+  // (of Andrew's wishes, 2026-12-30), as they come over a picture or a topo map, where a dark letter is lost
+  function labelInk() {
+    if (map.getLayer("labels-ref")) map.setPaintProperty("labels-ref", "raster-brightness-max",
+      !map.getLayer("base-gray") || map.getLayoutProperty("base-gray", "visibility") !== "none" ? 0.35 : 1);
+  }
   // layer ids filled in by the load handler; wireInteraction() (outside it) hovers and clicks them
   const roadCoreIds = [], trailLineIds = [];
+  let streets = null;              // streets, road names and numbers (map_streets.js), on a map 11i_streets.py has run for
   let pub = null;                  // where the public can fish (map_public.js), on a map 11h_public.py has run for
   let ROAD = {};
   let layerPart = () => "";     // the layers for the 2D map's link (buildLayerPanel sets it, wireInteraction uses it)
@@ -493,7 +501,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     // Esri's place and road names, under the streams. Where the map has its own town names (D.towns, below) they start
     // where those end (zoom 10.6 to 11: Esri names small hamlets the Census has not) and are darker: farther out they are a few pale names the streams run over
     map.addLayer({id: "labels-ref", type: "raster", source: "labels",
-      paint: {"raster-opacity": (D.towns || []).length ? ["interpolate", ["linear"], ["zoom"], 10.6, 0, 11, 0.8] : 0.55}});
+      paint: {"raster-opacity": (D.towns || []).length ? ["interpolate", ["linear"], ["zoom"], 10.6, 0, 11, 1, ...(window.streetsMaplibre ? [14, 1, 14.5, 0] : [])] : 0.55}});
+    labelInk();
+    // our own streets, their names and road numbers where the map has them (map_streets.js); from zoom 14 Esri's street names would double them
+    streets = window.streetsMaplibre ? streetsMaplibre(map, D) : null;
+    if (streets) streets.roads();
     const src = (id, data) => map.addSource(id, {type: "geojson", data});
     map.addSource("streams", {type: "geojson", data: D.streams, generateId: true,
                               attribution: "USGS NHD · " + ((D.lbl || {}).credits || "TNC Natural Flows · PRISM Group, Oregon State University")});
@@ -587,6 +599,9 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       map.addLayer({id: "streams-lo", type: "line", source: "vt", "source-layer": "streams-lo", maxzoom: 10,
         layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
         paint: {"line-color": PX("cd"), "line-width": loW("wd"), "line-opacity": LO_OP}});
+    // a filter on: what it leaves out of the creeks it lets some stretch of through (map_list.js: whole), thin and blue-gray (the drainages' outlines are gray), so that a river stays whole
+    map.addLayer({id: "streams-rest", type: "line", source: "streams", filter: ["boolean", false], layout: {"line-cap": "round", "line-join": "round"},
+      paint: {"line-color": "#5a86a6", "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.8, 9, 1.2, 11, 1.8, 13, 2.4, 16, 3.2]}});
     // the best remote trout water (fish score 55+), a wide orange band under the streams, as the 2D map had it
     map.addLayer({id: "best", type: "line", source: "streams", layout: {visibility: "none", "line-cap": "round", "line-join": "round"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]]],
@@ -612,7 +627,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     if (shutBest) map.addLayer({id: "best-shut", type: "line", source: "streams", layout: {visibility: "none"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], ["has", "shut"]],
       paint: {"line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2, 13, 4.5], "line-dasharray": [0.8, 1.6]}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "iso-glow", "streams"], true],
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "streams-rest", "halo", "like-glow", "iso-glow", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -863,13 +878,16 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       map.addLayer({id: "poi-trailhead", type: "circle", source: "pois", minzoom: 11, filter: ["==", ["get", "k"], "trailhead"],
         paint: {"circle-radius": 8.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5,
                 "circle-color": ["case", ["in", "closed", ["downcase", ["coalesce", ["get", "st"], ""]]], "#868e96", "#2b8a3e"]}});
-      // official fishing access sites and boat ramps (z11+), a layer of their own
+      // official fishing access sites and boat ramps (z11+), a layer of their own: B a ramp, H a hand launch (canoe, kayak), A the rest
+      const BOATS = ["boat ramp", "boat launch", "hand launch"], kindT = ["coalesce", ["get", "t"], ""];
+      const BOATT = ["match", kindT, ["boat ramp", "boat launch"], "B", "hand launch", "H", "A"];
+      const BOATC = other => ["case", ["in", "closed", ["downcase", ["coalesce", ["get", "st"], ""]]], "#868e96", ["match", kindT, BOATS, "#0b3d5c", other]];
       map.addLayer({id: "poi-access", type: "circle", source: "pois", minzoom: 11, filter: ["==", ["get", "k"], "access"],
         layout: {visibility: "none"},
         paint: {"circle-radius": 8, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5,
-                "circle-color": ["case", ["in", "closed", ["downcase", ["coalesce", ["get", "st"], ""]]], "#868e96", "#0c8599"]}});
+                "circle-color": BOATC("#0c8599")}});
       map.addLayer({id: "poi-ac-text", type: "symbol", source: "pois", minzoom: 11, filter: ["==", ["get", "k"], "access"],
-        layout: {"text-field": "A", "text-font": ["Noto Sans Medium"], "text-size": 11, "text-allow-overlap": true,
+        layout: {"text-field": BOATT, "text-font": ["Noto Sans Medium"], "text-size": 11, "text-allow-overlap": true,
                  "text-ignore-placement": true, visibility: "none"},
         paint: {"text-color": "#ffffff"}});
       map.addLayer({id: "poi-text", type: "symbol", source: "pois", minzoom: 11,
@@ -881,6 +899,33 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       ov.push(["poi-pk", "Parking", "<span class='poi pk mini'>P</span>", ["poi-parking"], false]);
       if (D.tiles.classes.parking.includes("access"))
         ov.push(["poi-ac", "Fishing access &amp; boat ramps", "<span class='poi ac mini'>A</span>", ["poi-access", "poi-ac-text"], false]);
+      // the ramps and launches alone, at every zoom (of Andrew's wishes, 2026-12-30): from zoom 11 the tiles' own points, farther out
+      // those of the search's list (names.js, mapsearch.py: "Boat ramp · Jackson River · Virginia DWR"), read when it is first switched on
+      if (D.tiles.classes.parking.includes("access")) {
+        const boat = ["all", ["==", ["get", "k"], "access"], ["in", kindT, ["literal", BOATS]]], ids = [];
+        src("boats-far", {type: "FeatureCollection", features: []});
+        [["poi-boat-far", "boats-far", {maxzoom: 11}], ["poi-boat", "pois", {minzoom: 11}]].forEach(([id, source, z]) => {
+          map.addLayer({id, type: "circle", source, ...z, filter: boat, layout: {visibility: "none"},
+            paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 4, 9, 6, 11, 8], "circle-stroke-color": "#fff", "circle-stroke-width": 1.5, "circle-color": BOATC("#0b3d5c")}});
+          map.addLayer({id: id + "-text", type: "symbol", source, ...z, ...(z.minzoom ? {} : {minzoom: 9}), filter: boat,
+            layout: {"text-field": BOATT, "text-font": ["Noto Sans Medium"], "text-size": ["interpolate", ["linear"], ["zoom"], 9, 9, 11, 11],
+                     "text-allow-overlap": true, "text-ignore-placement": true, visibility: "none"}, paint: {"text-color": "#ffffff"}});
+          ids.push(id, id + "-text");
+        });
+        let asked = false;
+        ov.push(["poi-bt", "Boat ramps (B), canoe &amp; kayak launches (H)", "<span class='poi bt mini'>B</span>", ids, false, on => {
+          if (!on || asked) return;
+          asked = true;
+          (window.STREAMS_NAMES ? Promise.resolve() : StreamsLoad.script("names.js")).then(() => {
+            const s = map.getSource("boats-far");
+            if (s) s.setData({type: "FeatureCollection", features: ((window.STREAMS_NAMES || {}).e || []).filter(e => e[0] === "a").map(e => {
+              const [t, ...of] = String(e[2]).split(" · ");
+              return {type: "Feature", geometry: {type: "Point", coordinates: [e[3], e[4]]},
+                      properties: {k: "access", n: e[1], t: t.toLowerCase(), ...(of.length > 1 ? {w: of[0]} : {}), src: of[of.length - 1] || ""}};
+            })});
+          }).catch(() => { asked = false; });
+        }]);
+      }
     }
     if (pub) pub.points();        // the parking and pull-offs the lists above lack, above the lines like them
     src("trailheads", D.trailheads);
@@ -906,6 +951,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
         paint: {"text-color": "#4a2a12", "text-halo-color": "#ffffff", "text-halo-width": 1.5}});
       trailIds.push("trail-label-" + zb);
     });
+    if (streets) streets.names();                          // under the creeks' names: those win where both want the room
     map.addLayer({id: "creek-names", type: "symbol", source: "streams", minzoom: 11.5,
       filter: ["all", ["has", "n"], [">=", ["get", "o"], 3]],
       layout: {"symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["Noto Sans Italic"],
@@ -928,6 +974,9 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
                  "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.5, "text-justify": "auto",
                  "text-max-width": 8, "text-line-height": 1.1, "symbol-sort-key": ["get", "i"], "text-padding": 3, "icon-padding": 0},
         paint: {"text-color": "#212529", "text-halo-color": "#ffffff", "text-halo-width": 1.8}});
+      // ... and close in again, where Esri's names end
+      if (streets) map.addLayer({id: "towns-near", type: "symbol", source: "towns", minzoom: 14, layout: {"text-field": ["get", "n"], "text-font": ["Noto Sans Medium"], "text-size": 16, "text-max-width": 8},
+        paint: {"text-color": "#212529", "text-halo-color": "#ffffff", "text-halo-width": 2}});
     }
     map.addLayer({id: "flab", type: "symbol", source: "dlabels", minzoom: 10.5, filter: ["==", ["get", "kind"], "fork"],
       layout: {"text-field": ["get", "name"], "text-font": ["Noto Sans Italic"], "text-size": 12.5, "text-max-width": 30,
@@ -1047,6 +1096,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focusMul(), likeMul(0) === 1 ? 1 : 0.12,
                                                           iso ? (iso.d ? ["case", ["==", ["get", "d"], iso.d], 0.45, 0.1] : 0.1) : 1]);
     }
+    map.setPaintProperty("streams-rest", "line-opacity", ["*", 0.9, focusMul(), likeMul(0), isoMul()]);
     map.setPaintProperty("halo", "line-opacity", ["*", 0.85, focusMul(1, 0), likeMul(0), isoMul(0, 0)]);
     // the drainage tinted: the one in focus, or the isolated result's (in every colour mode: it says where the result is)
     const dd = iso ? iso.d : focus;
@@ -1070,7 +1120,8 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       // Wild / Stocked / Best of the two (map_filter.js keeps the choice: the slider and the link follow it)
       key.innerHTML = focusBar() + (window.streamFilter ? `<div class="seg sco" role="group" aria-label="Which score">` +
         troutKinds.choices().map(([k, w]) =>
-          `<button type="button" data-k="${k}" aria-pressed="${k === sk}"${k === sk ? ' class="on"' : ""}>${w}</button>`).join("") + `</div>` : "") +
+          `<button type="button" data-k="${k}" aria-pressed="${k === sk}"${k === sk ? ' class="on"' : ""}>${w}</button>`).join("") + `</div>` + (troutKinds.ones().length ? `<div class="seg sco" role="group" aria-label="One kind of trout">` +
+          troutKinds.ones().map(([k, w]) => `<button type="button" data-k="${k}" aria-pressed="${k === sk}"${k === sk ? ' class="on"' : ""}>${w}</button>`).join("") + `</div>` : "") : "") +
         `<div class="ramp"><i style="background:${LOWCOL};flex:.9"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</div>
         <div class="rl"><span>0</span><span>${LOW}</span><span>${SN[sk] || troutKinds.title(sk)}</span><span>100</span></div>` +
         (tc ? `<label class="calwhen">When <select>${[`<option value="">any time (the score)</option>`].concat(
@@ -1159,9 +1210,13 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     document.querySelectorAll("input[name=base]").forEach(r => r.onchange = () => {
       BASES.forEach(([k]) => map.setLayoutProperty("base-" + k, "visibility", k === r.value ? "visible" : "none"));
       map.setPaintProperty("hillshade", "hillshade-exaggeration", r.value === "gray" ? 0.45 : 0.15);
+      labelInk();
+      streetsShow();
     });
-    document.getElementById("lbl").onchange = e => ["labels-ref", "towns"].filter(l => map.getLayer(l))
-      .forEach(l => map.setLayoutProperty(l, "visibility", e.target.checked ? "visible" : "none"));
+    const lbl = document.getElementById("lbl"), visible = (l, on) => { if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", on ? "visible" : "none"); };
+    // (the two topo maps have roads and names of their own)
+    const streetsShow = () => { const r = document.querySelector("input[name=base]:checked"); if (streets) streets.ids.forEach(l => visible(l, lbl.checked && (!r || ["gray", "sat"].includes(r.value)))); };
+    lbl.onchange = () => { ["labels-ref", "towns", "towns-near"].forEach(l => visible(l, lbl.checked)); streetsShow(); };
     // the entries in the order of layer_order.js (06_map.py inlines it), the same on every map: each by its id, a drop
     // class by its name
     const DROP_CLASSES = Object.keys(D.drop_colors || {});
@@ -1190,7 +1245,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     ov.forEach(([, , , ids, on]) => ids.forEach(l => { if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", on ? "visible" : "none"); }));
     // the reaches lying in a lake (lk) show only while the Lakes layer is off: the lake draws that water; and those under
     // the stream filters (map_filter.js) not at all, nor their names
-    let lakesShown = false;
+    let lakesShown = false, rest = null, restOf = 0;                // (rest: the creeks with a match, whole; the filter it was made for)
     const lakeFilter = lakesOn => {
       lakesShown = lakesOn;
       const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? streamFilter.expr() : ["all"]];
@@ -1198,6 +1253,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       set("streams", k);
       if (pub) pub.filter(k);
       set("streams-lo", ["boolean", !(window.streamFilter && streamFilter.expr().length > 1)]);   // a filter on: the reaches it lets through only
+      const others = () => set("streams-rest", rest ? ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], rest, ["!", streamFilter.expr()]] : ["boolean", false]);
+      const want = !!(window.streamFilter && streamFilter.on() && window.creekList && creekList.has(D)), mine = ++restOf;
+      if (!want) rest = null;
+      others();
+      if (want) creekList.whole(streamFilter.pass).then(x => { if (mine === restOf) { rest = x; others(); streamFilter.recount(); } }, () => {});
       set("halo", ["all", [">=", ["get", "o"], 3], k]);
       const le = window.streamSpecs && streamSpecs.expr();
       set("like-glow", le ? ["all", k, le] : ["boolean", false]);
@@ -1215,9 +1275,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       const panel = document.getElementById("layers"), note = document.createElement("div");
       panel.querySelector(".ph").after(note);
       streamFilter.init({features: IDX, section: panel.querySelector(".pb"), lakeSpecies: D.lake_species,
+        access: D.tiles.classes.access, openList: window.publicLoad ? () => Promise.all([publicLoad(), StreamsTiles.index()]).then(([, F]) => publicOpen(F.length).map(i => { F[i].properties.lo = 1; return i; })) : null,
         drive: D.tiles.classes.drive, from: String((D.home || {}).label || "").replace(/^\d{5}\s+|\s*\(.*$/g, ""),
         note, open: () => { if (panel.classList.contains("min")) panel.querySelector(".tg").click(); },
-        apply: () => lakeFilter(lakesShown)});
+        types: window.streamFacts ? () => new Promise(ok => map.once("idle", ok)).then(() => Promise.all([streamFacts.types(), StreamsTiles.index()])).then(([t, F]) => { F.forEach((f, i) => { if (/[a-z]/i.test(t[i] || "")) f.properties.ty = t[i]; }); return t; }) : null,
+        rest: () => !!rest, apply: () => lakeFilter(lakesShown)});
     }
     if (window.streamSpecs) {
       const panel = document.getElementById("layers"), note = document.createElement("div");
@@ -1360,11 +1422,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     if (routes) document.addEventListener("creeklist-back", () => routes.clear());      // back to the creek list (map_list.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
-    const hoverIds = ["poi-more", "poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "closure-fill", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
+    const hoverIds = ["poi-more", "poi-trailhead", "poi-parking", "poi-access", "poi-boat", "poi-boat-far", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "streams-rest", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "closure-fill", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "land", "land-p", "parcels-pb", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
-      if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
+      if (id === "streams" || id === "streams-rest") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
         (p.ss != null ? ` · stocked ${p.ss}` : "") + (SHUT(p) ? `<div class="warn">${esc(SHUT(p).t.split(":")[0])}</div>` : "");
       if (/^drop\d+-pool$/.test(id)) return `Pool or base of: ${esc(p.lb || p.s)}<br><span class="dm">${esc(p.s)} · tap for its card</span>`;
       if (id.startsWith("drop")) return `${esc(p.lb || FEET(p.h) + " drop")}<br><span class="dm">${esc(p.s)}</span>`;
@@ -1631,7 +1693,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       // a drop's pool or the creek line to it opens the drop's own card (06_map.py di: the drop's number)
       const dp = /^(drop\d+)-(pool|link)$/.exec(f.layer.id);
       if (dp && f.properties.di != null) return openAt(at, e.point, dp[1], f.properties, +f.properties.di);
-      openAt(at, e.point, f.layer.id, f.properties, f.id);
+      openAt(at, e.point, f.layer.id === "streams-rest" ? "streams" : f.layer.id, f.properties, f.id);
     });
     // a feature's popup at a point of the map (point: where it is on the screen); live gauge readings and the trout
     // calendar's gauge line are filled in as it opens (map_gauges.js)

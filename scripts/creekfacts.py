@@ -18,6 +18,10 @@ before it writes the map's data; tiles.py puts dm in the stream tiles and index.
          h1..h9   some of it is: tenths of the banks
          p        private (a county's parcel, or private land in the land layer); r limited: a permit, set hours, tribal
                   land or closed; none: not on record, which is not the same as open
+  wi   the walk in, on a creek whose banks are public in whole or part: the feet of it off trails and roads that cross land not on
+       record as open (of Andrew's wishes, the user, 2026-12-30: "public water, check the walk in"); none under WALK_FT. Land counts only
+       where it is that EDGE_M round the spot too: a strip between two outlines (Grand Teton's and Jackson Lake's) is nobody's land.
+       The parts on trails and roads aren't judged: many of them cross private land by right
 The rule for open land is 11_context.py's and map_land.js's: public land that is open, or restricted land open on foot. A
 county's private parcel wins over an outline of public land it overlaps (the outlines are good to 30-60 ft)."""
 import json, os, re, time
@@ -28,6 +32,7 @@ from pyproj import Transformer
 import measuredwords, troutspecies
 
 SAMPLE_M = 90
+WALK_M, WALK_FT, EDGE_M = 25, 100, 40      # the walk in: asked every so far; less than this over other land isn't said; an outline's error
 DRIVE = re.compile(r"\bDrive (\d+) min")
 YEAR = re.compile(r"\b(?:19|20)\d\d\b")
 STOCK = re.compile(r"\bstock(?:ed|ings?|s)\b|\bhatchery supported\b|\bdelayed harvest\b|\breleased\b", re.I)
@@ -183,6 +188,7 @@ class Land:
             return q, ok[i]
         self.pc, src = pieces([p.get("r") for p in L["f"]])
         self.k = np.array([_kind(p) for p in L["f"]])[src]
+        self.lake = np.array([p.get("a") == "L" for p in L["f"]])[src]
         self.parcels = pieces([f[0] for f in (P or {}).get("f", []) if len(f) <= 6])[0]     # (a public body's parcel says
                                                                                              # nothing of access)
 
@@ -194,6 +200,19 @@ class Land:
             out[t[self.k[g] == v]] = v
         out[np.unique(tree.query(self.parcels, predicate="intersects")[1])] = 2
         return out
+
+
+    def shut(self, xy):
+        """True where a walk leaves the land on record as open: neither there nor EDGE_M round it is open land or a lake."""
+        ok = np.zeros(len(xy), bool)
+        for d in ((0, 0), (EDGE_M, 0), (-EDGE_M, 0), (0, EDGE_M), (0, -EDGE_M)):
+            q = np.flatnonzero(~ok)
+            if len(q):
+                p = xy[q] + np.array(d)
+                o = self.at(p) == 3
+                o[np.unique(shapely.STRtree(shapely.points(p)).query(self.pc[self.lake], predicate="intersects")[1])] = True
+                ok[q] = o
+        return ~ok
 
 
 def load(out, bounds):
@@ -242,6 +261,62 @@ def reaches(geoms, km2, land, tr):
     return out
 
 
+def _decode(strings):
+    """approach_routes.encode's segments, many at once: their (lat, lon) differences in 1e-5 degrees, and each one's count."""
+    b = np.frombuffer("".join(strings).encode("latin1"), np.uint8).astype(np.int64) - 63
+    n = np.array([len(s) for s in strings])
+    end = np.flatnonzero(b < 32)
+    st = np.r_[0, end[:-1] + 1]
+    v = np.zeros(len(end), np.int64)
+    for k in range(int((end - st).max(initial=-1)) + 1):
+        m = end - st >= k
+        v[m] |= (b[st[m] + k] & 31) << (5 * k)
+    d = np.where(v & 1, ~(v >> 1), v >> 1).reshape(-1, 2)
+    return d, np.bincount(np.searchsorted(np.cumsum(n), st[::2], side="right"), minlength=len(n))
+
+
+def walks(R, land, tr):
+    """wi of each route of R (approach_routes.pack's dict): feet or None, over the segments off trails and roads (its kinds 2 and 3)
+    from the trailhead to the creek."""
+    par = np.arange(len(R["p"])) - np.asarray(R["p"], int)
+    root = par == np.arange(len(par))
+    d, cnt = _decode(R["g"])
+    # a segment starts at its parent's end (a first one at 0, 0: its first difference is its place), so the ends add up from parent to child
+    first = np.r_[0, np.cumsum(cnt)[:-1]]
+    cum = np.vstack([np.zeros((1, 2), np.int64), np.cumsum(d, axis=0)])
+    own = cum[first + cnt] - cum[first]
+    ends = np.zeros((len(par), 2), np.int64)
+    for i in range(len(par)):                                    # (a parent comes before its segments)
+        ends[i] = own[i] if root[i] else ends[par[i]] + own[i]
+    start = np.where(root[:, None], 0, ends[np.where(root, 0, par)])
+    kind = np.frombuffer(R["k"].encode(), np.uint8) - 48
+    off = np.flatnonzero(kind >= 2)
+    bad = np.zeros(len(par))
+    if len(off):
+        seg = np.repeat(np.arange(len(par)), cnt)
+        ll = cum[1:] - cum[first][seg] + start[seg]
+        pts, at = [], []
+        for i in off:
+            a = ll[first[i]:first[i] + cnt[i]]
+            pts.append(a if root[i] else np.vstack([start[i], a])); at.append(i)
+        n = np.array([len(p) for p in pts])
+        xy = np.vstack(pts) / 1e5
+        x, y = tr.transform(xy[:, 1], xy[:, 0])
+        keep = np.repeat(n >= 2, n)
+        g = shapely.linestrings(np.column_stack([x, y])[keep], indices=np.repeat(np.cumsum(n >= 2) - 1, n)[keep])
+        at = np.array(at)[n >= 2]
+        ln = shapely.length(g)
+        m = np.maximum(1, np.ceil(ln / WALK_M).astype(int))
+        w = np.repeat(np.arange(len(g)), m)
+        s = (np.arange(len(w)) - np.repeat(np.cumsum(m) - m, m) + 0.5) * ln[w] / m[w]
+        np.add.at(bad, at[w], np.where(land.shut(shapely.get_coordinates(shapely.line_interpolate_point(g[w], s))), ln[w] / m[w], 0))
+    for i in range(len(par)):
+        if not root[i]:
+            bad[i] += bad[par[i]]
+    ft = [int(round(b * 3.28084 / 50) * 50) for b in bad]
+    return [ft[s] if s >= 0 and ft[s] >= WALK_FT else None for s, _ in R["r"]]
+
+
 def spots(lonlat, land, tr):
     """la of points (the falls): o where the spot and most of what is round it is open."""
     xy = np.column_stack(tr.transform(*np.asarray(lonlat, float).T))
@@ -253,8 +328,8 @@ def spots(lonlat, land, tr):
     return out
 
 
-def add(X, out):
-    """dm, pf and la into the reaches of X (06_map.py's X3D, or a map's data read back), and [dm, la] onto each row of
+def add(X, out, routes=None):
+    """dm, pf, la and wi (routes: approach_routes.pack's dict, none: no wi) into the reaches of X (06_map.py's X3D, or a map's data read back), and [dm, la] onto each row of
     its falls list (fs_list: a known fall's row filled to the length of a find's first)."""
     from shapely.geometry import shape
     t0 = time.time()
@@ -263,12 +338,16 @@ def add(X, out):
     land, tr = load(out, shapely.total_bounds(geoms))
     la = reaches(geoms, [f["properties"].get("a") or 0 for f in feats], land, tr) if land else [None] * len(feats)
     memo = {}
-    for f, l in zip(feats, la):
+    wi = [None] * len(feats)
+    if land and routes and len(routes["s"]) + len(routes["l"]) == len(feats):
+        W = walks(routes, land, tr)
+        wi = [W[i] if i >= 0 and (l or "")[:1] in ("o", "h") else None for i, l in zip(routes["s"] + routes["l"], la)]
+    for f, l, w in zip(feats, la, wi):
         p = f["properties"]
         t = p.get("tr") or ""
         if t not in memo:
             memo[t] = proof(t)
-        for k, v in (("dm", drive(p.get("acc"))), ("pf", memo[t]), ("la", l)):
+        for k, v in (("dm", drive(p.get("acc"))), ("pf", memo[t]), ("la", l), ("wi", w)):
             if v is not None:
                 p[k] = v
             else:
@@ -283,19 +362,19 @@ def add(X, out):
             r[:] = (r + [None] * 12)[:12] + [d, l]      # (10 and 11: closed, and its rule, 06_map.py)
     n = len(feats)
     say = lambda k: sum(1 for f in feats if f["properties"].get(k)) / max(n, 1)
-    print(f"creek facts: {n:,} reaches; drive {say('dm'):.0%}, trout records {say('pf'):.0%}, land {say('la'):.0%} "
+    print(f"creek facts: {n:,} reaches; drive {say('dm'):.0%}, trout records {say('pf'):.0%}, land {say('la'):.0%}, a walk in over other land {say('wi'):.0%} "
           f"({time.time() - t0:.0f} s)", flush=True)
 
 
 def creeks(D, groups, least=15):
     """names.js's "r": the stretches of each named creek for the page's list, those scoring `least` or more (the maps' gray is
     under 15) by any of their scores, and outside lakes. groups: (the creek's place in names.js, its reaches' ids). Columns: k how many stretches each
-    creek has, c its place, i ids (differences), x, y a point of each in 1e-4 degrees (differences), l its la, p its pf without
+    creek has, c its place, i ids (differences), x, y a point of each in 1e-4 degrees (differences), l its la (with a w: check the walk in), p its pf without
     the species: the list says "trout found 2023", t its kinds of trout in short (troutkinds.short; left out on a map without them)."""
-    import troutkinds
+    import tiles, troutkinds
     S = D["streams"]["features"]
     c, k, i, x, y, l, p, t = [], [], [], [], [], [], [], []
-    top = lambda q: max(q.get(z) or 0 for z in ("fs", "ss", "ns", "bs"))
+    top = lambda q: max(q.get(z) or 0 for z in tiles.SCORES)
     for at, ids in groups:
         ids = [j for j in sorted(ids) if j < len(S) and top(S[j]["properties"]) >= least]
         if not ids:
@@ -303,7 +382,7 @@ def creeks(D, groups, least=15):
         c.append(at); k.append(len(ids)); i += ids
         for j in ids:
             q = S[j]["properties"]
-            x.append(round(q["x"] * 1e4)); y.append(round(q["y"] * 1e4)); l.append(q.get("la") or ""); p.append(q.get("pf") or ""); t.append(troutkinds.short(q.get("tk")))
+            x.append(round(q["x"] * 1e4)); y.append(round(q["y"] * 1e4)); l.append((q.get("la") or "") + ("w" if q.get("wi") else "")); p.append(q.get("pf") or ""); t.append(troutkinds.short(q.get("tk")))
     d = lambda a: [int(v) for v in np.diff(np.array(a, dtype=np.int64), prepend=0)] if a else []
     look = lambda a: (lambda t: [t, [t.index(v) for v in a]])(sorted(set(a)))
     return {"c": d(c), "k": k, "i": d(i), "x": d(x), "y": d(y), "l": look(l), "p": look(p), **({"t": look(t)} if any(t) else {})}

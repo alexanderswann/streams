@@ -73,7 +73,7 @@
     add("pub-ps-i", "ps", null, "#ffffff");
     const PS = ["e", "o", "p", "q", "c", "i"].map(k => "pub-ps-" + k), PB = ["pb-0", "pb-2", "pb-1", "pb-i", "p1-0", "p1-2", "p1-1"].map(k => "pub-" + k);
     // widths by zoom, px: the outline's band each side and a bank's; the creek's own is that of the colour mode k
-    const OW = [[7, 1.2], [9, 1.6], [11, 2], [13, 2.5], [16, 4]], BW = [[10, 1.3], [12, 1.9], [13, 2.4], [16, 4.5]], GAP = 1, EDGE = 0.7;
+    const OW = [[7, 1.2], [9, 1.6], [11, 2], [13, 2.5], [16, 4]], BW = [[10, 0.7], [11, 1.1], [12, 1.7], [13, 2.4], [16, 4.5]], GAP = 1, EDGE = 0.7;
     const at = (st, z) => { for (let i = 1; i < st.length; i++) if (z <= st[i][0]) return st[i - 1][1] + (st[i][1] - st[i - 1][1]) * Math.max(0, z - st[i - 1][0]) / (st[i][0] - st[i - 1][0]); return st[st.length - 1][1]; };
     let mode = "wd";
     let dim = 1;                                        // the page's focus, similar streams and isolated creek
@@ -93,7 +93,7 @@
       const from = z => ["case", ["has", "q"], on.ps ? GAP + at(OW, z) + EDGE : GAP, GAP];
       wide("pb-i", 2 * GAP);
       ["pb-1", "pb-2"].forEach(id => wide(id, z => ["*", 2, ["+", from(z), at(BW, z)]]));
-      wide("pb-0", z => ["*", 2, ["+", from(z), at(BW, z) + 0.8]]);
+      wide("pb-0", z => ["*", 2, ["+", from(z), at(BW, z) + (z < 12 ? 0.4 : 0.8)]]);
       ["0", "1", "2"].forEach(v => {
         map.setPaintProperty("pub-p1-" + v, "line-width", ["interpolate", ["linear"], ["zoom"], ...BW.flatMap(([z, w]) => [z, w + (v === "0" ? 1.6 : 0)])]);
         set("p1-" + v, "line-offset", (z, w) => ["*", ["get", "sd"], ["+", ["/", w, 2], from(z), at(BW, z) / 2]]);
@@ -179,6 +179,12 @@
     if (k.includes("c")) return k.length > 1 ? "part is closed" : "closed";
     return k.includes("o") ? "listed as public" : k.includes("p") ? "open with limits" : "not sure: ask first";
   };
+  // the reaches the state lists as open, for the public access filter (map_filter.js): all of it, or with a permit, a fee or for some
+  // people; none it lists a closed part on
+  window.publicOpen = n0 => !P || P.n0 !== n0 ? [] : Object.keys(P.r).filter(id => {
+    const k = (P.r[id][6] || []).map(([i]) => P.w[i].c);
+    return !k.includes("c") && (k.includes("o") || k.includes("p"));
+  }).map(Number);
   // the points' tip and card words, as the map's other parking and access points have them
   window.publicPoint = p => `<b>${esc(p.n)}</b><div class="dw">${esc(p.t)}${p.w ? " · " + esc(p.w) : ""}${p.f ? ` · ${p.f} ft from the water` : ""}</div>` +
     [p.p && p.t !== "Parking" ? "Parking" : "", p.no ? esc(p.no.replace(/^./, c => c.toUpperCase())) : "", p.l ? "On public land: " + esc(p.l) : "",
