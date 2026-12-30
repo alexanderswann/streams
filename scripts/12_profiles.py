@@ -25,7 +25,7 @@ import os, json, re, shutil, numpy as np, pandas as pd, geopandas as gpd, raster
 from scipy.ndimage import minimum_filter
 from scipy.spatial import cKDTree
 from config import REGIONS, CRS, ROOT, MAP_OUT, RES, raw_dir, derived_dir
-import profilefiles
+import fallnotes, profilefiles
 from units import ft, sqmi, imperial_text   # the labels and notes profiles.html shows are imperial; the profile data stay metric
 # which creeks get a profile (profile_stems: MIN_KM, main stems, the map's boxes, the state line; FLOWLINE_FTYPES), and
 # SNAP_FALL, SNAP_DROP and PROFILE_DROPS (which drops a profile draws, how near): shared with 06_map.py's popup links
@@ -211,6 +211,7 @@ for b, region in enumerate(box_of):
 d_xy = gpd.GeoSeries(gpd.points_from_xy(drops_all.lon, drops_all.lat), crs=4326).to_crs(CRS)
 kf = pd.concat([gpd.read_file(f"{MAP_OUT}/{r_}/known_falls.gpkg").to_crs(CRS) for r_ in REGIONS], ignore_index=True)
 kf = kf[~pd.Series(kf.geometry.to_wkb()).duplicated().values]
+kf["name"] = [fallnotes.name_of(n_, s_)[0] for n_, s_ in zip(kf.name, kf.src)]          # (a survey's code or remark is no name: as the maps' cards have it)
 by_name = {}                 # (range of the mouth, name) -> profiles
 n_tidal = n_jump = 0
 for st in S:

@@ -54,7 +54,7 @@ TILED = {
     "critical_habitat": (8, 13, 2.0, ()),
     # the waterfalls and swimming holes from the area's opening view (2026-12-01, the user's option 3 of falls-swim): a few
     # hundred points; the creek a card reads (06_map.py: cr, akm, wc, th, ap, dr) comes with the tap
-    "falls": (5, 13, 0, ("html", "cr", "akm", "wc", "th", "ap", "dr")),
+    "falls": (5, 13, 0, ("html", "nb", "cr", "akm", "wc", "th", "ap", "dr")),
     # the unmapped finds (05f: wy its why, pl pm its pool); pq, pt: the profile their card's "See it on the creek
     # profile" opens and the drop's own point it opens at (06_map.py), with the tap
     "unmapped": (5, 13, 0, ("cr", "akm", "wc", "th", "ap", "dr", "run", "wy", "pl", "pm", "pq", "pt")),

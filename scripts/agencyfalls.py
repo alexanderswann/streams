@@ -19,7 +19,7 @@ copy offline). Which ones an area reads comes from the states it reaches into, s
             the licence named (credits.py).
   USFS      Forest Service Aquatic Organism Passage surveys (EDW): the natural features among them (waterfall,
             cascade, chute), with the surveyed height.
-A height the source measured goes into the note as "N ft high", which 06_map.py's listed_height() reads.
+A height the source measured goes into the note as "N ft high", which fallnotes.listed_height() reads for 06_map.py.
 """
 import json, re
 import numpy as np, pandas as pd, geopandas as gpd
@@ -69,7 +69,7 @@ FIELDS = {
     "odfw": "fpbFtrID,fpbFtrTy,fpbFtrNm,fpbStrNm,fpbHeight,fpbFPasSta,fpbRmvDt,fpbLocAccu,fpbLocMd",
     "blm_or": "FPBFTRID,FPBFTRTY,FPBFTRNM,FPBSTRNM,FPBHEIGHT,FPBFPASSTA,FPBRMVDT,FPBLOCACCU,FPBLOCMD",
     "nantahala": "OBJECTID,resultstbl_maxdrop,resultstbl_sumdrop,Waterfall_Visible,Duplicate",
-    "tnl": "id,name,alt_name,type,height,visible",
+    "tnl": "id,name,alt_name,type,height,visible,access",
     "usfs_aop": "passage_sample_cn,passage_type,passage_location_name,structure_height_measured_m,jump_height_calc_m,"
                 "passability_assess,passage_survey_year",
 }
@@ -95,6 +95,16 @@ def sarp_source(src):
         return "USGS waterfalls"
     t = re.sub(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\d*\b|\d+", "", t)
     return re.sub(r"\s+", " ", t).strip(" ,;-") or "unknown"
+
+
+# surveys in SARP's list whose "drop" is the length of a stretch of cascades (why: fallnotes.py): never a fall's height
+LENGTHS = re.compile(r"USFS Helene Recovery", re.I)
+LONG_FT = 30           # from here on the figure is a length; a smaller one may be either (up to 20 ft its median is lidar's drop)
+
+
+def length_words(ft):
+    """A length survey's figure in plain words."""
+    return f"A stretch of cascades about {ft:,.0f} ft long" if ft >= LONG_FT else f"The survey's figure, {ft:.0f} ft, may be the drop or the length"
 
 
 def sarp_label(src):
@@ -146,7 +156,7 @@ def sarp(get, kind_from_name, skip_sources):
         creek = _s(r.stream_nam)
         h = _num(r.max_drop) or _num(r.total_drop)
         sev = _s(r.BarrierSeverity)
-        note = " ".join(filter(None, [_hi(h) + ("," if h else ""),
+        note = " ".join(filter(None, [length_words(h) if h and LENGTHS.search(src) else _hi(h) + ("," if h else ""),
                                       f"(National Aquatic Barrier Inventory, from {sarp_label(src)}" + (f"; on {creek}" if creek and creek.lower() not in nm.lower() else "")
                                       + (f"; barrier to fish: {sev.lower()}" if sev else "") + ")"]))
         surveyed = str(r.surveyed or "").lower() in ("yes", "1", "true") or "survey" in src.lower() or "helene" in src.lower()
@@ -217,7 +227,8 @@ def tnl(get, kind_from_name):
         h = _num(r.height)
         rows.append(dict(name=nm or None, alt=[a.strip() for a in _s(r.alt_name).split(";") if a.strip()],
                          kind=_kind(nm, r.type, kind_from_name), src="TNL", precise=False, rank=4, nrank=3,
-                         note=" ".join(filter(None, [_hi(h) + ("," if h else ""), f"({LABEL['TNL']})"])), url=None,
+                         note=" ".join(filter(None, ["Private land." if _s(str(r.access)).lower() == "private" else "",      # (placerules.py says it first on the card)
+                                                     _hi(h) + ("," if h else ""), f"({LABEL['TNL']})"])), url=None,
                          lon=r.geometry.x, lat=r.geometry.y, ref=f"tnl/{r.id}", onstream=False))
     return rows
 
