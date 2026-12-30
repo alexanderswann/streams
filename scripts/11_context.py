@@ -1640,13 +1640,16 @@ def attrs(gdf, key, buf, region=None):
     if key == "sid" and len(t):
         speaks_ = classscope.speaks(t, gdf, key, buf, fishw, creek_lines(gdf), listed)
         left_ = t[~speaks_ & ~t["_sal"].fillna(False).astype(bool).to_numpy()].sort_values("cover", ascending=False)
-        t = t[speaks_]
+        # ... and those of its pieces between two that have the class, where the list's line lies off ours (30 m reach no braided river)
+        t = classscope.fill(t[speaks_], gdf, key, buf, fishw, creek_lines(gdf))
     # a patch's or catchment's designation, only on the streams that are its own (patch_own)
     if key == "sid" and region is not None and len(t):
         t = patch_own(t, gdf, key, region)
     t["own"] = [classscope.names_it(a, b) for a, b in zip(names.reindex(t.index), t.Name)]
     # the label shown: the reach's own creek's first, its line's creek's on an unnamed piece of a cut line (above)
     t["_lbl"] = t["own"].astype(bool) | (t["_line_own"].fillna(False).astype(bool) if "_line_own" in t else False)
+    if "_between" in t:     # (a class filled in is the reach's own creek's, but another that lies on the reach is shown first)
+        t["own"] = t["own"].astype(bool) | t["_between"].fillna(False).astype(bool)
     # ... and of the designations that cover it alike, the one that says most of its trout (troutdata.label_rank)
     t["_share"] = (t.cover / shapely.area(t.geometry.values)).round(2)
     t["_rank"] = t.Designation.map(troutdata.label_rank)
