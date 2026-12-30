@@ -66,6 +66,10 @@ grep "  DUE \|^closed_fishing" $AUDIT_TABLES/closed_fishing.log
 echo "== open_says $(date +%H:%M:%S)"
 $PY audit/scripts/open_says.py ${=AUDIT_AREAS} > $AUDIT_TABLES/open_says.log 2>&1 || { echo "FAILED open_says (see $AUDIT_TABLES/open_says.log)"; failed+=open_says; }
 grep "^open_says" $AUDIT_TABLES/open_says.log
+# source_counts.py: no agency's records gone or down by over 10 % since the live build (data/source_counts_live.csv; "--save" writes it after a
+# publish) without a line that says why (data/source_counts_known.csv; 2026-12-30)
+echo "== source_counts $(date +%H:%M:%S)"
+$PY audit/scripts/source_counts.py ${=AUDIT_AREAS} > $AUDIT_TABLES/source_counts.log 2>&1 || { echo "FAILED source_counts (see $AUDIT_TABLES/source_counts.log)"; failed+=source_counts; }
 echo "== native_trout $(date +%H:%M:%S)"
 $PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed

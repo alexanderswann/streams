@@ -1,0 +1,1299 @@
+map,layer,state,source,rows
+central_pa,access sites,PA,DCNR Explore PA Trails,211
+central_pa,access sites,PA,FLTFI (FHWA),1
+central_pa,access sites,PA,PFBC,158
+central_pa,access sites,PA,PGC,327
+central_pa,access sites,PA,USACE,10
+central_pa,closures drawn,PA,FHWA National Bridge Inventory,24
+central_pa,road_closures,,Allegheny NF (USFS),6
+central_pa,road_closures,,DCNR Bureau of Forestry,194
+central_pa,road_closures,,FHWA National Bridge Inventory,42
+central_pa,road_closures,,Pennsylvania Game Commission,953
+central_pa,stock_events,PA,PFBC's fingerling trout stocking schedule,244
+central_pa,stock_events,PA,PFBC's stocking schedule,1125
+central_pa,stock_events,PA,PFBC's warmwater and coolwater stocking history,9595
+central_pa,stock_events,PA,PFBC's warmwater and coolwater stockings (this year),164
+central_pa,stock_plans,PA,PASDA archive Streams_PFBCStocked_201003.zip,1106
+central_pa,stock_plans,PA,PASDA archive Streams_PFBCStocked_201004.zip,1184
+central_pa,stock_plans,PA,PASDA archive TroutStockedStreams200903.zip,1108
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_200802.zip,1113
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_200803.zip,1111
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_200901.zip,1107
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2011.zip,1105
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2013.zip,1094
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2014.zip,1090
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2015.zip,1055
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2016.zip,1068
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2017.zip,1073
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2018.zip,1070
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2019.zip,1056
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2020.zip,1051
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2021.zip,1051
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2023.zip,1044
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2024.zip,717
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_202411.zip,1036
+central_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2024_03.zip,1036
+central_pa,stock_plans,PA,PFBC TroutStocked2024,302
+central_pa,stock_plans,PA,PFBC TroutStocked2025,303
+central_pa,stock_plans,PA,PFBC best fishing waters (statewide),1370
+central_pa,stock_plans,PA,PFBC changes,52
+central_pa,stock_plans,PA,PFBC factsheet,62
+central_pa,stock_plans,PA,PFBC hatcheries (Penn State item),5
+central_pa,stock_plans,PA,PFBC map services,685
+central_pa,stock_plans,PA,PFBC notice of stocking page,261
+central_pa,stock_plans,PA,PFBC stocked trout water bodies (points),130
+central_pa,stock_plans,PA,PFBC stocked trout waters (flowing),1036
+central_pa,stock_plans,PA,PFBC stocked waters (2023),1045
+central_pa,stock_plans,PA,PFBC trout stocked sections 2024,1036
+central_pa,stock_plans,PA,PFBC wwsummary,48
+central_pa,stocked_waters,PA,PA:DH,30
+central_pa,stocked_waters,PA,PA:stocked,283
+central_pa,trail miles,PA,Pennsylvania Department of Conservation,1589
+central_pa,trail miles,PA,Pennsylvania Game Commission,105
+central_pa,trout_evidence,NY,42SRBCWQ_WQX survey,2
+central_pa,trout_evidence,NY,EPA NRSA survey,1
+central_pa,trout_evidence,NY,EPA National Aquatic Resource Surveys survey,1
+central_pa,trout_evidence,NY,NY DEC survey,23
+central_pa,trout_evidence,PA,42SRBCWQ_WQX survey,113
+central_pa,trout_evidence,PA,EPA EMAP survey,22
+central_pa,trout_evidence,PA,EPA NRSA survey,23
+central_pa,trout_evidence,PA,EPA National Aquatic Resource Surveys survey,35
+central_pa,trout_evidence,PA,NPS Eastern Rivers and Mountains Network survey,1
+central_pa,trout_evidence,PA,National Park Service survey,8
+central_pa,trout_evidence,PA,PFBC stocking,330
+central_pa,trout_evidence,PA,PFBC survey,316
+central_pa,trout_evidence,PA,USGS NAWQA survey,1
+central_pa,trout_evidence,PA,pa class a pfbc reports survey,3
+central_pa,trout_evidence,PA,pa class a pfbc reports tables survey,2
+central_pa,waterfalls,PA,National Aquatic Barrier Inventory (SARP/USFWS),77
+central_pa,waterfalls,PA,PA DCNR geoheritage features,2
+central_pa,waterfalls,PA,PA DCNR state park waterfalls,2
+central_pa,waterfalls,PA,Sullivan County PA waterfalls,25
+central_pa,waterfalls,PA,Towson University's Ricketts Glen waterfalls,21
+central_pa,waterfalls,PA,USGS GNIS,33
+central_pa,waterfalls,PA,USGS NHD,9
+central_pa,waterfalls,PA,USGS waterfalls and rapids V2.0,77
+central_pa,waterfalls,PA,World Waterfall Database,100
+central_pa,waterfalls,PA,swimmingholes.org listings,16
+central_pa,wild_trout_waters,NY,Existing use HQ-CWF: pfbc class a wild trout stream (PA DEP Chapter 93),1
+central_pa,wild_trout_waters,NY,Wild brook trout patch (EBTJV / Trout Unlimited),16
+central_pa,wild_trout_waters,PA,Brown trout — Catch-and-Release all tackle; other trout species - All tackle trout slot limit (PFBC),4
+central_pa,wild_trout_waters,PA,"Catch and Release, Artificial Lures Only (PFBC)",16
+central_pa,wild_trout_waters,PA,Catch-and-Release All Tackle (PFBC),45
+central_pa,wild_trout_waters,PA,Catch-and-Release Fly-Fishing Only (PFBC),9
+central_pa,wild_trout_waters,PA,Class A wild trout stream (PFBC),98
+central_pa,wild_trout_waters,PA,Class A wild trout stream (brook trout fisharies trout) (PFBC),1
+central_pa,wild_trout_waters,PA,Class A wild trout stream (brook trout trout) (PFBC),4
+central_pa,wild_trout_waters,PA,Class A wild trout stream (brook trout) (PFBC),483
+central_pa,wild_trout_waters,PA,Class A wild trout stream (brook/brown trout trout) (PFBC),2
+central_pa,wild_trout_waters,PA,Class A wild trout stream (brown trout trout) (PFBC),6
+central_pa,wild_trout_waters,PA,Class A wild trout stream (brown trout) (PFBC),205
+central_pa,wild_trout_waters,PA,Class A wild trout stream (mixed brook/brown trout) (PFBC),127
+central_pa,wild_trout_waters,PA,Class A wild trout stream (rainbow trout) (PFBC),1
+central_pa,wild_trout_waters,PA,Class A wild trout stream (wild brown trout) (PFBC),1
+central_pa,wild_trout_waters,PA,Delayed Harvest Artificial Lures Only (PFBC),15
+central_pa,wild_trout_waters,PA,Designated use EV: exceptional value (PA DEP Chapter 93),4209
+central_pa,wild_trout_waters,PA,Designated use HQ-CWF: high quality-cold water fishes (PA DEP Chapter 93),19077
+central_pa,wild_trout_waters,PA,"Designated use HQ-CWF: high quality-cold water fishes (PA DEP Chapter 93; 56 Pa.B. 4034, July 11, 2026)",481
+central_pa,wild_trout_waters,PA,Existing use EV: outstanding national/ state/ regional/ local resource water (PA DEP Chapter 93),27
+central_pa,wild_trout_waters,PA,Existing use EV: rbp - antidegradation (PA DEP Chapter 93),7666
+central_pa,wild_trout_waters,PA,Existing use HQ-CWF: designated class a wild trout (PA DEP Chapter 93),508
+central_pa,wild_trout_waters,PA,Existing use HQ-CWF: pfbc class a wild trout stream (PA DEP Chapter 93),416
+central_pa,wild_trout_waters,PA,Existing use HQ-CWF: rbp - antidegradation (PA DEP Chapter 93),134
+central_pa,wild_trout_waters,PA,Miscellaneous Special Regulations (PFBC),4
+central_pa,wild_trout_waters,PA,"Trophy Trout, Artificial Lures Only (PFBC)",2
+central_pa,wild_trout_waters,PA,Wild brook trout patch (EBTJV / Trout Unlimited),1416
+central_pa,wild_trout_waters,PA,Wild trout stream: natural reproduction (PFBC),3183
+central_vt,access sites,VT,FLTFI (FHWA),10
+central_vt,access sites,VT,RIDB (USDA Forest Service),1
+central_vt,access sites,VT,USFS,24
+central_vt,access sites,VT,Vermont ANR,79
+central_vt,access sites,VT,Vermont F&W,64
+central_vt,access sites,VT,Vermont River Conservancy,16
+central_vt,closures drawn,VT,FHWA National Bridge Inventory,7
+central_vt,closures drawn,VT,New England Compass (VTrans),2
+central_vt,road_closures,,FHWA National Bridge Inventory,7
+central_vt,road_closures,,New England Compass (VTrans),2
+central_vt,stock_events,VT,Vermont F&W 2023 stocking stops,44
+central_vt,stock_events,VT,Vermont's proposed stocking plan (trophy trout streams),20
+central_vt,stock_events,VT,Vermont's stocking search,8807
+central_vt,stock_list,VT,Vermont's stocking search,98
+central_vt,stock_plans,VT,"Vermont fish stocking locations (2021, ANR atlas)",250
+central_vt,stock_plans,VT,Vermont fish stocking schedule page,326
+central_vt,stock_plans,VT,Vermont's proposed stocking plan,50
+central_vt,stocked_waters,VT,VT,66
+central_vt,trail miles,VT,North Country Trail Association,12
+central_vt,trail miles,VT,USFS,238
+central_vt,trail miles,VT,Vermont Agency of Natural Resources,1851
+central_vt,trout_evidence,NY,EPA NRSA survey,2
+central_vt,trout_evidence,NY,EPA National Aquatic Resource Surveys survey,2
+central_vt,trout_evidence,VT,EPA NRSA survey,20
+central_vt,trout_evidence,VT,EPA National Aquatic Resource Surveys survey,30
+central_vt,trout_evidence,VT,VT F&W stocking,903
+central_vt,waterfalls,VT,Apple Maps,1
+central_vt,waterfalls,VT,Google Maps,3
+central_vt,waterfalls,VT,National Aquatic Barrier Inventory (SARP/USFWS),111
+central_vt,waterfalls,VT,New England Waterfalls,32
+central_vt,waterfalls,VT,Overture Maps,2
+central_vt,waterfalls,VT,Richmond Land Trust,1
+central_vt,waterfalls,VT,Trail Finder,1
+central_vt,waterfalls,VT,USGS GNIS,10
+central_vt,waterfalls,VT,USGS NHD,3
+central_vt,waterfalls,VT,Vermont River Conservancy,6
+central_vt,waterfalls,VT,"Vermont stream geomorphic assessment, field-mapped falls",254
+central_vt,waterfalls,VT,Vermont waterfall inventory (1985),26
+central_vt,waterfalls,VT,World Waterfall Database,44
+central_vt,waterfalls,VT,swimmingholes.org listings,29
+central_vt,wild_trout_waters,NY,Wild brook trout patch (EBTJV / Trout Unlimited),15
+central_vt,wild_trout_waters,VT,Mixed wild trout water,622
+central_vt,wild_trout_waters,VT,Wild brook trout patch (EBTJV / Trout Unlimited),165
+central_vt,wild_trout_waters,VT,Wild brook trout water,354
+feather_yuba,access sites,CA,BLM fishing sites,2
+feather_yuba,access sites,CA,CA OHV,30
+feather_yuba,access sites,CA,CA State Parks,111
+feather_yuba,access sites,CA,CDFW,62
+feather_yuba,access sites,CA,FLTFI (FHWA),38
+feather_yuba,access sites,CA,RIDB (Bureau of Land Management),1
+feather_yuba,access sites,CA,RIDB (USDA Forest Service),2
+feather_yuba,access sites,CA,USFS,89
+feather_yuba,closures drawn,CA,California DWR,21
+feather_yuba,closures drawn,CA,Caltrans,18
+feather_yuba,closures drawn,CA,FHWA National Bridge Inventory,1
+feather_yuba,road_closures,,California DWR,21
+feather_yuba,road_closures,,Caltrans,18
+feather_yuba,road_closures,,FHWA National Bridge Inventory,2
+feather_yuba,stock_events,CA,CDFW anadromous production releases (xlsx),3717
+feather_yuba,stock_events,CA,CDFW translocation events,494
+feather_yuba,stock_list,CA,CDFW fish plants (last 12 months),6
+feather_yuba,stock_list,CA,CDFW's provisional stocking document,15
+feather_yuba,stock_plans,CA,CDFW fish hatcheries,22
+feather_yuba,stock_plans,CA,CDFW fish planting and stocking data page,29
+feather_yuba,stock_plans,CA,CDFW planting locations by week (ds2897),1900
+feather_yuba,stock_plans,CA,CDFW recently stocked waters (ds778),536
+feather_yuba,stocked_waters,CA,CA,6
+feather_yuba,stocked_waters,CA,CA:plan,4
+feather_yuba,trail miles,CA,Bureau of Land Management,2
+feather_yuba,trail miles,CA,California Department of Parks and Recre,169
+feather_yuba,trail miles,CA,USFS,986
+feather_yuba,trout_evidence,CA,CDFW High Mountain Lakes / Sierra Lakes Inventory / Redwood Sciences Lab survey,2484
+feather_yuba,trout_evidence,CA,CDFW lake survey,2859
+feather_yuba,trout_evidence,CA,CDFW stocking,35
+feather_yuba,trout_evidence,CA,CDFW stocking plan,97
+feather_yuba,trout_evidence,CA,CDFW survey,3
+feather_yuba,trout_evidence,CA,EPA NRSA survey,8
+feather_yuba,trout_evidence,CA,EPA National Aquatic Resource Surveys survey,16
+feather_yuba,trout_evidence,CA,yuba long bar snorkel 2020 2025 survey,5
+feather_yuba,waterfalls,CA,CDFW barrier survey,264
+feather_yuba,waterfalls,CA,Google Maps,15
+feather_yuba,waterfalls,CA,National Aquatic Barrier Inventory (SARP/USFWS),156
+feather_yuba,waterfalls,CA,Overture Maps,1
+feather_yuba,waterfalls,CA,USFS aquatic organism passage surveys,1
+feather_yuba,waterfalls,CA,USGS GNIS,10
+feather_yuba,waterfalls,CA,USGS NHD,16
+feather_yuba,waterfalls,CA,swimmingholes.org listings,18
+feather_yuba,wild_trout_waters,CA,Heritage Trout Water,1
+feather_yuba,wild_trout_waters,CA,Wild Trout Water,11
+jackson,access sites,ID,BLM fishing sites,1
+jackson,access sites,ID,FLTFI (FHWA),3
+jackson,access sites,ID,IDFG,10
+jackson,access sites,ID,USFS,31
+jackson,access sites,WY,FLTFI (FHWA),65
+jackson,access sites,WY,NPS,16
+jackson,access sites,WY,RIDB (USDA Forest Service),2
+jackson,access sites,WY,USFS,75
+jackson,access sites,WY,WGFD,41
+jackson,closures drawn,WY,Grand Teton NP,9
+jackson,road_closures,,Grand Teton NP,9
+jackson,stock_events,ID,IDFG fishing planner stocking (all records),124399
+jackson,stock_events,ID,IDFG's stocking records,338
+jackson,stock_events,WY,WGFD's stocking report (per water),5143
+jackson,stock_list,ID,IDFG's stocking records,14
+jackson,stock_list,WY,WGFD's stocking report (per water),26
+jackson,stock_plans,ID,IDFG fish hatcheries,40
+jackson,stock_plans,ID,IDFG fishing planner stocking page,292
+jackson,stock_plans,ID,IDFG statewide trout stocking highlights (November 2026),69
+jackson,stock_plans,WY,WGFD fishing news page,22
+jackson,stock_plans,WY,WGFD hatchery locations,10
+jackson,stocked_waters,ID,ID,3
+jackson,stocked_waters,WY,WY,7
+jackson,trail miles,ID,Idaho Department of Parks and Recreation,34
+jackson,trail miles,ID,USFS,376
+jackson,trail miles,WY,NPS,249
+jackson,trail miles,WY,U.S. Fish and Wildlife Service,6
+jackson,trail miles,WY,USFS,1142
+jackson,trout_evidence,ID,EPA NRSA survey,1
+jackson,trout_evidence,ID,EPA National Aquatic Resource Surveys survey,1
+jackson,trout_evidence,ID,IDFG stocking,117
+jackson,trout_evidence,ID,Idaho DEQ survey,107
+jackson,trout_evidence,WY,EPA NRSA survey,4
+jackson,trout_evidence,WY,EPA National Aquatic Resource Surveys survey,4
+jackson,trout_evidence,WY,Idaho DEQ survey,1
+jackson,trout_evidence,WY,WGFD stocking,147
+jackson,waterfalls,ID,National Aquatic Barrier Inventory (SARP/USFWS),3
+jackson,waterfalls,ID,USGS NHD,53
+jackson,waterfalls,WY,Google Maps,1
+jackson,waterfalls,WY,Montana FWP Yellowstone cutthroat barriers,56
+jackson,waterfalls,WY,National Aquatic Barrier Inventory (SARP/USFWS),59
+jackson,waterfalls,WY,The Outbound,1
+jackson,waterfalls,WY,USGS GNIS,14
+jackson,waterfalls,WY,USGS NHD,11
+jackson,wild_trout_waters,ID,Yellowstone cutthroat trout population (range-wide assessment 2025),1020
+jackson,wild_trout_waters,ID,"Yellowstone cutthroat trout water (IDFG, via StreamNet)",100
+jackson,wild_trout_waters,WY,Blue Ribbon trout stream: 600 lb or more of trout a mile (WGFD),3
+jackson,wild_trout_waters,WY,Green Ribbon trout stream: 1-49 lb of trout a mile (WGFD),280
+jackson,wild_trout_waters,WY,Native Colorado River Cutthroat water (WGFD),3
+jackson,wild_trout_waters,WY,Native Snake River Cutthroat water (WGFD),1089
+jackson,wild_trout_waters,WY,Red Ribbon trout stream: 300-599 lb of trout a mile (WGFD),1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, blue ribbon: brook trout, brown trout, kokanee salmon, lake trout, mountain whitefish, rainbow trout, rbt x cut hybrid, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, blue ribbon: brook trout, brown trout, lake trout, mountain whitefish, snake river cutthroat (WGFD)",2
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout (WGFD)",19
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout, bear river cutthroat, mountain whitefish, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout, brown trout, mountain whitefish, rainbow trout, rbt x cut hybrid, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout, brown trout, mountain whitefish, snake river cutthroat (WGFD)",2
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout, brown trout, snake river cutthroat (WGFD)",3
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout, mountain whitefish, rainbow trout, rbt x cut hybrid, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout, mountain whitefish, rainbow trout, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout, mountain whitefish, snake river cutthroat (WGFD)",14
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout, rainbow trout (WGFD)",2
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout, rainbow trout, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout, snake river cutthroat (WGFD)",79
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brook trout, snake river cutthroat, yellowstone cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brown trout, mountain whitefish, rbt x cut hybrid, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brown trout, mountain whitefish, snake river cutthroat (WGFD)",2
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: brown trout, snake river cutthroat (WGFD)",2
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: colorado river cutthroat (WGFD)",2
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: kokanee salmon, yellowstone cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: mountain whitefish, snake river cutthroat (WGFD)",7
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: rainbow trout (WGFD)",2
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: snake river cutthroat (WGFD)",134
+jackson,wild_trout_waters,WY,"Wyoming trout stream, green ribbon: snake river cutthroat, yellowstone cutthroat (WGFD)",4
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: bear river cutthroat, mountain whitefish, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brook trout, brown trout, lake trout, mountain whitefish, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brook trout, brown trout, mountain whitefish, rainbow trout, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brook trout, brown trout, mountain whitefish, snake river cutthroat (WGFD)",2
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brook trout, lake trout, mountain whitefish, snake river cutthroat (WGFD)",2
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brook trout, mountain whitefish, rainbow trout, rbt x cut hybrid, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brook trout, mountain whitefish, rainbow trout, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brook trout, mountain whitefish, rbt x cut hybrid, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brook trout, mountain whitefish, snake river cutthroat (WGFD)",10
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brook trout, snake river cutthroat (WGFD)",5
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brook trout, snake river cutthroat, yellowstone cutthroat (WGFD)",2
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brook trout, yellowstone cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: brown trout, mountain whitefish, snake river cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: snake river cutthroat (WGFD)",2
+jackson,wild_trout_waters,WY,"Wyoming trout stream, yellow ribbon: snake river cutthroat, yellowstone cutthroat (WGFD)",1
+jackson,wild_trout_waters,WY,Yellow Ribbon trout stream: 50-299 lb of trout a mile (WGFD),33
+jackson,wild_trout_waters,WY,Yellowstone cutthroat trout population (range-wide assessment 2025),2610
+jackson,wild_trout_waters,WY,"Yellowstone cutthroat trout water (IDFG, via StreamNet)",27
+la,access sites,CA,CA Coastal Commission,39
+la,access sites,CA,CA OHV,54
+la,access sites,CA,CA State Parks,91
+la,access sites,CA,CDFW,22
+la,access sites,CA,CDFW piers,2
+la,access sites,CA,DWR State Water Project,1
+la,access sites,CA,FLTFI (FHWA),35
+la,access sites,CA,RIDB (USDA Forest Service),9
+la,access sites,CA,USFS,83
+la,closures drawn,CA,Caltrans,26
+la,closures drawn,CA,LA County DPW,12
+la,closures drawn,CA,Riverside County TLMA,1
+la,closures drawn,CA,San Bernardino County DPW,5
+la,closures drawn,CA,Ventura County PWA,1
+la,road_closures,,Caltrans,26
+la,road_closures,,LA County DPW,12
+la,road_closures,,Riverside County TLMA,1
+la,road_closures,,San Bernardino County DPW,5
+la,road_closures,,Ventura County PWA,1
+la,stock_events,CA,CDFW anadromous production releases (xlsx),3717
+la,stock_events,CA,CDFW translocation events,494
+la,stock_list,CA,CDFW fish plants (last 12 months),3
+la,stock_list,CA,CDFW's provisional stocking document,8
+la,stock_plans,CA,CDFW fish hatcheries,22
+la,stock_plans,CA,CDFW fish planting and stocking data page,29
+la,stock_plans,CA,CDFW planting locations by week (ds2897),1900
+la,stock_plans,CA,CDFW recently stocked waters (ds778),536
+la,stocked_waters,CA,CA,3
+la,stocked_waters,CA,CA:plan,1
+la,trail miles,CA,Bureau of Land Management,17
+la,trail miles,CA,California Coastal Commission,11
+la,trail miles,CA,California Department of Parks and Recre,43
+la,trail miles,CA,Los Angeles County Department of Parks a,66
+la,trail miles,CA,NPS,251
+la,trail miles,CA,USFS,1540
+la,trout_evidence,CA,CDFW stocking,15
+la,trout_evidence,CA,CDFW stocking plan,11
+la,trout_evidence,CA,CDFW survey,31
+la,trout_evidence,CA,CDFW trout survey,64
+la,trout_evidence,CA,EPA NRSA survey,1
+la,trout_evidence,CA,EPA National Aquatic Resource Surveys survey,1
+la,waterfalls,CA,CDFW barrier survey,210
+la,waterfalls,CA,Caltech Adventure Hikes guide,1
+la,waterfalls,CA,Google Maps,3
+la,waterfalls,CA,National Aquatic Barrier Inventory (SARP/USFWS),74
+la,waterfalls,CA,Overture Maps,1
+la,waterfalls,CA,SGM waterfall list (Chester et al. 1999),27
+la,waterfalls,CA,USFS aquatic organism passage surveys,23
+la,waterfalls,CA,USGS GNIS,15
+la,waterfalls,CA,USGS NHD,27
+la,waterfalls,CA,World Waterfall Database,13
+la,waterfalls,CA,swimmingholes.org listings,3
+la,wild_trout_waters,CA,Heritage Trout Water,2
+la,wild_trout_waters,CA,Wild Trout Water,3
+lexington_va,access sites,VA,A.T. parking (NPS),75
+lexington_va,access sites,VA,FLTFI (FHWA),249
+lexington_va,access sites,VA,NPS,1
+lexington_va,access sites,VA,RIDB (USDA Forest Service),5
+lexington_va,access sites,VA,USACE,3
+lexington_va,access sites,VA,USFS,63
+lexington_va,access sites,VA,Virginia DCR,935
+lexington_va,access sites,VA,Virginia DWR,179
+lexington_va,access sites,VA,Virginia State Parks,67
+lexington_va,access sites,WV,A.T. parking (NPS),1
+lexington_va,access sites,WV,FLTFI (FHWA),41
+lexington_va,access sites,WV,USACE,13
+lexington_va,access sites,WV,USFS,99
+lexington_va,access sites,WV,Virginia DCR,21
+lexington_va,access sites,WV,WV GIS Technical Center,116
+lexington_va,access sites,WV,WVDNR,93
+lexington_va,closures drawn,VA,Blue Ridge Parkway (NPS),4
+lexington_va,closures drawn,VA,FHWA National Bridge Inventory,8
+lexington_va,closures drawn,VA,Virginia 511,16
+lexington_va,road_closures,,Blue Ridge Parkway (NPS),4
+lexington_va,road_closures,,FHWA National Bridge Inventory,12
+lexington_va,road_closures,,Virginia 511,19
+lexington_va,road_closures,,Virginia DCR,184
+lexington_va,road_closures,,Virginia DWR,281
+lexington_va,road_closures,,West Virginia DNR,453
+lexington_va,stock_events,VA,Virginia DWR's daily stocking schedule (per water),12148
+lexington_va,stock_events,VA,Virginia DWR's monthly trout stocking schedule,221
+lexington_va,stock_events,VA,Virginia DWR's pre-announced trout stockings,12
+lexington_va,stock_events,VA,Virginia DWR's warmwater stocking summary,1575
+lexington_va,stock_events,VA,Virginia DWR's youth-only stocked trout waters,22
+lexington_va,stock_events,WV,WVDNR's daily stocking list (per water),2843
+lexington_va,stock_list,VA,Virginia DWR's daily stocking schedule (per water),171
+lexington_va,stock_list,VA,Virginia DWR's stocked trout reaches,130
+lexington_va,stock_list,WV,WVDNR's daily stocking list (per water),189
+lexington_va,stock_list,WV,WVDNR's stocked trout streams,63
+lexington_va,stock_plans,VA,VA DWR 2024 warmwater stocking summary,343
+lexington_va,stock_plans,VA,"VA DWR WMA features (hatcheries, piers, lakes)",429
+lexington_va,stock_plans,VA,VA DWR annual report 2024,1177
+lexington_va,stock_plans,VA,VA DWR fish hatcheries,10
+lexington_va,stock_plans,VA,VA DWR managed trout streams (VAFWIS 2025),357
+lexington_va,stock_plans,VA,VA DWR stocked trout lakes (HUB layers),48
+lexington_va,stock_plans,VA,VA DWR stocked trout reaches,369
+lexington_va,stock_plans,VA,VA DWR trout app layers,6379
+lexington_va,stock_plans,VA,VAFWIS visitor service: stocked trout reaches,357
+lexington_va,stock_plans,VA,VDGIF hatcheries (public service),10
+lexington_va,stock_plans,VA,VDGIF stocked trout reaches and points (public service),416
+lexington_va,stock_plans,VA,Virginia DWR's catchable trout stocking plan,197
+lexington_va,stock_plans,VA,Virginia DWR's fingerling stocking program,1
+lexington_va,stock_plans,VA,Virginia DWR's urban program waters,7
+lexington_va,stock_plans,VA,Virginia DWR's walleye and saugeye stocking,18
+lexington_va,stock_plans,VA,Virginia DWR's youth-only stocked trout program,8
+lexington_va,stock_plans,WV,WVDNR 2026 fishing regulations PDF,1850
+lexington_va,stock_plans,WV,WVDNR Gold Rush 2026 stocking PDF,69
+lexington_va,stock_plans,WV,WVDNR fish hatcheries,33
+lexington_va,stock_plans,WV,WVDNR weekly stocking post,48
+lexington_va,stocked_waters,VA,VA:DH,13
+lexington_va,stocked_waters,VA,VA:stocked,214
+lexington_va,stocked_waters,WV,WV,133
+lexington_va,stocked_waters,WV,WV:DH,3
+lexington_va,trail miles,VA,NPS,374
+lexington_va,trail miles,VA,USFS,1121
+lexington_va,trail miles,VA,Virginia Department of Conservation and,694
+lexington_va,trail miles,WV,NPS,6
+lexington_va,trail miles,WV,U.S. Fish and Wildlife Service,1
+lexington_va,trail miles,WV,USFS,373
+lexington_va,trail miles,WV,West Virginia GIS Technical Center,233
+lexington_va,trout_evidence,VA,EPA EMAP survey,39
+lexington_va,trout_evidence,VA,EPA NRSA survey,34
+lexington_va,trout_evidence,VA,EPA National Aquatic Resource Surveys survey,50
+lexington_va,trout_evidence,VA,National Park Service survey,11
+lexington_va,trout_evidence,VA,Shenandoah NP survey,233
+lexington_va,trout_evidence,VA,USFS eDNAtlas,64
+lexington_va,trout_evidence,VA,USGS NAWQA survey,6
+lexington_va,trout_evidence,VA,USGS brook trout survey,468
+lexington_va,trout_evidence,VA,VA DWR stocking,789
+lexington_va,trout_evidence,WV,EPA EMAP survey,13
+lexington_va,trout_evidence,WV,EPA NRSA survey,9
+lexington_va,trout_evidence,WV,EPA National Aquatic Resource Surveys survey,16
+lexington_va,trout_evidence,WV,NPS Eastern Rivers and Mountains Network survey,13
+lexington_va,trout_evidence,WV,USFS Monongahela NF (copy by DPMC_GIS) survey,143
+lexington_va,trout_evidence,WV,USFS eDNAtlas,6
+lexington_va,trout_evidence,WV,USGS NAWQA survey,7
+lexington_va,trout_evidence,WV,USGS brook trout survey,62
+lexington_va,trout_evidence,WV,WVDNR stocking,1112
+lexington_va,waterfalls,VA,Blue Ridge Parkway,1
+lexington_va,waterfalls,VA,National Aquatic Barrier Inventory (SARP/USFWS),77
+lexington_va,waterfalls,VA,USGS GNIS,30
+lexington_va,waterfalls,VA,USGS GNIS (locale),1
+lexington_va,waterfalls,VA,USGS NHD,36
+lexington_va,waterfalls,VA,USGS waterfalls and rapids V2.0,78
+lexington_va,waterfalls,VA,Virginia DCR aquatic access points,13
+lexington_va,waterfalls,VA,W&L Outing Club,1
+lexington_va,waterfalls,VA,Waterfall Hero,1
+lexington_va,waterfalls,VA,World Waterfall Database,106
+lexington_va,waterfalls,VA,freearenas.com,1
+lexington_va,waterfalls,VA,komoot,1
+lexington_va,waterfalls,VA,swimmingholes.org listings,47
+lexington_va,waterfalls,WV,National Aquatic Barrier Inventory (SARP/USFWS),7
+lexington_va,waterfalls,WV,USGS GNIS,9
+lexington_va,waterfalls,WV,USGS NHD,3
+lexington_va,waterfalls,WV,USGS waterfalls and rapids V2.0,7
+lexington_va,waterfalls,WV,WV Atlas waterfalls,1
+lexington_va,waterfalls,WV,World Waterfall Database,31
+lexington_va,waterfalls,WV,swimmingholes.org listings,22
+lexington_va,wild_trout_waters,VA,"Natural trout water, class VI (VA DEQ)",11672
+lexington_va,wild_trout_waters,VA,"Natural trout water, class VI; Exceptional State Water (Tier III) (VA DEQ)",236
+lexington_va,wild_trout_waters,VA,"Trout water, designated use B2 (WVDEP): trout-entire",1
+lexington_va,wild_trout_waters,VA,Wild brook trout patch (EBTJV / Trout Unlimited),367
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class I (VA DWR)",3
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class I (brook trout) (VA DWR)",17
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class I (brook, brown trout) (VA DWR)",4
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class I (brook, brown, rainbow trout) (VA DWR)",1
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class I (brook, rainbow trout) (VA DWR)",1
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class I (rainbow trout) (VA DWR)",1
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class II (VA DWR)",92
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class II (brook trout) (VA DWR)",263
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class II (brook, brown trout) (VA DWR)",14
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class II (brook, brown, rainbow trout) (VA DWR)",9
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class II (brook, rainbow trout) (VA DWR)",14
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class II (brown trout) (VA DWR)",6
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class II (brown, rainbow trout) (VA DWR)",5
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class II (rainbow trout) (VA DWR)",21
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class III (VA DWR)",48
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class III (brook trout) (VA DWR)",82
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class III (brook, brown trout) (VA DWR)",11
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class III (brook, brown, rainbow trout) (VA DWR)",3
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class III (brook, rainbow trout) (VA DWR)",1
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class III (brown trout) (VA DWR)",9
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class III (brown, rainbow trout) (VA DWR)",3
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class III (rainbow trout) (VA DWR)",4
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class IV (VA DWR)",15
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class IV (brook trout) (VA DWR)",86
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class IV (brook, rainbow trout) (VA DWR)",3
+lexington_va,wild_trout_waters,VA,"Wild trout stream, class IV (rainbow trout) (VA DWR)",2
+lexington_va,wild_trout_waters,VA,"Wild trout water, not stocked (VA DWR)",93
+lexington_va,wild_trout_waters,WV,"Trout water, catch-and-release (WVDNR)",5
+lexington_va,wild_trout_waters,WV,"Trout water, delayed harvest (WVDNR)",2
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): above lake at rm 11.7 to hw",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): entire auid",61
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): entire length",2
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): split-trout-partial- rm 0.25 to hw (exclude first 1/4 mi)-lower 0.25 mi part not trout",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): sutton lake tailwaters: rm 99.9 at granny creek confluence to lake at rm 102.3",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout - rm 13.6 to hw (above lost run)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-entire",669
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial - rm 3.0 to hw (abv dyer)",5
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- 77.0 miles abv lake at rm 109.1 to hw (abv huttonsville)",5
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- above lake at rm 100.2 to forks (abv williams camp run)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- above pond at rm 3.5 to hw",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- abv lake at rm 141.6 to forks (abv back fork)",2
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 0.25 to hw (exclude first 1/4 mi)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 0.5 to hw (exclude first 1/2 mi)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 1.6 to hw (abv whitmer)",3
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 1.9 to hw (abv c&p compressor stn)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 1.9 to hw (abv co.rt. 56 brdg)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 16.9 to hw (abv litl black fk)",4
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 2.0 to hw (abv rt 28/5)",2
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 2.0 to hw (exclude first 2 mi)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 2.1 to hw (abv mulberry run)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 2.9 to hw (abv otter ck)",5
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 27.8 (about 1 mile below barnett run) to hw",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 28.0 to hw (abv cassity fk)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 3.3 to hw (2 mi abv co.rt. 32 to hw)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 3.6 to hw (abv big draft)",5
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 3.7 to hw (abv mcgee run)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 4.2 to rm 10.7 (nickell's mill to rt 219 brdg)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 5.2 to rm 7.8 (golf course to fish hatchery)",1
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 6.3 to hw (abv kelleysville)",2
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-partial- rm 75.9 to wv/va border at rm 127.4 (abv north fk)",3
+lexington_va,wild_trout_waters,WV,"Trout water, designated use B2 (WVDEP): trout-spatial- rm 151.4 to forks (abv elk creek)",1
+lexington_va,wild_trout_waters,WV,Wild brook trout patch (EBTJV / Trout Unlimited),248
+lexington_va,wild_trout_waters,WV,"Wild trout stream, class II (VA DWR)",1
+lexington_va,wild_trout_waters,WV,"Wild trout stream, class II (brook, rainbow trout) (VA DWR)",1
+lexington_va,wild_trout_waters,WV,"Wild trout water (WVDNR's trout distribution, verified)",926
+n_georgia,access sites,GA,A.T. parking (NPS),18
+n_georgia,access sites,GA,FLTFI (FHWA),66
+n_georgia,access sites,GA,Georgia DNR,137
+n_georgia,access sites,GA,RIDB (USDA Forest Service),2
+n_georgia,access sites,GA,SCDNR,1
+n_georgia,access sites,GA,TVA,20
+n_georgia,access sites,GA,USACE,4
+n_georgia,access sites,GA,USFS,51
+n_georgia,access sites,NC,A.T. parking (NPS),2
+n_georgia,access sites,NC,FLTFI (FHWA),1
+n_georgia,access sites,NC,Georgia DNR,1
+n_georgia,access sites,NC,Jackson County NC,5
+n_georgia,access sites,NC,NCWRC,4
+n_georgia,access sites,NC,TVA,8
+n_georgia,access sites,NC,USFS,6
+n_georgia,access sites,SC,FLTFI (FHWA),2
+n_georgia,access sites,SC,SCDNR,44
+n_georgia,access sites,SC,USACE,3
+n_georgia,access sites,SC,USFS,4
+n_georgia,access sites,TN,TN State Parks,4
+n_georgia,access sites,TN,USFS,1
+n_georgia,closures drawn,GA,FHWA National Bridge Inventory,2
+n_georgia,closures drawn,SC,FHWA National Bridge Inventory,1
+n_georgia,closures drawn,TN,Cherokee NF (USFS),4
+n_georgia,road_closures,,Cherokee NF (USFS),4
+n_georgia,road_closures,,FHWA National Bridge Inventory,3
+n_georgia,road_closures,,Georgia DNR,313
+n_georgia,road_closures,,National Forests in North Carolina,5
+n_georgia,stock_events,GA,GA WRD's weekly stocking reports (Internet Archive copies),538
+n_georgia,stock_events,GA,GA WRD's weekly stocking reports (per water),9
+n_georgia,stock_events,NC,NCWRC's delayed harvest schedule,33
+n_georgia,stock_events,NC,NCWRC's warmwater stocking list by district (2026 requests),117
+n_georgia,stock_events,NC,NCWRC's winter trout stocking schedule (small impoundments),35
+n_georgia,stock_events,SC,SCDNR's weekly trout stocking summary (per water),25
+n_georgia,stock_events,TN,TWRA alligator gar stocking,95
+n_georgia,stock_events,TN,TWRA lake sturgeon stocking database,266
+n_georgia,stock_events,TN,TWRA stocked trout sites (March 2016),796
+n_georgia,stock_events,TN,TWRA's trout stocking schedule,709
+n_georgia,stock_events,TN,TWRA's warmwater stocking report 2022,300
+n_georgia,stock_events,TN,TWRA's warmwater stocking report 2023,332
+n_georgia,stock_events,TN,TWRA's warmwater stocking report 2024,314
+n_georgia,stock_events,TN,TWRA's warmwater stocking report 2025,31
+n_georgia,stock_list,GA,GA WRD's weekly stocking reports (per water),5
+n_georgia,stock_list,SC,SCDNR's weekly trout stocking summary (per water),15
+n_georgia,stock_plans,GA,GA WRD hatchery points,10
+n_georgia,stock_plans,GA,GA WRD's trout stocking frequencies,267
+n_georgia,stock_plans,GA,Georgia walleye fishing and stocking information,91
+n_georgia,stock_plans,GA,USFWS 2023 state aquatic species distribution (hatchery releases),1497
+n_georgia,stock_plans,GA,USFWS Chattahoochee Forest NFH page,107
+n_georgia,stock_plans,NC,NC stocking page: cherokee,43
+n_georgia,stock_plans,NC,NC stocking page: landing,34
+n_georgia,stock_plans,NC,NC stocking page: renovation,29
+n_georgia,stock_plans,NC,"NCWRC hatcheries, depots and education centers",42
+n_georgia,stock_plans,NC,NCWRC warmwater stocking summary,13
+n_georgia,stock_plans,NC,Primary Stocking Locations service,119
+n_georgia,stock_plans,SC,SCDNR Walhalla hatchery stocking page,24
+n_georgia,stock_plans,SC,SCDNR trout stocking summary,64
+n_georgia,stock_plans,TN,TWRA Coldwater-Trout_Stocking-Schedule (Internet Archive 20240825),13
+n_georgia,stock_plans,TN,TWRA Trout-Stocking-Schedule-Complete (Internet Archive 20250902),97
+n_georgia,stock_plans,TN,TWRA Trout_Stocking-Report (Internet Archive 20250902),13
+n_georgia,stock_plans,TN,TWRA fish hatcheries,11
+n_georgia,stock_plans,TN,TWRA lake sturgeon stockings (sheet),271
+n_georgia,stock_plans,TN,TWRA tailwater trout,13
+n_georgia,stock_plans,TN,TWRA winter-trout-schedule (Internet Archive 20241013),120
+n_georgia,stock_plans,TN,USFWS Dale Hollow NFH page,69
+n_georgia,stocked_waters,GA,GA:DH,13
+n_georgia,stocked_waters,GA,GA:stocked,73
+n_georgia,stocked_waters,GA,SC,2
+n_georgia,stocked_waters,NC,NC:HS,1
+n_georgia,stocked_waters,SC,SC,4
+n_georgia,stocked_waters,TN,TN:seasonal,3
+n_georgia,trail miles,GA,NPS,66
+n_georgia,trail miles,GA,Tenneessee Valley Authority,3
+n_georgia,trail miles,GA,USFS,608
+n_georgia,trail miles,NC,Tenneessee Valley Authority,2
+n_georgia,trail miles,NC,USFS,98
+n_georgia,trail miles,SC,USFS,44
+n_georgia,trail miles,TN,State of Tennessee,2
+n_georgia,trail miles,TN,USFS,17
+n_georgia,trout_evidence,GA,Coweeta LTER survey,3
+n_georgia,trout_evidence,GA,EPA NRSA survey,9
+n_georgia,trout_evidence,GA,EPA National Aquatic Resource Surveys survey,15
+n_georgia,trout_evidence,GA,GA DNR stocking,62
+n_georgia,trout_evidence,GA,GA DNR survey,15
+n_georgia,trout_evidence,GA,Little Tennessee Watershed Association survey,43
+n_georgia,trout_evidence,GA,NPS SECN (Chattahoochee River NRA fish inventory) survey,8
+n_georgia,trout_evidence,GA,SCDNR stocking,100
+n_georgia,trout_evidence,GA,USGS NAWQA survey,4
+n_georgia,trout_evidence,NC,Coweeta LTER survey,17
+n_georgia,trout_evidence,NC,EPA NRSA survey,1
+n_georgia,trout_evidence,NC,EPA National Aquatic Resource Surveys survey,1
+n_georgia,trout_evidence,NC,Little Tennessee Watershed Association survey,17
+n_georgia,trout_evidence,NC,NC DEQ survey,29
+n_georgia,trout_evidence,NC,NCWRC stocking,1
+n_georgia,trout_evidence,NC,NCWRC/USGS brook trout genetics,403
+n_georgia,trout_evidence,NC,USFS Peeks Creek survey,2
+n_georgia,trout_evidence,SC,EPA NRSA survey,2
+n_georgia,trout_evidence,SC,EPA National Aquatic Resource Surveys survey,2
+n_georgia,trout_evidence,SC,GA DNR stocking,1
+n_georgia,trout_evidence,SC,GA DNR survey,1
+n_georgia,trout_evidence,SC,SCDNR stocking,153
+n_georgia,trout_evidence,SC,USGS brook trout survey,4
+n_georgia,trout_evidence,TN,TWRA stocking,3
+n_georgia,trout_evidence,TN,TWRA survey,2
+n_georgia,waterfalls,GA,Google Maps,3
+n_georgia,waterfalls,GA,NPS Chattahoochee River NRA map,8
+n_georgia,waterfalls,GA,National Aquatic Barrier Inventory (SARP/USFWS),7
+n_georgia,waterfalls,GA,Overture Maps,1
+n_georgia,waterfalls,GA,RiverBrain,6
+n_georgia,waterfalls,GA,USGS GNIS,33
+n_georgia,waterfalls,GA,USGS NHD,4
+n_georgia,waterfalls,GA,USGS waterfalls and rapids V2.0,259
+n_georgia,waterfalls,GA,UTC THRIVE region waterfalls,22
+n_georgia,waterfalls,GA,World Waterfall Database,270
+n_georgia,waterfalls,GA,gawaterfalls.com (Mark Ozboyd),765
+n_georgia,waterfalls,GA,swimmingholes.org listings,18
+n_georgia,waterfalls,NC,National Aquatic Barrier Inventory (SARP/USFWS),7
+n_georgia,waterfalls,NC,Trout Unlimited & SARP lidar waterfalls (Nantahala),12
+n_georgia,waterfalls,NC,USGS GNIS,2
+n_georgia,waterfalls,NC,USGS NHD,5
+n_georgia,waterfalls,NC,USGS waterfalls and rapids V2.0,21
+n_georgia,waterfalls,NC,World Waterfall Database,38
+n_georgia,waterfalls,NC,ncwaterfalls.com,1
+n_georgia,waterfalls,NC,swimmingholes.org listings,2
+n_georgia,waterfalls,SC,RiverBrain,3
+n_georgia,waterfalls,SC,USGS GNIS,6
+n_georgia,waterfalls,SC,USGS waterfalls and rapids V2.0,6
+n_georgia,waterfalls,SC,World Waterfall Database,72
+n_georgia,waterfalls,SC,gawaterfalls.com (Mark Ozboyd),1
+n_georgia,waterfalls,SC,swimmingholes.org listings,7
+n_georgia,waterfalls,TN,National Aquatic Barrier Inventory (SARP/USFWS),2
+n_georgia,waterfalls,TN,Tennessee Landforms (CC BY-NC-SA 4.0),2
+n_georgia,waterfalls,TN,Trout Unlimited & SARP lidar waterfalls (Nantahala),1
+n_georgia,waterfalls,TN,USFS Cherokee NF,1
+n_georgia,waterfalls,TN,UTC THRIVE region waterfalls,1
+n_georgia,waterfalls,TN,World Waterfall Database,1
+n_georgia,waterfalls,TN,swimmingholes.org listings,1
+n_georgia,wild_trout_waters,GA,Georgia designated trout stream (GA DNR),1765
+n_georgia,wild_trout_waters,GA,"Georgia designated trout stream, special regulations (GA DNR)",67
+n_georgia,wild_trout_waters,GA,"Georgia designated trout stream, special regulations, delayed harvest (GA DNR)",5
+n_georgia,wild_trout_waters,GA,Primary trout stream: self-sustaining trout (GA EPD),7867
+n_georgia,wild_trout_waters,GA,Wild brook trout patch (EBTJV / Trout Unlimited),78
+n_georgia,wild_trout_waters,NC,Hatchery Supported trout water (NCWRC),1
+n_georgia,wild_trout_waters,NC,Primary trout stream: self-sustaining trout (GA EPD),2
+n_georgia,wild_trout_waters,NC,"Trout waters, class Tr (NC DEQ)",90
+n_georgia,wild_trout_waters,NC,Wild brook trout patch (EBTJV / Trout Unlimited),83
+n_georgia,wild_trout_waters,NC,Wild trout water (NCWRC),1
+n_georgia,wild_trout_waters,SC,Wild brook trout patch (EBTJV / Trout Unlimited),13
+n_georgia,wild_trout_waters,TN,Primary trout stream: self-sustaining trout (GA EPD),2
+ne_ct,access sites,CT,CT DEEP,168
+ne_ct,access sites,CT,FLTFI (FHWA),2
+ne_ct,access sites,CT,RIDEM,1
+ne_ct,access sites,MA,Massachusetts OFBA,2
+ne_ct,access sites,RI,RIDEM,24
+ne_ct,access sites,RI,RIDEM (SCORP),19
+ne_ct,closures drawn,CT,FHWA National Bridge Inventory,3
+ne_ct,closures drawn,MA,FHWA National Bridge Inventory,1
+ne_ct,closures drawn,RI,FHWA National Bridge Inventory,1
+ne_ct,road_closures,,FHWA National Bridge Inventory,5
+ne_ct,stock_events,CT,CT DEEP stocking survey (spring 2021),106
+ne_ct,stock_events,CT,CT DEEP's current stocking report (per water),181
+ne_ct,stock_events,MA,MassWildlife stocked fish (kept season after season),155
+ne_ct,stock_events,MA,MassWildlife stocking waterbodies (joined view),126
+ne_ct,stock_events,MA,MassWildlife's trout stocking report (per water),155
+ne_ct,stock_list,CT,CT DEEP's current stocking report (per water),45
+ne_ct,stock_list,CT,CT DEEP's fish stocking report,147
+ne_ct,stock_list,MA,MassWildlife's trout stocking report (per water),28
+ne_ct,stock_list,RI,RIDEM's trout-stocked rivers,60
+ne_ct,stock_plans,CT,CT DEEP annual stocking report 2019,890
+ne_ct,stock_plans,CT,CT DEEP annual stocking report 2025,851
+ne_ct,stock_plans,CT,CT DEEP fisheries stocking sites (stops),2375
+ne_ct,stock_plans,CT,CT DEEP trout stocking maps (list of mapped waters),170
+ne_ct,stock_plans,MA,MassWildlife installations,11
+ne_ct,stock_plans,MA,MassWildlife trout stocking planning: waterbody centroids,553
+ne_ct,stock_plans,MA,MassWildlife trout stocking waterbodies,621
+ne_ct,stock_plans,RI,RIDEM designated trout waters page,921
+ne_ct,stocked_waters,CT,CT,62
+ne_ct,stocked_waters,RI,RI,60
+ne_ct,trail miles,CT,Connecticut Department of Energy and Env,276
+ne_ct,trail miles,MA,Connecticut Department of Energy and Env,2
+ne_ct,trail miles,MA,MassGIS,26
+ne_ct,trail miles,MA,MassGIS (Bureau of Geographic Informatio,37
+ne_ct,trout_evidence,CT,CT DEEP stocking,375
+ne_ct,trout_evidence,CT,CT DEEP survey,950
+ne_ct,trout_evidence,CT,EPA NRSA survey,6
+ne_ct,trout_evidence,CT,EPA National Aquatic Resource Surveys survey,10
+ne_ct,trout_evidence,MA,CT DEEP survey,1
+ne_ct,trout_evidence,MA,EPA NRSA survey,1
+ne_ct,trout_evidence,MA,EPA National Aquatic Resource Surveys survey,1
+ne_ct,trout_evidence,RI,CT DEEP stocking,2
+ne_ct,trout_evidence,RI,EPA NRSA survey,2
+ne_ct,trout_evidence,RI,EPA National Aquatic Resource Surveys survey,3
+ne_ct,trout_evidence,RI,RIDEM stocking,60
+ne_ct,waterfalls,CT,National Aquatic Barrier Inventory (SARP/USFWS),8
+ne_ct,waterfalls,CT,New England Waterfalls,3
+ne_ct,waterfalls,CT,USGS GNIS,2
+ne_ct,waterfalls,CT,USGS NHD,3
+ne_ct,waterfalls,CT,swimmingholes.org listings,1
+ne_ct,waterfalls,MA,National Aquatic Barrier Inventory (SARP/USFWS),1
+ne_ct,waterfalls,RI,National Aquatic Barrier Inventory (SARP/USFWS),1
+ne_ct,waterfalls,RI,USGS GNIS,1
+ne_ct,wild_trout_waters,CT,Cole Wilde Trout Management Area (CT DEEP),12
+ne_ct,wild_trout_waters,CT,Merrick Brook Wild Trout Management Area (Class 1) (CT DEEP),12
+ne_ct,wild_trout_waters,CT,Trophy Trout / Bass Management Lake (CT DEEP),8
+ne_ct,wild_trout_waters,CT,Trophy Trout Lake (CT DEEP),10
+ne_ct,wild_trout_waters,CT,Trophy Trout Stream (CT DEEP),137
+ne_ct,wild_trout_waters,CT,Trout Management Area (CT DEEP),48
+ne_ct,wild_trout_waters,CT,Trout Park (CT DEEP),2
+ne_ct,wild_trout_waters,CT,Trout Park Trophy Trout Stream (CT DEEP),14
+ne_ct,wild_trout_waters,CT,Wild Trout Management Area (Class 3) (CT DEEP),115
+ne_ct,wild_trout_waters,CT,Wild brook trout patch (EBTJV / Trout Unlimited),158
+ne_ct,wild_trout_waters,MA,"Brook trout stream (MassWildlife, 2017)",35
+ne_ct,wild_trout_waters,MA,Coldwater fisheries resource: wild coldwater fish reproduce (MassWildlife),47
+ne_ct,wild_trout_waters,MA,Wild brook trout patch (EBTJV / Trout Unlimited),31
+ne_ct,wild_trout_waters,RI,Wild brook trout patch (EBTJV / Trout Unlimited),29
+or_cascades,access sites,OR,BLM fishing sites,8
+or_cascades,access sites,OR,FLTFI (FHWA),28
+or_cascades,access sites,OR,ODFW,23
+or_cascades,access sites,OR,ODOT Sno-Parks,27
+or_cascades,access sites,OR,Oregon Metro,3
+or_cascades,access sites,OR,Oregon Parks,19
+or_cascades,access sites,OR,Oregon State Marine Board,143
+or_cascades,access sites,OR,RIDB (USDA Forest Service),4
+or_cascades,access sites,OR,USFS,285
+or_cascades,access sites,OR,WDFW,1
+or_cascades,access sites,WA,FLTFI (FHWA),20
+or_cascades,access sites,WA,USFS,18
+or_cascades,access sites,WA,WA Ecology,13
+or_cascades,access sites,WA,WA State Parks,9
+or_cascades,access sites,WA,WDFW,7
+or_cascades,closures drawn,OR,FHWA National Bridge Inventory,8
+or_cascades,road_closures,,FHWA National Bridge Inventory,9
+or_cascades,road_closures,,Oregon Department of Forestry,90
+or_cascades,stock_events,WA,WDFW Tacoma Power Cowlitz hatchery adult plants,25021
+or_cascades,stock_list,OR,ODFW's stocking schedule,55
+or_cascades,stock_list,WA,WDFW's fish plants,9
+or_cascades,stock_plans,OR,Columbia basin anadromous fish hatcheries and salmon recovery base features,584
+or_cascades,stock_plans,OR,ODFW fish propagation annual report 2025,7709
+or_cascades,stock_plans,OR,ODFW fishing report page,2
+or_cascades,stock_plans,OR,ODFW hatchery and hatchery facilities,137
+or_cascades,stock_plans,OR,OSU Lakes 360 Project (ODFW mountain lake stocking),129
+or_cascades,stock_plans,OR,Oregon aquaculture and hatchery facilities (2014),86
+or_cascades,stock_plans,WA,FPC hatchery web query page,103
+or_cascades,stock_plans,WA,WDFW hatchery-like facilities,953
+or_cascades,stocked_waters,OR,OR,176
+or_cascades,stocked_waters,WA,WA,5
+or_cascades,trail miles,OR,Bureau of Land Management,65
+or_cascades,trail miles,OR,USFS,1552
+or_cascades,trail miles,WA,U.S. Fish and Wildlife Service,3
+or_cascades,trail miles,WA,USFS,100
+or_cascades,trail miles,WA,Washington State Parks and Recreation Co,20
+or_cascades,trout_evidence,OR,Andrews Forest LTER survey,33
+or_cascades,trout_evidence,OR,EPA EMAP survey,6
+or_cascades,trout_evidence,OR,EPA NRSA survey,17
+or_cascades,trout_evidence,OR,EPA National Aquatic Resource Surveys survey,17
+or_cascades,trout_evidence,OR,EPA REMAP survey,24
+or_cascades,trout_evidence,OR,ODFW stocking,207
+or_cascades,trout_evidence,OR,USFS eDNAtlas,4
+or_cascades,trout_evidence,OR,USGS NAWQA survey,17
+or_cascades,trout_evidence,WA,EPA NRSA survey,2
+or_cascades,trout_evidence,WA,EPA REMAP survey,4
+or_cascades,trout_evidence,WA,USGS NAWQA survey,2
+or_cascades,trout_evidence,WA,WDFW stocking,899
+or_cascades,waterfalls,OR,BLM Oregon fish passage barriers,76
+or_cascades,waterfalls,OR,Google Maps,12
+or_cascades,waterfalls,OR,National Aquatic Barrier Inventory (SARP/USFWS),674
+or_cascades,waterfalls,OR,ODFW fish passage barrier inventory,645
+or_cascades,waterfalls,OR,Portland State University's Northwest Oregon swim holes,24
+or_cascades,waterfalls,OR,USFS aquatic organism passage surveys,2
+or_cascades,waterfalls,OR,USGS GNIS,85
+or_cascades,waterfalls,OR,USGS NHD,265
+or_cascades,waterfalls,OR,swimmingholes.org listings,12
+or_cascades,waterfalls,WA,Google Maps,4
+or_cascades,waterfalls,WA,National Aquatic Barrier Inventory (SARP/USFWS),178
+or_cascades,waterfalls,WA,USGS GNIS,8
+or_cascades,waterfalls,WA,USGS NHD,11
+or_cascades,waterfalls,WA,swimmingholes.org listings,7
+or_cascades,wild_trout_waters,OR,Brook trout habitat (a biologist's opinion; ODFW Fish Habitat Distribution),2
+or_cascades,wild_trout_waters,OR,Brook trout habitat (fish observed; ODFW Fish Habitat Distribution),71
+or_cascades,wild_trout_waters,OR,Brown trout habitat (fish observed; ODFW Fish Habitat Distribution),7
+or_cascades,wild_trout_waters,OR,"Bull trout (or Dolly Varden), documented (WDFW SWIFD)",1
+or_cascades,wild_trout_waters,OR,Bull trout habitat (biologists' opinion; ODFW Fish Habitat Distribution),15
+or_cascades,wild_trout_waters,OR,Bull trout habitat (fish observed; ODFW Fish Habitat Distribution),129
+or_cascades,wild_trout_waters,OR,Coastal cutthroat trout habitat (a biologist's opinion; ODFW Fish Habitat Distribution),1349
+or_cascades,wild_trout_waters,OR,Coastal cutthroat trout habitat (biologists' opinion; ODFW Fish Habitat Distribution),3005
+or_cascades,wild_trout_waters,OR,Coastal cutthroat trout habitat (fish observed; ODFW Fish Habitat Distribution),2420
+or_cascades,wild_trout_waters,OR,Coastal cutthroat trout habitat (habitat observed; ODFW Fish Habitat Distribution),1
+or_cascades,wild_trout_waters,OR,"Coastal cutthroat trout, documented (WDFW SWIFD)",14
+or_cascades,wild_trout_waters,OR,Rainbow trout habitat (a biologist's opinion; ODFW Fish Habitat Distribution),135
+or_cascades,wild_trout_waters,OR,Rainbow trout habitat (biologists' opinion; ODFW Fish Habitat Distribution),139
+or_cascades,wild_trout_waters,OR,Rainbow trout habitat (fish observed; ODFW Fish Habitat Distribution),94
+or_cascades,wild_trout_waters,OR,Redband trout (native rainbow trout) habitat (a biologist's opinion; ODFW Fish Habitat Distribution),119
+or_cascades,wild_trout_waters,OR,Redband trout (native rainbow trout) habitat (biologists' opinion; ODFW Fish Habitat Distribution),2
+or_cascades,wild_trout_waters,OR,Redband trout (native rainbow trout) habitat (fish observed; ODFW Fish Habitat Distribution),83
+or_cascades,wild_trout_waters,WA,"Brook trout, documented (WDFW SWIFD)",3
+or_cascades,wild_trout_waters,WA,"Brown trout, presumed (WDFW SWIFD)",1
+or_cascades,wild_trout_waters,WA,"Bull trout (or Dolly Varden), documented (WDFW SWIFD)",10
+or_cascades,wild_trout_waters,WA,"Bull trout (or Dolly Varden), presumed (WDFW SWIFD)",2
+or_cascades,wild_trout_waters,WA,Bull trout habitat (fish observed; ODFW Fish Habitat Distribution),1
+or_cascades,wild_trout_waters,WA,Coastal cutthroat trout habitat (a biologist's opinion; ODFW Fish Habitat Distribution),1
+or_cascades,wild_trout_waters,WA,Coastal cutthroat trout habitat (fish observed; ODFW Fish Habitat Distribution),3
+or_cascades,wild_trout_waters,WA,"Coastal cutthroat trout, documented (WDFW SWIFD)",175
+or_cascades,wild_trout_waters,WA,"Coastal cutthroat trout, presumed (WDFW SWIFD)",317
+or_cascades,wild_trout_waters,WA,Rainbow trout habitat (biologists' opinion; ODFW Fish Habitat Distribution),1
+or_cascades,wild_trout_waters,WA,"Rainbow trout, documented (WDFW SWIFD)",78
+or_cascades,wild_trout_waters,WA,"Rainbow trout, presumed (WDFW SWIFD)",508
+or_cascades,wild_trout_waters,WA,"Trout water, catch and release (WDFW)",13
+or_cascades,wild_trout_waters,WA,"Trout water, selective gear rules (WDFW)",13
+s_sierra,access sites,CA,CA OHV,26
+s_sierra,access sites,CA,CDFW,22
+s_sierra,access sites,CA,FLTFI (FHWA),58
+s_sierra,access sites,CA,RIDB (USDA Forest Service),18
+s_sierra,access sites,CA,USFS,116
+s_sierra,closures drawn,CA,Caltrans,4
+s_sierra,closures drawn,CA,FHWA National Bridge Inventory,3
+s_sierra,closures drawn,CA,Inyo County,6
+s_sierra,road_closures,,Caltrans,5
+s_sierra,road_closures,,FHWA National Bridge Inventory,5
+s_sierra,road_closures,,Inyo County,7
+s_sierra,road_closures,,Mono County,1
+s_sierra,stock_events,CA,CDFW anadromous production releases (xlsx),3717
+s_sierra,stock_events,CA,CDFW translocation events,494
+s_sierra,stock_list,CA,CDFW fish plants (last 12 months),52
+s_sierra,stock_list,CA,CDFW's provisional stocking document,66
+s_sierra,stock_plans,CA,CDFW fish hatcheries,22
+s_sierra,stock_plans,CA,CDFW fish planting and stocking data page,29
+s_sierra,stock_plans,CA,CDFW planting locations by week (ds2897),1900
+s_sierra,stock_plans,CA,CDFW recently stocked waters (ds778),536
+s_sierra,stocked_waters,CA,CA,52
+s_sierra,stocked_waters,CA,CA:plan,33
+s_sierra,trail miles,CA,Bureau of Land Management,17
+s_sierra,trail miles,CA,NPS,823
+s_sierra,trail miles,CA,USFS,1930
+s_sierra,trout_evidence,CA,CDFW High Mountain Lakes / Sierra Lakes Inventory / Redwood Sciences Lab survey,2650
+s_sierra,trout_evidence,CA,CDFW lake survey,3916
+s_sierra,trout_evidence,CA,CDFW stocking,82
+s_sierra,trout_evidence,CA,CDFW stocking plan,834
+s_sierra,trout_evidence,CA,CDFW survey,11
+s_sierra,trout_evidence,CA,EPA NRSA survey,4
+s_sierra,trout_evidence,CA,EPA National Aquatic Resource Surveys survey,8
+s_sierra,waterfalls,CA,CDFW barrier survey,28
+s_sierra,waterfalls,CA,Google Maps,11
+s_sierra,waterfalls,CA,National Aquatic Barrier Inventory (SARP/USFWS),257
+s_sierra,waterfalls,CA,USFS aquatic organism passage surveys,16
+s_sierra,waterfalls,CA,USGS GNIS,28
+s_sierra,waterfalls,CA,USGS NHD,180
+s_sierra,waterfalls,CA,swimmingholes.org listings,11
+s_sierra,wild_trout_waters,CA,Heritage Trout Water,4
+s_sierra,wild_trout_waters,CA,Wild Trout Water,15
+se_pa,access sites,DE,Chester County,3
+se_pa,access sites,DE,DCNR Explore PA Trails,2
+se_pa,access sites,DE,DNREC,4
+se_pa,access sites,DE,DNREC Parks,38
+se_pa,access sites,MD,Maryland DNR,1
+se_pa,access sites,PA,Chester County,331
+se_pa,access sites,PA,DCNR Explore PA Trails,142
+se_pa,access sites,PA,FLTFI (FHWA),30
+se_pa,access sites,PA,NPS,8
+se_pa,access sites,PA,PFBC,51
+se_pa,access sites,PA,PGC,28
+se_pa,closures drawn,DE,FHWA National Bridge Inventory,1
+se_pa,closures drawn,PA,FHWA National Bridge Inventory,19
+se_pa,road_closures,,FHWA National Bridge Inventory,20
+se_pa,road_closures,,Pennsylvania Game Commission,74
+se_pa,stock_events,MD,MD DNR spring monthly stocking schedule,131
+se_pa,stock_events,MD,MD DNR stocking bulletins (Internet Archive copies and live),61
+se_pa,stock_events,MD,MD DNR trout stocking activities (lines: latest per location),70
+se_pa,stock_events,MD,MD DNR trout stocking activities (points: latest per location),68
+se_pa,stock_events,MD,"MD DNR trout stocking page (waters and numbers, no dates)",60
+se_pa,stock_events,MD,Maryland DNR's trout stockings (per water),357
+se_pa,stock_events,PA,PFBC's fingerling trout stocking schedule,244
+se_pa,stock_events,PA,PFBC's stocking schedule,260
+se_pa,stock_events,PA,PFBC's warmwater and coolwater stocking history,9595
+se_pa,stock_events,PA,PFBC's warmwater and coolwater stockings (this year),164
+se_pa,stock_list,MD,Maryland DNR's trout stockings (per water),69
+se_pa,stock_plans,DE,DNREC 2026 tentative trout stocking schedule,48
+se_pa,stock_plans,DE,DNREC fish stocking program page,261
+se_pa,stock_plans,DE,Delaware fishing licences and trout stamps (data.delaware.gov),45
+se_pa,stock_plans,DE,news.delaware.gov (DNREC) trout posts,52
+se_pa,stock_plans,MD,MD DNR GovDelivery stocking bulletin,30
+se_pa,stock_plans,MD,MD DNR fish hatcheries,16
+se_pa,stock_plans,MD,"MD DNR fisheries management areas (stocked locations, managed areas)",269
+se_pa,stock_plans,MD,MD DNR hatchery accomplishments page,31
+se_pa,stock_plans,MD,MD DNR spring put-and-take summary PDF,110
+se_pa,stock_plans,PA,PASDA archive Streams_PFBCStocked_201003.zip,1106
+se_pa,stock_plans,PA,PASDA archive Streams_PFBCStocked_201004.zip,1184
+se_pa,stock_plans,PA,PASDA archive TroutStockedStreams200903.zip,1108
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_200802.zip,1113
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_200803.zip,1111
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_200901.zip,1107
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2011.zip,1105
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2013.zip,1094
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2014.zip,1090
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2015.zip,1055
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2016.zip,1068
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2017.zip,1073
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2018.zip,1070
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2019.zip,1056
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2020.zip,1051
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2021.zip,1051
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2023.zip,1044
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2024.zip,717
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_202411.zip,1036
+se_pa,stock_plans,PA,PASDA archive TroutStocked_Streams_2024_03.zip,1036
+se_pa,stock_plans,PA,PFBC TroutStocked2024,49
+se_pa,stock_plans,PA,PFBC TroutStocked2025,49
+se_pa,stock_plans,PA,PFBC best fishing waters (statewide),1370
+se_pa,stock_plans,PA,PFBC changes,52
+se_pa,stock_plans,PA,PFBC factsheet,62
+se_pa,stock_plans,PA,PFBC map services,112
+se_pa,stock_plans,PA,PFBC notice of stocking page,261
+se_pa,stock_plans,PA,PFBC stocked trout water bodies (points),130
+se_pa,stock_plans,PA,PFBC stocked trout waters (flowing),1036
+se_pa,stock_plans,PA,PFBC stocked waters (2023),1045
+se_pa,stock_plans,PA,PFBC trout stocked sections 2024,1036
+se_pa,stock_plans,PA,PFBC wwsummary,48
+se_pa,stocked_waters,DE,DE,9
+se_pa,stocked_waters,MD,MD,1
+se_pa,stocked_waters,PA,PA:DH,7
+se_pa,stocked_waters,PA,PA:stocked,46
+se_pa,trail miles,DE,Delaware Department of Natural Resources,146
+se_pa,trail miles,DE,Pennsylvania Department of Conservation,1
+se_pa,trail miles,MD,Maryland DNR,55
+se_pa,trail miles,PA,Delaware Department of Natural Resources,2
+se_pa,trail miles,PA,NPS,38
+se_pa,trail miles,PA,Pennsylvania Department of Conservation,448
+se_pa,trail miles,PA,Pennsylvania Game Commission,2
+se_pa,trail miles,PA,U.S. Fish and Wildlife Service,11
+se_pa,trout_evidence,DE,DE DNREC stocking,9
+se_pa,trout_evidence,DE,EPA NRSA survey,10
+se_pa,trout_evidence,DE,EPA National Aquatic Resource Surveys survey,17
+se_pa,trout_evidence,MD,EPA National Aquatic Resource Surveys survey,1
+se_pa,trout_evidence,MD,MD DNR stocking,5
+se_pa,trout_evidence,MD,MD DNR survey,41
+se_pa,trout_evidence,MD,MDE_FIELDSERVICES_WQX survey,2
+se_pa,trout_evidence,NJ,EPA EMAP survey,2
+se_pa,trout_evidence,NJ,EPA NRSA survey,2
+se_pa,trout_evidence,NJ,EPA National Aquatic Resource Surveys survey,6
+se_pa,trout_evidence,NJ,NJDEP survey,29
+se_pa,trout_evidence,NJ,USGS NAWQA survey,1
+se_pa,trout_evidence,PA,EPA EMAP survey,2
+se_pa,trout_evidence,PA,EPA NRSA survey,5
+se_pa,trout_evidence,PA,EPA National Aquatic Resource Surveys survey,9
+se_pa,trout_evidence,PA,National Park Service survey,11
+se_pa,trout_evidence,PA,PFBC stocking,54
+se_pa,trout_evidence,PA,USGS NAWQA survey,3
+se_pa,trout_evidence,PA,pa class a pfbc reports tables survey,1
+se_pa,waterfalls,DE,Google Maps,1
+se_pa,waterfalls,DE,USGS NHD,4
+se_pa,waterfalls,DE,World Waterfall Database,1
+se_pa,waterfalls,NJ,USGS GNIS,1
+se_pa,waterfalls,NJ,World Waterfall Database,1
+se_pa,waterfalls,PA,National Aquatic Barrier Inventory (SARP/USFWS),3
+se_pa,waterfalls,PA,USGS GNIS,2
+se_pa,waterfalls,PA,USGS NHD,1
+se_pa,waterfalls,PA,USGS waterfalls and rapids V2.0,3
+se_pa,waterfalls,PA,World Waterfall Database,3
+se_pa,waterfalls,PA,swimmingholes.org listings,4
+se_pa,wild_trout_waters,DE,Delaware designated trout stream (DNREC),7
+se_pa,wild_trout_waters,DE,"Delaware designated trout stream, fly fishing only (DNREC)",2
+se_pa,wild_trout_waters,MD,Trout management area: Put & Take (MD DNR),1
+se_pa,wild_trout_waters,PA,Catch-and-Release All Tackle (PFBC),5
+se_pa,wild_trout_waters,PA,Catch-and-Release Fly-Fishing Only (PFBC),3
+se_pa,wild_trout_waters,PA,Class A wild trout stream (brook trout) (PFBC),2
+se_pa,wild_trout_waters,PA,Class A wild trout stream (brown trout) (PFBC),8
+se_pa,wild_trout_waters,PA,Class A wild trout stream (mixed brook/brown trout) (PFBC),1
+se_pa,wild_trout_waters,PA,Delayed Harvest Artificial Lures Only (PFBC),4
+se_pa,wild_trout_waters,PA,Designated use EV: exceptional value (PA DEP Chapter 93),528
+se_pa,wild_trout_waters,PA,Designated use HQ-CWF: high quality-cold water fishes (PA DEP Chapter 93),276
+se_pa,wild_trout_waters,PA,Existing use EV: integrated benthic macroinvertebrate score (PA DEP Chapter 93),1
+se_pa,wild_trout_waters,PA,Existing use EV: rbp - antidegradation (PA DEP Chapter 93),2
+se_pa,wild_trout_waters,PA,Existing use EV: use attainability analysis (PA DEP Chapter 93),1
+se_pa,wild_trout_waters,PA,Existing use HQ-CWF: integrated benthic macroinvertebrate score (PA DEP Chapter 93),4
+se_pa,wild_trout_waters,PA,Wild brook trout patch (EBTJV / Trout Unlimited),32
+se_pa,wild_trout_waters,PA,Wild trout stream: natural reproduction (PFBC),74
+shasta_lassen,access sites,CA,CA OHV,4
+shasta_lassen,access sites,CA,CA State Parks,20
+shasta_lassen,access sites,CA,CDFW,4
+shasta_lassen,access sites,CA,FLTFI (FHWA),32
+shasta_lassen,access sites,CA,RIDB (USDA Forest Service),1
+shasta_lassen,access sites,CA,USFS,30
+shasta_lassen,stock_events,CA,CDFW anadromous production releases (xlsx),3717
+shasta_lassen,stock_events,CA,CDFW translocation events,494
+shasta_lassen,stock_list,CA,CDFW fish plants (last 12 months),16
+shasta_lassen,stock_list,CA,CDFW's provisional stocking document,30
+shasta_lassen,stock_plans,CA,CDFW fish hatcheries,22
+shasta_lassen,stock_plans,CA,CDFW fish planting and stocking data page,29
+shasta_lassen,stock_plans,CA,CDFW planting locations by week (ds2897),1900
+shasta_lassen,stock_plans,CA,CDFW recently stocked waters (ds778),536
+shasta_lassen,stocked_waters,CA,CA,16
+shasta_lassen,stocked_waters,CA,CA:plan,16
+shasta_lassen,trail miles,CA,California Department of Parks and Recre,26
+shasta_lassen,trail miles,CA,NPS,153
+shasta_lassen,trail miles,CA,USFS,541
+shasta_lassen,trout_evidence,CA,CDFW High Mountain Lakes / Sierra Lakes Inventory / Redwood Sciences Lab survey,259
+shasta_lassen,trout_evidence,CA,CDFW lake survey,356
+shasta_lassen,trout_evidence,CA,CDFW stocking,25
+shasta_lassen,trout_evidence,CA,CDFW stocking plan,756
+shasta_lassen,trout_evidence,CA,CDFW survey,8
+shasta_lassen,trout_evidence,CA,EPA NRSA survey,2
+shasta_lassen,trout_evidence,CA,EPA National Aquatic Resource Surveys survey,5
+shasta_lassen,waterfalls,CA,CDFW barrier survey,51
+shasta_lassen,waterfalls,CA,Google Maps,7
+shasta_lassen,waterfalls,CA,National Aquatic Barrier Inventory (SARP/USFWS),54
+shasta_lassen,waterfalls,CA,USFS aquatic organism passage surveys,3
+shasta_lassen,waterfalls,CA,USGS GNIS,27
+shasta_lassen,waterfalls,CA,USGS NHD,47
+shasta_lassen,waterfalls,CA,swimmingholes.org listings,3
+shasta_lassen,wild_trout_waters,CA,Wild Trout Water,7
+smokies,access sites,NC,A.T. parking (NPS),18
+smokies,access sites,NC,FLTFI (FHWA),95
+smokies,access sites,NC,Jackson County NC,32
+smokies,access sites,NC,NCWRC,41
+smokies,access sites,NC,NPS,27
+smokies,access sites,NC,RIDB (USDA Forest Service),2
+smokies,access sites,NC,TVA,14
+smokies,access sites,NC,USFS,49
+smokies,access sites,TN,A.T. parking (NPS),5
+smokies,access sites,TN,FLTFI (FHWA),145
+smokies,access sites,TN,NPS,88
+smokies,access sites,TN,RIDB (USDA Forest Service),1
+smokies,access sites,TN,TVA,7
+smokies,access sites,TN,TWRA,17
+smokies,access sites,TN,USFS,5
+smokies,closures drawn,NC,Blue Ridge Parkway (NPS),1
+smokies,closures drawn,NC,FHWA National Bridge Inventory,1
+smokies,closures drawn,NC,Great Smoky Mountains NP,4
+smokies,closures drawn,NC,NCDOT (DriveNC),11
+smokies,closures drawn,NC,TDOT SmartWay,1
+smokies,closures drawn,TN,Cherokee NF (USFS),3
+smokies,closures drawn,TN,FHWA National Bridge Inventory,1
+smokies,closures drawn,TN,Great Smoky Mountains NP,6
+smokies,closures drawn,TN,TDOT SmartWay,3
+smokies,road_closures,,Blue Ridge Parkway (NPS),1
+smokies,road_closures,,Cherokee NF (USFS),3
+smokies,road_closures,,FHWA National Bridge Inventory,2
+smokies,road_closures,,Great Smoky Mountains NP,10
+smokies,road_closures,,NC Wildlife Resources Commission,16
+smokies,road_closures,,NCDOT (DriveNC),11
+smokies,road_closures,,National Forests in North Carolina,56
+smokies,road_closures,,TDOT SmartWay,4
+smokies,stock_events,NC,NCWRC's delayed harvest schedule,33
+smokies,stock_events,NC,NCWRC's warmwater stocking list by district (2026 requests),117
+smokies,stock_events,NC,NCWRC's winter trout stocking schedule (small impoundments),35
+smokies,stock_events,TN,TWRA alligator gar stocking,95
+smokies,stock_events,TN,TWRA lake sturgeon stocking database,266
+smokies,stock_events,TN,TWRA stocked trout sites (March 2016),796
+smokies,stock_events,TN,TWRA's trout stocking report,123
+smokies,stock_events,TN,TWRA's trout stocking schedule,709
+smokies,stock_events,TN,TWRA's warmwater stocking report 2022,300
+smokies,stock_events,TN,TWRA's warmwater stocking report 2023,332
+smokies,stock_events,TN,TWRA's warmwater stocking report 2024,314
+smokies,stock_events,TN,TWRA's warmwater stocking report 2025,31
+smokies,stock_plans,NC,NC stocking page: cherokee,43
+smokies,stock_plans,NC,NC stocking page: landing,34
+smokies,stock_plans,NC,NC stocking page: renovation,29
+smokies,stock_plans,NC,"NCWRC hatcheries, depots and education centers",42
+smokies,stock_plans,NC,NCWRC warmwater stocking summary,13
+smokies,stock_plans,NC,Primary Stocking Locations service,119
+smokies,stock_plans,TN,TWRA Coldwater-Trout_Stocking-Schedule (Internet Archive 20240825),13
+smokies,stock_plans,TN,TWRA Trout-Stocking-Schedule-Complete (Internet Archive 20250902),97
+smokies,stock_plans,TN,TWRA Trout_Stocking-Report (Internet Archive 20250902),13
+smokies,stock_plans,TN,TWRA fish hatcheries,11
+smokies,stock_plans,TN,TWRA lake sturgeon stockings (sheet),271
+smokies,stock_plans,TN,TWRA tailwater trout,13
+smokies,stock_plans,TN,TWRA winter-trout-schedule (Internet Archive 20241013),120
+smokies,stock_plans,TN,USFWS Dale Hollow NFH page,69
+smokies,stocked_waters,NC,EBCI,18
+smokies,stocked_waters,NC,NC:DH,7
+smokies,stocked_waters,NC,NC:HS,46
+smokies,stocked_waters,TN,TN:seasonal,169
+smokies,stocked_waters,TN,TN:winter,8
+smokies,trail miles,NC,Appalachian Trail Conservancy,1
+smokies,trail miles,NC,NPS,458
+smokies,trail miles,NC,USFS,335
+smokies,trail miles,TN,NPS,376
+smokies,trail miles,TN,State of Tennessee,54
+smokies,trail miles,TN,USFS,125
+smokies,trout_evidence,NC,Coweeta LTER survey,19
+smokies,trout_evidence,NC,EPA NRSA survey,1
+smokies,trout_evidence,NC,EPA National Aquatic Resource Surveys survey,2
+smokies,trout_evidence,NC,NC DEQ survey,82
+smokies,trout_evidence,NC,NCWRC stocking,59
+smokies,trout_evidence,NC,TWRA stocking,1
+smokies,trout_evidence,NC,TWRA survey,1
+smokies,trout_evidence,NC,USFS Peeks Creek survey,3
+smokies,trout_evidence,NC,grsm ibi fish species 2012 2024 survey,12
+smokies,trout_evidence,NC,grsm three pass species 1983 2024 survey,142
+smokies,trout_evidence,TN,EPA NRSA survey,3
+smokies,trout_evidence,TN,EPA National Aquatic Resource Surveys survey,5
+smokies,trout_evidence,TN,TWRA stocking,185
+smokies,trout_evidence,TN,TWRA survey,141
+smokies,trout_evidence,TN,grsm ibi fish species 2012 2024 survey,12
+smokies,trout_evidence,TN,grsm three pass species 1983 2024 survey,189
+smokies,waterfalls,NC,Great Smoky Mountains NP,24
+smokies,waterfalls,NC,National Aquatic Barrier Inventory (SARP/USFWS),26
+smokies,waterfalls,NC,Tennessee Landforms (CC BY-NC-SA 4.0),1
+smokies,waterfalls,NC,Trout Unlimited & SARP lidar waterfalls (Nantahala),98
+smokies,waterfalls,NC,USGS GNIS,18
+smokies,waterfalls,NC,USGS NHD,23
+smokies,waterfalls,NC,World Waterfall Database,5
+smokies,waterfalls,NC,ncwaterfalls.com,3
+smokies,waterfalls,NC,swimmingholes.org listings,8
+smokies,waterfalls,TN,Google Maps,5
+smokies,waterfalls,TN,Great Smoky Mountains NP,55
+smokies,waterfalls,TN,National Aquatic Barrier Inventory (SARP/USFWS),63
+smokies,waterfalls,TN,Tennessee Landforms (CC BY-NC-SA 4.0),155
+smokies,waterfalls,TN,Trout Unlimited & SARP lidar waterfalls (Nantahala),81
+smokies,waterfalls,TN,USGS GNIS,7
+smokies,waterfalls,TN,USGS NHD,21
+smokies,waterfalls,TN,World Waterfall Database,1
+smokies,waterfalls,TN,swimmingholes.org listings,12
+smokies,wild_trout_waters,NC,Cherokee Enterprise Waters: stocked; tribal fishing permit (EBCI),18
+smokies,wild_trout_waters,NC,"Cherokee trophy water: fly fishing only, catch and release; tribal permit and special-use permit (EBCI)",3
+smokies,wild_trout_waters,NC,Delayed Harvest trout water (NCWRC),5
+smokies,wild_trout_waters,NC,"Delayed Harvest trout water, Mountain Heritage Trout Water (Dillsboro) (NCWRC)",1
+smokies,wild_trout_waters,NC,"Delayed Harvest trout water, Mountain Heritage Trout Water (Webster) (NCWRC)",1
+smokies,wild_trout_waters,NC,Hatchery Supported trout water (NCWRC),47
+smokies,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Dillsboro) (NCWRC)",2
+smokies,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Maggie Valley) (NCWRC)",1
+smokies,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Sylva) (NCWRC)",1
+smokies,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Waynesville) (NCWRC)",1
+smokies,wild_trout_waters,NC,"Trout stream: brook and brown trout (GRSM fish distribution, 2018)",8
+smokies,wild_trout_waters,NC,Trout stream: brook trout (GRSM fish distribution),15
+smokies,wild_trout_waters,NC,"Trout stream: brook trout (GRSM fish distribution, 2018)",253
+smokies,wild_trout_waters,NC,Trout stream: rainbow and brook trout (GRSM fish distribution),35
+smokies,wild_trout_waters,NC,"Trout stream: rainbow and brook trout (GRSM fish distribution, 2018)",154
+smokies,wild_trout_waters,NC,Trout stream: rainbow and brown trout (GRSM fish distribution),62
+smokies,wild_trout_waters,NC,"Trout stream: rainbow and brown trout (GRSM fish distribution, 2018)",210
+smokies,wild_trout_waters,NC,Trout stream: rainbow trout (GRSM fish distribution),91
+smokies,wild_trout_waters,NC,"Trout stream: rainbow trout (GRSM fish distribution, 2018)",149
+smokies,wild_trout_waters,NC,"Trout stream: rainbow, brook and brown trout (GRSM fish distribution)",3
+smokies,wild_trout_waters,NC,"Trout stream: rainbow, brook and brown trout (GRSM fish distribution, 2018)",45
+smokies,wild_trout_waters,NC,"Trout waters, class Tr (NC DEQ)",764
+smokies,wild_trout_waters,NC,Wild brook trout patch (EBTJV / Trout Unlimited),332
+smokies,wild_trout_waters,NC,Wild trout water (NCWRC),4
+smokies,wild_trout_waters,TN,Trout stream: brook trout (GRSM fish distribution),6
+smokies,wild_trout_waters,TN,"Trout stream: brook trout (GRSM fish distribution, 2018)",175
+smokies,wild_trout_waters,TN,"Trout stream: brook trout (GRSM fish distribution, 2025)",1
+smokies,wild_trout_waters,TN,Trout stream: rainbow and brook trout (GRSM fish distribution),1
+smokies,wild_trout_waters,TN,"Trout stream: rainbow and brook trout (GRSM fish distribution, 2018)",72
+smokies,wild_trout_waters,TN,Trout stream: rainbow and brown trout (GRSM fish distribution),3
+smokies,wild_trout_waters,TN,"Trout stream: rainbow and brown trout (GRSM fish distribution, 2018)",123
+smokies,wild_trout_waters,TN,Trout stream: rainbow trout (GRSM fish distribution),48
+smokies,wild_trout_waters,TN,"Trout stream: rainbow trout (GRSM fish distribution, 2018)",369
+smokies,wild_trout_waters,TN,"Trout stream: rainbow trout (GRSM fish distribution, 2026)",1
+smokies,wild_trout_waters,TN,Wild brook trout patch (EBTJV / Trout Unlimited),62
+w_nc,access sites,NC,A.T. parking (NPS),3
+w_nc,access sites,NC,FLTFI (FHWA),146
+w_nc,access sites,NC,Jackson County NC,29
+w_nc,access sites,NC,NCWRC,113
+w_nc,access sites,NC,NPS,1
+w_nc,access sites,NC,TVA,4
+w_nc,access sites,NC,USFS,93
+w_nc,access sites,SC,Jackson County NC,1
+w_nc,access sites,SC,SCDNR,65
+w_nc,access sites,TN,A.T. parking (NPS),5
+w_nc,access sites,TN,TN State Parks,13
+w_nc,access sites,TN,TWRA,2
+w_nc,closures drawn,NC,Blue Ridge Parkway (NPS),17
+w_nc,closures drawn,NC,FHWA National Bridge Inventory,16
+w_nc,closures drawn,NC,Great Smoky Mountains NP,3
+w_nc,closures drawn,NC,NCDOT (DriveNC),22
+w_nc,closures drawn,SC,FHWA National Bridge Inventory,6
+w_nc,road_closures,,Blue Ridge Parkway (NPS),18
+w_nc,road_closures,,Cherokee NF (USFS),2
+w_nc,road_closures,,FHWA National Bridge Inventory,42
+w_nc,road_closures,,Great Smoky Mountains NP,4
+w_nc,road_closures,,NC Wildlife Resources Commission,83
+w_nc,road_closures,,NCDOT (DriveNC),26
+w_nc,road_closures,,National Forests in North Carolina,50
+w_nc,road_closures,,SCDOT,1
+w_nc,road_closures,,TDOT SmartWay,4
+w_nc,stock_events,NC,NCWRC's delayed harvest schedule,33
+w_nc,stock_events,NC,NCWRC's warmwater stocking list by district (2026 requests),117
+w_nc,stock_events,NC,NCWRC's winter trout stocking schedule (small impoundments),35
+w_nc,stock_events,SC,SCDNR's weekly trout stocking summary (per water),21
+w_nc,stock_events,TN,TWRA alligator gar stocking,95
+w_nc,stock_events,TN,TWRA lake sturgeon stocking database,266
+w_nc,stock_events,TN,TWRA stocked trout sites (March 2016),796
+w_nc,stock_events,TN,TWRA's trout stocking report,123
+w_nc,stock_events,TN,TWRA's warmwater stocking report 2022,300
+w_nc,stock_events,TN,TWRA's warmwater stocking report 2023,332
+w_nc,stock_events,TN,TWRA's warmwater stocking report 2024,314
+w_nc,stock_events,TN,TWRA's warmwater stocking report 2025,31
+w_nc,stock_list,SC,SCDNR's weekly trout stocking summary (per water),14
+w_nc,stock_plans,NC,NC stocking page: cherokee,43
+w_nc,stock_plans,NC,NC stocking page: landing,34
+w_nc,stock_plans,NC,NC stocking page: renovation,29
+w_nc,stock_plans,NC,"NCWRC hatcheries, depots and education centers",42
+w_nc,stock_plans,NC,NCWRC warmwater stocking summary,13
+w_nc,stock_plans,NC,Primary Stocking Locations service,119
+w_nc,stock_plans,SC,SCDNR Walhalla hatchery stocking page,24
+w_nc,stock_plans,SC,SCDNR trout stocking summary,63
+w_nc,stock_plans,TN,TWRA Coldwater-Trout_Stocking-Schedule (Internet Archive 20240825),13
+w_nc,stock_plans,TN,TWRA Trout-Stocking-Schedule-Complete (Internet Archive 20250902),97
+w_nc,stock_plans,TN,TWRA Trout_Stocking-Report (Internet Archive 20250902),13
+w_nc,stock_plans,TN,TWRA fish hatcheries,11
+w_nc,stock_plans,TN,TWRA lake sturgeon stockings (sheet),271
+w_nc,stock_plans,TN,TWRA tailwater trout,13
+w_nc,stock_plans,TN,TWRA winter-trout-schedule (Internet Archive 20241013),120
+w_nc,stock_plans,TN,USFWS Dale Hollow NFH page,69
+w_nc,stocked_waters,GA,SC,1
+w_nc,stocked_waters,NC,NC:DH,24
+w_nc,stocked_waters,NC,NC:HS,110
+w_nc,stocked_waters,SC,SC,4
+w_nc,stocked_waters,TN,TN:seasonal,138
+w_nc,stocked_waters,TN,TN:tailwater,12
+w_nc,trail miles,NC,Appalachian Trail Conservancy,3
+w_nc,trail miles,NC,NC Department of Parks and Recreation,58
+w_nc,trail miles,NC,NPS,156
+w_nc,trail miles,NC,USFS,732
+w_nc,trail miles,SC,USFS,2
+w_nc,trail miles,TN,Appalachian Trail Conservancy,12
+w_nc,trail miles,TN,State of Tennessee,4
+w_nc,trail miles,TN,Tennessee State Parks,9
+w_nc,trail miles,TN,USFS,23
+w_nc,trout_evidence,GA,Coweeta LTER survey,3
+w_nc,trout_evidence,GA,EPA NRSA survey,2
+w_nc,trout_evidence,GA,EPA National Aquatic Resource Surveys survey,2
+w_nc,trout_evidence,GA,SCDNR stocking,34
+w_nc,trout_evidence,NC,Coweeta LTER survey,45
+w_nc,trout_evidence,NC,EPA NRSA survey,13
+w_nc,trout_evidence,NC,EPA National Aquatic Resource Surveys survey,17
+w_nc,trout_evidence,NC,NC DEQ survey,321
+w_nc,trout_evidence,NC,NCWRC stocking,147
+w_nc,trout_evidence,NC,TWRA survey,1
+w_nc,trout_evidence,NC,USFS Peeks Creek survey,7
+w_nc,trout_evidence,NC,grsm three pass species 1983 2024 survey,8
+w_nc,trout_evidence,NC,nc deq fish community survey results by basin 1990 2023 survey,3
+w_nc,trout_evidence,SC,EPA NRSA survey,1
+w_nc,trout_evidence,SC,EPA National Aquatic Resource Surveys survey,2
+w_nc,trout_evidence,SC,SCDNR stocking,150
+w_nc,trout_evidence,TN,EPA NRSA survey,2
+w_nc,trout_evidence,TN,EPA National Aquatic Resource Surveys survey,2
+w_nc,trout_evidence,TN,TWRA stocking,157
+w_nc,trout_evidence,TN,TWRA survey,61
+w_nc,waterfalls,NC,Google Maps,21
+w_nc,waterfalls,NC,National Aquatic Barrier Inventory (SARP/USFWS),681
+w_nc,waterfalls,NC,Trout Unlimited & SARP lidar waterfalls (Nantahala),76
+w_nc,waterfalls,NC,"Trout Unlimited 2023 natural barrier survey, NC",291
+w_nc,waterfalls,NC,USGS GNIS,67
+w_nc,waterfalls,NC,USGS NHD,28
+w_nc,waterfalls,NC,swimmingholes.org listings,33
+w_nc,waterfalls,SC,USGS GNIS,8
+w_nc,waterfalls,SC,USGS NHD,5
+w_nc,waterfalls,SC,swimmingholes.org listings,2
+w_nc,waterfalls,TN,National Aquatic Barrier Inventory (SARP/USFWS),5
+w_nc,waterfalls,TN,Tennessee Landforms (CC BY-NC-SA 4.0),9
+w_nc,waterfalls,TN,Trout Unlimited & SARP lidar waterfalls (Nantahala),16
+w_nc,waterfalls,TN,USGS GNIS,2
+w_nc,waterfalls,TN,swimmingholes.org listings,1
+w_nc,wild_trout_waters,GA,Wild brook trout patch (EBTJV / Trout Unlimited),31
+w_nc,wild_trout_waters,NC,Catch and Release/Artificial Flies and Lures Only trout water (NCWRC),71
+w_nc,wild_trout_waters,NC,"Catch and Release/Artificial Flies and Lures Only trout water, Mountain Heritage Trout Water (Beech Mountain) (NCWRC)",1
+w_nc,wild_trout_waters,NC,Delayed Harvest trout water (NCWRC),17
+w_nc,wild_trout_waters,NC,"Delayed Harvest trout water, Mountain Heritage Trout Water (Bakersville) (NCWRC)",2
+w_nc,wild_trout_waters,NC,"Delayed Harvest trout water, Mountain Heritage Trout Water (Dillsboro) (NCWRC)",1
+w_nc,wild_trout_waters,NC,"Delayed Harvest trout water, Mountain Heritage Trout Water (Lansing) (NCWRC)",1
+w_nc,wild_trout_waters,NC,"Delayed Harvest trout water, Mountain Heritage Trout Water (Old Fort) (NCWRC)",1
+w_nc,wild_trout_waters,NC,"Delayed Harvest trout water, Mountain Heritage Trout Water (Spruce Pine) (NCWRC)",1
+w_nc,wild_trout_waters,NC,"Delayed Harvest trout water, Mountain Heritage Trout Water (Todd) (NCWRC)",1
+w_nc,wild_trout_waters,NC,"Delayed Harvest trout water, Mountain Heritage Trout Water (Webster) (NCWRC)",1
+w_nc,wild_trout_waters,NC,Hatchery Supported trout water (NCWRC),113
+w_nc,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Beech Mountain) (NCWRC)",1
+w_nc,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Black Mountain) (NCWRC)",1
+w_nc,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Burnsville) (NCWRC)",1
+w_nc,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Dillsboro) (NCWRC)",2
+w_nc,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Maggie Valley) (NCWRC)",1
+w_nc,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Newland) (NCWRC)",1
+w_nc,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Sylva) (NCWRC)",1
+w_nc,wild_trout_waters,NC,"Hatchery Supported trout water, Mountain Heritage Trout Water (Waynesville) (NCWRC)",1
+w_nc,wild_trout_waters,NC,Special Regulation trout water (NCWRC),2
+w_nc,wild_trout_waters,NC,"Trout stream: brook trout (GRSM fish distribution, 2018)",47
+w_nc,wild_trout_waters,NC,Trout stream: rainbow and brook trout (GRSM fish distribution),2
+w_nc,wild_trout_waters,NC,"Trout stream: rainbow and brook trout (GRSM fish distribution, 2018)",16
+w_nc,wild_trout_waters,NC,"Trout stream: rainbow and brown trout (GRSM fish distribution, 2018)",22
+w_nc,wild_trout_waters,NC,"Trout stream: rainbow trout (GRSM fish distribution, 2018)",9
+w_nc,wild_trout_waters,NC,"Trout stream: rainbow, brook and brown trout (GRSM fish distribution, 2018)",16
+w_nc,wild_trout_waters,NC,"Trout waters, class Tr (NC DEQ)",1741
+w_nc,wild_trout_waters,NC,Wild brook trout patch (EBTJV / Trout Unlimited),870
+w_nc,wild_trout_waters,NC,Wild trout water (NCWRC),83
+w_nc,wild_trout_waters,SC,Wild brook trout patch (EBTJV / Trout Unlimited),26
+w_nc,wild_trout_waters,TN,Wild brook trout patch (EBTJV / Trout Unlimited),49
+w_nc,wild_trout_waters,VA,Wild brook trout patch (EBTJV / Trout Unlimited),22
