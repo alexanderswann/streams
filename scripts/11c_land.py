@@ -70,6 +70,7 @@ SIMPLIFY_M = 12       # the pieces are simplified together by this much: 2-3 scr
 MIN_PIECE_M2 = 400    # a piece smaller than this after simplifying isn't drawn (a sliver between two sources' edges)
 BESIDE_M = 400        # the ground this near a drawn creek that runs on past the map's outline is the layer's too
 MOST = 0.5            # a holding closed on this much of its land is closed on the rest of it (slivers between two outlines)
+SLIVER_M, SLIVER_M2 = 18, 40_000
 NEAR_UNIT_M = 200     # pieces of one name and owner this near each other are one holding
 LABEL_M2 = 150_000    # a named part this big gets its name written in it (about 25 screen pixels across at zoom 13)
 OUT = f"{MAP_OUT}/land_data.js"
@@ -652,7 +653,8 @@ if len(pad):
     pi, gi = shapely.STRtree(pad.geometry.values).query(pts, predicate="within")
     for p_, g_ in sorted(zip(pi.tolist(), gi.tolist())):
         h_ = hold[p_]
-        if g_ != h_ and acc[g_] in ("OA", "RA", "XA") and (_says[g_] or (_un[g_] and _un[g_] == _un[h_])):
+        # (an easement's word is of the right it holds, not of the land: "Closed" on a trust's easement doesn't close the national forest under it)
+        if g_ != h_ and not (FC[g_] == "Easement" and h_ >= 0 and FC[h_] != "Easement") and acc[g_] in ("OA", "RA", "XA") and (_says[g_] or (_un[g_] and _un[g_] == _un[h_])):
             heard[p_].append((acc[g_], _src[g_]))
 
 shut_by = [[] for _ in range(len(pts))]
@@ -706,7 +708,10 @@ for k_, ix in _of.items():
         shut = np.array([says[i][0] == "XA" for i in me], bool)
         if len(me) and _ar[me][shut].sum() >= MOST * _ar[me].sum():
             by = next(iter([says[i][1] for i in me if says[i][0] == "XA"]), None)
-            for i in me[~shut]:
+            # (a sliver: a strip under 20 yards wide, or a corner under 10 acres and a twentieth of what is closed; a bigger part keeps its own word)
+            thin = 2 * _ar[me] / np.maximum(shapely.length(faces[me]), 1) < SLIVER_M
+            small = _ar[me] <= min(SLIVER_M2, 0.05 * _ar[me][shut].sum())
+            for i in me[~shut & (thin | small)]:
                 says[i], evened = ("XA", by, (says[i][0].replace("G", "OA"), says[i][1]) if says[i][0] != "UK" else None), evened + 1
 if evened:
     print(f"{evened:,} slivers of holdings most of which is closed say so too")
