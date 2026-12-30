@@ -146,6 +146,7 @@ fsr = gpd.GeoDataFrame(dict(trail_name=["OAK", "OAK", "OA K"]), geometry=[z(lamb
 assert T.by_name(w3, [-1] * 4, fsr, ("trail_name",)).tolist()[2] in (1, 2) and T.by_name(w3, [-1, -1, 0, -1], fsr, ("trail_name",)).tolist() == [-1, -1, 0, -1]
 assert trailtable.copied_by_ndt("Connecticut Department of Energy and Environmental Protection") and not trailtable.copied_by_ndt("U.S. Forest Service")
 
+assert one(name="Pine Creek Rail Trail", highway="cycleway", game=True).bike_when is None and "October 1" in one(name="Horse-Shoe Trail", bicycle="yes", game=True).bike_when
 # ---- parks whose list opens a trail only where a sign or a surface says so, or all their old roads ----
 in_park = lambda unit, name, **k: one(name=name, park=unit, **k)
 assert in_park("SHEN", "Rapidan Road", kind="fire road", bicycle="yes").bike == "yes" and in_park("SHEN", "Rapidan Road", kind="fire road").bike == "unlikely"

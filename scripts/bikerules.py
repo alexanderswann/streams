@@ -274,7 +274,7 @@ def decide(d, rows=()):
         odds.append(f"{join(o)} say{'s' if len(o) == 1 else ''} {'no bikes' if side[i] == 'Y' else 'bikes may use it'}" if o else None)
     out = pd.DataFrame(dict(bike=bike, bike_why=why, bike_odds=odds), index=d.index)
     yes = out.bike.isin(["yes", "likely"])
-    game = b("game") & yes
+    game = b("game") & yes & ~path & ~rail          # (its season is for its own posted routes; a rail trail through it has its own keeper)
     gw = next((r["when"] for r in rows if r["kind"] == "land" and r["where"] == "PA game land"), "")
     out["bike_when"] = s("fs_when").where((yes | out.bike_why.eq(s("fs_why"))) & s("fs_when").ne(""), None)
     out.loc[game & out.bike_when.isna(), "bike_when"] = gw or None
