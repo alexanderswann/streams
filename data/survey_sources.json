@@ -5889,7 +5889,8 @@
    -71.8,
    45.1
   ],
-  "tested": "the museum's own file (43 MB, 436,401 records of every fish, a row a species; its AUTH column names people and is not read), 2026-12-29: 520 samples on central_vt, 238 on central_pa. Until then Trout Unlimited's copy was read (48,421 records of the cold-water fish): each of its 286 places on the maps is in this file."
+  "tested": "the museum's own file (43 MB, 436,401 records of every fish, a row a species; its AUTH column names people and is not read), 2026-12-29: 520 samples on central_vt, 238 on central_pa. Until then Trout Unlimited's copy was read (48,421 records of the cold-water fish): each of its 286 places on the maps is in this file.",
+  "issuer": "globalsign-gcc-r46-ov-tls-ca-2025.pem"
  },
  {
   "key": "or_fhd2_001",
