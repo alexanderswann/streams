@@ -11,15 +11,41 @@ What it adds:
   kb kn kr kc     a score for one kind of trout alone, which is also the number on that kind's row in tk (troutkinds.kind_score)
 All are worked out by the functions 06_map.py calls. The kinds need the reach table, which knows a reach by its id, and the drawn data has none: each
 drawn stretch takes the row of a line within NEAR_M of its middle with the same drainage, slope, height and fish score. More than MOST without such a
-row, and nothing is written."""
-import json, os, sys, time
+row, and nothing is written. A file it needs that isn't there is named before anything is worked out. Its line goes into the map folder's
+build_stamp.json once it writes; --check, and a run that stops before that, leave the stamp alone."""
+import json, os, re, sys, time
 import geopandas as gpd, numpy as np, pandas as pd, shapely
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import creekfacts, tiles, troutkinds
+import build_stamp, creekfacts, tiles, troutkinds
 from config import AREA, AREA_STATES, CRS, MAP_OUT
 
 NEAR_M, MOST = 40, 0.005
+
+
+def stretches(D):
+    return [f["properties"] for f in D["streams"]["features"] + ((D.get("streams_lake") or {}).get("features") or [])]
+
+
+def need(D, out):
+    """Stops with the names of the files this map's step reads that aren't there. (06_map.py goes on without some of them; here the map has what they
+    gave it, and would lose it without a word.)"""
+    P, there = stretches(D), lambda p: os.path.exists(p) or os.path.exists(p + ".gz")
+    want = [f"{out}/{r['u']}" for r in D.get("relief") or []]
+    if any(p.get("la") for p in P):
+        want.append(f"{out}/land_data.js")
+    gone = []
+    if any(p.get("tk") for p in P):
+        want += [f"{out}/stream_reaches_ranked.csv", f"{out}/streams_drawn.gpkg", os.path.normpath(troutkinds.SIZES), os.path.normpath(troutkinds.SAMPLES)]
+        if any(re.search(r"[;,]l[wntk]:", p.get("tk") or "") for p in P):              # (a state's list of wild trout water, on some stretch's row)
+            want.append(f"{out}/context/wild_trout_waters.gpkg")
+        gone = troutkinds.missing(f"{out}/context")
+    stop(gone + [p for p in want if not there(p)])
+
+
+def stop(gone):
+    if gone:
+        raise SystemExit("06t_tiles stops, nothing written. Not there: " + ", ".join(gone))
 
 
 def table(out):
@@ -56,7 +82,7 @@ def fed(P, at, s):
 
 def kinds(D, out):
     """ns, bs, tk and kb..kc into D's stretches, and the page's words for the choice into its lbl."""
-    P = [f["properties"] for f in D["streams"]["features"] + ((D.get("streams_lake") or {}).get("features") or [])]
+    P = stretches(D)
     if not any(p.get("tk") for p in P):
         print("kinds of trout: this map has none")
         return
@@ -89,17 +115,20 @@ def put(path, text):
 
 def main(out, check=False):
     t0 = time.time()
-    D = tiles.load_js(f"{out}/map3d_data.js")
+    build_stamp.to(None)                       # nothing written yet: no line in the stamp
+    files = [f"{out}/{n}" for n in ("map3d_data.js", "map3d_layers.js", "routes_data.js")]
+    D, E, R = (tiles.load_js(p) for p in files)
+    stop([p for p, x in zip(files, (D, E, R)) if x is None])
     main_ = list(D)
-    E = tiles.load_js(f"{out}/map3d_layers.js") or {}
-    R = tiles.load_js(f"{out}/routes_data.js")
     D.update(E)
+    need(D, out)
     lay = {k for k in E if k not in main_}
     creekfacts.add(D, out, R)
     kinds(D, out)
     print(f"worked out in {time.time() - t0:.0f} s", flush=True)
     if check:
         return
+    build_stamp.to(os.path.abspath(out))
     js = lambda ks: json.dumps({k: D[k] for k in ks}, separators=(",", ":"), default=str)
     put(f"{out}/map3d_data.js", "window.MAP3D=" + js(main_) + ";\n")
     if lay:

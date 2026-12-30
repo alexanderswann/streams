@@ -1009,16 +1009,21 @@ def read_saved(folder):
     return V.set_index("c"), T, H, (o, ho)
 
 
+def missing(folder):
+    """The files on_map() can't do without that aren't there: the model beside scripts/ and save()'s tables in folder."""
+    return [p for p in (os.path.normpath(MODEL), *(f"{folder}/kinds_{n}.csv.gz" for n in PARTS)) if not os.path.exists(p)]
+
+
 def on_map(s, folder, states, area=None, fed=None):
     """for_map() for the drawn reaches s (06_map.py's: sid, name, drainage, geometry and the reach table's columns), from the records saved
     in folder and the model in data/trout_kinds.json; and the words for the page. (None, {}) without either."""
     import geopandas as gpd
     from config import CRS
-    got = read_saved(folder)
-    if got is None or not os.path.exists(MODEL):
-        print("kinds of trout: none on this map (no kinds_*.csv.gz from 11_context.py, or no data/trout_kinds.json)")
+    gone = missing(folder)
+    if gone:
+        print(f"kinds of trout: none on this map; not there: {', '.join(gone)}")
         return None, {}
-    V, T, H, other = got
+    V, T, H, other = read_saved(folder)
     model = json.load(open(MODEL))
     g = s.to_crs(CRS).reset_index(drop=True)
     m = g.geometry.interpolate(0.5, normalized=True)

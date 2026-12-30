@@ -14,6 +14,7 @@ area). It keeps each step and box's latest run:
   wrote             {path under output/<area>/: [mtime_ns, size]} of the files it wrote there
   changed_data      True when it wrote anything under data/raw/<area>, data/derived/<area> or output/<area>
 Nothing here changes what a step makes, and a record that can't be written is a NOTE, never a failed step.
+A step run by hand on a map that lies elsewhere says so (to(folder)): its line goes into that folder's build_stamp.json.
 BUILD_STAMP=off leaves stamps out (a build made so can't be published: the gate finds no record of its files).
 
     python build_stamp.py show <area>                     the latest runs, in the drivers' order
@@ -41,6 +42,8 @@ output/<area>/<file> it was packed from, and that file is checked. Its two whole
 2026-12-25: docs/<area>/export_data.json.gz, made from them (exportdata.py), is read as a change to both. A map where
 nothing changes but the two giving way to that file, made from the live site's own two, is as it was published: passed
 with a note.
+A step in REWRITES writes another step's files again on a finished map (06t_tiles: 06_map's). Its files are judged by both runs: each must be
+clean, and nothing may have changed before the other step since that one drew the map.
 docs/index.html, docs/overview.pmtiles and docs/credits.html (13_overview.py, run by the publish itself) need 13_overview's code committed,
 and the web app's files (docs/sw.js, offline.js, manifest.webmanifest, lib/, icons/ and the offline.json lists, from
 weblib.py at the publish) need scripts/web/ and weblib.py committed; lib/ and icons/ are not areas.
@@ -64,6 +67,7 @@ PUBLISHED = {"map3d_data.js": "06_map", "stream_map.html": "06p_pages", "stream_
              "map.pmtiles": "06_map", "detail.pmtiles": "06_map",          # tiles.py, at the end of 06_map.py
              "map3d_core.js": "06_map", "index.js": "06_map", "land.pmtiles": "06_map", "land_core.js": "06_map",
              "relief.pmtiles": "06_map", "names.js": "06_map", "today_data.js": "06p_pages", "facts.js": "12b_facts"}       # publish_site.sh's map files: the step
+REWRITES = {"06t_tiles": "06_map"}      # a step run by hand, in no driver: the step whose files it writes again. Nothing after 06_map reads what it changes
 PROFILE_PART = re.compile(r"^profiles_[a-z0-9_]+\.js$")   # 12_profiles.py's per-range files (profilefiles.py)
 
 
@@ -162,14 +166,14 @@ def _stamp_path(area):
     return f"{ROOT}/output/{area}/build_stamp.json"
 
 
-def _update(area, fn):
-    """Read, change (fn(stamp)) and write output/<area>/build_stamp.json under a lock."""
+def _update(area, fn, folder=None):
+    """Read, change (fn(stamp)) and write output/<area>/build_stamp.json (or folder's) under a lock."""
+    p = f"{folder}/build_stamp.json" if folder else _stamp_path(area)
     lock = f"{ROOT}/data/derived/{area}/_shared/.build_stamp.lock"
     os.makedirs(os.path.dirname(lock), exist_ok=True)
-    os.makedirs(os.path.dirname(_stamp_path(area)), exist_ok=True)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(lock, "a") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
-        p = _stamp_path(area)
         try:
             with open(p) as f:
                 stamp = json.load(f)
@@ -183,6 +187,15 @@ def _update(area, fn):
 
 def _local(t):
     return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))
+
+
+_to = {"folder": None, "on": True}
+
+
+def to(folder):
+    """For a step run by hand: its line goes into this map folder's stamp, or, with None, nowhere (it only looks, or hasn't written yet: the
+    line of its last real run stays)."""
+    _to.update(folder=folder, on=folder is not None)
 
 
 def start(area, region):
@@ -209,6 +222,8 @@ def start(area, region):
         sys.excepthook = hook
 
         def finish():
+            if not _to["on"]:
+                return
             try:
                 t1 = time.time()
                 rec.update(ended=t1, ended_at=_local(t1))
@@ -216,11 +231,11 @@ def start(area, region):
                            if not os.path.exists(f"{ROOT}/{f}") or os.stat(f"{ROOT}/{f}").st_mtime_ns != m]
                 now = code_state(touched)[1] if touched else {}
                 rec["edited_during"] = sorted(f for f in touched if now.get(f) != code.get(f))
-                rec["wrote"] = _scan(f"{ROOT}/output/{area}", t0_ns)
+                rec["wrote"] = _scan(_to["folder"] or f"{ROOT}/output/{area}", t0_ns)
                 rec["wrote"].pop("build_stamp.json", None)
                 rec["changed_data"] = bool(rec["wrote"]) or any(
                     _scan(f"{ROOT}/data/{k}/{area}", t0_ns) for k in ("raw", "derived"))
-                _update(area, lambda s: s["runs"].__setitem__(f"{step}/{rec['box']}", rec))
+                _update(area, lambda s: s["runs"].__setitem__(f"{step}/{rec['box']}", rec), _to["folder"])
             except Exception as e:                                         # never the step's failure
                 print(f"NOTE build_stamp: {step} not recorded ({type(e).__name__}: {str(e)[:120]})", file=sys.stderr)
         atexit.register(finish)
@@ -266,7 +281,7 @@ def show(area):
     order = pipeline()
     runs = load(area)["runs"]
     rank = {s: i for i, s in enumerate(order)}
-    for key, r in sorted(runs.items(), key=lambda kv: (rank.get(kv[1]["step"], 999), kv[1]["started"])):
+    for key, r in sorted(runs.items(), key=lambda kv: (rank.get(REWRITES.get(kv[1]["step"], kv[1]["step"]), 999), kv[1]["started"])):
         flags = [r["status"]] + (["uncommitted: " + ", ".join(r["uncommitted"])] if r.get("uncommitted") else []) + \
                 (["edited during: " + ", ".join(r["edited_during"])] if r.get("edited_during") else [])
         print(f"{key:34s} {r['started_at']} -> {r.get('ended_at', '?')[11:]}  {(r.get('commit') or 'no git')[:9]}  "
@@ -419,19 +434,25 @@ def gate(paths):
             st = os.stat(path)
             rec = next((r for r in runs.values() if r.get("wrote", {}).get(f) == [st.st_mtime_ns, st.st_size]), None)
             writer = rec["step"] if rec else step_of(os.path.basename(f))
+            drew = runs.get(f"{REWRITES[writer]}/all") if writer in REWRITES else None      # the run that drew what it wrote again
             if f in files:
                 if rec is None:
                     refuse.append(f"{area}/{f}: not written by a recorded step run (killed midway, copied by hand, "
                                   f"or built before the stamps): rebuild it from {writer}")
                     continue
-                if rec["status"] == "failed":
-                    refuse.append(f"{area}/{f}: written by a run of {writer} that failed ({rec['started_at']})")
-                if rec.get("uncommitted") is None:
-                    refuse.append(f"{area}/{f}: {writer} ran without git: its code can't be named")
-                elif rec["uncommitted"]:
-                    refuse.append(f"{area}/{f}: {writer} ran on uncommitted code: {', '.join(rec['uncommitted'])}")
-                if rec.get("edited_during"):
-                    refuse.append(f"{area}/{f}: code edited while {writer} ran: {', '.join(rec['edited_during'])}")
+                if writer in REWRITES and drew is None:
+                    refuse.append(f"{area}/{f}: {writer} wrote it again, and no run of {REWRITES[writer]} is recorded: rebuild it from {REWRITES[writer]}")
+                for r in (rec, drew) if drew else (rec,):
+                    if r["status"] == "failed":
+                        refuse.append(f"{area}/{f}: written by a run of {r['step']} that failed ({r['started_at']})")
+                    if r.get("uncommitted") is None:
+                        refuse.append(f"{area}/{f}: {r['step']} ran without git: its code can't be named")
+                    elif r["uncommitted"]:
+                        refuse.append(f"{area}/{f}: {r['step']} ran on uncommitted code: {', '.join(r['uncommitted'])}")
+                    if r.get("edited_during"):
+                        refuse.append(f"{area}/{f}: code edited while {r['step']} ran: {', '.join(r['edited_during'])}")
+            if drew:
+                rec, writer = drew, drew["step"]              # as old as the map it was made from
             since = rec["started"] if rec else st.st_mtime
             late = stale(writer, since)
             if late:
@@ -449,6 +470,9 @@ def gate(paths):
                     refuse.append(f"{area}: {step} ran on two versions of {', '.join(mixed)} in its boxes "
                                   f"({', '.join(sorted(r['box'] for r in rs))})")
         for key, r in sorted(runs.items()):
+            drew = runs.get(f"{REWRITES.get(r['step'])}/all")
+            if drew and drew["started"] > r["started"]:        # the map was drawn anew since: nothing of this run is left on it
+                continue
             if r["status"] == "failed":
                 (notes if r["step"] in TOLERATED else refuse).append(
                     f"{area}: the latest run of {key} failed ({r['started_at']})"
