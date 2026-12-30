@@ -1,3 +1,4 @@
-# The test site's maps, one word each (deploy.sh; TEST_MAPS="..." overrides for one deploy). Lexington: the user, 2026-12-28.
+# The test site's maps, one word each (deploy.sh; TEST_MAPS="..." overrides for one deploy). Lexington: the user, 2026-12-28; Jackson: the user, 2026-12-30.
 central_vt
 lexington_va
+jackson

@@ -6,7 +6,12 @@
 # WATER_SUMMERS: config.py's setting for every step run on the map here. deploy.sh stops before the push where a page was made
 #   with another one than this file says, or than the page online now (SETTINGS_OK=1 pushes it all the same).
 # To change one on purpose: this file first, then the map built with it, then SETTINGS_OK=1 on that deploy.
-central_vt PAGES_ONLY
-# (Lexington: the live map's water temperatures again since 2026-12-29 night. The ten-summers version and the model of all maps read the
-#  watershed of the river below for small creeks NHDPlus doesn't have: they come back with main when that is put right)
+# Since the round of 2026-12-30 the laptop builds these maps whole (06_map too) and the finished maps are put into the root: the Mac writes
+#   pages alone. All of them with the live map's own water temperatures, "off", which is config.py's own setting: the laptop sets nothing.
+central_vt PAGES_ONLY WATER_SUMMERS=off
+jackson PAGES_ONLY WATER_SUMMERS=off
+# (Lexington: the ten-summers version and the model of all maps read the watershed of the river below for small creeks NHDPlus doesn't
+#  have: they come back with main when that is put right)
 lexington_va PAGES_ONLY WATER_SUMMERS=off
+smokies PAGES_ONLY WATER_SUMMERS=off
+w_nc PAGES_ONLY WATER_SUMMERS=off

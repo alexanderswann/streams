@@ -6,7 +6,8 @@ sys.path.insert(0, f"{HERE}/../tools/test_site")
 import settings as s
 
 want = s.read()
-assert want["lexington_va"] == {"PAGES_ONLY": "", "WATER_SUMMERS": "off"} and "PAGES_ONLY" in want["central_vt"], want
+assert want["lexington_va"] == {"PAGES_ONLY": "", "WATER_SUMMERS": "off"} and all("PAGES_ONLY" in want[m] for m in ("central_vt", "jackson")), want
+assert all(v["WATER_SUMMERS"] == "off" for v in want.values()), "the laptop builds them with config.py's own setting"
 with tempfile.TemporaryDirectory() as d:
     f = f"{d}/page_settings.txt"
     open(f, "w").write("# x\ncentral_vt PAGES_ONLY\nlexington_va PAGES_ONLY WATER_SUMMERS=recent_mark_normal\n")
