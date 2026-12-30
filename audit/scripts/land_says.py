@@ -38,7 +38,8 @@ def broken(L):
             what = f"open ({a}) under a record that says {flags[0]}"
         elif "Unknown Access" in flags:
             what = "a warning that only says nobody recorded it"
-        elif a == "OA" and (W.club(n) or p["c"] == 0 and W.not_public(o)):
+        # (not an easement: the Forest Service's access easement over a club's land carries the club's name, and its word is of the easement)
+        elif a == "OA" and not p.get("e") and (W.club(n) or p["c"] == 0 and W.not_public(o)):
             what = "a club's or a firm's by name, and open to the public"
         elif a == "OA" and W.golf(n):
             what = "a golf course, and open to the public"

@@ -105,6 +105,9 @@ good = {"s": S, "g": [["No Public Access", "", ""]], "t": [["PAD-US 4.1 (USGS)",
         "f": [{"c": 3, "x": 1, "a": "M", "n": 0, "m": 1, "d": 2, "s": 0}, {"c": 2, "a": "T", "n": 3, "d": 4, "s": 0}, {"c": 3, "a": "C", "n": 5, "o": 6, "s": 0, "q": 1},
               {"c": 0, "a": "OA", "o": 6, "s": 0}, {"c": 0, "a": "XA", "o": 6, "g": [0], "s": 0}, {"c": 3}]}
 assert land_says.broken(good) == [], land_says.broken(good)
+# an open access easement over a club's land, named for the club, is the easement's word; the club's own land open to all is not
+_club = lambda **k: {"s": S, "g": [], "f": [{"c": 1, "a": "OA", "n": 5, "s": 0, **k}]}
+assert land_says.broken(_club(e=1)) == [] and len(land_says.broken(_club())) == 1
 bad = [(0, dict(c=0, a="OA", x=0)), (0, dict(a="OA")), (1, dict(a="OA")), (1, dict(c=0)), (2, dict(c=0, a="OA")), (4, dict(a="OA")), (3, dict(o=7)), (3, dict(s=None)), (3, dict(e=1, o=None, h=6)), (3, dict(e=1, h=6))]
 for i, ch in bad:
     L = json.loads(json.dumps(good))
