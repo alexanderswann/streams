@@ -43,7 +43,7 @@ LBL = dict(
             + " · PRISM Group, Oregon State University"
             + (" · NOAA Regional Climate Centers (ACIS) · EPA StreamCat" if WATER_SUMMERS != "off" else "")
             + " · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
-from scoring import attach, attach_barriers, score, written_over, SIDE_NHD, SIDE_BELOW, THIS_YEAR
+from scoring import attach, attach_barriers, score, written_over, CLASS_LIFT, SIDE_NHD, SIDE_BELOW, THIS_YEAR
 import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
@@ -57,6 +57,7 @@ import brookpatches  # what the cards say of the brook trout patches (EBTJV's 20
 import chemistry     # the water: the pH read in it, creeks too acid for trout, what the states list creeks for (chemistry.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
 import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
+import pages         # map_score.js as the pages carry it (score_js)
 
 done = [r for r in REGIONS if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
 read = lambda name: pd.concat([gpd.read_file(f"{MAP_OUT}/{r}/{name}") for r in done], ignore_index=True)
@@ -1574,7 +1575,8 @@ def side_text(r, sd_, lk_):
 # water (and its gradient best to 12 %, scoring.BROOK_GRAD_TOP), w tailwater, c built channel (x 0.2), x the warm-water gate (x 0.5, scoring.warm_factor), n and a year: that year's survey took every fish and found no trout, and none are on record (x 0.7, scoring.none_factor), f native trout above a waterfall (x 1.2), e above a waterfall with no trout on record there (x 0.5; both scoring.barrier_factor); and, where they apply, B burn, H heat gate, C the water-temperature part
 # of the thermal term (where the temperature shown doesn't give it: 0 at 25 °C and up, 1 at 20 °C and under), A the
 # drainage the size term reads (where not the one shown), G the gradient (where not the one shown), N the northness
-# (where not in hundredths). The page reads the gradient from gr. Water, size, burn, heat and C carry three decimals,
+# (where not in hundredths); and, with scoring.RIVER_SCORE on, S the share of shade's and slope's weight that counts on a stream this big (where not
+# all of it) and L the state's class of trout water that closes a part of what is left to 100 (its key: troutdata.CLASSES). The page reads the gradient from gr. Water, size, burn, heat and C carry three decimals,
 # or more where that takes the page's sum off the reach's score: checked here on every drawn reach, and a reach whose
 # string still doesn't come to its score (score() changed and the page not) gets none, so no breakdown is shown wrong.
 def _fs_dec(v, d=None):
@@ -1586,16 +1588,17 @@ def _fs_dec(v, d=None):
     return t.replace("0.", ".", 1) if t.startswith(("0.", "-0.")) else t
 
 
-def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, Ac=1.0, No=1.0, Ba=1.0):
+def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, Ac=1.0, No=1.0, Ba=1.0, seen=1.0, cls=0.0):
     """The score as map_score.js works it out, operation by operation as scoring.score() does, before rounding."""
     terrain, canopy = sp / 100, min(max(cp / 100, 0.0), 1.0)
     shade = min(max((1 - (1 - terrain) * (1 - 0.8 * canopy)) / 0.45, 0.0), 1.0)
     north = min(max((nn + 0.15) / 0.30, 0.0), 1.0)
-    thermal = 0.5 * c1 + 0.35 * shade + 0.15 * north
+    thermal = 0.5 * c1 + 0.35 * shade + 0.15 * north if seen >= 1 else (1 - 0.5 * seen) * c1 + seen * 0.35 * shade + seen * 0.15 * north
     grad = min(max(1 - max(max(1 - gr, gr - (12 if brook else 8)), 0.0) / 10, 0.0), 1.0)   # scoring.BROOK_GRAD_TOP
     remote = min(max((am + bm) / 120, 0.0), 1.0)
     x = 100 * W * (0.30 * S + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * B * T * H * Ch * K * Ac * No * Ba
-    return min(max(x, 0.0), 100.0)
+    x = min(max(x, 0.0), 100.0)
+    return x + (100 - x) * (cls * W * B * H * Ch * K * Ac * No * min(Ba, 1.0)) if cls else x
 
 
 def fs_parts(s):
@@ -1617,6 +1620,8 @@ def fs_parts(s):
     BA = np.where(np.isnan(BA), 1.0, BA)
     CP, SP, NN, AM, BM = col("canopy_pct"), col("shade_pct"), col("northness"), col("approach_med_min"), col("bike_med_min")
     GR, WT = col("gradient_pct"), col("water_aug")
+    SE = np.where(np.isnan(col("t_shade")), 1.0, col("t_shade"))        # (scoring.RIVER_SCORE: neither column is there while it is off)
+    CL = s["trout_class"].where(s["trout_class"].isin(list(CLASS_LIFT))).to_numpy(object) if "class_lift" in s else np.full(len(s), None)
     A = s.area_full_km2.fillna(s.area_km2).astype(float).round(2).to_numpy()
     brook = s["brook_size"].fillna(False).astype(bool).to_numpy() if "brook_size" in s else np.zeros(len(s), bool)
     tw = s["tailwater"].notna().to_numpy() if "tailwater" in s else np.zeros(len(s), bool)
@@ -1641,6 +1646,9 @@ def fs_parts(s):
             flags.append("N" + _fs_dec(nn))
         if not np.isnan(BIG[i]) and round(float(BIG[i]), 2) != A[i]:
             flags.append("A" + _fs_dec(BIG[i], 2))
+        lift_ = CLASS_LIFT[CL[i]] if isinstance(CL[i], str) else 0.0
+        if lift_:
+            flags.append("L" + CL[i])
         wt_ = None if np.isnan(WT[i]) else float(f"{WT[i]:.1f}")
         c1_page = 1.0 if tw[i] else None if wt_ is None else min(max((25 - wt_) / 5, 0.0), 1.0)
         need_c = c1_page is None or C1[i] != c1_page
@@ -1659,8 +1667,12 @@ def fs_parts(s):
             if H[i] != 1:
                 extra.append("H" + _fs_dec(H[i], d))
                 h_ = float(extra[-1][1:])
+            seen = 1.0
+            if SE[i] < 1:
+                extra.append("S" + _fs_dec(SE[i], d))
+                seen = float(extra[-1][1:])
             x = _fs_page(float(w_), float(s_), c1, cp, sp, nn, am, bm, float(GR[i]), b_, float(T[i]), h_, float(CH[i]),
-                         float(K[i]), bool(brook[i]), float(AC[i]), float(NO[i]), float(BA[i]))
+                         float(K[i]), bool(brook[i]), float(AC[i]), float(NO[i]), float(BA[i]), seen, lift_)
             if round(x) == FS[i]:
                 out.append(" ".join([w_, s_] + head + extra))
                 break
@@ -2341,7 +2353,7 @@ m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_specs.
 m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_gauges.js") + "</script>"))
 m.get_root().header.add_child(folium.Element(
     "<style>" + _page_file("map_style.css") + _page_file("map_phone.css") + "</style>\n<script>"
-    + _page_file("map_phone.js") + _page_file("map_score.js") + _page_file("layer_order.js") + _page_file("map_routes.js")
+    + _page_file("map_phone.js") + pages.score_js() + _page_file("layer_order.js") + _page_file("map_routes.js")
     + _page_file("map_drainages.js") + _page_file("map_land.js") + "</script>"))
 # the web app and its offline copy (weblib.py, web/offline.js: "Save for offline" in the layer panel)
 m.get_root().header.add_child(folium.Element(weblib.head("../")))
