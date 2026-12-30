@@ -22,6 +22,9 @@ f = lambda c: c * 9 / 5 + 32
 c = lambda x: (x - 32) * 5 / 9
 
 if on:      # ---- which records are in the table
+    import summerair                    # (each summer as warm as the normal one: the map's own file isn't read, nor asked for)
+    y = np.arange(1981, 2027)
+    summerair._kept = dict(year=y, dep=np.zeros((len(y), 1, 1)), lon=np.array([-72.0]), lat=np.array([41.8]), day=np.array([20150701]), day_dep=np.zeros(1))
     n = 40
     d = pd.DataFrame(dict(name=[f"Creek {i}" for i in range(n)], lat=41.8, lon=-72.2 + np.arange(n) / 100, w=17.0, wn=17.0, n=62, air=20.0, elev=100.0, da_km2=10.0, lake=0.0, carb=0.0, water=None,
                           source="usgs", yrs="2015:62:17.0 2016:62:19.0", daily=None, printed=nan, drawn=True, older=False, in_lake=False, dam=False, sigma_n2=1.0, sigma_w2=1.0, area="ne_ct", comid=nan,
