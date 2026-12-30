@@ -9,10 +9,11 @@ as not allowed. Claude writes the list (items.csv), and reads the files once the
 Files go to ~/fishing-inbox/user-fetched/sciencebase/<item id>/, with item.json (the item as ScienceBase describes it) and one
 line a file in user-fetched/sciencebase/files.csv: saved, too large, not fetched and why. An item's own sub-items (one level) are
 read too: many data releases keep their files there.
-Limits: 200 MB a file (more where items.csv says so in max_mb), 6 GB a run, stop below 20 GB of free disk, a second between requests. It stops at once when the site
+Limits: 200 MB a file (more where items.csv says so in max_mb), 6 GB a run, stop below 20 GB of free disk, a second between requests. Files that ScienceBase keeps
+in its cloud store go only to a person on the item's page or to someone signed in: they are not asked for, but listed at the end
+with their page ("by hand"). It stops at once when the site
 says no (401, 403, 429) or shows a page for people in place of data. A download that breaks off is an error and is not kept.
-A whole file that is not as ScienceBase's own list says (size or checksum) is kept as "saved, not as listed": the site rewrites
-its metadata files, and some lists are old (7 of the first 70 files, 2026-12-29)."""
+A whole file that is not as ScienceBase's own list says is kept as "saved, not as listed": the site rewrites its metadata files."""
 import argparse, csv, hashlib, json, os, re, shutil, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -95,7 +96,7 @@ def main(a, sb):
     wrong = [i for i, _ in todo if not re.fullmatch(r"[0-9a-f]{24}", i)]
     if wrong:
         print("Not an item id (24 letters and digits):", *wrong); return 2
-    new = not os.path.exists(led); total = saved = 0; notes = []; stop = ""
+    new = not os.path.exists(led); total = saved = 0; notes, hand = [], []; stop = ""
     with open(led, "a", newline="", encoding="utf-8") as g:
         w = csv.writer(g, lineterminator="\n")
         if new:
@@ -122,6 +123,10 @@ def main(a, sb):
                         print(f"   {n / 1e6:9.1f} MB  {name}"); total += n; continue
                     if (iid, name) in done:
                         continue
+                    if f.get("pathOnDisk") == "__s3__" or "/manager/" in f["url"]:
+                        if (iid, name, "by hand") not in done:
+                            w.writerow([iid, name, n, "by hand", "", f"https://www.sciencebase.gov/catalog/item/{iid}", time.strftime("%F %T")]); done.add((iid, name, "by hand"))
+                        hand.append(f"{n / 1e6:8.1f} MB  {name}   https://www.sciencebase.gov/catalog/item/{iid}"); continue
                     if n > most * 1e6:
                         w.writerow([iid, name, n, "too large", "", f["url"], time.strftime("%F %T")]); print(f"   left out, {n / 1e6:.0f} MB: {name}"); continue
                     if total + n > RUN_GB * 1e9:
@@ -144,6 +149,8 @@ def main(a, sb):
             if stop:
                 break
     print(f"\n{'There are' if a.list else 'Saved'} {'' if a.list else str(saved) + ' files, '}{total / 1e9:.2f} GB" + ("" if a.list else f" in {OUT}"))
+    if hand:
+        print("Only a person can get these, on the item's page:", *("  " + x for x in hand), sep="\n")
     for x in notes[:12]:
         print("  not here:", x)
     print("STOPPED EARLY: " + stop if stop else "DONE: tell Claude it is done.")

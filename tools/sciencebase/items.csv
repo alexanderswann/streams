@@ -4,7 +4,7 @@ item,group,maps,what,ids,max_mb
 67586e64d34ebb495ab0181c,1,jackson,Upper Snake River basin stream temperature loggers 2021-2023 (same release as the fish sampling),WY-13288c5c WY-d185d3e9,
 68518e18d4be027dac17dc14,1,jackson,"Idaho gage height, discharge, water temperature 2023",ID-746be09f,
 678584bad34e772deb2c5371,1,feather_yuba,"Stream Temperature and Thermal Sensitivity in Great Basin Region, 2011-2021 (includes the 2017-2019 Lahontan Basin TU loggers, ScienceBase 6",CA-dec29a90,
-6661d2e6d34e4d5e8483ddf4,1,or_cascades,"In-Situ Water Temperature Data Compiled from Multiple Agencies Across the Willamette River Basin, Oregon, 2011 to 2024",OR-576a9948,3000
+6661d2e6d34e4d5e8483ddf4,1,or_cascades,"In-Situ Water Temperature Data Compiled from Multiple Agencies Across the Willamette River Basin, Oregon, 2011 to 2024",OR-576a9948,
 62156909d34e4465d4090a09,1,or_cascades,"Air and stream temperature and pressure for HJ Andrews Experimental Forest, Western Oregon, 2020 (26 sites, with wet/dry observations)",OR-09844b42,
 60403e74d34eb120311873ea,1,or_cascades,Water temperature data to support effectiveness monitoring of channel and floodplain restoration projects alon,OR-96788505,
 68518e2ad4be027dac17dc16,1,or_cascades,"Oregon absolute pressure, water temperature, and barometric pressure data, 2019 to 2022",OR-11ad8775,
@@ -23,7 +23,7 @@ item,group,maps,what,ids,max_mb
 652dc63fd34edd15305a952f,1,all,"Long-term monotonic trends in stream temperature metrics at multi-source sites (ver. 2.0, June 2025)",US-77a5d39d,
 5c8a9de7e4b093882450c88b,1,jackson,"Water chemistry data for selected hot springs and rivers in Southwest Yellowstone National Park, Wyoming",WY-786e1dbb,
 59a61873e4b0fd9b77cd0e0f,2,smokies,Data used for assessing relationships between fish assemblages and acid-base chemistry in streams of Great Smoky Mountains National Park (20,US-d76d5837,
-52dd65f7e4b065ba96494a75,2,se_pa edge,"Brook Trout Occupancy Modeling 2012, southern range (PA and south) geodatabase and ArcGIS map pack",NJ-7c9f5c3d,
+52dd65f7e4b065ba96494a75,2,se_pa edge,"Brook Trout Occupancy Modeling 2012, southern range (PA and south) geodatabase and ArcGIS map pack",NJ-7c9f5c3d,350
 5ae9fb4ae4b0860c0f708fc4,2,jackson,"Individual-specific hybridization data (Yellowstone cutthroat x rainbow), upper Snake River WY, 2014",WY-61d4c603,
 694170fdd4be0262a1f6600a,2,jackson,"Fish genetics data and population location information from the Upper Snake River basin, WY (2020-2022)",WY-8b5a3fb0,
 5b6da357e4b0f5d57875dc9c,2,jackson,"Cutthroat trout mark-recapture and growth data from western Montana and western Wyoming, 2011-2016",US-b2a53bac,
@@ -36,7 +36,7 @@ item,group,maps,what,ids,max_mb
 600871add34e162231fb1ea2,2,"central_pa, se_pa","Pennsylvania fish data releases: fish survey data for Asaph, Straight, Canada and Baldwin Runs, Tioga County, 2012-2017; fish communities in",US-ee72f696,
 65f486a0d34ebfb8e16780ac,2,"central_pa, se_pa","Fish communities in PA and MD Piedmont mixed agricultural streams, 2023",PA-5fef6260,
 5a4fc6e2e4b0d05ee8c7d9b6,2,"se_pa, central_pa, lexington_va","Chesapeake Bay Brook Trout Assessment decision-support tool (catchment brook trout status, threats, restoration priorities) and reports",US-a9011c52,
-594be372e4b062508e385070,2,"central_vt, ne_ct, se_pa, central_pa, lexington_va","Brook Trout Probability of Occurrence, Northeast U.S. (Nature's Network 2017: current, +2, +4 and +6 C per NHDPlus catchment)",US-3975ebde,
+594be372e4b062508e385070,2,"central_vt, ne_ct, se_pa, central_pa, lexington_va","Brook Trout Probability of Occurrence, Northeast U.S. (Nature's Network 2017: current, +2, +4 and +6 C per NHDPlus catchment)",US-3975ebde,250
 560beaf3e4b058f706e54002,2,central_vt,"Connecticut River watershed: Brook Trout Current Probability of Occurrence, Climate Response for Brook Trout, Dam Removal Effects and Culver",US-9ef7dec8,
 5514089be4b032384276c9ba,2,"central_pa, se_pa",Predicting Brook Trout Occurrence in Stream Reaches throughout their Native Range in the Eastern United States (2014) and Brook Trout Occupa,US-d1bb8bb7,
 56ba27dbe4b08d617f648fc4,2,"kenai, jackson, or_cascades, shasta_lassen, feather_yuba, s_sierra,...","WNTI species distributions for 19 western native salmonids (Bonneville, Colorado River, Greenback, Lahontan, Paiute, Rio Grande, westslope, ",US-05a98de4,

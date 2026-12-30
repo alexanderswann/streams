@@ -24,7 +24,7 @@ led = lambda: list(csv.DictReader(open(os.path.join(get.OUT, "files.csv"), encod
 with requests_mock.Mocker() as m:                                       # any address not named here raises: no request leaves
     J = {"headers": {"content-type": "application/json;charset=UTF-8"}}
     m.get(f"{B}item/{A}", json={"id": A, "hasChildren": True, "files": [f("t.csv", one, checksum=md5(one)), f("../../evil.csv", one), f("big.tif", b"") | {"size": 900_000_000},
-          f("bad.csv", one, checksum=md5(two)), f("gone.csv", one), f("page.csv", one)], "facets": [{"files": [f("shape.zip", two), f("t.csv", one)]}]}, **J)
+          f("bad.csv", one, checksum=md5(two)), f("gone.csv", one), f("page.csv", one), {"name": "cloud.csv", "size": 9, "pathOnDisk": "__s3__", "url": "https://sciencebase.usgs.gov/manager/item/x/file/y"}], "facets": [{"files": [f("shape.zip", two), f("t.csv", one)]}]}, **J)
     m.get(f"{B}items/", json={"items": [{"id": C}]}, **J); m.get(f"{B}items", json={"items": [{"id": C}]}, **J)
     m.get(f"{B}item/{C}", json={"id": C, "files": [f("child.csv", two)]}, **J)
     for n, b in (("t.csv", one), ("..-..-evil.csv", one), ("bad.csv", one), ("shape.zip", two), ("child.csv", two)):
@@ -33,6 +33,7 @@ with requests_mock.Mocker() as m:                                       # any ad
     rc, o = run(list=True, id=[A]); assert rc == 0 and "900.0 MB  big.tif" in o and "child.csv" in o and not os.path.exists(os.path.join(get.OUT, A)), o
     rc, o = run(id=[A]); r = {(x["item"], x["file"]): x for x in led()}; assert rc == 0 and "DONE" in o, o
     assert {k[1] for k, x in r.items() if x["result"] == "saved"} == {"t.csv", "evil.csv", "shape.zip", "child.csv"}
+    assert r[A, "cloud.csv"]["result"] == "by hand" and "cloud.csv   https://www.sciencebase.gov/catalog/item/" + A in o      # not asked for: requests_mock has no such address
     assert r[A, "bad.csv"]["result"] == "saved, not as listed: checksum" and "page in place" in r[A, "page.csv"]["result"]
     assert r[A, "big.tif"]["result"] == "too large" and "404" in r[A, "gone.csv"]["result"]
     assert sorted(os.listdir(os.path.join(get.OUT, A))) == ["bad.csv", "evil.csv", "item.json", "shape.zip", "t.csv"] and os.listdir(os.path.join(get.OUT, C)).count("child.csv") == 1
@@ -48,5 +49,5 @@ with requests_mock.Mocker() as m:                                       # any ad
     rc, o = run(items=L); assert rc == 0 and "a big one" in o and led()[-1]["result"] == "saved, not as listed: size", o      # its row lets a larger file in
     open(L, "w").write(f"item,what,max_mb\n{D},a big one,\n"); os.remove(os.path.join(get.OUT, D, "big.csv")); rc, o = run(items=L); assert led()[-1]["result"] == "too large", o
 it = list(csv.DictReader(open(os.path.join(os.path.dirname(get.__file__), "items.csv"), encoding="utf-8")))
-assert len(it) == len({x["item"] for x in it}) and all(re.fullmatch("[0-9a-f]{24}", x["item"]) for x in it) and [x["group"] for x in it] == sorted(x["group"] for x in it) and [x["item"] for x in it if x["max_mb"]] == ["6661d2e6d34e4d5e8483ddf4"]
+assert len(it) == len({x["item"] for x in it}) and all(re.fullmatch("[0-9a-f]{24}", x["item"]) for x in it) and [x["group"] for x in it] == sorted(x["group"] for x in it)
 print("sciencebase selftest: OK,", len(it), "items in the list")
