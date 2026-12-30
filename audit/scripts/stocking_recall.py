@@ -12,7 +12,8 @@ be). For every listed stretch of a stream:
                      and the filter's)
   dated              for an agency's per-water stocking report (a source "(per water ...)": Wyoming's, Virginia's
                      daily schedule, ... 2026-12-03), the marked reaches' stocked note names the report's latest year:
-                     its dates reached the map, not only another list's mark
+                     its dates reached the map, not only another list's mark. An older stocking's card says "stocked until 2024, on no
+                     list since" instead of a note: that is its date too (Cabin Creek, Sublette County, 2026-12-30)
 Lake and reservoir reaches are left out (the stocked score is for streams). Misses are listed with the miles of the
 stream's reaches (imperial). A report's water that could
 not be told apart or found in its place (stock_list's why, but for those outside the map: two creeks of the name in its county,
@@ -134,6 +135,7 @@ for a in areas:
             # (that year or a later one: a stretch last listed in 2025 whose water the map shows stocked in 2026 has
             # the report's newer dates, Greenbrier River's 2025 Gold Rush sections, 2026-12-18)
             yrs = [int(y_) for v_ in on.stock_note.dropna().astype(str) for y_ in re.findall(r"\b(20\d\d)\b", v_)]
+            yrs += [int(y_) for y_ in pd.to_numeric(on.stock_until, errors="coerce").dropna()]
             dated = bool(marked and per_water and any(y_ >= int(x.year) for y_ in yrs))
             n_dated += dated
             want = species(x.species)
@@ -148,7 +150,8 @@ for a in areas:
                                    shown=", ".join(troutspecies.ordered(have)) if have else "",
                                    marked=bool(marked), species_missing=", ".join(sorted(lack)), placed=placed,
                                    mi=round(on.mi.sum(), 1), undated=undated,
-                                   stock_note=" | ".join(sorted(set(on.stock_note.dropna().astype(str))))[:300] if undated else ""))
+                                   stock_note=" | ".join(sorted(set(on.stock_note.dropna().astype(str))))[:300] if undated else "",
+                                   stock_until=", ".join(sorted({f"{y_:.0f}" for y_ in pd.to_numeric(on.stock_until, errors="coerce").dropna()})) if undated else ""))
         rows.append(dict(map=a, state=st, source=src, year=int(g.year.max()) if g.year.notna().any() else "", listed=n_list,
                          not_placed=n_unplaced, not_told=int(g.left.ne("").sum()), named_on_map=n_named, marked=n_marked,
                          marked_pct=round(100 * n_marked / n_named, 1) if n_named else np.nan,
