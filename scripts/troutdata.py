@@ -218,6 +218,21 @@ def _mid(g):
 # counted, 2,121 surveys on the 14 maps (2026-12-29): none 23.7 sq mi, under 10 % 18.7, 10-25 % 8.4, 25-50 % 6.8, over 50 % 2.1
 # (50-60 % 5.7, 60-80 % 4.0, all of them 1.7); east of the Mississippi 7.3, 7.8, 7.8, 5.7 and 1.9. From half on a creek is nearer to
 # those of brook trout alone than to those with none (the middle of 1.7 and 23.7, by ratio, is 6.3)
+# A state's classes of trout water, by how much trout is in it: 3 the best, 2 the second, 1 and 0 the others. Wyoming's ribbons are pounds of trout
+# a mile as its crews estimated them (blue over 600, red 300-600, yellow 50-300, green under 50; WGFD's stream categorization), Pennsylvania's
+# Class A is pounds of wild trout an acre, Virginia's I to IV the quality of its wild trout streams. scoring.CLASS_LIFT reads it
+_CLASSES = ((r"(blue|red|yellow|green) ribbon", dict(blue=3, red=2, yellow=1, green=0)), (r"(Class A) wild trout", {"Class A": 3}),
+            (r"Wild trout stream, class (IV|III|II|I)\b", dict(I=3, II=2, III=1, IV=0)))
+
+
+def trout_class(label):
+    """The step of the state's class a designation gives (above), or None."""
+    for rx, steps in _CLASSES:
+        m = re.search(rx, str(label))
+        if m:
+            return steps[m.group(1)]
+
+
 BROOK_SHARE = 0.5
 
 

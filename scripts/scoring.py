@@ -804,6 +804,25 @@ def borrowed(s, cls):
     return pd.Series(out, index=s.index) & cls.isin(WATER_CLASSES)
 
 
+# The rivers' part of the score, a proposal the user has not chosen yet (2026-12-30): "off" as the maps are, "on" with
+# - shade and the valley's side weighed by whether they can still cool the water: in full on a stream draining SHADE_KM2[0] or less, not at all from
+#   SHADE_KM2[1] on (evenly by the log of it between), and what they lose goes to the water's temperature. The Snake River below Jackson (2,707 sq mi)
+#   lost 6 of its 30 thermal points to the sun, though its water is 62 F in summer
+# - a river's arm sized as the river (11_context.py's stream_size)
+# - the amount of trout, where the state classes its streams by it (troutdata.trout_class): the best class closes half of what is left to 100, the
+#   second a quarter, less where the water is not always there or runs warm. No class takes anything off
+# On half of the river basins kept back (2026-12-30) the creek with more trout in the surveys then had the higher score on 69 of 100 pairs, not 62
+RIVER_SCORE = "off"
+SHADE_KM2 = (25.9, 259.0)       # 10 and 100 sq mi
+CLASS_LIFT = {3: 0.5, 2: 0.25}
+
+
+def shade_counts(big):
+    """How much of the weight of shade and the valley's side counts on a stream draining big km2 (SHADE_KM2): 1 to 0."""
+    lo, hi = np.log(SHADE_KM2)
+    return np.clip((hi - np.log(np.maximum(np.asarray(big, float), 1e-6))) / (hi - lo), 0, 1)
+
+
 def score(s, left_out=None):
     # left_out: the reaches 05_score.py left out as buried (06_map.py reads buried_reaches.gpkg), for (1)'s creeks
     s["_tw"] = find_tailwaters(s)
@@ -998,6 +1017,9 @@ def score(s, left_out=None):
     # a side channel of a river (05_score.py's side_of) is sized as the river beside it (river_km2): D8 sends a split
     # river's water down one arm, and the other arm's own few km2 say nothing of the water in it
     big = np.fmax(num(s, "area_full_km2").fillna(s.area_km2), num(s, "river_km2").fillna(0))
+    rivers = RIVER_SCORE == "on"
+    if rivers:
+        big = np.fmax(big, num(s, "stream_km2").fillna(0))
     brook = brook_water(s)                   # sized for brook trout: never lower, as BROOK_SCALE > 1
     size = np.clip(np.log10(big * np.where(brook, BROOK_SCALE, 1.0)) / np.log10(50), 0, 1)
     terrain, canopy = s.shade_pct.fillna(20) / 100, np.clip(num(s, "canopy_pct").fillna(0) / 100, 0, 1)
@@ -1025,7 +1047,8 @@ def score(s, left_out=None):
     avg = watertemp.area_mean()
     no_est = float(np.clip((WATER_ZERO - avg) / (WATER_ZERO - WATER_FULL), 0, 1)) if np.isfinite(avg) else 0.5
     cool = np.clip((WATER_ZERO - wt) / (WATER_ZERO - WATER_FULL), 0, 1).fillna(no_est)
-    thermal = 0.5 * np.where(tw.ne(""), 1.0, cool) + 0.35 * shade + 0.15 * north
+    seen = shade_counts(big) if rivers else 1.0
+    thermal = (1 - 0.5 * seen) * np.where(tw.ne(""), 1.0, cool) + seen * (0.35 * shade + 0.15 * north)
     grad = band(s.gradient_pct, 1, np.where(np.asarray(brook, bool), BROOK_GRAD_TOP, GRAD_TOP), 10)
     ridden = num(s, "bike_med_min").fillna(0)          # 08_hike.py: the minutes of the typical approach ridden
     remote = np.clip((s.approach_med_min.fillna(0) + (RIDE_REMOTENESS - 1) * ridden) / 120, 0, 1)
@@ -1094,5 +1117,8 @@ def score(s, left_out=None):
     s["t_water"], s["t_size"], s["t_big"] = water.to_numpy(float), np.asarray(size, float), np.asarray(big, float)
     s["t_cool"], s["t_burn"], s["t_heat"] = np.where(tw.ne(""), 1.0, cool), np.asarray(burn, float), np.asarray(heat, float)
     s["fish_score"] = np.clip(100 * water * (0.30 * size + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * burn * trout
-                              * heat * chan * warm_f * acid * none_f * barrier, 0, 100).round(0)
+                              * heat * chan * warm_f * acid * none_f * barrier, 0, 100)
+    if rivers:
+        s["fish_score"] += (100 - s.fish_score) * num(s, "trout_class").map(CLASS_LIFT).fillna(0) * water * warm_f
+    s["fish_score"] = s.fish_score.round(0)
     return s
