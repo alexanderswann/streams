@@ -87,10 +87,10 @@ def state_parks(r):
     return dict(car="yes", whose="public") if r.get("Automobile") in ("Permitted", "Promoted") else {}
 
 
-L = lambda key, states, url, fields, name, read, who, page, **k: dict(key=key, states=states, url=url, fields=fields, name=name, read=read, who=who, page=page, draw=False, where="1=1") | k
+L = lambda key, states, url, fields, name, read, who, page, **k: dict(key=key, states=states, url=url, fields=fields, name=name, read=read, who=who, page=page, draw=False, where="1=1", fmt="geojson") | k
 LISTS = [
     L("VTrans", ("VT",), "https://maps.vtrans.vermont.gov/arcgis/rest/services/Master/General/FeatureServer/39", "OBJECTID,AOTCLASS,SURFACETYPE,ROADCLOSED,PRIMARYNAME,RDFLNAME,RTNAME",
-      ("RDFLNAME", "PRIMARYNAME", "RTNAME"), vermont, "the Vermont Agency of Transportation", "https://geodata.vermont.gov"),
+      ("RDFLNAME", "PRIMARYNAME", "RTNAME"), vermont, "the Vermont Agency of Transportation", "https://geodata.vermont.gov", fmt="json"),
     L("ODF", ("OR",), "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Transportation_Road/FeatureServer/0", "OBJECTID,Official_Name,Ownership,Status,Class",
       ("Official_Name",), oregon, "the Oregon Department of Forestry", "https://geo.maps.arcgis.com", where=OR_WHERE),
     # draw: the roads OpenStreetMap lacks join the road layer (trailrules.usfs_only's rules)
@@ -123,7 +123,7 @@ def read(states, bboxes, crs, esri, note):
         if not set(s["states"]) & set(states):
             continue
         try:
-            d = [esri(s["url"], bb, s["fields"], where=s["where"], pause=1, may_empty=True, ua=UA) for bb in bboxes]
+            d = [esri(s["url"], bb, s["fields"], where=s["where"], pause=1, may_empty=True, ua=UA, fmt=s["fmt"]) for bb in bboxes]
         except Exception as e:
             note(f"{s['who']}'s roads were not read ({str(e)[:140]}): its classes are missing from this map's roads")
             continue

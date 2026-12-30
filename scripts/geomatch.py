@@ -72,7 +72,15 @@ def _around(ask, off, n, url, most=5):
     return feats, at
 
 
-def esri(url, bbox, fields, where="1=1", file_as=None, pause=0, may_empty=False, ua=None):
+def _lines(js):
+    """An answer in Esri's JSON (f=json) with its lines as GeoJSON features; anything else in it, an error too, as it came."""
+    if "features" not in js:
+        return js
+    geom = lambda g: {"type": "MultiLineString", "coordinates": [[p[:2] for p in q] for q in g["paths"] if len(q) > 1]} if g and g.get("paths") else None
+    return {**js, "features": [{"type": "Feature", "properties": f.get("attributes") or {}, "geometry": geom(f.get("geometry"))} for f in js["features"]]}
+
+
+def esri(url, bbox, fields, where="1=1", file_as=None, pause=0, may_empty=False, ua=None, fmt="geojson"):
     """All features of an ArcGIS layer in a lon/lat box (EPSG:4326 out), paging through the server's record limit.
     A layer that can't be read is its last good copy (netfetch.py: a dated NOTE); one never read stops the step.
     The copy is kept under the box asked for. A box that moves with the data (05d_lakes.py asks PAD-US over the lakes'
@@ -81,16 +89,17 @@ def esri(url, bbox, fields, where="1=1", file_as=None, pause=0, may_empty=False,
     as the server answers), with a NOTE when it doesn't cover all of it. `pause`: seconds between pages (the agency
     barrier and waterfall layers are read 1 s apart, the overview's rule of 2026-12-10 for shared public services).
     A layer emptied at its source is a failure too, not a box with nothing in it (2026-12-29: the Park Service's
-    points of interest, 0 in the whole country); `may_empty` for a list of what holds now, as closures, which may be."""
+    points of interest, 0 in the whole country); `may_empty` for a list of what holds now, as closures, which may be.
+    fmt "json": a layer of lines whose server fails on every GeoJSON question (Vermont's roads, 2026-12-30), read in Esri's own form."""
     def fetch():
         feats, off, page, short = [], 0, 1000, False
 
         def ask(at, n):
             r = netfetch.get(f"{url}/query", headers=ua or UA, timeout=300, params=dict(
                 where=where, geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
-                spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson",
+                spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f=fmt,
                 resultOffset=at, resultRecordCount=n))
-            return r.json()
+            return r.json() if fmt == "geojson" else _lines(r.json())
         while True:
             js = {}
             for attempt in range(4):

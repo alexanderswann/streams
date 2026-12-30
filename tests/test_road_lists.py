@@ -32,6 +32,13 @@ told = []
 d = L.read(("PA",), [(-78, 40, -76, 42)], 32618, esri, told.append)
 assert len(told) == 1 and "Game Commission" in told[0] and d.car.tolist() == ["yes", "no"] and d["list"].unique().tolist() == ["PA state parks"] and L.read(("ID",), [()], 32618, esri, told.append) is None
 
+# Esri's own form, for a server that fails on GeoJSON
+os.environ.setdefault("AREA", "central_vt")
+import geomatch
+got = geomatch._lines({"exceededTransferLimit": True, "features": [{"attributes": {"AOTCLASS": 4}, "geometry": {"paths": [[[-72, 44, 0], [-72.1, 44, 0]], [[1, 1]]]}}, {"attributes": {}, "geometry": None}]})
+assert got["features"][0] == {"type": "Feature", "properties": {"AOTCLASS": 4}, "geometry": {"type": "MultiLineString", "coordinates": [[[-72, 44], [-72.1, 44]]]}} and got["features"][1]["geometry"] is None
+assert got["exceededTransferLimit"] and geomatch._lines({"error": {"code": 400}}) == {"error": {"code": 400}}
+
 # on the roads: a class 4 road cut at every crossing counts as one, a private road's record closes no street of another name
 spec = L.LISTS[0]
 rec = lambda g, k, n=None, s=5: dict(OBJECTID=1, AOTCLASS=k, SURFACETYPE=s, ROADCLOSED=None, RDFLNAME=n, PRIMARYNAME=None, RTNAME=None, geometry=g)
