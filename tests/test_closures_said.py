@@ -148,7 +148,8 @@ if shutil.which("osascript"):
     run = 'var window = globalThis; window.PLACES_DAY = "%s"; ' + js + "\nconst D = " + json.dumps(D) + ", C = " + json.dumps(C) + """, P = placeSay;
     JSON.stringify({way: P.wayLines({wn: "0,1"}, D), two: P.wayLines({wn: "2"}, D), none: P.wayLines({}, D), when: Object.fromEntries(Object.entries(C).map(([k, c]) => [k, P.closureWhen(c)])),
       card: P.closureCard(C.chaney), brp: P.closureCard(C.brp), roads: P.wayRoads("Drive 5 min → bike 9 min on a road closed to cars → hike 2 min · Closed to cars on the way: Smith Creek Road 1.6 mi · Gate at the start: X · ⚠ Y closed (as of Dec 1)"),
-      eaton: P.areaCard({Agency: "U.S. Forest Service", Closure_Date: "January 2026"})})"""
+      eaton: P.areaCard({Agency: "U.S. Forest Service", Closure_Date: "January 2026"}), left: P.closuresLeft({flat: 3, unread: ["Clark County, WA"], unplaced: ["Rend Trail: closed <b>until</b> 2027 (NPS)"]}, "Dec 30"),
+      nothing: [P.closuresLeft(null), P.closuresLeft(undefined, "Dec 30")]})"""
     ask = lambda day: json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", run % day], capture_output=True, text=True, timeout=60).stdout)
     p, q = ask("2026-12-30"), ask("2027-05-20")
     assert p["way"].count('class="way shut care"') == 2 and "is closed for the winter until Apr 30" in p["way"] and "read Dec 19, 2026" in p["way"], p["way"]
@@ -159,5 +160,7 @@ if shutil.which("osascript"):
     assert p["when"]["sr39"] == "Closed since Nov 14, 2012; still so on Dec 18, no end given" and p["when"]["brp"].startswith("Closed for weather when read, Dec 17"), p["when"]
     assert p["when"]["inyo"] == "Closed when its list was read, Dec 18, no end given", p["when"]["inyo"]
     assert "dpw.lacounty.gov" in p["card"] and "read Dec 18" in p["card"] and "1.4 mi" in p["card"] and "the map shows the part inside its edge" in p["brp"] and "16 mi in all" in p["brp"], p["card"]
+    assert "3 closures in flat country" in p["left"] and "Not read on Dec 30: Clark County, WA; anything drawn from it is older" in p["left"] and "1 more on the lists, not placed on the map" in p["left"] and "&lt;b&gt;" in p["left"], p["left"]
+    assert p["nothing"] == ["", ""]
     assert p["roads"].count("way-note") == 2 and "⚠" not in p["roads"] and "January 2026" in p["eaton"]
 print("ok")

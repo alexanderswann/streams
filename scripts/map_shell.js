@@ -137,6 +137,7 @@ details.sh-grp>summary .sh-gt::after{content:"›";margin-left:auto;color:#adb5b
 details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .sh-grp .sh-v{color:#7a828c;font-weight:400;font-size:11.5px;margin-left:6px}
 .sh-grp .grp .gm.sh-fold{display:none}
+.sh-grp .sh-left{font-size:12px;color:#495057;padding:0 0 6px 52px;line-height:1.4}.sh-left summary{cursor:pointer;color:#1864ab;padding:4px 0}.sh-left ul{margin:2px 0;padding-left:16px}.sh-left li{margin:3px 0;overflow-wrap:anywhere}
 .sh-grp .sh-types{border:0;background:none;color:#1864ab;font:12px system-ui,sans-serif;padding:0 0 4px 26px;cursor:pointer}
 /* a popup is the sheet */
 .shell .maplibregl-popup.sh-pop{position:fixed!important;transform:none!important;top:auto;left:0;right:0;bottom:0;max-width:none!important;
@@ -388,6 +389,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
         const e = entry(key);
         if (!e || used.has(e) || (e.closest(".grp") && e.closest(".grp") !== e && key !== "falls")) return;
         used.add(e); g.appendChild(e);
+        const left = key === "closures" && window.placeSay && O.D ? placeSay.closuresLeft(O.D.closures_out, O.D.closures_fetched) : "";
+        if (left) g.insertAdjacentHTML("beforeend", left);
       });
       return g;
     }).filter(g => g.children.length > 1);

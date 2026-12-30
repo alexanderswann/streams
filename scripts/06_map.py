@@ -3112,6 +3112,8 @@ if closures is not None and len(closures):
     c_show["wx"] = [int(roadclosures.weather_only(r_.reason, r_.end or None)) for r_ in c_show.itertuples()]
     X3D["closures"] = gj(c_show[["road", "from", "to", "severity", "reason", "when", "start", "end", "times", "source", "u", "read", "mi", "cut", "est", "wx", "geometry"]])
     X3D["closures_fetched"] = f"{_day:%b} {_day.day}" if _rc else str(fetched)[:10]
+    if _rc and (_rc.get("flat") or _rc.get("unplaced") or _rc.get("unread")):          # what the lists say that the layer doesn't draw (closuresLeft)
+        X3D["closures_out"] = {k_: _rc.get(k_) for k_ in ("flat", "unplaced", "unread")}
 # (The agencies' gates and the closure orders were layers of the folium map, which nobody publishes: no page drew them. The orders that close an
 # area are on the cards of what lies in it, and in the layer of restricted land, below: accesssites.orders)
 if gated is not None and len(gated) and roads_json is None:   # older runs: the access-road layer replaces this

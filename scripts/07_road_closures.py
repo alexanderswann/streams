@@ -47,7 +47,7 @@ the fetch time written for the map and the access-line notes is the oldest copy'
 dropped as usual (NOW is today). A feed with no copy at all stops the step, the park and state feeds too, which used to
 be left out with only a print (run_late.sh then keeps the last whole closure list, dated, and says so).
 """
-import base64, gzip, json, os, re, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd, networkx as nx
+import base64, gzip, json, os, re, textwrap, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd, networkx as nx
 from shapely.geometry import LineString, Point, box, shape
 from shapely.ops import substring
 from config import AREA, REGIONS, CRS, EPSG, ROOT, MAP_OUT, SHARED, AREA_COUNTIES, raw_dir, has
@@ -1008,7 +1008,7 @@ for x in closuresources.rows(STATES_, (W_, S_, E_, N_), NOW):
     if g is None:
         home_ = x.get("within")
         if home_ is None or gpd.GeoSeries([home_], crs=4326).to_crs(CRS).iloc[0].intersects(area):
-            UNPLACED.append(f"{x['road']}: {x['reason'][:120]} ({x['source']})")
+            UNPLACED.append(f"{x['road']}: {textwrap.shorten(str(x['reason']), 160, placeholder=' …')} ({x['source']})")
             print(f"  not placed on the map: {x['source']}: {x['road']} | {x['reason'][:100]}")
         continue
     if not g.intersects(area):
@@ -1112,6 +1112,7 @@ for src_, road_, a_, b_ in cl.loc[none, ["source", "road", "from", "to"]].itertu
     print(f"  no line for a closure, left out: {src_}: {road_} ({a_} to {b_})")
 cl = cl[~none].copy()
 cl["relief_m"] = [relief(g.interpolate(0.5, normalized=True)) for g in cl.geometry]
+FLAT = len(cl[(cl.relief_m < MIN_RELIEF) & ~cl.always & cl.severity.eq("full closure")].drop_duplicates(["source", "road", "from", "to"]))     # (said in the layer's text: map_places.js closuresLeft)
 cl = cl[(cl.relief_m >= MIN_RELIEF) | cl.always].copy()     # (park roads count wherever they are)
 
 # Collapse repeat nights of the same Caltrans job into one line
@@ -1256,7 +1257,7 @@ N_TABLE = sum(len(closuretable.take(k_, STATES_)) for k_ in (closuretable.GATES,
 with open(f"{MAP_OUT}/road_closures.json", "w") as f_:
     json.dump(dict(fetched=FETCHED.strftime("%Y-%m-%d %H:%M"), feeds=sum(map(has, FEEDS)) + N_TABLE, closures=int(len(cl)),
                    counted=int(cl.in_season.sum()) if len(cl) else 0, season=SEASON.strftime("%Y-%m-%d"), lists=sorted(x_ for x_ in READ if "(geometry)" not in x_),
-                   unread=sorted((MISSED - READ) | {a_ for a_, _ in LOST}), unplaced=UNPLACED), f_)
+                   unread=sorted((MISSED - READ) | {a_ for a_, _ in LOST}), unplaced=UNPLACED, flat=FLAT), f_)
 
 # ---- static: gated / no public vehicles (OSM) ----
 gated = roads[roads.access.isin(["no", "private"]) | roads.motor_vehicle.isin(["no", "private"])]
