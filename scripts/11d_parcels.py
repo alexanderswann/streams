@@ -161,7 +161,10 @@ ptree = shapely.STRtree(priv.values)
 
 def areal(geoms):
     """valid polygons only: a line or a point left over from a repaired outline stops an overlay ("mixed-dimension")"""
-    return shapely.make_valid(np.asarray(geoms, dtype=object), method="structure", keep_collapsed=False)
+    g = shapely.make_valid(np.asarray(geoms, dtype=object))
+    for i in np.flatnonzero(~np.isin(shapely.get_type_id(g), (3, 6))):
+        g[i] = shapely.union_all([p for p in shapely.get_parts(shapely.get_parts(g[i])) if p.geom_type == "Polygon"] or [shapely.Polygon()])
+    return g
 
 
 def flat(geoms):
