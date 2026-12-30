@@ -18,6 +18,7 @@ from config import REGIONS, CRS, SHARED, SHARED_DERIVED, raw_dir, out_dir
 
 SIDE_M, SIDE_SHARE = 20.0, 0.6      # a sidepath: this share of an unnamed way within SIDE_M of a car road
 WATER_M, WATER_SHARE = 150.0, 0.5   # along the water: this share of a way within WATER_M of a drawn reach or a lake
+KEEP_DAYS = float(os.environ.get("TRAILS_KEEP_DAYS", 0))      # a test of a rule alone: the saved copies are used up to this age, OpenStreetMap's too
 STEP_M = 25.0                       # the shares are read at points this far apart along each way
 CAR = {"motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link",
        "tertiary", "tertiary_link", "unclassified", "residential", "living_street"}
@@ -33,7 +34,7 @@ def cycleway_elements(key, bbox):
     import netfetch
     W, S, E, N = bbox
     path = f"{SHARED}/cache/access_osm_cycleway_{key}.json"
-    if os.path.exists(path) and time.time() - os.path.getmtime(path) < 7 * 86400 and os.environ.get("REFRESH") != "1":
+    if os.path.exists(path) and time.time() - os.path.getmtime(path) < max(7, KEEP_DAYS) * 86400 and os.environ.get("REFRESH") != "1":
         return json.load(open(path))
 
     def dl():
