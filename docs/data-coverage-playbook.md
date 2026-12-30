@@ -395,6 +395,54 @@ A map that says where the state's limestone is (classes, or units with a rock na
 Water that comes in from outside a map brings the rock of the watershed units above it (WBDHU12 in the NHD files), and a
 share is written only where the rock of 80 % of the watershed is known: an empty share means unknown, never "no limestone".
 
+## Waterfalls and swimming holes with a rule (2026-12-29)
+
+A place that is private, closed or no place to swim says so first on its card (`scripts/placerules.py`, read by
+`06_map.py`). For a new state or map:
+
+- a guide or agency with a field for the owner, for closing or for swimming is read by that field, not only for its
+  points; what it says goes into `data/falls_rules.csv` (or a file of its own, `data/falls_rules_<source>.csv`), a row a
+  place, with its page and the day it was read. A city or park that bans swimming in all its water is one outline in
+  `data/falls_rules_areas.geojson`.
+- a place closed for a time gets `since` and a short `ask_days`; only the managing agency's own page or data puts it in.
+  `audit/scripts/falls_rules.py` (part of `run_all.sh`) lists what is due; `--ask` asks the Forest Service's list.
+- the words of the notes are read by `from_note()`. Every word it learns gets a line in `tests/test_place_rules.py`, with
+  the sentence that must not set it off.
+- check a new source's "private" against PAD-US's public land before it goes in: that found a neighbour's note on four
+  Georgia falls and a 2006 survey's "possibly private" on National Park Service land.
+
+## What a fall's source says, and what it doesn't (2026-12-30)
+
+`scripts/fallnotes.py`, read by `06_map.py`, says what a source's figure or name is worth. For a new list of falls:
+
+- is its "height" a height? Compare it with lidar's drop at the same falls: `audit/scripts/falls_rules.py` prints it for
+  every list and marks one that most likely wrote lengths. Read the survey's remarks, then put it into
+  `agencyfalls.LENGTHS`: the Forest Service's survey after Helene wrote how far a stretch of cascades runs (1,640 ft).
+- is its "name" a name? A survey's code ("MF44.9a", "Reach RM 1.24") or remark ("Excessive Gradient") goes into the small
+  print, and the fall is "Falls, unnamed" (a riffle or a steep stretch that stops fish: "Barrier to fish, unnamed"). A new kind of code gets a line in `tests/test_fall_notes.py`, with a real name
+  that looks like it and must stay.
+- does it say how exact its points are? An approximate place says so on its card.
+- a guide's field that is no rule (the swimming skill it asks for) goes into the `also` column of its `falls_rules_*.csv`.
+
+## Access sites, trailheads and parking: what their agencies say of them (2026-12-30)
+
+A state's layer of ramps or parking lots is read for more than its points. `scripts/accesswords.py` holds one entry a
+layer (`layer(source, states, url, name fields, function, fields)`); `11c_land.py` runs them at every build and
+`scripts/accesssites.py` puts their words on the cards. For a new source:
+
+- read the whole field list and the domains, not a sample: is there a status, a reason, a season, hours, a fee, a permit,
+  an owner? Codes come as codes ("CT", 6): the domain in the layer's own description gives their words.
+- is every point of the list a place built for the public? A plan of future sites (`drop`) and a list whose points are
+  only stretches of a stocked creek (`made`) stood on the maps as walk-in access.
+- does the agency have a page of closures, alerts or news beside the layer? It outranks the layer: a table goes into
+  `PAGES`, a few sentences go into `data/access_rules.csv`, a row a place, with the page and the day it was read. A
+  creek's own rule (a landowner permit, a posted stretch) goes there too, with the creek's name.
+- whose is the site? An agency's own name goes into `WHO` (and `OWN` where every site on the list is its own), so that its
+  card says so where the ground around is private. A private person's name is never written: `body()` keeps the names of
+  public bodies, companies and trusts only.
+- nobody said anything of a place: nothing is written. "No closure" is no answer.
+- `audit/scripts/access_says.py` (part of `run_all.sh`) checks the built maps and lists the rows due to be read again.
+
 ## Sources only a person can open (the user, 2026-12-10)
 
 A source behind a CAPTCHA, a sign-up, a request form, an emailed data request, a key or a paid

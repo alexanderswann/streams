@@ -9,7 +9,8 @@ The land label comes from PAD-US (05d_lakes.py's step 7). PAD-US lists public la
             reservoirs are closed, so the card says to check first (not on a park's, a preserve's, a forest's or a state's land). It
             never says one is closed
 What no source lists reads "not listed as public land, so probably private: ask first"."""
-import re
+import difflib, re
+import numpy as np
 import closedwaters
 
 SHORE_M, ON_M, DAM_M, NEXT_M = 100, 30, 150, 2000   # a point this near a shore is the lake's; one that names a creek only this near; a dam's lake; the lake next door
@@ -55,6 +56,57 @@ def shore(lk, acc):
         if x not in out[j]:
             out[j].append(x)
     return out
+
+
+def _on(lk, acc, pick):
+    """The access points `pick` keeps, as shore() gives each to its lake: [[(row of acc)]] by lake."""
+    a = acc[acc.kind.eq("access").to_numpy() & pick].reset_index(drop=True)
+    a["_src"] = [_s(s).split(",")[0].split(" (")[0] for s in a["source"]]
+    a["source"] = [str(i) for i in range(len(a))]          # (its number, back out of shore()'s answer)
+    return [[a.iloc[int(s)] for _, _, s in x] for x in shore(lk, a)]
+
+
+def shut_sites(lk, acc):
+    """What is closed on each lake's shore today, [(site, sentence, whose word and the day)] or None (accesssites.clean's words, `w`)."""
+    if acc is None or "w" not in acc or not len(acc) or not len(lk):
+        return [None] * len(lk)
+    got = _on(lk, acc, np.array([w.get("k") == "in" for w in acc.w], bool))
+    out = []
+    for x in got:
+        by = {}
+        for r in x:                     # one sentence of three sites is said once
+            by.setdefault((r.w["t"], r.w.get("s", "").split(",")[0] + (f", read {r.w['d']}" if r.w.get("d") else "")), []).append(_name(r["name"]) or r.atype)
+        out.append([(", ".join(dict.fromkeys(n)), t, s) for (t, s), n in by.items()] or None)
+    return out
+
+
+def other_names(lk, acc):
+    """A lake whose name isn't the one its official access goes by (the Board on Geographic Names' "Hall Pond" is the Fish and Boat Commission's
+    Rose Valley Lake, whose ramps and fishing rules its card gives): the agency's name into agency_name, for the card's "Also called". Only where
+    the lake has none yet, every named site on its shore says that one other name, of a lake or pond, and no lake next door has it."""
+    if acc is None or not len(acc) or not len(lk) or "agency_name" not in lk:
+        return 0
+    got, n, lk["name_who"] = _on(lk, acc, np.ones(len(acc), bool)), 0, None
+    all_ = [set(re.findall(r"[a-z]+", _s(x).lower())) for x in lk["name"]]
+    for j, x in enumerate(got):
+        own = lk["name"].iat[j]
+        if not x or not isinstance(own, str) or isinstance(lk.agency_name.iat[j], str):
+            continue
+        said = {re.sub(r"(?i)\s*(?:-|\(|,).*$|\s+(?:boat|access|fishing|launch|ramp)\b.*$", "", _name(_s(r.water) if STILL.search(_s(r.water)) else _s(r["name"]))).strip() for r in x}
+        said = {s for s in said if s}
+        s = next(iter(said)) if len(said) == 1 else None
+        s = s and re.sub(r"(?i)\s+state park$", "", s)
+        like = lambda a, b: difflib.SequenceMatcher(None, re.sub(r"\W", "", a.lower()), re.sub(r"\W", "", b.lower())).ratio() > 0.8          # ("Bear Wallow Pond" is Bearwallow Pond)
+        if s is None or like(s, own) or not re.search(r"(?i)\b(?:lake|pond|reservoir)\b", s) or not _words(s) or _words(s) & _words(own):
+            continue
+        near = lk.sindex.query(lk.geometry.iat[j], predicate="dwithin", distance=NEXT_M)
+        if any(k != j and _words(s) <= all_[k] for k in near):
+            continue
+        src = _s(x[0]["_src"])
+        lk.loc[lk.index[j], ["agency_name", "name_who"]] = [s, src]
+        print(f"  a lake by its agency's name too: {own} is {s} ({src})")
+        n += 1
+    return n
 
 
 def closed(lk, places):

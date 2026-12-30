@@ -22,7 +22,9 @@
   const STRIPES = "repeating-linear-gradient(135deg,#e03131 0 2px,#ffe3e3 2px 5px)";
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const lbl = () => window.LBL || (window.MAP3D || {}).lbl || {};
-  let D = null, P = null, waitL = null, waitP = null;
+  let D = null, P = null, waitL = null, waitP = null, MAP = null, MD = null;
+  // an agency's own access site at the spot (map_places.js): the class of the ground alone called a state's ramp private
+  const siteNote = (lat, lon) => window.placeSay && MAP ? placeSay.landNote(MAP, {lat, lng: lon}, MD) : "";
   function script(src, ok, no) {
     if (window.StreamsLoad) { StreamsLoad.script(src).then(ok, no); return; }   // lib/streams/load.js: <src>.gz on the site
     const s = document.createElement("script");
@@ -111,11 +113,12 @@
     const k = CLS[p.c] || CLS[3], easement = !!p.e, name = S(p.n), own = S(p.o);
     const title = p.c === 3 ? (easement ? "Private land under a conservation easement" : "Private land") : k.t;
     const o = p.k !== undefined && p.k !== null ? D.o[p.k] : null;
+    const site = siteNote(lat, lon);
     const contact = o ? `<a href="${esc(o[1])}" target="_blank" rel="noopener">${esc(o[0])} ↗</a>` + (o[2] ? `<br>${tel(o[2])}` : "") : "";
     // (<strong>, not <b>: the phone placement, map_phone.js and map3d.html, keeps the part down to a popup's first <b>
     // in view; here all of it is what matters, the owner and the record at its foot)
-    return `<div class="pp lp"><strong>${swatch(p.c)}${esc(title)}</strong>` +
-      (p.c === 3 ? `<div class="dw">Ask the owner before you fish or cross it</div>` : "") +
+    return `<div class="pp lp"><strong>${swatch(p.c)}${esc(title)}</strong>` + site +
+      (p.c === 3 ? `<div class="dw">${site ? "Beyond the site: ask" : "Ask"} the owner before you fish or cross it</div>` : "") +
       (name ? `<div class="dw">${esc(name)}</div>` : "") + `<table>` +
       row("Owner", own ? `${esc(own)} <span class="dm">(${esc(D.src)})</span>` : "") +
       row(own ? "Managed by" : "Manager", esc(S(p.m))) +
@@ -135,8 +138,9 @@
   function parcelPopup(q, lat, lon) {
     if (!P) return "";
     const nm = q.nm != null ? q.nm : P.s[q.n] || "", s = P.src[q.src] || [], [ds, pub, lic, asof, terms] = s;
-    return `<div class="pp lp"><strong>${q.pb ? swatch("pb") + PUB.t : swatch(3) + "Private land"}</strong><div class="dw">` +
-      `${q.pb ? "Public access not recorded: check with the owner" : "Ask the owner"} before you fish or cross it</div><table>` +
+    const site = siteNote(lat, lon), ask = q.pb ? "Public access not recorded: check with the owner" : "Ask the owner";
+    return `<div class="pp lp"><strong>${q.pb ? swatch("pb") + PUB.t : swatch(3) + "Private land"}</strong>${site}<div class="dw">` +
+      `${site ? "Beyond the site: " + ask[0].toLowerCase() + ask.slice(1) : ask} before you fish or cross it</div><table>` +
       row("Owner", nm ? esc(nm) : `<span class="dm">Withheld by law at the owner's request</span>`) +
       row("Source", `${esc(ds)} (${esc(pub)})${asof ? ", as of " + esc(asof) : ""}` +
                     `<div class="dm">${terms ? `<a href="${esc(terms)}" target="_blank" rel="noopener">${esc(lic)} ↗</a>` : esc(lic)}</div>`) +
@@ -287,6 +291,7 @@
   // ---- the 3D map (MapLibre): empty sources filled on first use; returns the overlay entry's layers and loader ----
   window.landMaplibre = function (map, D3) {
     if (!((D3 || {}).lbl || {}).land) return null;
+    MAP = map; MD = D3;
     const by = vals => ["match", ["get", "c"], 0, vals[0], 1, vals[1], 2, vals[2], vals[3]];
     const pub = col => ["case", ["has", "pb"], col, FLAG];
     const none = () => ({type: "FeatureCollection", features: []});

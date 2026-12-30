@@ -72,8 +72,8 @@ def listed_as(r):
     return None
 
 
-def holdings(crs, folder):
-    """PAD-US as this map's land layer read it (11c_land.py's newest kept copy in `folder`), the closed military and watershed land of it."""
+def padus(folder):
+    """PAD-US as this map's land layer read it: the features of 11c_land.py's newest kept copy in `folder` (in the map's CRS), or None."""
     kept = []
     for p in glob.glob(f"{folder}/land-*.json.gz"):
         with gzip.open(p, "rt") as f:
@@ -83,7 +83,14 @@ def holdings(crs, folder):
     if not kept:
         return None
     with gzip.open(max(kept)[1], "rt") as f:
-        feats = json.load(f)["data"]
+        return json.load(f)["data"]
+
+
+def holdings(crs, folder):
+    """The closed military and watershed land of the kept PAD-US."""
+    feats = padus(folder)
+    if feats is None:
+        return None
     rows = [(t, shapely.geometry.shape(f["geometry"])) for f in feats if f.get("geometry") and (t := listed_as(f["properties"]))]
     return gpd.GeoDataFrame({"t": [t for t, _ in rows]}, geometry=[g for _, g in rows], crs=crs)
 

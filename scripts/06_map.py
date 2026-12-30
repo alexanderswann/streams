@@ -1,7 +1,7 @@
 """Combine every scored region into one interactive Leaflet map plus merged CSV/GPX exports.
 Hillshades stay as separate PNGs next to the map (output/<region>/hillshade.png) to keep the HTML small."""
 import json, os, re, colorsys, shapely, numpy as np, pandas as pd, geopandas as gpd, folium
-from html import escape as hesc
+from html import escape as hesc, unescape as hunesc
 from branca.element import MacroElement, Template
 import shapely.ops
 from geomutil import xy_points
@@ -29,7 +29,7 @@ LBL = dict(
                                         and os.path.exists(f"{os.path.dirname(MAP_OUT)}/{k_}/stream_map.html"))],
     flow="TNC Natural Flows model" if has("tnc_flows") else "NHDPlus mean flow × this area's gauge records",
     falls="Waterfalls &amp; swimming holes: known (OSM, USGS, " + ("CDFW surveys, " if has("cdfw_pad") else "")
-          + "guidebooks), likely and possible pools",
+          + "guidebooks), and pools worked out from height and flow, which nobody has checked",
     fires="Fire perimeters since 2016 (" + ("CAL FIRE; this year's: WFIGS" if has("cal_fire") else "NIFC, WFIGS") + ", BAER)",
     fire_src="CAL FIRE" if has("cal_fire") else "NIFC",
     trout_waters="CDFW Wild / Heritage Trout Waters" if CA else "Trout waters (state designations, brook trout patches)",
@@ -43,10 +43,11 @@ LBL = dict(
             + " · PRISM Group, Oregon State University"
             + (" · NOAA Regional Climate Centers (ACIS) · EPA StreamCat" if WATER_SUMMERS != "off" else "")
             + " · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
-from scoring import attach, attach_barriers, score, written_over, SIDE_NHD, SIDE_BELOW, THIS_YEAR
+from scoring import attach, attach_barriers, score, written_over, CLASS_LIFT, SIDE_NHD, SIDE_BELOW, THIS_YEAR
 import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
+import roadclosures      # what a closure says of its own road (roadclosures.tell)
 import closedwaters      # land closed to entry: said near the top of a card, and no way in offered (closedwaters.py)
 import soils         # the soil under each reach (11g_soils.py)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
@@ -57,6 +58,7 @@ import brookpatches  # what the cards say of the brook trout patches (EBTJV's 20
 import chemistry     # the water: the pH read in it, creeks too acid for trout, what the states list creeks for (chemistry.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
 import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
+import pages         # map_score.js as the pages carry it (score_js)
 
 done = [r for r in REGIONS if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
 read = lambda name: pd.concat([gpd.read_file(f"{MAP_OUT}/{r}/{name}") for r in done], ignore_index=True)
@@ -92,8 +94,9 @@ LBL["credits"] += " · " + SENTINEL_CREDIT
 # road closures from 07_road_closures.py (optional; re-run that script to refresh)
 closures = gpd.read_file(f"{MAP_OUT}/road_closures.gpkg") if os.path.exists(f"{MAP_OUT}/road_closures.gpkg") else None
 gated = gpd.read_file(f"{MAP_OUT}/gated_roads.gpkg") if os.path.exists(f"{MAP_OUT}/gated_roads.gpkg") else None
-closures, gated = areaclip.cut(closures), areaclip.cut(gated)
-# the agencies' gates and gated roads (closuretable.py, 2026-12-10) are a layer of their own, not today's closures
+closures, gated = roadclosures.tell(areaclip.cut(closures)), areaclip.cut(gated)
+# the agencies' gates and gated roads (closuretable.py, 2026-12-10) are not today's closures: the closed ones cut the roads in the times
+# (08_hike.py, 09_drive.py); one open part of the year is said where a way in starts on its road (accesssites.starts, below)
 agate = None
 if closures is not None and "gate" in closures and closures.gate.fillna("").ne("").any():
     _g = closures.gate.fillna("").ne("")
@@ -666,6 +669,8 @@ def approach(r):
         bits.append(f"Drive {r.drive_min:.0f} min ({mi(r.drive_km)}) from {HOME['label']}")
     if isinstance(r.th_road, str):
         bits.append(f"park at {r.th_road}")
+    elif isinstance(getattr(r, "th_near", None), str):       # (Beech Creek's card named no road to park by)
+        bits.append(f"park by an unnamed road near {r.th_near}")
     k_ = _route_key(r)
     steps = approach_routes.access_steps(LEGS.get(k_), r.bike_min, r.walk_min) if k_ else None
     RIDE_, WALK_ = approach_routes.RIDE, approach_routes.WALK
@@ -731,7 +736,7 @@ for d_ in (s_ll, kp_ll):
     at_ = d_.shut.notna().to_numpy()
     d_["shut_park"] = False
     if at_.any() and "th_lat" in d_:
-        if _ways is None:
+        if _ways is None:          # (the starts below ask it too)
             _ways = closedwaters.ways(*[gpd.read_file(f"{SHARED}/{f_}.gpkg").to_crs(CRS) if os.path.exists(f"{SHARED}/{f_}.gpkg") else None
                                         for f_ in ("access_roads", "trails")], _closed)
         th_ = gpd.GeoSeries(gpd.points_from_xy(d_.th_lon[at_], d_.th_lat[at_]), crs=4326).to_crs(CRS).values
@@ -761,10 +766,47 @@ if s_ll.shut.notna().any() or kp_ll.shut.notna().any():
 for t_, i_ in s_ll.reset_index(drop=True).groupby("shut").groups.items():
     print(f"closed to entry: {len(i_):,} reaches, {_len[i_].sum():,.1f} mi ({_len[i_][s_ll.fish_score.to_numpy()[i_] >= 75].sum():,.1f} "
           f"of them scoring 75 and over), {int(s_ll.shut_park.to_numpy()[i_].sum())} with parking outside on a public road or trail; {t_}")
-kp_ll.drop(columns="geometry").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
+# ---- the places people are sent to (accesssites.py): the access sites, trailheads and parking of 02e_access.py with what their agencies say of
+# them today (accesswords.py, read by 11c_land.py: closed and why, season, fee, whose site), one mark a place; what a way in's start says of
+# itself (a closed site, a seasonal gate, a road without a name); and the orders that close an area, on the cards of what lies in it: "oc", the
+# places of their rules in LBL["orders"], which the page says are in force while they are (map_places.js)
+import accesssites, accesswords, placerules
+_said_p, _pk_p, PLACES = f"{MAP_OUT}/context/access_words.json", f"{SHARED}/parking_trailheads.gpkg", None
+_rows_a = accesswords.table()
+if os.path.exists(_pk_p):
+    if not os.path.exists(_said_p):
+        print("NOTE no context/access_words.json (11c_land.py): the places' cards have 02e's few words only")
+    PLACES = accesssites.clean(areaclip.cut(gpd.read_file(_pk_p)), json.load(open(_said_p, encoding="utf-8")) if os.path.exists(_said_p) else None, CRS, MAP_OUT, _rows_a)
+_named_roads = gpd.read_file(f"{SHARED}/access_roads.gpkg", columns=["name"]) if os.path.exists(f"{SHARED}/access_roads.gpkg") else None
+def _shut_land(pts):
+    """The closed area each point (in CRS) lies in, off the public roads and trails through it, or None: nobody is sent there (accesssites.shut_land)."""
+    global _ways
+    if _closed and _ways is None:
+        _ways = closedwaters.ways(*[gpd.read_file(f"{SHARED}/{f_}.gpkg").to_crs(CRS) if os.path.exists(f"{SHARED}/{f_}.gpkg") else None for f_ in ("access_roads", "trails")], _closed)
+    return accesssites.shut_land(pts, _closed, _ways)
+if PLACES is not None and _closed:
+    print(f"places inside land closed to the public: {accesssites.in_shut_land(PLACES, CRS, _shut_land)}")
+_starts = lambda d_: accesssites.starts(d_, PLACES, CRS, _named_roads, None if agate is None else agate[agate.gate == "season"], _shut_land if _closed else None)
+for d_, w_ in ((s_ll, "reaches"), (kp_ll, "drops")):
+    n_ = _starts(d_)
+    print(f"ways in, {w_}: {n_[0]:,} start at a closed place, {n_[3]:,} in closed land, {n_[1]:,} on a road with a seasonal gate, {n_[2]:,} on a road without a name, now by the nearest named one")
+_order_areas = accesssites.orders(CRS, f"{SHARED}/closure_areas.gpkg", orders, str(json.load(open(f"{MAP_OUT}/road_closures.json"))["fetched"])[:10] if os.path.exists(f"{MAP_OUT}/road_closures.json") else None)
+_lands = accesssites.on_land(MAP_OUT, _rows_a, CRS)          # rules of a piece of land: by reservation only, ten anglers at a time
+_order_areas += [(accesssites.rule({**x_["w"], "d": placerules.when(x_["read"])}), g_) for x_, g_ in _lands if x_["kind"] != "permit"]
+if PLACES is not None:
+    print(f"places on land that asks everyone for a license, a pass or a permit: {accesssites.land_permits(PLACES, _lands, CRS)}")
+LBL["orders"] = [r_ for r_, _ in _order_areas]
+order_of = lambda geoms: accesssites.within(geoms, _order_areas)      # (in CRS)
+s_ll["oc"], kp_ll["oc"] = pd.Series(order_of(s_ll.geometry.to_crs(CRS).values), index=s_ll.index, dtype=object), pd.Series(order_of(kp_ll.geometry.to_crs(CRS).values), index=kp_ll.index, dtype=object)
+for r_, i_ in accesssites.on_creeks(s_ll["name"].tolist(), s_ll.geometry.to_crs(CRS).values, _rows_a, CRS):
+    LBL["orders"].append(r_)
+    s_ll.loc[s_ll.index[i_], "oc"] = [f"{o_},{len(LBL['orders']) - 1}" if isinstance(o_, str) else str(len(LBL["orders"]) - 1) for o_ in s_ll.oc.iloc[i_]]
+if LBL["orders"]:
+    print(f"closed areas and rules on the creeks: {len(LBL['orders'])}, on {int(s_ll.oc.notna().sum()):,} reaches and {int(kp_ll.oc.notna().sum()):,} drops: " + " | ".join(r_["t"] for r_ in LBL["orders"]))
+kp_ll.drop(columns=["geometry", "oc", "th_near"], errors="ignore").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
-    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "none_alone", "acid_factor", "acid_ph", "acid_site", *chemistry.READING, "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
+    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "class_lift", "none_alone", "acid_factor", "acid_ph", "acid_site", *chemistry.READING, "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
      "gradient_pct", "len_m", "approach_med_min", "bike_med_min", "shut"] + ACCESS + CONTEXT + [c_ for c_ in ("trout_water_2024", "brook_water_2024", "trout_water_own_2024", "brook_among", "brook_among_2024", "brook_list") if c_ in s_ll] + ["q_ann_cfs", *CARDF, "elev_low_m", "lat", "lon", "rock", "carb_ws", "carb_in"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 # from here on the brook trout patches in the cards' words, the 2024 edition's (brookpatches.py); the tables above keep what the score read
@@ -1574,7 +1616,8 @@ def side_text(r, sd_, lk_):
 # water (and its gradient best to 12 %, scoring.BROOK_GRAD_TOP), w tailwater, c built channel (x 0.2), x the warm-water gate (x 0.5, scoring.warm_factor), n and a year: that year's survey took every fish and found no trout, and none are on record (x 0.7, scoring.none_factor), f native trout above a waterfall (x 1.2), e above a waterfall with no trout on record there (x 0.5; both scoring.barrier_factor); and, where they apply, B burn, H heat gate, C the water-temperature part
 # of the thermal term (where the temperature shown doesn't give it: 0 at 25 °C and up, 1 at 20 °C and under), A the
 # drainage the size term reads (where not the one shown), G the gradient (where not the one shown), N the northness
-# (where not in hundredths). The page reads the gradient from gr. Water, size, burn, heat and C carry three decimals,
+# (where not in hundredths); and, with scoring.RIVER_SCORE on, S the share of shade's and slope's weight that counts on a stream this big (where not
+# all of it) and L the state's class of trout water that closes a part of what is left to 100 (its key: troutdata.CLASSES). The page reads the gradient from gr. Water, size, burn, heat and C carry three decimals,
 # or more where that takes the page's sum off the reach's score: checked here on every drawn reach, and a reach whose
 # string still doesn't come to its score (score() changed and the page not) gets none, so no breakdown is shown wrong.
 def _fs_dec(v, d=None):
@@ -1586,16 +1629,17 @@ def _fs_dec(v, d=None):
     return t.replace("0.", ".", 1) if t.startswith(("0.", "-0.")) else t
 
 
-def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, Ac=1.0, No=1.0, Ba=1.0):
+def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, Ac=1.0, No=1.0, Ba=1.0, seen=1.0, cls=0.0):
     """The score as map_score.js works it out, operation by operation as scoring.score() does, before rounding."""
     terrain, canopy = sp / 100, min(max(cp / 100, 0.0), 1.0)
     shade = min(max((1 - (1 - terrain) * (1 - 0.8 * canopy)) / 0.45, 0.0), 1.0)
     north = min(max((nn + 0.15) / 0.30, 0.0), 1.0)
-    thermal = 0.5 * c1 + 0.35 * shade + 0.15 * north
+    thermal = 0.5 * c1 + 0.35 * shade + 0.15 * north if seen >= 1 else (1 - 0.5 * seen) * c1 + seen * 0.35 * shade + seen * 0.15 * north
     grad = min(max(1 - max(max(1 - gr, gr - (12 if brook else 8)), 0.0) / 10, 0.0), 1.0)   # scoring.BROOK_GRAD_TOP
     remote = min(max((am + bm) / 120, 0.0), 1.0)
     x = 100 * W * (0.30 * S + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * B * T * H * Ch * K * Ac * No * Ba
-    return min(max(x, 0.0), 100.0)
+    x = min(max(x, 0.0), 100.0)
+    return x + (100 - x) * (cls * W * B * H * Ch * K * Ac * No * min(Ba, 1.0)) if cls else x
 
 
 def fs_parts(s):
@@ -1617,6 +1661,8 @@ def fs_parts(s):
     BA = np.where(np.isnan(BA), 1.0, BA)
     CP, SP, NN, AM, BM = col("canopy_pct"), col("shade_pct"), col("northness"), col("approach_med_min"), col("bike_med_min")
     GR, WT = col("gradient_pct"), col("water_aug")
+    SE = np.where(np.isnan(col("t_shade")), 1.0, col("t_shade"))        # (scoring.RIVER_SCORE: neither column is there while it is off)
+    CL = s["trout_class"].where(s["trout_class"].isin(list(CLASS_LIFT))).to_numpy(object) if "class_lift" in s else np.full(len(s), None)
     A = s.area_full_km2.fillna(s.area_km2).astype(float).round(2).to_numpy()
     brook = s["brook_size"].fillna(False).astype(bool).to_numpy() if "brook_size" in s else np.zeros(len(s), bool)
     tw = s["tailwater"].notna().to_numpy() if "tailwater" in s else np.zeros(len(s), bool)
@@ -1641,6 +1687,9 @@ def fs_parts(s):
             flags.append("N" + _fs_dec(nn))
         if not np.isnan(BIG[i]) and round(float(BIG[i]), 2) != A[i]:
             flags.append("A" + _fs_dec(BIG[i], 2))
+        lift_ = CLASS_LIFT[CL[i]] if isinstance(CL[i], str) else 0.0
+        if lift_:
+            flags.append("L" + CL[i])
         wt_ = None if np.isnan(WT[i]) else float(f"{WT[i]:.1f}")
         c1_page = 1.0 if tw[i] else None if wt_ is None else min(max((25 - wt_) / 5, 0.0), 1.0)
         need_c = c1_page is None or C1[i] != c1_page
@@ -1659,8 +1708,12 @@ def fs_parts(s):
             if H[i] != 1:
                 extra.append("H" + _fs_dec(H[i], d))
                 h_ = float(extra[-1][1:])
+            seen = 1.0
+            if SE[i] < 1:
+                extra.append("S" + _fs_dec(SE[i], d))
+                seen = float(extra[-1][1:])
             x = _fs_page(float(w_), float(s_), c1, cp, sp, nn, am, bm, float(GR[i]), b_, float(T[i]), h_, float(CH[i]),
-                         float(K[i]), bool(brook[i]), float(AC[i]), float(NO[i]), float(BA[i]))
+                         float(K[i]), bool(brook[i]), float(AC[i]), float(NO[i]), float(BA[i]), seen, lift_)
             if round(x) == FS[i]:
                 out.append(" ".join([w_, s_] + head + extra))
                 break
@@ -1748,8 +1801,10 @@ props = pd.DataFrame({
     "le": [nz(v) for v in s_show.elev_low_m],
     "acc": [approach(r) for r in s_show.itertuples()],
     # land closed to entry (closedwaters.py, above): its sentence's place in LBL["shut"], and the parking outside it
-    "shut": pd.Series([shut_no(t_) for t_ in s_show.shut], index=s_show.index, dtype=object), "th": [[round(float(a_), 5), round(float(o_), 5)] if p_ is True else None
-                             for a_, o_, p_ in zip(s_show.th_lat, s_show.th_lon, s_show.shut_park)],
+    "shut": pd.Series([shut_no(t_) for t_ in s_show.shut], index=s_show.index, dtype=object), "th": [[round(float(a_), 5), round(float(o_), 5)] if p_ is True or not isinstance(t_, str) and a_ == a_ and m_ < 1 else None
+                             for a_, o_, p_, t_, m_ in zip(s_show.th_lat, s_show.th_lon, s_show.shut_park, s_show.shut, s_show.approach_min)],
+    # the start of a creek right by its road too: it has no route whose end the card's Directions could take (98,000 of 339,000 reaches had none)
+    "oc": [o_ if isinstance(o_, str) else None for o_ in s_show.oc] if "oc" in s_show else None,       # its closed areas and rules (accesssites.py)
     "sun": [" · ".join(x for x in (
                 f"{h:.1f} h direct sun mid-July ({p:.0f}% shaded by terrain)" if pd.notna(h) else "",
                 f"tree canopy {cv:.0f}%" if pd.notna(cv) else "",
@@ -2305,14 +2360,11 @@ if os.path.exists(f"{SHARED}/access_roads.gpkg"):
                 trail_labels += [dict(lab, t=nm) for lab in label_paths(ln, TRAIL_BANDS, len(nm) * 5.6 + 6)]
     print("access roads", len(r_feat), "|", r_feat.c.value_counts().to_dict())
 if os.path.exists(f"{SHARED}/parking_trailheads.gpkg"):
-    pk = gpd.read_file(f"{SHARED}/parking_trailheads.gpkg")
-    pk = areaclip.cut(pk[pk.intersects(study_ll)])
-    park_json = json.loads(gpd.GeoDataFrame(
-        {"k": pk.kind, "n": pk["name"], "u": pk.url, "no": pk.note, "fee": pk.fee, "cap": pk.capacity,
-         "p": pk.parking.fillna(False).astype(int), "src": pk.source,
-         "st": pk["status"] if "status" in pk else None,
-         "t": pk["atype"] if "atype" in pk else None, "w": pk["water"] if "water" in pk else None},   # access sites
-        geometry=pk.geometry, crs=4326).to_json(na="null", drop_id=True))
+    pk = PLACES[PLACES.intersects(study_ll)].reset_index(drop=True)
+    park_json = accesssites.features(pk, LBL)
+    for f_, o_ in zip(park_json["features"], order_of(pk.geometry.to_crs(CRS).values)):
+        if o_:
+            f_["properties"]["oc"] = o_
     print("parking / trailheads", len(pk), "|", pk.kind.value_counts().to_dict())
 print("trails", len(t_feat), "ways |", t_feat.groupby("rk").size().to_dict(), "| labels per zoom band:",
       pd.Series([l["z"] for l in trail_labels], dtype=int).value_counts().sort_index().to_dict())
@@ -2341,7 +2393,7 @@ m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_specs.
 m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_gauges.js") + "</script>"))
 m.get_root().header.add_child(folium.Element(
     "<style>" + _page_file("map_style.css") + _page_file("map_phone.css") + "</style>\n<script>"
-    + _page_file("map_phone.js") + _page_file("map_score.js") + _page_file("layer_order.js") + _page_file("map_routes.js")
+    + _page_file("map_phone.js") + pages.score_js() + _page_file("layer_order.js") + _page_file("map_routes.js")
     + _page_file("map_drainages.js") + _page_file("map_land.js") + "</script>"))
 # the web app and its offline copy (weblib.py, web/offline.js: "Save for offline" in the layer panel)
 m.get_root().header.add_child(folium.Element(weblib.head("../")))
@@ -2351,7 +2403,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "hw", "hf", "shut", "th"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "hw", "hf", "shut", "th", "oc"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))
@@ -2520,7 +2572,104 @@ for c in ("note", "kind", "url"):     # ranges scored before 02f_known_falls.py 
 # names and notes quoted from the sources keep their words, with feet (or miles) in brackets after each metric figure:
 # CDFW's surveyors write "2.5 meters [8.2 ft] wide by 2.5 feet high" (units.py)
 known_falls["name"] = known_falls.name.map(imperial_text)
-known_falls["note"] = known_falls.note.map(imperial_text)
+known_falls["note"] = known_falls.note.map(lambda n_: hunesc(imperial_text(n_)) if isinstance(n_, str) else n_)      # ("Lohr&#039;s Falls")
+# What the sources say of each besides its rules (fallnotes.py): a survey's figure that is a length and no height, a survey's code or remark that
+# stands where a name should, a swimming area for non-swimmers (no swimming hole: not drawn), and its height: hm, hs (below) and what goes with it
+import fallnotes
+known_falls = known_falls[[not (fallnotes.no_swim_name(n_) and k_ == "swimming hole") for n_, k_ in zip(known_falls.name, known_falls.kind)]]
+_said = [fallnotes.own_words(n_) for n_ in known_falls.note]
+_named = [fallnotes.name_of(n_, s_) for n_, s_ in zip(known_falls.name, known_falls.src)]
+known_falls["name"] = [n_ or (fallnotes.unnamed(k_, w_) if w_ else None) for (n_, w_), k_ in zip(_named, known_falls.kind)]
+known_falls["note"] = [" ".join(filter(None, [f"Surveyed as \"{w_}\"." if w_ else None, n_ if isinstance(n_, str) else None])) or None for (n_, _), (_, w_) in zip(_said, _named)]
+known_falls["kind"] = ["barrier to fish" if n_ == fallnotes.NO_FALL else k_ for n_, k_ in zip(known_falls.name, known_falls.kind)]          # (no height, no guessed pool)
+_kf_m = known_falls.geometry.to_crs(EPSG).values
+_matched = kp_ll[kp_ll.status == "matches mapped waterfall"]
+# a listed fall's lidar step (05f_falls.py's falls_known_lidar.csv: the step at the fall's own point on the creek's lidar
+# bed), its height where no source gives one: hs "d", the drop lidar measures there on the steepest 65 ft of creek (no longer
+# the 10 m step's drop over its whole run, 1.6 x a guide's height on 307 listed falls)
+_kl_p = f"{MAP_OUT}/falls_known_lidar.csv"
+_kl = pd.read_csv(_kl_p) if os.path.exists(_kl_p) else pd.DataFrame()
+_near_at = lambda lon, lat: shapely.STRtree(gpd.GeoSeries(gpd.points_from_xy(lon, lat), crs=4326).to_crs(EPSG).values) if len(lon) else None
+_kl_t = _near_at(_kl.lon, _kl.lat) if len(_kl) else None
+_mt = shapely.STRtree(_matched.geometry.to_crs(EPSG).values) if len(_matched) else None
+_oh = fallnotes.osm_heights(SHARED)
+_oh_t = _near_at([o_[0] for o_ in _oh], [o_[1] for o_ in _oh]) if _oh else None
+
+
+def nearest(tree, p_, within):
+    """The number of the tree's point nearest p_ within that many metres, or None."""
+    near = tree.query(p_, predicate="dwithin", distance=within) if tree is not None else []
+    return near[np.argmin(shapely.distance(p_, tree.geometries[near]))] if len(near) else None
+
+
+def fall_height(p_, note, src):
+    """(height in m or None, hs, the whole drop in words where lidar shows the creek falling well beyond that steepest step)."""
+    hm, k_ = fallnotes.listed_height(note), nearest(_kl_t, p_, 30)
+    if hm:
+        return hm, "l", None
+    o_ = nearest(_oh_t, p_, 40) if "OpenStreetMap" in str(src) else None
+    whole = float(max(_kl.h_m.iloc[k_], _kl.htot_m.iloc[k_])) if k_ is not None else None
+    hm = fallnotes.osm_height(*_oh[o_][2:], whole) if o_ is not None else None
+    if hm:
+        return hm, "l", None
+    if k_ is not None:
+        r_ = _kl.iloc[k_]
+        more = r_.htot_m >= 1.3 * r_.h_m and r_.htot_m - r_.h_m >= 1.5
+        return float(r_.h_m), "d", f"Lidar shows the creek dropping {ft(r_.htot_m)} over {ft(r_.len_m)} in all." if more else None
+    m_ = nearest(_mt, p_, 150)
+    return (float(_matched.drop_m.iloc[m_]), "t", None) if m_ is not None else (None, "", None)
+
+
+_kf_h = [fall_height(p_, n_, s_) if (k_ or "waterfall") in ("waterfall", "cascade") else (None, "", None)
+         for p_, n_, s_, k_ in zip(_kf_m, known_falls.note, known_falls.src, known_falls.kind)]
+# falls that are no longer there: a source says so, or a big river is flat water around a listed fall that has no height from anyone
+_num_of = lambda c_: pd.to_numeric(s_show[c_], errors="coerce").to_numpy(float) if c_ in s_show else np.full(len(s_show), np.nan)
+_flat = fallnotes.flat(_kf_m, _rg, _num_of("elev_m"), _num_of("elev_low_m"), _num_of("len_m"), np.fmax(_num_of("area_full_km2"), _num_of("area_km2"))) if len(known_falls) else []
+_gone = [fallnotes.gone(n_, m_) or (fallnotes.FLAT if f_ and h_[0] is None and k_ in ("waterfall", "cascade") and fallnotes.falls_name(m_) else None)
+         for n_, m_, f_, h_, k_ in zip(known_falls.note, known_falls.name, _flat, _kf_h, known_falls.kind)]
+# A place with a rule (placerules.py: private land, no swimming, closed), said first on its card with whose word it is and the
+# day it was read: it stays on the map as a waterfall, never as a place to swim, and no way in is given where nobody may go in
+import placerules
+_rule_areas = placerules.outlines(EPSG, f"{SHARED}/closure_areas.gpkg", orders, str(_rc["fetched"])[:10] if _rc else None)
+_rule_rows = placerules.table()
+_rule_at = lambda pts: placerules.for_falls([None] * len(pts), [None] * len(pts), [None] * len(pts), [None] * len(pts), pts, EPSG, areas=_rule_areas)
+_kf_rule = placerules.for_falls(known_falls.name.tolist(), known_falls.note.tolist(), known_falls.src.tolist(), known_falls.url.tolist(), _kf_m, EPSG,
+                                _rule_rows, placerules.saved_marks(SHARED), _rule_areas, placerules.curated(), placerules.open_land(CRS, f"{SHARED}/netcache", EPSG))
+_kf_rule = [placerules.stricter(r_, g_ and placerules.row("gone", *g_)) for r_, g_ in zip(_kf_rule, _gone)]
+# what its card says beside that (nb): a place only roughly known, how long a stretch of cascades is, lidar's whole drop, the skill a guide asks for
+_rough = fallnotes.swimholes_rough(SHARED)
+_rough_t = _near_at([o_[0] for o_ in _rough], [o_[1] for o_ in _rough]) if _rough else None
+_skill = placerules.also(known_falls.name.tolist(), _kf_m, EPSG, _rule_rows)
+
+
+def fall_words(p_, note, src, ft_, whole, skill, rule, gone_):
+    r_ = nearest(_rough_t, p_, 15) if "swimmingholes.org" in str(src) else None
+    return " ".join(filter(None, [gone_[0] if gone_ and rule["k"] != "gone" else None, _rough[r_][2] if r_ is not None else fallnotes.rough_note(note), f"A stretch of cascades about {ft_:,.0f} ft long, not one fall of that height." if ft_ else None, whole,
+                                  skill if not (rule and rule["k"] in placerules.NO_SWIM) else None])) or None
+
+
+known_falls["nb"] = [fall_words(*a_) for a_ in zip(_kf_m, known_falls.note, known_falls.src, [f_ for _, f_ in _said], [h_[2] for h_ in _kf_h], _skill, _kf_rule, _gone)]
+known_falls["rule"] = pd.Series(_kf_rule, index=known_falls.index, dtype=object)
+known_falls["note"] = [placerules.unsaid(n_) if r_ and r_["k"] in placerules.NO_SWIM else n_ for n_, r_ in zip(known_falls.note, _kf_rule)]
+known_falls["kind"] = [placerules.spoken(k_) if r_ and r_["k"] in placerules.NO_SWIM else k_ for k_, r_ in zip(known_falls.kind, _kf_rule)]
+
+
+def rule_no(r_):
+    """A rule's place in LBL["fall_rules"], which the pages read (map3d.html shutLine)."""
+    said = LBL.setdefault("fall_rules", [])
+    if r_ not in said:
+        said.append(r_)
+    return said.index(r_)
+
+
+def ruled(info, r_):
+    """A fall's, find's or drop's numbers with its rule (ru), and without the way in where nobody may go in. Land closed to entry (shut) says so already."""
+    if not r_ or "shut" in info:
+        return info
+    return {**{k_: v_ for k_, v_ in info.items() if r_["k"] not in placerules.NO_WAY or k_ not in ("th", "ap", "dr")}, "ru": rule_no(r_)}
+
+
+no_swim = lambda info, r_: "shut" in info or bool(r_) and r_["k"] in placerules.NO_SWIM
 def fall_label(r):
     """A known fall's name, or for one without a name what it is: "waterfall", or "swimming hole" for the unnamed creek
     pools and swimming spots 02f_known_falls.py keeps since 2026-11-23."""
@@ -2534,8 +2683,8 @@ def fall_html(r):
     kind_ = r.kind if isinstance(r.kind, str) and r.kind not in ("", "waterfall", nm_) else ""
     note = r.note if isinstance(r.note, str) and r.note else ""
     url = r.url if isinstance(r.url, str) and r.url.startswith("http") else ""
-    return (f"<b>{hesc(nm_)}</b>" + (f" · {hesc(kind_)}" if kind_ else "") + f"<br><span style='color:#6b7280'>{hesc(r.src)}</span>"
-            + (f"<br>{hesc(note)}" if note else "")
+    return (f"<b>{hesc(nm_)}</b>" + (f" · {hesc(kind_)}" if kind_ else "") + (f"<br>{placerules.html(r.rule)}" if r.rule else "") + f"<br><span style='color:#6b7280'>{hesc(r.src)}</span>"
+            + (f"<br>{hesc(r.nb)}" if isinstance(r.nb, str) else "") + (f"<br>{hesc(note)}" if note else "")
             + (f"<br>{see_link(r.creek, r.geometry.y, r.geometry.x)}" if isinstance(r.creek, str) else "")
             + (f"<br><a href='{hesc(url)}' target='_blank'>Source page ↗</a>" if url else ""))
 known_falls["creek"] = [fall_creek(n_, p_, round(g_.y, 5), round(g_.x, 5)) for n_, p_, g_ in
@@ -2552,10 +2701,14 @@ kf.add_to(m)
 # fall gets what the map page draws and lists it by (map3d.html "falls", map_shell.js fall card and list):
 #   ic  its icon: "swim" a known swimming hole (02f's kind: swimming hole, potholes); "likely" a likely plunge pool (a
 #       waterfall or cascade of SWIM_H or more on a creek of SWIM_KM2 or more that flows all summer); "cascade"
-#       (cascades, rapids, gorges); "fall";
-#   hm, hs  its height in metres: "l" as its source's note gives a fall's height ("40-ft fall", "40 feet high"), else
-#       "t" the drop of the terrain step matched to it (drops: "matches mapped waterfall"), which is the drop over the
-#       step's whole run, shown as "≈ ft drop", never as the fall's height;
+#       (cascades, rapids, gorges); "fall". A place with a rule against it (placerules.py) is never "swim" or "likely";
+#   ru  its rule's place in LBL["fall_rules"], shut its sentence's on land closed to entry: first on its card;
+#   hm, hs  its height in metres (fall_height, above): "l" as its source gives a fall's height ("40-ft fall", "40 feet high",
+#       OpenStreetMap's height tag), else "d" what lidar shows on the steepest 65 ft of creek there, else "t" the drop of the
+#       terrain step matched to it (drops: "matches mapped waterfall"), which is the drop over the step's whole run; d and t
+#       are shown as "≈ ft drop", never as the fall's height;
+#   nb  what else its sources say of it, in a line above the rest (fallnotes.py): falls that are gone, where a stricter rule stands first; an approximate place, a stretch of cascades
+#       and how long it is, lidar's whole drop, the swimming skill a guide asks for;
 #   lb  its label (name, height), rk its rank where icons crowd (taller, swimming, more sources, named first);
 #   and from the creek it lies on (the nearest drawn reach within FALL_REACH_M), for its card: cr the creek's name,
 #   akm its drainage (km²), wc its summer flow, th its approach route's trailhead [lat, lon] (Directions), ap the
@@ -2563,23 +2716,6 @@ kf.add_to(m)
 # The unmapped finds (unmapped, below) beside them; fs_list (map3d_core.js): every one in a few numbers, for the
 # sheet's list (map_shell.js).
 SWIM_H, SWIM_KM2, FALL_REACH_M = 6 / FT_PER_M, 1 / 0.386102, 120      # one pool rule for known and unmapped: 6 ft, 1 sq mi (the user, 2026-12-01)
-_HEIGHT = [re.compile(r"(\d+(?:\.\d+)?)[- ](?:ft|foot|feet)[- ](?:tall |high |double |triple |two-tiered |tiered )?"
-                      r"(?:fall|falls|waterfall|cascade|cascades|drop|slide|plunge)\b", re.I),
-           re.compile(r"(\d+(?:\.\d+)?)\s?(?:ft|foot|feet) (?:high|tall)\b", re.I),
-           re.compile(r"\b(?:drops?|falls|plunges) (?:about |some |nearly )?(\d+(?:\.\d+)?)\s?(?:ft|feet)\b", re.I)]
-_HEIGHT_M = re.compile(r"(\d+(?:\.\d+)?)\s?(?:m|meters?|metres?) (?:high|tall)\b", re.I)
-
-
-def listed_height(note):
-    """A fall's height in metres as its source's note writes it, or None."""
-    if not isinstance(note, str):
-        return None
-    for rx in _HEIGHT:
-        m_ = rx.search(note)
-        if m_:
-            return float(m_.group(1)) / FT_PER_M
-    m_ = _HEIGHT_M.search(note)
-    return float(m_.group(1)) if m_ else None
 
 
 def near_reach(pts):
@@ -2613,49 +2749,35 @@ def height_text(hm, hs):
     return "" if hm is None else (ft(hm) if hs == "l" else "≈" + ft(hm) + " drop")
 
 
-_kf_m = known_falls.geometry.to_crs(EPSG).values
 _kf_reach = near_reach(_kf_m)
 _shut_at = lambda pts: [a_ and a_["t"] for a_ in closedwaters.inside(gpd.GeoSeries(pts, crs=EPSG).to_crs(CRS).values, _closed)] if len(pts) else []
 _kf_shut = _shut_at(_kf_m)
-_matched = kp_ll[kp_ll.status == "matches mapped waterfall"]
-# a listed fall's lidar step (05f_falls.py's falls_known_lidar.csv: the step at the fall's own point on the creek's lidar
-# bed), its height where no source gives one: hs "d", the drop lidar measures there (no longer the 10 m step's drop over
-# its whole run, 1.6 x a guide's height on 307 listed falls)
-_kl_p = f"{MAP_OUT}/falls_known_lidar.csv"
-_kl = pd.read_csv(_kl_p) if os.path.exists(_kl_p) else pd.DataFrame()
-_kl_t = shapely.STRtree(gpd.GeoSeries(gpd.points_from_xy(_kl.lon, _kl.lat), crs=4326).to_crs(EPSG).values) if len(_kl) else None
-_mt = shapely.STRtree(_matched.geometry.to_crs(EPSG).values) if len(_matched) else None
 fall_rows, fs_list = [], {"f": [], "u": []}
+# an order that closes the area each winter, or limits cars there (accesssites.orders); one that closes it outright is the fall's rule already
+_yearly = lambda pts: [",".join(n_ for n_ in (x_ or "").split(",") if n_ and "y" in LBL["orders"][int(n_)]) or None for x_ in order_of(gpd.GeoSeries(pts, crs=EPSG).to_crs(CRS).values)] if len(pts) else []
+_kf_oc = _yearly(_kf_m)
 for i_, r in enumerate(known_falls.itertuples()):
     kind_ = r.kind if isinstance(r.kind, str) and r.kind else "waterfall"
-    info = reach_info(_kf_reach[i_], _kf_shut[i_])
-    hm, hs = None, ""
-    if kind_ in ("waterfall", "cascade"):
-        hm = listed_height(r.note)
-        hs = "l" if hm else ""
-        if hm is None and _kl_t is not None:          # the lidar step at the fall (05f_falls.py): "d"
-            near = _kl_t.query(_kf_m[i_], predicate="dwithin", distance=30)
-            if len(near):
-                hm, hs = float(_kl.h_m.iloc[near[np.argmin(shapely.distance(_kf_m[i_], _kl_t.geometries[near]))]]), "d"
-        if hm is None and _mt is not None:
-            near = _mt.query(_kf_m[i_], predicate="dwithin", distance=150)
-            if len(near):
-                hm, hs = float(_matched.drop_m.iloc[near[np.argmin(shapely.distance(_kf_m[i_], _mt.geometries[near]))]]), "t"
+    info = ruled(reach_info(_kf_reach[i_], _kf_shut[i_]), r.rule)
+    hm, hs, _ = _kf_h[i_]
     year_round = str(info.get("wc") or "").startswith("year-round")
-    ic = ("swim" if kind_ in ("swimming hole", "potholes") else
-          "likely" if kind_ in ("waterfall", "cascade") and hm and hm >= SWIM_H and (info.get("akm") or 0) >= SWIM_KM2 and year_round else
+    dry_ = no_swim(info, r.rule)
+    ic = ("swim" if kind_ in ("swimming hole", "potholes") and not dry_ else
+          "likely" if not dry_ and kind_ in ("waterfall", "cascade") and hm and hm >= SWIM_H and (info.get("akm") or 0) >= SWIM_KM2 and year_round else
           "cascade" if kind_ in ("cascade", "rapids", "gorge") else "fall")
     nm_ = fall_label(r)
     shown = nm_[0].upper() + nm_[1:]
     ns = int(r.n_src) if hasattr(r, "n_src") and pd.notna(r.n_src) else 1
-    rk = int(min((hm or 4) * FT_PER_M, 300) + {"swim": 60, "likely": 25}.get(ic, 0) + 8 * ns + (10 if nm_ not in ("waterfall", kind_) else 0))
+    rk = int(min((hm or 4) * FT_PER_M, 300) + {"swim": 60, "likely": 25}.get(ic, 0) + 8 * ns + (10 if nm_ not in ("waterfall", kind_) and not nm_.endswith(", unnamed") else 0))
     hm_ = round(hm, 1) if hm else None
-    fall_rows.append({"ic": ic, "hm": hm_, "hs": hs, "rk": rk, "lb": shown + ("\n" + height_text(hm_, hs) if hm_ else ""), **info})
-    fs_list["f"].append([round(r.geometry.x, 5), round(r.geometry.y, 5), shown, ic, hm_, hs, info.get("cr"), info.get("akm"), rk, *([None, info["shut"]] if "shut" in info else [])])
+    fall_rows.append({"ic": ic, "hm": hm_, "hs": hs, "rk": rk, "lb": shown + ("\n" + height_text(hm_, hs) if hm_ else ""), "nb": r.nb if isinstance(r.nb, str) else None, "oc": _kf_oc[i_], **info})
+    fs_list["f"].append([round(r.geometry.x, 5), round(r.geometry.y, 5), shown, ic, hm_, hs, info.get("cr"), info.get("akm"), rk, *([None, info.get("shut")] if "shut" in info or "ru" in info else []), *([info["ru"]] if "ru" in info else [])])
+# (the note begins with the rule too: the exports and older pages read only the note; the card says it once, map_shell.js)
+known_falls["note"] = [f"{r_['t']} {n_}" if r_ and isinstance(n_, str) and n_ else r_["t"] if r_ else n_ for r_, n_ in zip(_kf_rule, known_falls.note)]
 X3D["falls"] = gj(known_falls[["name", "src", "note", "kind", "html", "geometry"]].assign(
     name=[fall_label(r) for r in known_falls.itertuples()], **{k_: [f_.get(k_) for f_ in fall_rows]
                                                                for k_ in ("ic", "hm", "hs", "rk", "lb", "cr", "akm", "wc", "th", "ap", "dr",
-                                                                          *(["shut"] if any("shut" in f_ for f_ in fall_rows) else []))}))
+                                                                          *(k_ for k_ in ("shut", "ru", "nb", "oc") if any(f_.get(k_) is not None for f_ in fall_rows)))}))
 # The unmapped finds (the user, 2026-12-01: "the unmapped ones are critical to include"): every drop the terrain shows
 # that no map or guide lists (drops: an unmapped waterfall-like step, short fall or cascade), drawn by the same rule as
 # the known falls (its size, its rank), with a dashed icon: "uncheck" a fall or cascade, "possible" a possible pool,
@@ -2711,7 +2833,8 @@ if FF is not None and len(_pp):
 _pools, _find_at = [], {}
 # each find's drop top (its own point), in metres: where its profile link is measured (below)
 _pp_top = gpd.GeoSeries(gpd.points_from_xy(_pp.lon, _pp.lat), crs=4326).to_crs(EPSG).values if len(_pp) else []
-for (x_, y_), r, j_, (pl_, pm_), fn_, pt_, sh_ in zip(_pp_xy, _pp.itertuples(), _pp_reach, _pp_pool, _foot_nm, _pp_top, _shut_at(_pp_top)):
+_pp_oc = _yearly(_pp_top)
+for (x_, y_), r, j_, (pl_, pm_), fn_, pt_, sh_, ru_ in zip(_pp_xy, _pp.itertuples(), _pp_reach, _pp_pool, _foot_nm, _pp_top, _shut_at(_pp_top), _rule_at(_pp_top)):
     info = reach_info(j_, sh_)
     info["cr"] = info.get("cr") or (r.stream if isinstance(r.stream, str) and r.stream else None) or fn_
     info["akm"] = round(float(r.area_km2), 2)
@@ -2729,6 +2852,10 @@ for (x_, y_), r, j_, (pl_, pm_), fn_, pt_, sh_ in zip(_pp_xy, _pp.itertuples(), 
         hm_, hs_, cf, wy, run_ = round(float(r.drop_m), 1), "t", None, None, r.run_m
         pool = hm_ >= SWIM_H and r.area_km2 >= SWIM_KM2 and str(info.get("wc") or "").startswith("year-round")
         kind_ = UNMAPPED[r.status]
+    info = ruled(info, ru_)
+    if _pp_oc[len(_pools)]:
+        info["oc"] = _pp_oc[len(_pools)]
+    pool = pool and not no_swim(info, ru_)          # (closed, or no swimming there: a drop like any other)
     ic = "possible" if pool else "uncheck"
     # where icons crowd: the surer and taller first (a high-confidence find outranks a 120 ft taller low one)
     rk = int(min(hm_ * FT_PER_M, 300) + (25 if pool else 0) + 40 * ((cf or 1) - 1))
@@ -2743,7 +2870,7 @@ for (x_, y_), r, j_, (pl_, pm_), fn_, pt_, sh_ in zip(_pp_xy, _pp.itertuples(), 
                                   "pl": pl_, "pm": pm_,
                                   "lb": ("Possible pool" if pool else "Unmapped fall") + "\n" + height_text(hm_, hs_),
                                   **info, **lk}})
-    fs_list["u"].append([round(x_, 5), round(y_, 5), "Possible pool" if pool else kind_, ic, hm_, hs_, info.get("cr"), info.get("akm"), rk, cf, *([info["shut"]] if "shut" in info else [])])
+    fs_list["u"].append([round(x_, 5), round(y_, 5), "Possible pool" if pool else kind_, ic, hm_, hs_, info.get("cr"), info.get("akm"), rk, cf, *([info.get("shut")] if "shut" in info or "ru" in info else []), *([info["ru"]] if "ru" in info else [])])
     if FF is not None and pd.notna(getattr(r, "did", np.nan)):
         _find_at[r.did] = (cf, hm_, run_)      # the drop layers' twin of this find (below): its height as the finds give it
 X3D["unmapped"] = {"type": "FeatureCollection", "features": _pools}
@@ -2788,8 +2915,13 @@ _dk_pool = gpd.GeoSeries(gpd.points_from_xy(kp_ll.pool_lon.fillna(kp_ll.lon), kp
 _dk_reach, _dk_preach = near_reach(_dk_ll), near_reach(_dk_pool)
 _kf_tree = shapely.STRtree(_kf_m) if len(_kf_m) else None
 _kf_label = [fall_label(r_) for r_ in known_falls.itertuples()]
+_hs = [h_[1] for h_ in _kf_h]
+print(f"known falls {len(known_falls):,}: height as listed {_hs.count('l'):,}, lidar's steepest step {_hs.count('d'):,}, the terrain's drop {_hs.count('t'):,}, none {_hs.count(''):,}; "
+      f"a stretch's length and no height {sum(f_ is not None for _, f_ in _said):,}; a survey's code or remark for a name {sum(n_.endswith(', unnamed') for n_ in _kf_label):,}; "
+      f"approximate places {sum('Approximate place' in str(n_) for n_ in known_falls.nb):,}; gone or under water {sum(g_ is not None for g_ in _gone):,}")
 _to_ll = lambda gs: gpd.GeoSeries(gs, crs=EPSG).to_crs(4326).values
 _drop_feats, _pool_feats, _link_feats, _off, _moved = [], [], [], 0, []
+_dk_rule, _dk_oc = _rule_at(_dk_ll), _yearly(_dk_ll)
 for k_, r in enumerate(kp_ll.itertuples()):
     j_ = _dk_reach[k_]
     top = _dk_ll[k_]
@@ -2805,6 +2937,7 @@ for k_, r in enumerate(kp_ll.itertuples()):
         i_ = _kf_tree.nearest(top)
         if shapely.distance(top, _kf_m[i_]) <= DROP_TWIN_M:
             tw_, kfn_, top_c = "f", _kf_label[i_], _kf_m[i_]
+            _dk_rule[k_] = _kf_rule[i_] or _dk_rule[k_]
     did_ = getattr(r, "did", None)
     hm_, run_ = round(float(r.drop_m), 1), r.run_m
     if tw_ is None and did_ in _find_at:          # an unmapped find: its own top on the creek, the find's height (one
@@ -2827,11 +2960,14 @@ for k_, r in enumerate(kp_ll.itertuples()):
                 link = shapely.LineString([top_c, pool_c]) if shapely.distance(top_c, pool_c) > 1 else None
             pool_ll = pool_c
     di = len(_drop_feats)
+    if _dk_rule[k_] and _dk_rule[k_]["k"] in placerules.NO_WAY:          # (its terrain data names no way in either)
+        _drop_html[r.Index] = re.sub(r"<b>Access:</b> .*?<br>", lambda _: f"<b>Access:</b> {hesc(_dk_rule[k_]['t'])}<br>", _drop_html.get(r.Index, ""))
     # the tiles keep s, c, h, lb, tw (style, label, filter); the rest comes with the tap (tiles.py)
     tp = {"s": r.status, "c": color[r.status], "h": hm_, "lb": lb_, **({"tw": tw_} if tw_ else {})}
     g_ = _to_ll([top_c])[0]
     _drop_feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(g_.x, 6), round(g_.y, 6)]},
-                        "properties": {**tp, "html": _drop_html.get(r.Index, ""), **({"shut": shut_no(r.shut)} if isinstance(r.shut, str) else {}),
+                        "properties": {**tp, "html": _drop_html.get(r.Index, ""), **ruled({"shut": shut_no(r.shut)} if isinstance(r.shut, str) else {}, _dk_rule[k_]),
+                                       **({"oc": _dk_oc[k_]} if _dk_oc[k_] else {}),
                                        "cr": r.stream if isinstance(r.stream, str) and r.stream else None,
                                        "akm": round(float(r.area_km2), 2), "run": round(float(run_), 1) if pd.notna(run_) else None,
                                        "wc": r.water_class if isinstance(r.water_class, str) and r.water_class != "no data" else None,
@@ -2861,6 +2997,11 @@ print(f"drops: {len(_drop_feats):,} on the drawn creeks ({len(_moved):,} moved o
       f"unmapped find {sum(f_['properties'].get('tw') == 'u' for f_ in _drop_feats)}; pools {len(_pool_feats):,}, "
       f"lines {len(_link_feats):,}")
 X3D["fs_list"] = fs_list
+for k_ in placerules.RANK:
+    _n = [f"{fall_label(r_)}: {r_.rule['t']}" for r_ in known_falls.itertuples() if r_.rule and r_.rule["k"] == k_]
+    if _n:
+        print(f"rules at falls, {k_}: {len(_n)}; " + " | ".join(_n[:12]) + (" ..." if len(_n) > 12 else ""))
+print("rules at unmapped finds:", sum("ru" in f_["properties"] for f_ in _pools), "at drops:", sum("ru" in f_["properties"] for f_ in _drop_feats))
 print("falls:", dict(pd.Series([f_["ic"] for f_ in fall_rows]).value_counts()), "| height listed",
       sum(f_["hs"] == "l" for f_ in fall_rows), "lidar", sum(f_["hs"] == "d" for f_ in fall_rows), "terrain",
       sum(f_["hs"] == "t" for f_ in fall_rows),
@@ -2911,26 +3052,8 @@ if closures is not None and len(closures):
                                                           "End / reopen", "Approach times", "Source"])).add_to(m)
     X3D["closures"] = gj(c_show[["road", "from", "to", "severity", "reason", "when", "start", "end", "times", "source", "geometry"]])
     X3D["closures_fetched"] = str(fetched)
-if agate is not None and len(agate):
-    a_show = agate.assign(**{c: agate[c].fillna("") for c in ("road", "reason", "times", "source")},
-                          geometry=r6(agate.geometry))
-    folium.GeoJson(a_show[["road", "reason", "times", "source", "gate", "geometry"]].to_json(),
-                   name="<span style='color:#862e9c'>▬</span> Gated roads and gates (agencies)", show=False,
-                   style_function=lambda f: {"color": "#862e9c", "weight": 4 if f["properties"]["gate"] == "closed" else 3,
-                                             "opacity": 0.85,
-                                             "dashArray": None if f["properties"]["gate"] == "closed" else "6 5"},
-                   tooltip=folium.GeoJsonTooltip(["road", "reason", "times", "source"],
-                                                 aliases=["Road", "Closed", "Approach times", "Source"])).add_to(m)
-if orders is not None and len(orders):
-    o_show = orders.assign(**{c: orders[c].fillna("") for c in ("name", "kind", "reason", "start", "end", "source")},
-                           geometry=r6(orders.geometry))
-    folium.GeoJson(o_show[["name", "kind", "reason", "start", "end", "source", "geometry"]].to_json(),
-                   name="<span style='color:#c92a2a'>▧</span> Closure orders (forests, parks)", show=False,
-                   style_function=lambda f: {"color": "#c92a2a", "weight": 2, "dashArray": "6 4", "fillColor": "#c92a2a",
-                                             "fillOpacity": 0.08},
-                   tooltip=folium.GeoJsonTooltip(["name", "kind", "reason", "start", "end", "source"],
-                                                 aliases=["Order", "Kind", "Details", "From", "Until", "Source"])).add_to(m)
-    X3D["closure_orders"] = gj(o_show[["name", "kind", "reason", "start", "end", "source", "geometry"]])
+# (The agencies' gates and the closure orders were layers of the folium map, which nobody publishes: no page drew them. The orders that close an
+# area are on the cards of what lies in it, and in the layer of restricted land, below: accesssites.orders)
 if gated is not None and len(gated) and roads_json is None:   # older runs: the access-road layer replaces this
     folium.GeoJson(gated.assign(geometry=shapely.set_precision(gated.geometry.simplify(0.0001).values, 1e-5)).to_json(),
                    name="Gated / no public vehicles (OSM)", show=False,
@@ -2968,7 +3091,7 @@ def lake_profile(name, x, y):
     return profile_link(name, ll_.y, ll_.x)
 
 
-maplakes.add(m, X3D, done, approach, profile=lake_profile)
+maplakes.add(m, X3D, done, approach, profile=lake_profile, places=PLACES, order_of=order_of, starts=_starts)
 
 # ---- context layers (11_context.py) ----
 fires = ctx("fires")
@@ -3009,6 +3132,14 @@ for name, label, style, fields in [
                        tooltip=folium.GeoJsonTooltip(fields[0], aliases=fields[1])).add_to(m)
         X3D[name] = gj(g.assign(tip=[" · ".join(str(v) for v in row if isinstance(v, str) and v)
                                      for row in g[fields[0]].itertuples(index=False)])[["tip", "geometry"]])
+# the areas an order closes, or closes each winter, in the layer of restricted land (the fire closures have their own)
+_oa = [(r_, g_) for r_, g_ in _order_areas if "Eaton Fire" not in r_["t"] and (r_["k"] == "in" or r_.get("y"))]
+if _oa:
+    _g = gpd.GeoSeries([g_ for _, g_ in _oa], crs=CRS).simplify(25).to_crs(4326)
+    _g = r6(gpd.GeoSeries([shapely.make_valid(shapely.intersection(shapely.make_valid(x_), study_ll)) for x_ in _g.values], crs=4326))
+    _fs = [f_ for f_ in gj(gpd.GeoDataFrame({"tip": [f"{r_['t']} ({r_['s']})" for r_, _ in _oa], "z": [r_.get("z") for r_, _ in _oa]}, geometry=_g.values, crs=4326))["features"] if f_["geometry"]["type"].endswith("Polygon")]
+    X3D.setdefault("cpad_restricted", {"type": "FeatureCollection", "features": []})["features"] += _fs
+    print(f"restricted land: {len(_fs)} areas closed by an order added")
 # ---- bedrock (11f_bedrock.py): the map's geologic units from the USGS State Geologic Map Compilation in a few rock
 # classes (bedrock.CLASSES), off when the map opens; the key lists the classes this map has
 if os.path.exists(f"{MAP_OUT}/bedrock.gpkg"):
@@ -3206,11 +3337,19 @@ for r in used.itertuples():
                         + (f"{r.drive_min:.0f} min / {mi(r.drive_km)} drive" if pd.notna(r.drive_min) else "no drive route")
                         ).add_to(tg)
 tg.add_to(m)
+_th_shut = accesssites.closed_near(PLACES, used.th_lon.values, used.th_lat.values, CRS) if PLACES is not None else [None] * len(used)
+if _closed:
+    _th_shut = [a_ or (b_ and b_["t"].split(":")[0].lower()) for a_, b_ in zip(_th_shut, _shut_land(gpd.GeoSeries(gpd.points_from_xy(used.th_lon, used.th_lat), crs=4326).to_crs(CRS).values))]
 X3D["trailheads"] = {"type": "FeatureCollection", "features": [
     {"type": "Feature", "geometry": {"type": "Point", "coordinates": [r.th_lon, r.th_lat]},
      "properties": {"tip": f"P · {r.th_road if isinstance(r.th_road, str) else 'road end'} · "
-                           + (f"{r.drive_min:.0f} min / {mi(r.drive_km)} drive" if pd.notna(r.drive_min) else "no drive route")}}
-    for r in used.itertuples()]}
+                           + (f"{r.drive_min:.0f} min / {mi(r.drive_km)} drive" if pd.notna(r.drive_min) else "no drive route")
+                           + (f" · ⚠ {x_}" if x_ else ""), **({"x": 1} if x_ else {})}}
+    for r, x_ in zip(used.itertuples(), _th_shut)]}
+LBL["closed_places"] = accesssites.shut_list(PLACES, LBL) if PLACES is not None else []      # for the page: a way in that starts at one says so
+if _closed:
+    LBL["closed_places"] += accesssites.shut_starts(LBL, [(float(a_), float(b_)) for d_ in (s_ll, kp_ll, used) for a_, b_ in zip(d_.th_lat.round(5), d_.th_lon.round(5)) if a_ == a_], CRS, _shut_land)
+print(f"start points: {len(used):,}, {sum(x_ is not None for x_ in _th_shut)} of them at a closed place")
 folium.Marker([HOME["lat"], HOME["lon"]], tooltip=f"Start: {HOME['label']}",
               icon=folium.Icon(color="darkblue", icon="home")).add_to(m)
 

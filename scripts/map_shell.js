@@ -681,6 +681,21 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     return (d ? `<span>${ic("car")}${mins(+d[1])} drive${d[2] ? ` (${d[2]} mi)` : ""}</span>` : "") +
       legs.map(l => `<span>${ic(l[1] === "bike" ? "bike" : "boot")}${l[1]} ${mins(+l[2])}</span>`).join("");
   }
+  // Directions to where a way in starts [lat, lon], or what stands against it: nobody may go in there today (an order), or
+  // the start is at a closed place, which is said over the button, and takes its place where it is the lot or trailhead itself
+  function goHtml(th, label, p) {
+    if (!th || window.placeSay && placeSay.noWay(p, O.D)) return "";
+    const la = +th[0], lo = +th[1], x = window.placeSay ? placeSay.closedAt(la, lo, O.D) : null;
+    return (x ? placeSay.startLine(x) : "") + (x && x.hard ? "" :
+      `<a class="sh-go" target="_blank" rel="noopener" href="${dirUrl(la, lo)}" data-ll="${la},${lo}">${ic("car")}${label}</a>`);
+  }
+  // an access site, a trailhead or a parking lot (map_places.js writes the card)
+  function placeCard(el, p, info) {
+    const c = $(".maplibregl-popup-content", el), x = $(".maplibregl-popup-close-button", c);
+    [...c.childNodes].forEach(n => { if (n !== x) n.remove(); });
+    c.insertAdjacentHTML("beforeend", placeSay.card(p, info, O.D, dirUrl, ic));
+    $(".sh-a-share", c).addEventListener("click", () => share({n: p.n}, info));
+  }
   function card(el, p, info) {
     const c = $(".maplibregl-popup-content", el), pp = $(".pp", c), tbl = pp && $("table", pp);
     if (!tbl) return;
@@ -701,11 +716,12 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (rank && !useS) hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
     const parts = [hd];
     // land closed to entry (closedwaters.py, map3d.html shutLine): first of all, and no way in, or only to the parking outside
-    const shut = $(":scope > .shut", pp);
-    if (shut) parts.push(shut);
+    // (and the closed areas and rules it lies in: map_places.js)
+    const shut = p.shut != null, noWay = shut || window.placeSay && placeSay.noWay(p, O.D);
+    parts.push(...pp.querySelectorAll(":scope > .shut"));
     // how it is now: the calendar's line for this half-month
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
-    if (cald) {
+    if (cald && !noWay) {          // (nothing to fish with now where nobody may go in)
       const b = $(":scope > b", cald), first = b ? (b.textContent + (b.nextSibling && b.nextSibling.nodeType === 3 ? b.nextSibling.textContent : "")) : "";
       const sc = +((/\((\d+)\)/.exec(first) || [])[1] || 0), tod = $("i", cald);
       const now = make("div", "sh-now " + (sc >= 55 ? "good" : sc >= 35 ? "fair" : ""));
@@ -717,13 +733,14 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       parts.push(now);
     }
     const accRow = rowOf(tbl, "Access"), t = accRow ? trip(accRow.cells[1].textContent) : "";
-    if (t) parts.push(make("div", "sh-trip", t));
+    if (t && (!noWay || shut)) parts.push(make("div", "sh-trip", t));
     const warn = ["Heat", "Fire", "Notes"].map(l => rowOf(tbl, l)).filter(Boolean);
     // of the water's quality (chemistry.py card()) what is wrong with it; the reading alone is no warning: it's in "Water"
     const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x));
     if (warn.length || bad.length) parts.push(make("div", "sh-warn", [...warn.map(r => r.cells[1].textContent), ...bad].map(x => `<div>${esc(x)}</div>`).join("")));
-    const go = make("a", "sh-go", `${ic("car")}Directions to the trailhead`); go.hidden = true; go.target = "_blank"; go.rel = "noopener";
-    if (shut && p.th) { go.lastChild.textContent = "Directions to the parking outside it"; go.href = dirUrl(+p.th[0], +p.th[1]); go.dataset.ll = `${+p.th[0]},${+p.th[1]}`; go.hidden = false; }
+    // p.th: the parking outside closed land, or where to stop for a creek right by its road (06_map.py), which has no route
+    const go = make("div", "sh-way"), th0 = typeof p.th === "string" ? JSON.parse(p.th) : p.th;
+    if (th0) go.innerHTML = goHtml(th0, shut ? "Directions to the parking outside it" : "Directions to the creek", shut ? {} : p);
     parts.push(go);
     const prof = $(":scope > a[href^='profiles.html']", pp);
     const acts = make("div", "sh-acts",
@@ -780,7 +797,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (!el.isConnected) { document.removeEventListener("route-ready", onRoute); return; }
       if (e.detail.el !== el) return;
       const r = e.detail.r, last = r && r.runs.length ? r.runs[r.runs.length - 1].ll : null, th = last && last[last.length - 1];
-      if (th) { go.href = dirUrl(th[0], th[1]); go.dataset.ll = `${+th[0]},${+th[1]}`; go.hidden = false; }
+      if (th) go.innerHTML = goHtml(th, "Directions to the trailhead", p);
       const see = $(".rts", el), rb = $(".sh-a-route", el);
       if (see) { rb.hidden = false; rb.onclick = () => see.click(); }
     };
@@ -799,7 +816,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 
   // ---- waterfalls and swimming holes (the user, 2026-12-01: option 3 of falls-swim) ----
   // A fall's card: its height (as its source gives it, or the terrain's drop, said so), the creek it's on and its size
-  // and summer flow, why it's marked for swimming (known, likely, possible), drive and walk-in times, Directions to the
+  // and summer flow, the rule there if there is one (placerules.py: private land, no swimming, closed), first of all and
+  // in place of any word of swimming, why it's marked for swimming (known, likely, possible), drive and walk-in times, Directions to the
   // trailhead of its creek's approach (only that point's coordinates), Share, its creek's profile, its source page.
   const FT = 3.28084, SQ = 0.386102;
   const FALL_COL = {fall: "#1971c2", cascade: "#4dabf7", swim: "#0c8599", likely: "#15aabf", possible: "#0c8599", uncheck: "#1971c2"};
@@ -816,17 +834,26 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const poolFt = un && Array.isArray(pl) && p.pm != null ? Math.max(5, Math.round(+p.pm * FT / 5) * 5) : null;
     if (un && Array.isArray(pl) && ic0 === "possible" && pop) {
       const ring = document.createElement("div");
-      ring.className = "pool-ring"; ring.title = "Likely pool: the drop's foot";
+      ring.className = "pool-ring"; ring.title = "Where the pool would be: the drop's foot";
       const mk = new maplibregl.Marker({element: ring}).setLngLat(pl).addTo(M);
       pop.on("close", () => mk.remove());
     }
+    // the note without what the card says elsewhere: its rule (06_map.py begins the note with it) and its other names
+    const rule = window.fallRule ? fallRule(p) : null, aka = (/(?:^| )Also called (.+?)\.(?= [A-Z][a-z]+:|$)/.exec(p.note || "") || [])[1];
+    let note = String(p.note || "");
+    if (rule && note.startsWith(rule.t)) note = note.slice(rule.t.length).trim();
+    if (aka) note = note.replace(/(?:^| )Also called .+?\.(?= [A-Z][a-z]+:|$)/, "").trim();
     const kind = String(p.kind || "waterfall").replace(/^./, m => m.toUpperCase());
     const name = String(p.name || kind).replace(/^./, m => m.toUpperCase());
     const a = p.akm != null ? +p.akm * SQ : null, aTxt = a == null ? "" : a >= 100 ? Math.round(a) : a >= 1 ? a.toFixed(1) : a.toFixed(2);
+    // a pool worked out from height and flow is no swimming place: said so, and that nobody has checked it (the user's
+    // cards sent people to swim where they mustn't, 2026-12-29)
+    const drop = hm == null ? "" : p.hs === "l" ? `the ${Math.round(hm * FT)}-ft height` : `a drop of about ${Math.round(hm * FT)} ft`;
+    const unsure = "Nobody has checked its depth, its safety or whether you may go there.";
     const swim = ic0 === "swim" ? `<b>Known swimming hole</b> · ${esc(p.src || "")}`
-      : ic0 === "likely" ? `<b>Likely plunge pool</b>: ${p.hs === "l" ? `a ${Math.round(hm * FT)}-ft ${esc(String(p.kind || "waterfall"))}` : `a ${esc(String(p.kind || "waterfall"))}`} on a creek of ${aTxt} sq mi that flows all summer`
-      : ic0 === "possible" ? `<b>Possible pool, not checked</b>: a drop of about ${Math.round(hm * FT)} ft on a creek of ${aTxt} sq mi that flows all summer` +
-        (poolFt != null ? `. The pool is likely about ${poolFt} ft below the drop's top, at its foot (the ring on the map)` : "") : "";
+      : ic0 === "likely" ? `<b>May have a pool</b>: worked out from ${drop} and a creek of ${aTxt} sq mi that flows all summer. ${unsure}`
+      : ic0 === "possible" ? `<b>May have a pool</b>: worked out from ${drop} and a creek of ${aTxt} sq mi that flows all summer` +
+        (poolFt != null ? `; it would be about ${poolFt} ft below the drop's top, at its foot (the ring on the map)` : "") + `. ${unsure}` : "";
     // how an unmapped find was found, and that nobody has checked it
     // since 05f_falls.py (2026-12-02): how sure the finder is (cf) and why (wy), in plain words
     const cf = p.cf == null ? null : +p.cf, cfTxt = {3: "High confidence", 2: "Medium confidence", 1: "Low confidence"}[cf];
@@ -835,14 +862,14 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const legs = [p.dr != null ? `<span>${ic("car")}${mins(+p.dr)} drive</span>` : "", p.ap != null ? `<span>${ic("boot")}${+p.ap > 0 ? mins(+p.ap) + " walk in" : "at the road"}</span>` : ""].join("");
     const badge = hm != null ? `<b>${Math.round(hm * FT)}</b><span>${p.hs === "l" ? "FEET" : "FT DROP"}</span>` : `<b>≋</b><span>${/swim/.test(ic0) ? "SWIM" : "FALLS"}</span>`;
     const html = `<div class="pp sh-card fall-card"><div class="sh-hd"><div class="sh-badge${un ? " un" : ""}" style="${un ? "color" : "background"}:${FALL_COL[ic0] || FALL_COL.fall}">${badge}</div>
-      <div class="sh-hx"><b class="sh-name">${esc(name)}</b><div class="dw">${name === kind ? (p.cr ? "On " + esc(p.cr) : "") : esc(kind) + (p.cr ? " on " + esc(p.cr) : "")}</div>
-      <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", hm == null ? "" : p.hs === "l" ? "height as listed" : p.hs === "d" ? "drop measured on lidar, not on the ground" : "drop from elevation data, not the fall's own height"].filter(Boolean).join(" · ")}</div></div></div>
-      ${window.shutLine ? shutLine(p) : ""}${found}${swim ? `<div class="sh-now fall-swim ${ic0}">${swim}</div>` : ""}${legs ? `<div class="sh-trip">${legs}</div>` : ""}
-      ${p.th ? `<a class="sh-go" target="_blank" rel="noopener" href="${dirUrl(p.th[0], p.th[1])}" data-ll="${+p.th[0]},${+p.th[1]}">${ic("car")}Directions to the trailhead</a>` : ""}
+      <div class="sh-hx"><b class="sh-name">${esc(name)}</b><div class="dw">${name === kind ? (p.cr ? "On " + esc(p.cr) : "") : esc(kind) + (p.cr ? " on " + esc(p.cr) : "")}</div>${aka ? `<div class="dw">Also called ${esc(aka)}</div>` : ""}
+      <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", hm == null ? "" : p.hs === "l" ? "height as listed" : p.hs === "d" ? "steepest step only (lidar), the whole fall may be higher" : "drop from elevation data, not the fall's own height"].filter(Boolean).join(" · ")}</div></div></div>
+      ${window.shutLine ? shutLine(p) : ""}${p.nb ? `<div class="sh-now fall-nb">${esc(p.nb)}</div>` : ""}${found}${swim ? `<div class="sh-now fall-swim ${ic0}">${swim}</div>` : ""}${legs ? `<div class="sh-trip">${legs}</div>` : ""}
+      ${goHtml(p.th, "Directions to the trailhead", p)}
       <div class="sh-acts"><button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>
       ${prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : ""}
       ${srcA ? `<a class="sh-act" href="${esc(srcA.getAttribute("href"))}" target="_blank" rel="noopener">${ic("info")}Source</a>` : ""}</div>
-      ${p.note ? `<div class="fall-note">${esc(p.note)}</div>` : ""}<div class="dm fall-src">${un ? "Source: USGS 3DEP elevation data (this map's own search for steps)" : "Source: " + esc(p.src || "")}</div></div>`;
+      ${note ? `<div class="fall-note">${esc(note)}</div>` : ""}<div class="dm fall-src">${un ? "Source: USGS 3DEP elevation data (this map's own search for steps)" : "Source: " + esc(p.src || "")}</div></div>`;
     [...c.childNodes].forEach(n => { if (n !== x) n.remove(); });
     c.insertAdjacentHTML("beforeend", html);
     $(".sh-a-share", c).addEventListener("click", () => share({n: name}, info));
@@ -890,7 +917,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 
   // The list in the sheet while the falls are on: Nearest (to your location once the map has it, else the map's middle),
   // Tallest and Swimming (both in view); a tap flies there and opens its card. From fs_list (06_map.py, map3d_core.js):
-  // [lon, lat, name, icon, height m, height source, creek, drainage km², rank, confidence (finds: 3 high .. 1 low), on land closed to entry (its place in lbl.shut)], known
+  // [lon, lat, name, icon, height m, height source, creek, drainage km², rank, confidence (finds: 3 high .. 1 low), on land closed to entry (its place in lbl.shut), its rule (its place in lbl.fall_rules)], known
   // falls ("f") and the unmapped finds ("u"); the tabs: Nearest, Tallest, Swimming (known, likely, possible, then by creek
   // size), Unmapped (the surest first, then the tallest).
   // the sheet open or folded (a phone) and the falls list's tab, as you left them (map3d.html keeps the rest)
@@ -924,6 +951,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       return 2 * 3958.8 * Math.asin(Math.sqrt(a)); };
     // Tallest: heights a source gives first, then the terrain's drops (a drop over a step's whole run, larger than a fall)
     const tallKey = o => (o.r[5] === "l" ? 10000 : 0) + (o.r[4] || 0);
+    const ruleOf = o => window.fallRule ? fallRule({shut: o.r[10], ru: o.r[11]}) || (o.r[10] == null ? null : {t: "Closed to the public"}) : null;
     const swimKey = o => ({swim: 3000, likely: 2000, possible: 1000}[o.r[3]] || 0) + (o.r[7] || 0) * SQ;
     function render() {
       if (!flist || flist.hidden) return;
@@ -938,8 +966,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       xs.sort(fsort === "near" ? (p, q) => p.d - q.d : fsort === "tall" ? (p, q) => tallKey(q) - tallKey(p) : fsort === "un" ? (p, q) => ((q.r[9] || 0) - (p.r[9] || 0)) || ((q.r[4] || 0) - (p.r[4] || 0))
         : (p, q) => swimKey(q) - swimKey(p));
       $(".fl-n", flist).textContent = fsort === "near" ? (here ? "from you" : "from the map's middle") : `${xs.length} in view`;
-      $(".fl-rows", flist).innerHTML = xs.slice(0, 40).map(o => `<div class="fl-r" data-l="${o.layer}" data-i="${o.i}">${icons[o.r[3]] ? `<img src="${icons[o.r[3]]}" alt="">` : ""}
-        <div><b>${esc(o.r[2])}</b>${o.r[10] == null ? "" : `<small class="warn">${esc((((O.D.lbl || {}).shut || [])[o.r[10]] || {t: "Closed to the public"}).t.split(":")[0])}</small>`}<small>${[hText(o.r[4], o.r[5]), {swim: "swimming hole", likely: "likely pool", possible: "possible pool", uncheck: "unmapped"}[o.r[3]] || "", {3: "high confidence", 2: "medium confidence", 1: "low confidence"}[o.r[9]] || "", o.r[6] || ""].filter(Boolean).map(esc).join(" · ")}</small></div>
+      $(".fl-rows", flist).innerHTML = (fsort === "swim" && xs.length ? `<div class="dm fl-say">Only a “swimming hole” is one by its source. The other pools are worked out from height and flow: nobody has checked their depth, their safety or whether you may go there.</div>` : "") + xs.slice(0, 40).map(o => `<div class="fl-r" data-l="${o.layer}" data-i="${o.i}">${icons[o.r[3]] ? `<img src="${icons[o.r[3]]}" alt="">` : ""}
+        <div><b>${esc(o.r[2])}</b>${ruleOf(o) ? `<small class="warn">${esc(ruleOf(o).t.split(/[:.]/)[0])}</small>` : ""}<small>${[hText(o.r[4], o.r[5]), {swim: "swimming hole", likely: "may have a pool, unchecked", possible: "may have a pool, unchecked", uncheck: "unmapped"}[o.r[3]] || "", {3: "high confidence", 2: "medium confidence", 1: "low confidence"}[o.r[9]] || "", o.r[6] || ""].filter(Boolean).map(esc).join(" · ")}</small></div>
         <span class="fl-d">${o.d < 10 ? o.d.toFixed(1) : Math.round(o.d)} mi</span></div>`).join("") || `<div class="dm fl-none">None in view: zoom out or move the map.</div>`;
     }
     $(".fl-tabs", flist).addEventListener("click", e => { const t = e.target.closest("[data-s]"); if (!t) return;
@@ -954,7 +982,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
         let f = M.queryRenderedFeatures({layers: [layer]}).find(q => q.id === i);
         if (!f && M.getSource("vt")) f = M.querySourceFeatures("vt", {sourceLayer: sl}).find(q => q.id === i);
         O.open(ll, M.project(ll), layer, f ? f.properties : {name: o.r[2], kind: layer === "unmapped" && o.r[3] === "possible" ? "Unmapped fall" : o.r[2],
-               ic: o.r[3], hm: o.r[4], hs: o.r[5], cr: o.r[6], akm: o.r[7], shut: o.r[10]}, f ? f.id : i);
+               ic: o.r[3], hm: o.r[4], hs: o.r[5], cr: o.r[6], akm: o.r[7], shut: o.r[10], ru: o.r[11]}, f ? f.id : i);
       });
     });
     const sync = () => { flist.hidden = !fallsOn(); home.classList.toggle("fl-on", !flist.hidden); render(); setSheet(); };
@@ -993,6 +1021,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     popped = pop;
     document.body.classList.add("pop-open");
     if (info.id === "streams") card(el, info.p, info);
+    if (/^poi-/.test(info.id) && window.placeSay && !info.p.__err) placeCard(el, info.p, info);
     if (info.id === "falls" || info.id === "unmapped") fallCard(el, info.p, info, pop);
     if (/^drop\d+$/.test(info.id) && info.p && info.p.s && !info.p.__err) dropCard(el, info.p, info);
     if (narrow()) {

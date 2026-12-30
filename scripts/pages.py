@@ -5,20 +5,29 @@ beside the pages).
 a page-only change goes live in minutes, not after the hour 06_map takes): 06_map.py wrote them at its end until then,
 and these are the same bytes. PAGE_FILES are the scripts/ files the pages are made of (tools/test_site/plan.py: a
 change to these alone needs 06p_pages, not 06_map)."""
-import html, os
+import html, os, re
 import troutcal      # map_calendar.js at the end of both pages (troutcal.add_to_pages)
 import weblib        # the pages' libraries from the site's lib/, and the web app's tags (weblib.head, weblib.localize)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HEAD_JS = ["map_filter.js", "map_specs.js", "map_gauges.js"]          # in <head>: the filters, specs, live gauges
-BODY_JS = ["map_score.js", "layer_order.js", "map_routes.js", "map_land.js", "map_tools.js",
+BODY_JS = ["map_score.js", "layer_order.js", "map_routes.js", "map_places.js", "map_land.js", "map_tools.js",
            "map_search.js",                                            # the map search (names.js: tiles.py)
            "map_shell.js"]                                             # the layout, phone first (the user's option A)
 PAGE_FILES = ["map3d.html"] + HEAD_JS + BODY_JS + ["map_calendar.js", "map_coverage.js"]
 
 
 def _page_file(f):
-    return open(os.path.join(HERE, f)).read()
+    return score_js() if f == "map_score.js" else open(os.path.join(HERE, f)).read()
+
+
+def score_js(rivers=None):
+    """map_score.js as the pages carry it: without the lines between "// <rivers" and "// rivers>" while scoring.RIVER_SCORE is "off"."""
+    if rivers is None:
+        import scoring
+        rivers = scoring.RIVER_SCORE != "off"
+    t = open(os.path.join(HERE, "map_score.js")).read()
+    return t if rivers else re.sub(r"(?ms)^ *// <rivers\n.*?^ *// rivers>\n", "", t)
 
 
 def write(map_out, title):
