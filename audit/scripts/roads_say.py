@@ -2,7 +2,7 @@
 
   drive      a drive (09_drive.py: drive_used.npz) runs LEAST_M or more along a road that access_roads.gpkg draws as closed to cars or as closed to the
              public, or that road_facts.gpkg has as not open to cars in mid-July, with no other road beside it
-  start      a way in starts on such a road (output/<map>/<range>/trailheads.gpkg, where a drive reaches it)
+  start      a way in starts on such a road, no other within 400 ft (output/<map>/<range>/trailheads.gpkg, where a drive reaches it)
   level 2    a road the Forest Service keeps for high-clearance vehicles reads "car OK when dry" or "paved" though no surface, smoothness or record of
              the Forest Service's says so
   season     a road's open dates or its OpenStreetMap condition would reach a card raw ("cars 05/01-11/30", "no @ (Nov-May)")
@@ -20,7 +20,7 @@ import roadrules as R
 
 LEAST_M = 150.0        # a drive along a closed road for less is a crossing, or a line drawn a little off
 BESIDE_M = 6.0         # the drive's own line is the road's own line, or a copy of it
-START_M = 12.0
+START_M = 125.0        # a start stands at the middle of the road cells of a 250 m square that routes leave from, so an open road this near may be the one
 ROADS = R.BIG | {f"{x}_link" for x in R.BIG} | {"unclassified", "residential", "living_street", "road", "service", "track"}
 
 
@@ -102,7 +102,7 @@ def one(area):
             if len(open_):
                 b, db, _ = near(open_)
                 o[b] = db
-            bad = a[(da < 3) & (o[a] == np.inf)]
+            bad = a[(da < 3) & np.isinf(o[a])]
             who = dict(zip(a, k))
             out += [(area, "start", shut["name"].iat[who[i]] or "(no name)", None, f"{shapely.get_x(q[i]):.0f}, {shapely.get_y(q[i]):.0f}") for i in bad]
     print(f"{area}: {len(ar):,} roads drawn, {shut.length.sum() / 1609.344:,.0f} mi closed to cars, {n_th:,} starts; found {len(out)}")
