@@ -147,7 +147,7 @@
     if (!L.wx || L.d0 < 0) return null;
     if (L.wmemo.has(c)) return L.wmemo.get(c);
     const [y, x] = where(c), W = L.wx, w = W.map(p => Math.exp(-miles(y, x, p.y, p.x) / 20)), n = L.S.wx.t.length, o = {};
-    for (const k of ["an", "ax", "r", "sun", "cl", "pr", "pp"]) {
+    for (const k of ["an", "ax", "r", "sn", "sun", "cl", "pr", "pp"]) {
       const q = o[k] = new Array(n);
       for (let j = 0; j < n; j++) {
         let a = 0, b = 0;
@@ -273,8 +273,9 @@
     const Fq = Tw * 9 / 5 + 32, wk = N.z <= -0.674 ? 0 : N.z >= 0.674 ? 2 : 1, hs = kind && !held && ot == null ? X.P.heat.sure[kind + "_" + from] : null;
     // the flow in cfs, shown and never scored: the usual x the ratio, and 8 days in 10 the real one lies in cfr (by limestone, size,
     // season and the neighbours' water; each river hidden)
-    const sq = 10 ** (X.la[i] * 0.08 - 2) * 0.386102, ucfs = usualCfs(i, x), least = ucfs != null && !site && X.qf && X.qf[i] || 0, cfs = ucfs != null && src === "near" ? Math.max(least, ucfs * 10 ** r) : null;
-    const fq = X.ql && X.ql[i] ? X.fl.range[X.qk[i]][X.fl.sq_mi.filter(v => sq >= v).length][h >= 12 && h < 20 ? 1 : 0] : null;
+    const sq = 10 ** (X.la[i] * 0.08 - 2) * 0.386102, ucfs = usualCfs(i, x), least = ucfs != null && !site && X.qf && X.qf[i] || 0, fq = X.ql && X.ql[i] ? X.fl.range[X.qk[i]][X.fl.sq_mi.filter(v => sq >= v).length][h >= 12 && h < 20 ? 1 : 0] : null;
+    // (no figure without a tested range: a creek whose own gauge is iced over, on a map without the flow files, has only its gauge's usual)
+    const cfs = ucfs != null && fq && src === "near" ? Math.max(least, ucfs * 10 ** r) : null;
     // (the springs measured above it give at least this much on every day they were visited: least)
     const cfr = cfs != null ? fq[wk].map(q => Math.max(least, q * cfs)) : null, ucfr = ucfs != null && !site && fq ? fq[1].map(q => Math.max(least, q * ucfs)) : null;
     const sure = {flow: kind && src === "near" ? X.P.sure[damp || kind !== "spring" ? kind : "ordinary"][wk].map(q => q * 10 ** r) : null, t: hs ? hs[Fq < 58 ? 0 : 1] : null};
@@ -329,13 +330,14 @@
   }
   async function wxAsk(day) {
     const p = X.D.wx, q = {latitude: p.map(a => a[0]).join(","), longitude: p.map(a => a[1]).join(","), temperature_unit: "fahrenheit", precipitation_unit: "inch",
-      timezone: "America/New_York", daily: "temperature_2m_mean,temperature_2m_max,precipitation_sum,sunshine_duration,daylight_duration,cloud_cover_mean,pressure_msl_mean"};
+      timezone: "America/New_York", daily: `temperature_2m_mean,temperature_2m_max,rain_sum,${asof ? "" : "showers_sum,"}snowfall_sum,sunshine_duration,daylight_duration,cloud_cover_mean,pressure_msl_mean`};
     q.timezone = {"-5": "America/New_York", "-6": "America/Chicago", "-7": "America/Denver", "-8": "America/Los_Angeles", "-9": "America/Anchorage"}[(cal() || {}).tz] || "auto";
     if (asof) Object.assign(q, {start_date: plus(day, -10), end_date: plus(day, 6)}); else { q.past_days = "10"; q.forecast_days = "7"; q.daily += ",precipitation_probability_max"; }
     let js = await json((asof ? ARCHIVE : FORECAST) + "?" + new URLSearchParams(q));
     if (!Array.isArray(js)) js = [js];
     const D = js.map(x => x.daily);
-    return {t: D[0].time, p: D.map(d => ({a: d.temperature_2m_mean, ax: d.temperature_2m_max, r: d.precipitation_sum, cl: d.cloud_cover_mean, pr: d.pressure_msl_mean, pp: d.precipitation_probability_max || null,
+    // (r: rain alone, in inches, which is what lifts a creek; sn: snow, as it lies)
+    return {t: D[0].time, p: D.map(d => ({a: d.temperature_2m_mean, ax: d.temperature_2m_max, r: d.rain_sum.map((v, i) => v == null ? null : v + (d.showers_sum && d.showers_sum[i] || 0)), sn: d.snowfall_sum, cl: d.cloud_cover_mean, pr: d.pressure_msl_mean, pp: d.precipitation_probability_max || null,
       sun: d.sunshine_duration.map((v, i) => v == null || !d.daylight_duration[i] ? null : v / d.daylight_duration[i])}))};
   }
   async function ask() {
@@ -560,12 +562,13 @@
     return parts.slice(0, 2).map(a => a[1]);
   }
   const inch = v => v < 0.05 ? "" : `${v.toFixed(1)} in`;
+  const falls = (r, s, of) => [[r, "rain"], [s, "snow"]].filter(a => inch(a[0] || 0)).map(a => `${inch(a[0])} ${of}${a[1]}`).join(" and ");      // "0.3 in of rain and 2.0 in of snow"
   function wxWords(R) {
     const w = R.w, j = R.j;
     if (!w) return "";
-    const past = [0, 1, 2].reduce((a, q) => a + (w.r[j - 1 - q] || 0), 0), dp = w.pr[j] != null && w.pr[j - 1] != null ? w.pr[j] - w.pr[j - 1] : null;
+    const sum3 = v => [0, 1, 2].reduce((a, q) => a + (v[j - 1 - q] || 0), 0), past = falls(sum3(w.r), sum3(w.sn), "of "), now = falls(w.r[j], w.sn[j], "of "), dp = w.pr[j] != null && w.pr[j - 1] != null ? w.pr[j] - w.pr[j - 1] : null;
     const sky = w.sun[j] == null ? "" : w.sun[j] > 0.7 ? "mostly sunny" : w.sun[j] > 0.35 ? "some sun" : "cloudy";
-    const a = [sky, w.ax[j] != null ? `high ${Math.round(w.ax[j])} °F` : "", inch(w.r[j] || 0) ? inch(w.r[j]) + " of rain today" : "no rain", inch(past) ? `${inch(past)} over the 3 days before` : ""].filter(Boolean).join(", ");
+    const a = [sky, w.ax[j] != null ? `high ${Math.round(w.ax[j])} °F` : "", now ? now + " today" : "no rain", past ? `${past} over the 3 days before` : ""].filter(Boolean).join(", ");
     return a[0].toUpperCase() + a.slice(1) + "." + (w.pr[j] != null ? ` <span class="cdm">Air pressure ${(w.pr[j] / 33.8639).toFixed(1)} in${dp == null || Math.abs(dp) < 2 ? ", steady" : dp > 0 ? ", rising" : ", falling"} (not scored).</span>` : "");
   }
   // what the flow rests on where no gauge is on the creek: how many gauges, how near, and what creeks they are on
@@ -649,8 +652,8 @@
     if (wx) rows.push(["Weather", wx]);
     // (the days ahead are worked out from the rain that is forecast: below a dam that says nothing)
     if (R.held && R.src !== "usual") rows.push(["Next", `<span class="cdm">Not known: the dam sets its water.</span>`]);
-    else if (R.w && R.src !== "usual") rows.push(["Next", days().map(([k, n]) => { const F = rate(id, k), rn = F.w.r[F.j] || 0, c = cls(F); if (F.w.r[F.j] == null) return "";
-      return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)}%)${inch(rn) ? ` · ${inch(rn)} rain` : ""}${wade(F) ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
+    else if (R.w && R.src !== "usual") rows.push(["Next", days().map(([k, n]) => { const F = rate(id, k), rn = falls(F.w.r[F.j], F.w.sn[F.j], ""), c = cls(F); if (F.w.r[F.j] == null) return "";
+      return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)}%)${rn ? ` · ${rn}` : ""}${wade(F) ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
     // (a gauge that stands here says today's flow: then only what is said for want of one goes)
     const warn = warnings(R, p), quiet = warn.wade ? "" : R.mine && quietAt(R.i, halfOf(R.day)) === 3 ? careLine(R.i, R) : quietBox(R.i, p, halfOf(R.day), V) || careLine(R.i, R), small = R.src === "near" && R.sq < 5;
     return `<div class="td-h"><i class="${high ? "qn" : q}">${high ? "–" : Math.round(R.rating) + "%"}</i><div><b>${asof ? new Date(asof + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"}) : "Today"}: ${high ? `${high} water by the gauge on this ${water(p)}` : lab + (R.src === "usual" ? ", if its flow is about usual" : "")}</b>` +

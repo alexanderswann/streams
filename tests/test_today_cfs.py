@@ -22,4 +22,22 @@ assert got(None) == {}, "a map never tested says no cfs"
 assert got(dict(gauges=14, within50=36)) == {}, "a map that fails its hidden gauges says no cfs"
 assert got(dict(gauges=3, within50=90)) == {}, "too few hidden gauges prove nothing"
 assert t.flows(f"{d}/none", a, [], 0) == {}
+# the page: a creek whose own gauge is iced over today, on a map without the flow files, has its gauge's usual flow but no tested range:
+# no figure in cfs (it stopped the whole map: Jackson, 2026-12-30, 10 of 18 gauges iced). With the files: the figure and its range
+import shutil, subprocess
+if shutil.which("osascript"):
+    m = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "map_today.js"), encoding="utf-8").read()
+    part = m[m.index("    const sq = 10 ** (X.la[i] * 0.08 - 2)"):m.index("    const sure = {flow: kind")]
+    js = """const f = (X, src) => { const i = 0, x = 23.5, h = 23, r = 0, wk = 1, site = "1", usualCfs = () => 50;
+""" + part + """    return [cfs, cfr, ucfs]; };
+    const R = [[[.5, 2], [.6, 1.5], [.5, 2]], [[.5, 2], [.6, 1.5], [.5, 2]]], fl = {sq_mi: [5, 25, 100], range: [[R, R, R, R]]};
+    JSON.stringify([f({la: [50]}, "near"), f({la: [50], ql: [1400], qk: [0], fl}, "near"), f({la: [50], ql: [1400], qk: [0], fl}, "here")])"""
+    got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
+    assert got == [[None, None, 50], [50, [30, 75], 50], [None, None, 50]], got
+    # the weather's words: snow is named as snow, and only rain goes into what lifts the creek
+    part = m[m.index("  const inch = v =>"):m.index("  function wxWords(R)")]
+    js = part + """JSON.stringify([falls(0.3, 0, "of "), falls(0, 4.9, ""), falls(0.21, 3.5, "of "), falls(null, 0.01, "of ")])"""
+    got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
+    assert got == ["0.3 in of rain", "4.9 in snow", "0.2 in of rain and 3.5 in of snow", ""], got
+    assert "precipitation_sum" not in m and "r: d.rain_sum.map(" in m
 print("ok")
