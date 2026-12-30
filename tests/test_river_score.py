@@ -106,7 +106,7 @@ m = dict(np=np, pd=pd, streamtype=streamtype, CLASS_LIFT=scoring.CLASS_LIFT)
 exec(compile(ast.Module([n for n in src if getattr(n, "name", None) in ("_fs_dec", "_fs_page", "fs_parts")], []), "06_map", "exec"), m)
 mid = dict(area_km2=120.0, area_full_km2=120.0, stream_km2=120.0, trout_class="A")
 rows = [off, a, ab, score("a", **mid), score("ab", **mid), score("ab", trout_class="red", water=0.4, trout_found=np.nan, trout_water=None, flow="intermittent"), score("ab", trout_class="II", approach_med_min=200.0, canopy_pct=70.0, northness=.3),
-        score("ab", **{**creek, "trout_class": "I"}), score("ab", **mid, dry_cfs=300.0), score("ab", **{**creek, "trout_class": None}, dry_cfs=90.0)]
+        score("ab", **{**creek, "trout_class": "I"}), score("ab", **mid, dry_cfs=300.0), score("ab", **{**creek, "trout_class": None}, dry_cfs=300.0)]
 # deep water stands in for shade (deep_cover) as far as shade counts: the whole of it on a creek, a part on a stream of 46 sq mi, nothing on a wide river
 deep_ab, deep_mid, deep_creek = score("ab", dry_cfs=5000.0), rows[8], rows[9]
 assert deep_ab.fish_score == ab.fish_score and np.isnan(deep_ab.t_deep) and score("off", dry_cfs=5000.0).fish_score > off.fish_score
