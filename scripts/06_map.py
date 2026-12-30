@@ -48,6 +48,7 @@ import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
 import roadclosures      # what a closure says of its own road (roadclosures.tell)
+import bikerules         # where bikes may go on the trails, and the published rules behind it (bikerules.py)
 import closedwaters      # land closed to entry: said near the top of a card, and no way in offered (closedwaters.py)
 import soils         # the soil under each reach (11g_soils.py)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
@@ -685,7 +686,7 @@ def approach(r):
             continue
         chk = getattr(r, "bike_check", None)     # 08_hike.py: the ride uses a fire road bikes may not be allowed on
         bits.append(f"bike {m_:.0f} min" + ("" if said else " on closed roads, fire roads or bike trails"
-                    + (f" (⚠ fire road: double-check bike access, {r.bike_check_min:.0f} min of the ride: {chk})"
+                    + (f" (⚠ double-check bike access, {f'{r.bike_check_min:.0f}' if r.bike_check_min >= 1 else 'under 1'} min of the ride: {chk})"
                        if isinstance(chk, str) else "")))
         said = True
     shut = getattr(r, "th_closed", None)
@@ -2214,7 +2215,7 @@ if os.path.exists(f"{SHARED}/trails.gpkg"):
         for k, v in (("Forest Service", "USFS"), ("National Park", "NPS"), ("California State Park", "CA State Parks")):
             if k.lower() in s.lower():
                 return v
-        return s[:40]
+        return re.sub(r"\s*\(.*\)$", "", s)        # whole (cut at 40 letters until 2026-12-30: "Virginia Department of Conservation and")
     unoff = col_("unofficial", False).fillna(False).astype(bool)
     tprops = pd.DataFrame({
         "cw": col_("closed_why"), "n": tr["name"], "k": tr.kind, "rk": tr["rank"].astype(int), "s": tr.sac_scale.map(SAC), "sf": tr.surface,
@@ -2224,7 +2225,12 @@ if os.path.exists(f"{SHARED}/trails.gpkg"):
         "u": unoff.astype(int), "of": col_("official").map(lambda v: agency(v) if isinstance(v, str) else None),
         "no": col_("trail_no"), "us": col_("uses"), "g": col_("gated"),
         "src": col_("source", "OSM").where(lambda x: x != "OSM"),
-        "b": col_("bike", "unknown"), "bw": col_("bike_why"), "mtb": col_("mtb_scale")})
+        "b": col_("bike", "unknown"), "bw": col_("bike_why"), "mtb": col_("mtb_scale"),
+        # who says the opposite, the months, the e-bikes, the published rule (its row in LBL["bike_rules"]) and what a winter trail is (bikerules.py)
+        "bo": col_("bike_odds"), "bt": col_("bike_when"), "eb": col_("ebike"), "br": col_("rule"), "wi": col_("winter")})
+    LBL["bike_rules"] = [{"s": r_["source"], "u": r_["url"], "d": r_["read"], "t": r_["words"]} for r_ in bikerules.table()]
+    if os.path.exists(f"{SHARED}/trails_read.json"):      # the day each source's copy was read (02d_trails.py)
+        LBL["trail_read"] = json.load(open(f"{SHARED}/trails_read.json"))
 else:
     tr = trails.assign(name=trails["name"].where(trails["name"] != "trail"))
     tprops = pd.DataFrame({"n": tr["name"], "k": "trail", "rk": np.where(tr["name"].notna(), 1, 3)})
@@ -2393,7 +2399,7 @@ m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_specs.
 m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_gauges.js") + "</script>"))
 m.get_root().header.add_child(folium.Element(
     "<style>" + _page_file("map_style.css") + _page_file("map_phone.css") + "</style>\n<script>"
-    + _page_file("map_phone.js") + pages.score_js() + _page_file("layer_order.js") + _page_file("map_routes.js")
+    + _page_file("map_phone.js") + _page_file("map_trails.js") + pages.score_js() + _page_file("layer_order.js") + _page_file("map_routes.js")
     + _page_file("map_drainages.js") + _page_file("map_land.js") + "</script>"))
 # the web app and its offline copy (weblib.py, web/offline.js: "Save for offline" in the layer panel)
 m.get_root().header.add_child(folium.Element(weblib.head("../")))

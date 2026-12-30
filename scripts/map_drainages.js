@@ -287,25 +287,7 @@ function initDrainageMap(map, ctrl) {
     return {color: b ? b[0] : "#ffffff", weight: tw(f) + (b ? 3.6 : 2.4),
             opacity: f.properties.cl ? 0.35 : b ? 0.85 : 0.75, lineCap: "round", lineJoin: "round"};
   };
-  const bikeLine = p => {
-    if (!p.b) return "";
-    const why = String(p.bw || "").replace(/:\s*(no bikes|open to bikes)$/i, "");
-    const lab = BIKE[p.b] ? BIKE[p.b][1] : p.b;
-    return `<span style="color:${p.b === "no" ? "#c92a2a" : p.b === "yes" ? "#2b8a3e" : "inherit"}">Bikes: ${lab}</span>` +
-      (why && why.toLowerCase() !== lab.toLowerCase() && p.b !== "unknown" ? ` <span class="dm">(${esc(why)})</span>` : "") +
-      (p.mtb ? ` · MTB difficulty S${esc(p.mtb)}` : "");
-  };
-  const ttip = window.trailTip = p => `<b>${esc(p.n || (p.k === "fire road" ? "Unnamed fire road" : "Unnamed trail"))}</b>` +
-    `<div class="dw">${p.k === "fire road" ? (p.g ? "Fire road, gated to cars" : "Fire road / dirt road") : "Trail"}` +
-    `${p.rt && p.rt !== p.n ? " · " + esc(p.rt) : ""}</div>` +
-    [p.of ? `Official trail · ${esc(p.of)}${p.no ? " #" + esc(p.no) : ""}` : "",
-     p.us ? "Open to: " + esc(p.us) : "",
-     p.g ? `USFS road ${esc(p.g)}: closed to public vehicles, open on foot` : "",
-     p.u ? "<span class='dm'>Possibly unofficial: not in agency trail data</span>" : "",
-     p.src ? "<span class='dm'>From agency records only; not in OpenStreetMap, may be faint or abandoned</span>" : "",
-     p.s ? "Difficulty: " + esc(p.s) : "", p.sf ? "Surface: " + esc(p.sf) : "",
-     p.cl ? `<span class='warn'>Closed${p.cw ? ": " + esc(p.cw) : " or private"}</span>` : "",
-     p.f && !p.u && !p.src ? "Informal or faint trail" : "", bikeLine(p)].filter(Boolean).join("<br>");
+  const ttip = window.trailTip = p => trailCard(p, window.LBL);            // a trail's card (map_trails.js)
   const bikeView = L.layerGroup();
   if (window.TRAILS) {
     const trr = r;   // drawn on the streams canvas, above the streams

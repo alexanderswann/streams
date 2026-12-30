@@ -59,7 +59,33 @@ def _code(v):
         return None
 
 
+def _tf(v):
+    s = str(v).strip().lower()
+    return "Y" if s in ("true", "yes", "y") else "N" if s in ("false", "no", "n") else None
+
+
+def _ct(r):
+    """The state's trail record: MTNBIKE is the mountain bike's column, BIKE the road bike's (National Digital Trails copies BIKE alone, so the Air Line
+    rail trail's detour said "no bikes"). Neither ticked is "L": listed for others; the state's trails are open to bikes unless posted (data/bike_rules.csv)."""
+    if _tf(r.get("PUBACCESS")) == "N":
+        return None
+    bike = "Y" if "Y" in (_tf(r.get("MTNBIKE")), _tf(r.get("BIKE"))) else "L" if "N" in (_tf(r.get("MTNBIKE")), _tf(r.get("BIKE"))) else None
+    return rec(_s(r.get("TRAILNAME")) or r.get("ROADNAME"), hike=_tf(r.get("HIKE")), bike=bike, horse=_tf(r.get("EQUESTRIAN")))
+
+
+# a source that National Digital Trails has copied: its own record goes before NDT's copy of it. {key: NDT's name for the agency}
+NDT_COPY = {"ct_deep_trails": "Connecticut Department of Energy"}
+
+
+def own_word(line, ndt_agency):
+    """Is `line` (its permanentidentifier here) the agency's own record of an NDT line that `ndt_agency` gave NDT?"""
+    who = NDT_COPY.get(str(line).split(":")[0])
+    return bool(who) and str(ndt_agency).startswith(who)
+
+
 SOURCES = [
+    T("ct_deep_trails", "CT", "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/DEEP_Trails_Set/FeatureServer/3",
+      "OBJECTID,TRAILNAME,ROADNAME,PUBACCESS,HIKE,BIKE,MTNBIKE,EQUESTRIAN", _ct, source="Connecticut Department of Energy and Environmental Protection"),
     # MassGIS' statewide trail segments: left out when prohibited (1) or private (2), planned (1) or decommissioned (3)
     T("massgis_trails", "MA", "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/TrailsSegments_ForPublishing/FeatureServer/0",
       "OBJECTID,NAME,PUBLIC_ACCESS,LIFECYCLE", lambda r: None if _code(r.get("PUBLIC_ACCESS")) in (1, 2) or
