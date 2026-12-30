@@ -2,7 +2,7 @@
 card (closed and why, the season, a fee), whose site it is and that it is open though the land around is private, one mark a place, a lake's
 closed ramps on its card, orders that close an area; and the opposite: no official public site called private, no closed place with a plain
 Directions and nothing said, nothing written where no one said anything."""
-import datetime, json, os, shutil, subprocess, sys, tempfile
+import io, contextlib, datetime, json, os, shutil, subprocess, sys, tempfile
 import geopandas as gpd, pandas as pd, shapely
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
@@ -83,6 +83,18 @@ assert all(v == v for f in F2 for v in f["properties"].values()) and [f["propert
 assert W.season("Year-round") is None and W.season("2019 Season: May 1 - Sep 1") is None and W.season("May") == "Opens in May" and W.season("July 1") == "Opens July 1"
 assert W.hours("Open 24 hours") is None and W.hours("day use only, 6:00 a.m. to 10:00 p.m").endswith("p.m.")
 # a page of closures outranks the layer that still says open, by the site's name in its own agency alone
+# a mark beside a closed site of another name says so and keeps its directions; one farther off, or with a word of its own, stays as it is
+p_ = gpd.GeoSeries([at(0)], crs=4326)[0]
+c = S.clean(pts(dict(name="Olallie Lake Day Use", kind="parking", source="RIDB (USDA Forest Service)", x=30), dict(name="Olallie Butte", kind="trailhead", source="USFS", x=900)),
+            said(dict(src="USFS", lon=p_.x, lat=p_.y, name="OLALLIE LAKE RESORT", w=dict(k="in", t="The Forest Service lists it as closed."))), CRS)
+assert c.w[0]["k"] == "care" and c.w[0]["t"] == "Olallie Lake Resort, 100 ft from here, is closed." and c.w[0]["s"].startswith("Forest Service") and c.w[0]["d"] and "k" not in c.w[1], c.w.tolist()
+# the page's "Charles D. Owen Park" is the layer's "Charles Owen Park" (Buncombe County: closed on the page, open in the layer); a name only like it is not joined, and told
+assert S.core("Charles D. Owen Park") == S.core("Charles Owen Park") == "charles owen park" and S.core("J. Verne Smith Park") != S.core("Smith Park")
+out_ = io.StringIO()
+with contextlib.redirect_stdout(out_):
+    c = S.clean(pts(dict(name="Charles Owen Park", kind="access", source="NCWRC", atype="fishing pier", x=0), dict(name="Wolf Song Ridges", kind="access", source="NCWRC", atype="boat ramp", x=9000)),
+                said(closed=[dict(src="NCWRC", name=n_, county="Buncombe", w=dict(k="in", t="Closed until further notice: hurricane damage.", s="x")) for n_ in ("Charles D. Owen Park", "Wolf Song Ridge")]), CRS)
+assert c.w[0]["k"] == "in" and "open to the public" not in (c.own_line[0] or "") and "k" not in c.w[1] and "Wolf Song Ridge (Buncombe) and Wolf Song Ridges" in out_.getvalue() and "Owen" not in out_.getvalue().split("NOTE")[1], out_.getvalue()
 c = S.clean(pts(dict(name="Penland", kind="access", source="TWRA", atype="boat ramp", x=0)), said(closed=[dict(src="NCWRC", name="Penland", county="Mitchell", w=dict(k="in", t="Closed", s="x"))]), CRS)
 assert "k" not in c.w[0], c.w[0]
 
