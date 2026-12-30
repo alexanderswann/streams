@@ -379,9 +379,7 @@ for what, read in src:
         rec = g.drop(columns="geometry").to_dict("records")
         dup = np.zeros(len(g), bool)
         for i, j in zip(*ht.query(gm, predicate="dwithin", distance=pulloffs.SAME_NAME_M)):
-            d, official = shapely.distance(gm[i], hg[j]), what != "OpenStreetMap" and hp[j]["k"] != "parking"
-            dup[i] |= d < pulloffs.SAME_M or official and (d < pulloffs.SAME_SITE_M or bool(
-                pulloffs.words(rec[i]["name"], rec[i]["water"]) & pulloffs.words(hp[j]["n"], rec[i]["water"])))
+            dup[i] |= pulloffs.on_map(rec[i], hp[j], shapely.distance(gm[i], hg[j]), what)
         for i, r in enumerate(rec):
             if creek[i] < 0:
                 c["no creek by it"] += 1; continue
