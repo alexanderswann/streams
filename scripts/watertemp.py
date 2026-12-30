@@ -1560,9 +1560,9 @@ def _own_sites(d, used, rec, left=()):
             near = (round(far, 2), who[j], round(c_ - est[j], 3), round(rel_, 4))
         rows.append((r["name"], r.lat, r.lon, r.da_km2, round(c, 3), round(rel, 4), n, len(y), min(y)[0], max(y)[0],
                      by, logger, logger or (len(y) >= 2 and near[0] is None), bool(mark), *near, r.get("water"), r.get("printed"), bool(r.get("older", False)),
-                     round(sum(v[1] * v[2] for v in y) / n, 3)))
+                     round(sum(v[1] * v[2] for v in y) / n, 3), r.source, " ".join(f"{a}:{k}:{w}" for a, k, w in y)))
     return pd.DataFrame(rows, columns=["name", "lat", "lon", "da_km2", "c", "rel", "n", "summers", "y0", "y1", "by", "logger", "use", "mark",
-                                       "logger_km", "logger_by", "logger_miss", "logger_rel", "water", "printed", "older", "read"])
+                                       "logger_km", "logger_by", "logger_miss", "logger_rel", "water", "printed", "older", "read", "source", "yrs"])
 
 
 def loggers(write=True):
