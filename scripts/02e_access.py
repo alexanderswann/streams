@@ -222,6 +222,10 @@ rd["closed_why"] = np.where(e_status.eq("Closed"), "Eaton Fire closure (LA Count
                                      np.where(e_status.eq("Closed Vehicles"), "Eaton Fire: closed to vehicles", None)))
 rd["cls"], rd["car"] = roadrules.classes(rd)
 rd["fs_paved"] = roadrules.fs_paved(rd)
+# OpenStreetMap's mappers close it and the Forest Service's vehicle map opens it: a map is printed once a year, a mapper writes down a washed-out or burned
+# road the week he meets the barrier (Clackamas River Road: "no" since October 2026). It isn't driven, and its card says both
+both_ = rd.car.eq("no") & (rd.mv_car | rd.mv_hc) & rd.closed_why.isna() & rd.cls.ne("closed") & pd.Series([roadrules.open_on(d) is not False for d in rd.open_dates], index=rd.index)
+rd.loc[both_, "closed_why"] = "OpenStreetMap has it closed to cars, the Forest Service's vehicle map open: ask before you drive it"
 drop = private | (rd.cls.eq("bike") & (bikes_barred | in_wild)) | \
     (rd.cls.eq("paved") & rd.highway.isin({"residential", "service"}))   # town streets: the basemap has them
 # a bike path is a road closed to cars only where OSM names it a road or it is a USFS road; the trail layer (02d) has
