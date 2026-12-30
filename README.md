@@ -472,7 +472,10 @@ The rules that decide what the maps show are listed with their values, code loca
    2026-11-19) link his page; the credits name any guide with 50+ falls on a map.
 5. `05_score.py` (per range): attributes, first-pass fish score, per-range exports, hillshade. Each link is measured
    on its own cells: drainage area and gradient at its second-to-last vertex (the last is the confluence cell, which
-   would give a side creek the trunk's area), stream order and elevation at its middle vertex. A link is kept when it
+   would give a side creek the trunk's area), stream order and elevation at its middle vertex. The gradient is measured
+   on the reach where it is 200 m long and falls 1 m, the terrain's error, or falls 5 m however short; else on along the
+   same creek past its ends, up to 1 km (`reachslope.py`, 2026-12-29); one that falls less there reads 0.0, "too flat
+   to measure" on the cards. A link is kept when it
    drains 1 km² or more counting the water carried to it (`crossbox.carried_km2`; `area_km2` stays its own area), so a
    river below a lake's outlet has reaches from the outlet on, and down to 0.25 km² (0.1 sq mi, 03b's channel start)
    where NHD maps the link's own line perennial or names it (`nhd_says`): a name it shares with a stream 10 times its
@@ -725,7 +728,7 @@ West Virginia DNR's). Road and trail downloads are cached for a week (`REFRESH=1
   own 1971-2000 mean (median ratio 1.00, 88% within 25%) and to 1.07 of its whole record. The velocity is at that
   flow, by NHDPlus's own formula (Jobson 1996) from the reach's flow, drainage and slope (`map_specs.js`; the Firehole
   example of the thread, 55 cfs, 33 sq mi, 2.64%, gives its 1.49 ft/s); none in a lake, and "under" on a reach the DEM
-  reads flat. The lower end is the DEM at the reach's lowest cell, where its gradient is measured to. A reach with no
+  reads flat ("slope too flat to measure"). The lower end is the DEM at the reach's lowest cell, where its gradient is measured to. A reach with no
   flow estimate shows none. On the California maps the flow below a dam is a gauge's own ("2,320 cfs mean (gauge)") or
   none ("flow set by a dam upstream"; the card's flow below dams, below). "Similar streams ›" after the specs dims the
   map's streams unlike this one and lays a yellow glow under those like it: mean annual flow within x/÷ 2 (drainage

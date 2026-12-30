@@ -11,7 +11,8 @@
 // mean annual flow from the reach's own flow, drainage and slope: streamspecs.velocity(). The flow and the velocity are
 // estimates ("about"), or a gauge measured the flow (qs "g": "2,320 cfs mean (measured)": measuredwords.py's words) or a dam sets it and the map has no
 // figure (qs "d"; both: cardflow.py); a reach with no flow figure shows neither, a reach lying in a lake no velocity, and a reach the
-// DEM reads flat (a gradient under 0.05 %, shown 0.0) its velocity as "under" what it would be at 0.05 %.
+// DEM reads flat (a gradient shown 0.0: reachslope.py, too flat to measure; 9 of 10 such reaches with lidar fall under
+// 0.15 %) says so, its velocity as "under" what it would be at 0.2 %.
 //
 // Similar streams: a button after the specs highlights the streams of the map whose specs are like this reach's, and
 // dims the rest, as a drainage picked in the legend does. A stream is like it when
@@ -33,7 +34,7 @@ window.streamSpecs = (function () {
   const feet = m => Math.round(m * FT).toLocaleString("en-US") + NB + "ft";
   const feet10 = m => (Math.round(m * FT / 10) * 10).toLocaleString("en-US");
   const has = v => v !== undefined && v !== null && v !== "" && !Number.isNaN(+v);
-  const FLAT = 0.05;                                         // %: a gradient shown 0.0 is under this
+  const FLAT = 0.2;                                          // %: a gradient shown 0.0 is under this
 
   // a creek's name on its card; for one without a name the hollow or canyon it lies in, where a state's lines tell it (statestreams.py)
   const title = p => p.n || (p.va ? `Unnamed creek in ${p.va}` : "Unnamed creek");
@@ -61,7 +62,7 @@ window.streamSpecs = (function () {
       out.push((g ? "" : "about ") + `${cfs(+p.q)}${NB}cfs mean` + (g ? " (measured)" : "") +
                (v === null ? "" : (flat ? ", under " : g ? ", about " : ", ") + fps(v)));
     } else out.push(has(p.q) ? `under 0.01${NB}cfs mean` : p.qs === "d" ? "flow set by a dam upstream" : "no flow estimate");     // (06_map.py rounds to 0.01)
-    if (has(p.gr)) out.push(flat ? `slope under ${FLAT}%` : `slope ${(+p.gr).toFixed(1)}%`);
+    if (has(p.gr)) out.push(flat ? `slope too flat to measure (under about ${FLAT}%)` : `slope ${(+p.gr).toFixed(1)}%`);
     if (has(p.o)) out.push(`order ${p.o}`);
     if (has(p.a)) out.push(sqmi(+p.a));
     const e = has(p.le) ? +p.le : null;
@@ -70,7 +71,8 @@ window.streamSpecs = (function () {
   }
   const HOW = "Mean annual flow: NHDPlus's gauge-adjusted mean (1971–2000) of the creek's NHDPlus line, or of the first one " +
     "below it, scaled to this reach's drainage; \"(measured)\": by the gauge on this creek since 2011. Velocity: at that flow, by NHDPlus's own formula (Jobson 1996), from the " +
-    "flow, drainage and slope. Slope and lower-end elevation: the 10 m elevation model along the reach.";
+    "flow, drainage and slope. Slope and lower-end elevation: the 10 m elevation model along the reach; where the reach is short or nearly level, the slope is that " +
+    "of its creek for 650 to 3,300 ft around it.";
   // the popup row; opts.like false: no "Similar streams" button (a page without the highlight: 14_portable.py)
   function row(p, opts) {
     const ref = {n: p.n || null, q: has(p.q) ? +p.q : null, gr: has(p.gr) ? +p.gr : null, le: has(p.le) ? +p.le : null,
