@@ -428,6 +428,10 @@ def read_csv(name, key):
 
 
 # contacts: the organizations' own pages, matched by organization on "kind|code|state|name|unit" (body() above)
+# what the agencies' and owners' own pages say of their land ("a State Forest Use Permit is needed from age 16"): data/access_rules.csv's rows
+# with a `land`, matched on "name @ owner" as accesssites.on_land() does, said on the land's card with the page and the day it was read
+import accesswords
+RULES, RULED = [(re.compile(r["land"]), r) for r in accesswords.table() if r.get("land")], {}
 CONTACTS = [(re.compile(r["match"], re.I), r) for r in read_csv("land_contacts.csv", "match")]
 VIEWERS = {r["geoid"]: r for r in read_csv("county_viewers.csv", "geoid")}
 ORGS, CTY, FLAGS, missing = {}, {}, {}, {}
@@ -554,6 +558,11 @@ for h, r in enumerate(pad.itertuples()):
         if k is not None:
             p["k"] = k
     p["s"] = list(SRCS).index(r.src)
+    if not military[h] and not tribal[h]:
+        said_ = f"{org_name(unit) or ''} @ {S_[p['o']] if p.get('o') is not None else ''}".lower()
+        ru_ = [RULED.setdefault(i, len(RULED)) for i, (rx, _) in enumerate(RULES) if rx.search(said_)]
+        if ru_:
+            p["ru"] = ru_
     if members[h] and not firm[h] and own[h] in PUBLIC:
         p["q"] = 1                 # filed under a public owner, and a members' club by its name: the card says both
     p["_y"] = r.typ not in NAMED and not military[h]       # land a private owner keeps (or one PAD-US doesn't name): the parcel viewer
@@ -760,7 +769,8 @@ LAND = {"built": dt.date.today().isoformat(), "src": "PAD-US 4.1 (USGS)" + netfe
         "".join(f"; {x['name']} ({x['publisher']})" for x in _xs),
         "t": list(SRCS.values()), "cpad": has("cpad"), "s": list(STRS),
         "o": [[crow[i]["name"], crow[i].get("url", ""), crow[i].get("phone", "")] for i in sorted(ORGS, key=ORGS.get)],
-        "y": [v for _, v in sorted(CTY.values())], "g": [list(k) for k in FLAGS], "f": feats}
+        "y": [v for _, v in sorted(CTY.values())], "g": [list(k) for k in FLAGS],
+        "ru": [[RULES[i][1][k] for k in ("words", "src", "url", "read")] for i in sorted(RULED, key=RULED.get)], "f": feats}
 with open(OUT + ".tmp", "w") as f:
     f.write("window.LAND=" + json.dumps(LAND, separators=(",", ":"), ensure_ascii=False) + ";\n")
 os.replace(OUT + ".tmp", OUT)

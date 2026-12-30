@@ -91,6 +91,13 @@ deep = next(s for s in landsrc.sources() if s["key"] == "ct_deep_property")
 said = lambda v: landsrc.holdings(deep, [{"PROPERTY": "Fernvale", "AV_LEGEND": v}])[0]["Pub_Access"]
 assert [said(v) for v in ("State Forest", "State Park Trail", "Water Access", "Wildlife Area", "Wildlife Sanctuary", "Fish Hatchery", "Flood Control")] == ["OA", "OA", "OA", "RA", None, None, None]
 
+# ---- what the agencies' and owners' pages say of their land, on its card: the rows' patterns, on made-up names ----
+import accesswords
+fits = lambda t: [r["name"] for r in accesswords.table() if r["land"] and re.search(r["land"], t.lower())]
+assert fits("Fernvale State Forest @ Virginia Department of Forestry") == ["Virginia's state forests"] and fits("Fernvale State Forest @ State of Fernland") == []
+assert fits("State Game Lands Number 999 @ State of Pennsylvania") == ["Pennsylvania's state game lands"] and fits("Fernvale Wildlife Management Area @ Virginia Department of Wildlife Resources")
+assert all(r["kind"] in ("in", "ask", "care", "permit", "land") for r in accesswords.table())
+
 # ---- the guard finds each of these on a map that says it wrong, and nothing on one that says it right ----
 import land_says
 S = ["Fernvale Air Force Base", "Department of Defense", "Military Land", "Fernvale Reservation", "Native American Land", "Fernvale Swim Club", "Town of Fernvale", "THOMPSON, TOWN OF"]
@@ -112,7 +119,8 @@ assert len(land_says.parcels(P)) == 1
 if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     js = open(os.path.join(HERE, "..", "scripts", "map_land.js")).read()
     LAND = {"src": "PAD-US 4.1 (USGS); Another list", "s": S + ["Yale", "State of Fernland", "Fernvale State Forest", "A city or town", "Open to hunters with a permit", "Fernvale Land Trust", "a farm easement", "a right of way"], "built": "2026-12-30",
-            "t": [["PAD-US 4.1 (USGS)", "read Dec 3, 2026"], ["Fernvale Forests (Fernvale DEP)", "as of 2026"]], "o": [], "y": [["Mossy County, VA", "", "", ""]], "g": [["No Public Access", "Fernvale Marsh", ""]], "f": []}
+            "t": [["PAD-US 4.1 (USGS)", "read Dec 3, 2026"], ["Fernvale Forests (Fernvale DEP)", "as of 2026"]], "o": [], "y": [["Mossy County, VA", "", "", ""]], "g": [["No Public Access", "Fernvale Marsh", ""]], "f": [],
+            "ru": [["A Forest Use Permit is needed from age 16", "Fernland Forestry, its page", "https://example.org/permit", "2026-12-30"]]}
     PARC = {"s": ["Town of Fernvale", "Doe Jane", "Fernvale Water Co", "Eastern Band Of Cherokee Indians", "Department Of Military Affairs"],
             "src": [["NC Parcels", "Fernland GIS", "public", "read Dec 18, 2026", "", "k"]], "ez": {"1": ["Fernvale Land Trust", 1], "4": ["Fernvale County", 0, "a farm easement"]}, "f": []}
     ask = "var window = {LAND: %s, PARCELS: %s}, document = {};\n%s\n" % (json.dumps(LAND), json.dumps(PARC), js) + """
@@ -120,7 +128,7 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     var out = {}, L = window.landLoad(), pop = p => window.landPopup(p, 38, -78), par = q => window.landParcelPopup(q, 38, -78);
     out.base = pop({c: 3, x: 1, a: "M", n: 0, m: 1, d: 2, s: 0}); out.basetip = window.landTip({c: 3, x: 1, n: 0});
     out.tribe = pop({c: 2, a: "T", n: 3, d: 4, s: 0}); out.oldtribe = pop({c: 2, a: "OA", n: 3, d: 4});
-    out.forest = pop({c: 0, a: "OA", n: 10, o: 9, s: 0, v: [1]}); out.both = pop({c: 0, a: "XA", n: 10, o: 9, s: 0, v: [1, "OA", 0]});
+    out.forest = pop({c: 0, a: "OA", n: 10, o: 9, s: 0, v: [1], ru: "[0]"}); out.both = pop({c: 0, a: "XA", n: 10, o: 9, s: 0, v: [1, "OA", 0]});
     out.club = pop({c: 3, a: "C", n: 5, o: 6, s: 0, q: 1, v: [0, "OA", 0]}); out.nobody = pop({c: 0, a: "OA", w: 11, s: 0}); out.hunt = pop({c: 3, a: "H", o: 8, u: 12, s: 1});
     out.flag = pop({c: 0, a: "XA", g: [0], o: 9, s: 0, v: [0, "OA", 0]}); out.plain = pop({c: 3, y: 0}); out.ease = pop({c: 3, e: 1, h: 13, a: "XA", s: 0});
     out.farm = pop({c: 3, e: 1, h: 13, z: 14, a: "XA", s: 0}); out.way = pop({c: 3, e: 1, z: 15, a: "UK", s: 0}); out.baretip = window.landTip({c: 3, y: 0}); out.farmpar = par({n: 1, src: 0, y: 0, i: 4});
@@ -136,7 +144,8 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     for k in ("tribe", "oldtribe"):
         assert "The tribe's rules apply" in o[k] and "permit" in o[k] and open_ not in o[k], o[k]
     assert open_ in o["forest"] and "From Fernvale Forests" in o["forest"] and "PAD-US 4.1 (USGS), read Dec 3, 2026" in o["forest"] and "Another list" not in o["forest"], o["forest"]
-    assert "Closed to the public" in o["both"] and "So says Fernvale Forests" in o["both"] and "PAD-US 4.1 lists it as open to the public" in o["both"], o["both"]
+    assert "A Forest Use Permit is needed from age 16." in o["forest"] and "Fernland Forestry, its page" in o["forest"] and "read Dec 30, 2026" in o["forest"], o["forest"]
+    assert "Rules" not in o["club"] and "Closed to the public" in o["both"] and "So says Fernvale Forests" in o["both"] and "PAD-US 4.1 lists it as open to the public" in o["both"], o["both"]
     assert "Ask first" in o["club"] and "members' club's" in o["club"] and open_ not in o["club"] and "PAD-US 4.1 lists it as open" in o["club"], o["club"]
     assert "A city or town" in o["nobody"] and "No source gives its name" in o["nobody"]
     assert "To hunters only" in o["hunt"] and "with a permit" in o["hunt"] and "asement" not in o["hunt"] and "Fernvale Forests (Fernvale DEP), as of 2026" in o["hunt"], o["hunt"]

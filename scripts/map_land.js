@@ -99,7 +99,8 @@
   const cap = t => t ? t[0].toUpperCase() + t.slice(1) : "";
   // land no list and no record says anything of: not known to be private, to be treated so
   const bare = p => p.c === 3 && !p.x && !p.a && !p.e && !S(p.n) && !S(p.o) && !arr(p.g).length;
-  const madeOn = () => { const m = D && /^(\d{4})-(\d\d)-(\d\d)/.exec(D.built || "");
+  const madeOn = () => D ? day(D.built) : "";
+  const day = x => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(x || "");
     return m ? `${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m[2] - 1]} ${+m[3]}, ${m[1]}` : ""; };
   // whose word the access is, where it isn't the holding's own record, and the record that says otherwise (v: 11c_land.py, landwords.careful)
   function whoSays(p) {
@@ -125,6 +126,9 @@
             XA: "<span class='warn'>Closed to the public</span>", UK: "Public access not recorded: ask before you go in"}[p.a] ||
            "Private: ask the owner before you cross it") + whoSays(p);
   }
+  // what the owner's or the agency's own page asks of a visitor there (ru: data/access_rules.csv), with whose page and the day it was read
+  const rules = p => arr(p.ru).map(i => (D.ru || [])[i]).filter(Boolean).map(([t, s, u, d]) => `${esc(t)}${/[.!?]$/.test(t) ? "" : "."}<div class="dm">` +
+    `${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s)} ↗</a>` : esc(s)}${d ? ", read " + esc(day(d)) : ""}</div>`).join("");
   // the county's official parcel map, opened at the spot where its viewer allows it: where an owner's record is
   function record(y, lat, lon, label, text) {
     const c = y !== undefined && y !== null && D ? D.y[y] : null;
@@ -154,7 +158,7 @@
         S(p.w) ? `${esc(S(p.w))}<div class="dm">No source gives its name</div>` : "") +
       row(own ? "Managed by" : "Manager", esc(S(p.m))) + row("Public use", esc(S(p.u))) +
       (easement ? row("Easement", p.h !== undefined && p.h !== null ? (S(p.z) ? cap(esc(S(p.z))) + ", held by " : "Held by ") + esc(S(p.h)) : cap(esc(right(p)))) : "") +
-      row("Kind", esc(S(p.d))) + (p.c === 3 && !p.a && !arr(p.g).length ? "" : row("Access", accessText(p))) +
+      row("Kind", esc(S(p.d))) + (p.c === 3 && !p.a && !arr(p.g).length ? "" : row("Access", accessText(p))) + row("Rules", rules(p)) +
       row("Contact", contact) +
       (p.c === 3 && !p.x ? record(p.y, lat, lon, own ? "Record" : "Owner", own ? "" : "Look it up in") : "") +
       `</table><div class="dm">${from ? "Names and outlines: " + esc(from) : "On none of this map's lists of public and conservation land: " + esc((D.t || []).map((_, i) => brief(i)).join(", ") || D.src)}` +

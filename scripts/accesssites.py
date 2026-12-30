@@ -568,7 +568,7 @@ def within(geoms, areas, share=0.5):
 
 def on_land(folder, rows, crs):
     """[(row, outline in crs)] of the rows of accesswords.table() tied to a piece of land by its name, from the land layer (land_data.js)."""
-    rows, land = [x for x in rows if x.get("land")], _read(f"{folder}/land_data.js") if rows else None
+    rows, land = [x for x in rows if x.get("land") and x.get("kind") != "land"], _read(f"{folder}/land_data.js") if rows else None
     if not land:
         return []
     s = land["s"]
