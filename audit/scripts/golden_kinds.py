@@ -8,7 +8,7 @@ where), with None for what it shows where the place isn't on the map. The maps' 
   site_has        the card of the access site, trailhead or lot there has the words (its rule, its season, permit, fee and owner line)
   road_is         the drawn road there is of the class of the value (a regex on paved, graded, high_clearance, 4wd, bike, dirt, closed)
   road_shut       the layer of closures has the road (by `name`) closed there, in force today by its own dates
-  road_not_shut   it has not: no full closure of a road of that name within near_m
+  road_not_shut   it has not: no full closure of a road of that name within near_m (a value: but for those whose message says this regex)
   no_start        no way in starts and no drive runs within near_m of the places in the value ("lat lon; lat lon")
   trail_has       field=regex in every trail of that name within near_m (b yes / likely / unlikely / no: bikes; bw why; of whose; cl closed)
   trail_lacks     field=regex in none of them
@@ -89,9 +89,9 @@ def in_force(p, today=None):
     return str(p.get("severity") or "").startswith("full") and not (dated(p.get("end")) and p["end"][:10] < today) and not (dated(p.get("start")) and p["start"][:10] > today)
 
 
-def _shut(m, row):
+def _shut(m, row, counts=lambda p: True):
     return [f"{p.get('road')}: {p.get('severity')}, {p.get('source')}" + (f", to {p['end']}" if p.get("end") else "")
-            for _, p, _ in m.near("closures", *spot(row), within(row, 1000), row.get("name")) if in_force(p)]
+            for _, p, _ in m.near("closures", *spot(row), within(row, 1000), row.get("name")) if in_force(p) and counts(p)]
 
 
 def road_shut(m, row):
@@ -100,7 +100,10 @@ def road_shut(m, row):
 
 
 def road_not_shut(m, row):
-    s = _shut(m, row)
+    # a value is a regex on the agency's own words that make a closure right (I-64 west, 2026-12-20: "All west lanes are closed. Follow
+    # posted detour."); a closure whose message says anything else, "the right shoulder is closed" first of all, still breaks the row
+    said = None if (row.get("value") or "0") == "0" else re.compile(row["value"], re.I)
+    s = _shut(m, row, lambda p: not (said and said.search(" ".join(str(p.get(k) or "") for k in ("reason", "words", "description")))))
     return "; ".join(dict.fromkeys(s)) or "no full closure", not s, ""
 
 
