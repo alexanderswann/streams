@@ -114,7 +114,7 @@ function initDrainageMap(map, ctrl) {
   }
   const tip = p => `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>` +
     `Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · fish ${p.fs}` +
-    (calH !== null && window.troutCal ? ` · ${troutCal.name(calH)}: ${fsShown(p)}` : "");
+    (calH !== null && window.troutCal && p.shut == null ? ` · ${troutCal.name(calH)}: ${fsShown(p)}` : "");
   function pop(p) {
     // (a side channel's name carries " (side channel)", 06_map.py: its profile is the river's). The link only where the
     // creek's long profile passes this reach: p.np marks a named reach no profile of its name passes (06_map.py)

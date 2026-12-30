@@ -90,6 +90,52 @@ assert space["approach"](r(shut_park=True)) == "Closed to the public: X · Parki
 assert space["approach"](r(shut_park=True, drive_min=np.nan, th_road=None)) == "Closed to the public: X"
 assert space["approach"](r(shut=None, approach_min=np.nan)) == space["approach"](r(shut=np.nan, approach_min=np.nan)) == "No route from an open road"
 
+# ---- stocking there: known by the creek's name alone it is not said; a state's own line or site stays, and is told ----
+W = lambda rows: gpd.GeoDataFrame([dict(prog=p_, Name=n_, note=t_, somewhere=w_) for p_, n_, t_, w_, _ in rows], geometry=[g_ for *_, g_ in rows], crs=CRS)
+river, own_line = line((-3000, 5000), (15000, 5000)).buffer(25), line((1000, 5000), (9000, 5000)).buffer(25)
+reach = [line((1500, 5000), (3500, 5000)), line((3500, 5000), (6000, 5000)), line((6000, 5200), (6000, 7000))]            # two of the river's, a side creek's
+nm = ["North Saluda River", "North Saluda River (side channel)", None]
+listed = ("SC", "North Saluda River", "SCDNR stocked it 2x in 2026", True, river)
+assert C.stocked_by_state(reach, nm, W([listed]), P)[0].tolist() == [False] * 3 and C.stocked_by_state(reach, nm, W([listed]), P)[1] == []
+own_, said = C.stocked_by_state(reach, nm, W([listed, ("NC:HS", "North Saluda River", "NCWRC hatchery supported", False, own_line)]), P)
+assert own_.tolist() == [True, True, False] and said == ["North Saluda River (NC:HS, its line): NCWRC hatchery supported"], (own_, said)
+own_, said = C.stocked_by_state(reach, nm, W([("OR", "North Saluda River", "ODFW site", True, at(1500, 5400))]), P)       # (a site's point has "somewhere" too: the creek is not all of it)
+assert own_.tolist() == [True, True, False] and "a site" in said[0]
+assert not C.stocked_by_state(reach, nm, W([("OR", "North Saluda River", "ODFW site", True, at(100, 5000))]), P)[1]          # at the closed land's edge, where a road still goes
+assert not C.stocked_by_state(reach, nm, W([("NC:HS", "Oak Creek", "x", False, own_line)]), P)[0].any()                      # another creek's line along it
+assert C.stocked_by_state(reach, nm, None, P)[0].tolist() == [False] * 3 and C.stocked_by_state([], [], W([listed]), P)[0].tolist() == []
+old = W([listed, ("NC:HS", "Oak Creek", "x", False, own_line)]).drop(columns="somewhere")                                    # a file from before the column
+assert C.says_where(old).tolist() == [False, True] and C.says_where(W([listed, ("OR", "x", "y", True, at(0, 0))])).tolist() == [False, True]
+ev = gpd.GeoDataFrame(dict(kind=["SCDNR stocking"] * 3 + ["stocking (fish in a SCDNR survey)", "SCDNR survey", "SCDNR stocking", "NCWRC stocking"], lake=[False] * 5 + [True, False], label="x",
+                           somewhere=[True] * 3 + [False, False, True, False]), geometry=[at(2000, 5000), at(5000, 5000), at(-2000, 5000)] + [at(2000, 5000)] * 4, crs=CRS)
+assert C.hidden(ev, W([listed]), P, []).tolist() == [True, True, False, False, False, False, False]              # the list's points on closed land; not outside it, a survey's, a lake's, nor a line's own
+assert C.hidden(ev, W([listed]), P, reach[:1]).tolist() == [False, True] + [False] * 5                            # beside a reach that keeps its stocking
+assert C.hidden(ev.drop(columns="somewhere"), W([listed]), P, []).tolist() == [True, True] + [False] * 4 + [True]     # (an older file: no line that says where stands there)
+assert not C.hidden(ev, None, [], []).any() and C.hidden(ev[:0], None, P, []).tolist() == []
+d = pd.DataFrame(dict(trout_stocked=[2026.0, 2026.0], stock_prog=["SC", "SC"], stock_fish=[5, 5], stock_until=[np.nan, 2019.0], trout_found=[2020.0, 2020.0], fish_score=[80, 80],
+                      trout_ev=["SCDNR stocked it 2x in 2026; somewhere on this creek · SCDNR survey 2020: brook trout"] * 2))
+got = C.no_stocking(d.copy(), np.array([True, False]), ["SCDNR stocked it 2x in 2026"])
+assert got.loc[0, ["trout_stocked", "stock_prog", "stock_fish", "stock_until"]].isna().all() and got.trout_ev[0] == "SCDNR survey 2020: brook trout" and got.trout_found[0] == 2020 and got.fish_score[0] == 80
+assert got.loc[1].fillna(0).tolist() == d.loc[1].fillna(0).tolist()
+assert C.no_stocking(pd.DataFrame(dict(trout_ev=["stocked until 2019, on no list since", None])), np.array([True, True]), []).trout_ev.isna().all()
+
+# 06_map.py's own lines, on made-up reaches: the river stocked by name, half of it closed; the fish score, and what lies outside, as they were
+a_ = src.index("# ---- land closed to entry (closedwaters.py): the creeks")
+part = src[a_:src.index('kp_ll.drop(columns="geometry").to_csv', a_)]
+whole = [line((1500, 5000), (6000, 5000)), line((11000, 5000), (14000, 5000))]
+ll = lambda g: gpd.GeoSeries(g, crs=CRS).to_crs(4326)
+s_ll = gpd.GeoDataFrame(dict(sid=["in", "out"], name="North Saluda River", fish_score=[80, 70], trout_stocked=2026.0, stock_prog="SC", trout_ev="SCDNR stocked it 2x in 2026"), geometry=ll(whole).values, crs=4326)
+kp = gpd.GeoDataFrame(dict(did=[1], stream="North Saluda River", trout_stocked=2026.0, trout_ev="SCDNR stocked it 2x in 2026"), geometry=ll([at(2000, 5000)]).values, crs=4326)
+lay = dict(stocked_waters=W([listed]).to_crs(4326), trout_evidence=ev[:3].assign(label="SCDNR stocked it 2x in 2026").to_crs(4326))
+g_ = dict(s_ll=s_ll, kp_ll=kp, pd=pd, np=np, gpd=gpd, os=os, CRS=CRS, SHARED="/nowhere", LBL={}, _not_shown={}, ctx=lay.get)
+class Areas:                                  # (the module, with these made-up areas)
+    areas = staticmethod(lambda *a: P)
+    __getattr__ = lambda self, k: getattr(C, k)
+exec(part, g_ | dict(closedwaters=Areas()))
+assert s_ll.shut.notna().tolist() == [True, False] and s_ll.fish_score.tolist() == [80, 70] and s_ll.trout_stocked.isna().tolist() == s_ll.stock_prog.isna().tolist() == s_ll.trout_ev.isna().tolist() == [True, False]
+assert kp.trout_ev.isna().all() and list(g_["_not_shown"]["trout_evidence"]) == [0, 1]
+assert src.index("s_ll = score(_read") < a_ and "g.drop(index=_not_shown[n])" in src            # the score is made before; every later read of the layer leaves them out
+
 # ---- the creek list: how much of a creek is closed ----
 n = 5
 prof = lambda shut: dict(id="r:x:1_1", name="X Creek", area_km2=9.0, length_km=0.4, top_m=9, bottom_m=1, best_score=80.0, km=[0, .1, .2, .3, .4], z=[9, 7, 5, 3, 1], grad=[1] * n,
@@ -121,4 +167,24 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     assert "<td>Access</td>" not in shut and "<td>Route</td>" not in shut and "Times for summer" not in shut
     assert "<td>Access</td><td>Parking outside it: Drive 5 min</td>" in park and "<td>Route</td>" not in park
     assert "hike 9 min" in open_ and "<td>Route</td>" in open_ and "shut" not in open_ and none == gone == ""
+    # the score's breakdown: its points and its sum stay, the approach time goes
+    row = """var window = globalThis, document = {addEventListener() {}, getElementById: () => ({}), createElement: () => ({}), head: {appendChild() {}}};
+    """ + page("map_score.js") + """
+    const p = {fs: 63, gr: 3.0, a: 20, fl: "summer: flowing all summer", fx: "1 0.8 15 60 20 10 95 0"};
+    JSON.stringify([fsRow(p), fsRow({...p, shut: 0})])"""
+    was, now_ = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", row], capture_output=True, text=True, timeout=60).stdout)
+    assert "typical approach 95" in was and "typical approach" not in now_ and "no time given: closed to the public" in now_
+    cells = lambda h_: [x.split("<")[0] for x in h_.split("<td>")][3:]
+    assert [x for x in cells(was) if x[:1].isdigit()] == [x for x in cells(now_) if x[:1].isdigit()] and "<td>Remoteness</td>" in now_ and was.count("<tr>") == now_.count("<tr>")
+    # the calendar: no best time, no half-month now, nothing to fish with; when they spawn, and low oxygen, stay
+    c = page("map_calendar.js")
+    cal = """const window = globalThis, tab = () => ({oxylow: [[0, 0]]}), calendar = () => [{score: 60}], now = () => 0, spawn = () => [["brook", 18, 21]], spKnown = () => 5, oxyNotes = () => [0], rad = x => x, kept = {},
+      cls = () => ["good", "q3"], hName = () => "Jan 1", esc = x => x, summary = () => ["May", "Aug"], MON = [], spawnLine = () => "brook trout Oct", oxLine = () => "low below the dam", detail = () => "Now: Hatching · try a nymph";
+    let seq = 0;
+    """ + cut(c, "  window.calRow = function (p) {", "  // a tap on the row: the half-month under the finger") + """
+    JSON.stringify([calRow({x: 0, y: 0}), calRow({x: 0, y: 0, shut: 0})])"""
+    was, now_ = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", cal], capture_output=True, text=True, timeout=60).stdout)
+    assert "Best time" in was and "Hatching" in was and now_ == "<tr><td>Spawning</td><td>brook trout Oct</td></tr><tr><td>Oxygen</td><td>low below the dam</td></tr>", now_
+    sh = page("map_shell.js")
+    assert 'rowOf(tbl, "Spawning")' in sh and 'rowOf(tbl, "Oxygen")' in sh
 print("test_closed_waters: ok")
