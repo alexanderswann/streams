@@ -80,6 +80,26 @@ window.creekList = (function () {
     return out.sort((a, b) => before(a, b) || a.r.id - b.r.id);
   }
 
+  // the creeks a filter lets some stretch of through, as a MapLibre expression true on every reach of them (null: none). map3d.html
+  // draws what the filter leaves out of these as a thin blue-gray line, so that a river is not cut into pieces (of Andrew's wishes, 2026-12-30).
+  // By name; where a map has several creeks of one name, by the box of each as well. names.js has no creek whose every stretch scores under 15
+  function whole(pass) {
+    return load().then(() => {
+      const plain = new Set(), twins = new Map(), P = 0.002;
+      C.forEach(c => {
+        if (!c.r.some(r => F[r.id] && pass(F[r.id].properties))) return;
+        const n = c.e[1], b = c.e[5];
+        if (!c.twin || !Array.isArray(b)) return plain.add(n);
+        const at = (k, i, op) => [op, ["get", k], (op === ">=" ? Math.floor : Math.ceil)((b[i] + (op === ">=" ? -P : P)) * 1e5)];
+        twins.set(n, (twins.get(n) || []).concat([["all", at("xi", 0, ">="), at("xi", 2, "<="), at("yi", 1, ">="), at("yi", 3, "<=")]]));
+      });
+      if (!plain.size && !twins.size) return null;
+      const arms = n => [n, n + " (side channel)"], used = new Set(), fresh = a => a.filter(n => !used.has(n) && used.add(n));      // (a label counts once in a "match")
+      const p = fresh([...plain].flatMap(arms)), t = [...twins].map(([n, bs]) => [fresh(arms(n)), ["any", ...bs]]).filter(x => x[0].length);
+      return ["match", ["get", "n"], ...(p.length ? [p, true] : []), ...t.flat(), false];
+    });
+  }
+
   // ---- the words ----
   const LAND = {o: "public land", h: "part public", p: "private land", r: "limited access"};
   function trout(pf) {
@@ -297,5 +317,5 @@ window.creekList = (function () {
 .cl-back{display:flex;align-items:center;gap:4px;border:0;background:none;color:#1864ab;font:600 14px system-ui,sans-serif;min-height:40px;margin:-6px 0 0 -6px;padding:0 10px 0 0;cursor:pointer}
 .cl-back svg{width:20px;height:20px}`;
   document.head.appendChild(st);
-  return {has, mount, toggle, opened, on: () => on, part: () => on ? "&list=" + sort : ""};
+  return {has, mount, toggle, opened, whole, on: () => on, part: () => on ? "&list=" + sort : ""};
 })();

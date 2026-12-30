@@ -595,6 +595,9 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       map.addLayer({id: "streams-lo", type: "line", source: "vt", "source-layer": "streams-lo", maxzoom: 10,
         layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
         paint: {"line-color": PX("cd"), "line-width": loW("wd"), "line-opacity": LO_OP}});
+    // a filter on: what it leaves out of the creeks it lets some stretch of through (map_list.js: whole), thin and blue-gray (the drainages' outlines are gray), so that a river stays whole
+    map.addLayer({id: "streams-rest", type: "line", source: "streams", filter: ["boolean", false], layout: {"line-cap": "round", "line-join": "round"},
+      paint: {"line-color": "#5a86a6", "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.8, 9, 1.2, 11, 1.8, 13, 2.4, 16, 3.2]}});
     // the best remote trout water (fish score 55+), a wide orange band under the streams, as the 2D map had it
     map.addLayer({id: "best", type: "line", source: "streams", layout: {visibility: "none", "line-cap": "round", "line-join": "round"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]]],
@@ -620,7 +623,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     if (shutBest) map.addLayer({id: "best-shut", type: "line", source: "streams", layout: {visibility: "none"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], ["has", "shut"]],
       paint: {"line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2, 13, 4.5], "line-dasharray": [0.8, 1.6]}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "iso-glow", "streams"], true],
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "streams-rest", "halo", "like-glow", "iso-glow", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -1085,6 +1088,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focusMul(), likeMul(0) === 1 ? 1 : 0.12,
                                                           iso ? (iso.d ? ["case", ["==", ["get", "d"], iso.d], 0.45, 0.1] : 0.1) : 1]);
     }
+    map.setPaintProperty("streams-rest", "line-opacity", ["*", 0.9, focusMul(), likeMul(0), isoMul()]);
     map.setPaintProperty("halo", "line-opacity", ["*", 0.85, focusMul(1, 0), likeMul(0), isoMul(0, 0)]);
     // the drainage tinted: the one in focus, or the isolated result's (in every colour mode: it says where the result is)
     const dd = iso ? iso.d : focus;
@@ -1229,7 +1233,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     ov.forEach(([, , , ids, on]) => ids.forEach(l => { if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", on ? "visible" : "none"); }));
     // the reaches lying in a lake (lk) show only while the Lakes layer is off: the lake draws that water; and those under
     // the stream filters (map_filter.js) not at all, nor their names
-    let lakesShown = false;
+    let lakesShown = false, rest = null, restOf = 0;                // (rest: the creeks with a match, whole; the filter it was made for)
     const lakeFilter = lakesOn => {
       lakesShown = lakesOn;
       const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? streamFilter.expr() : ["all"]];
@@ -1237,6 +1241,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       set("streams", k);
       if (pub) pub.filter(k);
       set("streams-lo", ["boolean", !(window.streamFilter && streamFilter.expr().length > 1)]);   // a filter on: the reaches it lets through only
+      const others = () => set("streams-rest", rest ? ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], rest, ["!", streamFilter.expr()]] : ["boolean", false]);
+      const want = !!(window.streamFilter && streamFilter.on() && window.creekList && creekList.has(D)), mine = ++restOf;
+      if (!want) rest = null;
+      others();
+      if (want) creekList.whole(streamFilter.pass).then(x => { if (mine === restOf) { rest = x; others(); streamFilter.recount(); } }, () => {});
       set("halo", ["all", [">=", ["get", "o"], 3], k]);
       const le = window.streamSpecs && streamSpecs.expr();
       set("like-glow", le ? ["all", k, le] : ["boolean", false]);
@@ -1256,7 +1265,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       streamFilter.init({features: IDX, section: panel.querySelector(".pb"), lakeSpecies: D.lake_species,
         drive: D.tiles.classes.drive, from: String((D.home || {}).label || "").replace(/^\d{5}\s+|\s*\(.*$/g, ""),
         note, open: () => { if (panel.classList.contains("min")) panel.querySelector(".tg").click(); },
-        apply: () => lakeFilter(lakesShown)});
+        rest: () => !!rest, apply: () => lakeFilter(lakesShown)});
     }
     if (window.streamSpecs) {
       const panel = document.getElementById("layers"), note = document.createElement("div");
@@ -1399,11 +1408,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     if (routes) document.addEventListener("creeklist-back", () => routes.clear());      // back to the creek list (map_list.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
-    const hoverIds = ["poi-more", "poi-trailhead", "poi-parking", "poi-access", "poi-boat", "poi-boat-far", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "closure-fill", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
+    const hoverIds = ["poi-more", "poi-trailhead", "poi-parking", "poi-access", "poi-boat", "poi-boat-far", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "streams-rest", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "closure-fill", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "land", "land-p", "parcels-pb", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
-      if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
+      if (id === "streams" || id === "streams-rest") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
         (p.ss != null ? ` · stocked ${p.ss}` : "") + (SHUT(p) ? `<div class="warn">${esc(SHUT(p).t.split(":")[0])}</div>` : "");
       if (/^drop\d+-pool$/.test(id)) return `Pool or base of: ${esc(p.lb || p.s)}<br><span class="dm">${esc(p.s)} · tap for its card</span>`;
       if (id.startsWith("drop")) return `${esc(p.lb || FEET(p.h) + " drop")}<br><span class="dm">${esc(p.s)}</span>`;
@@ -1670,7 +1679,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       // a drop's pool or the creek line to it opens the drop's own card (06_map.py di: the drop's number)
       const dp = /^(drop\d+)-(pool|link)$/.exec(f.layer.id);
       if (dp && f.properties.di != null) return openAt(at, e.point, dp[1], f.properties, +f.properties.di);
-      openAt(at, e.point, f.layer.id, f.properties, f.id);
+      openAt(at, e.point, f.layer.id === "streams-rest" ? "streams" : f.layer.id, f.properties, f.id);
     });
     // a feature's popup at a point of the map (point: where it is on the screen); live gauge readings and the trout
     // calendar's gauge line are filled in as it opens (map_gauges.js)

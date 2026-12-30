@@ -275,7 +275,8 @@ window.streamFilter = (function () {
       (st.sp && !(st.kd ? streamKd.has(st.kd) : streamSp.has(SPC[st.sp])) ? `<br>no stream here names ${nm}` :
        st.sp && !st.rec && kept ? `<br>${nm}: recorded here on ${mi(rec)} mi, reported nearby or designated on ${mi(Math.max(0, kept - rec))}` :
        st.sp && st.rec && !kept ? `<br>no record names ${nm} on these streams` : "") +
-      (nl ? `<br>${nm}${st.rec ? " recorded" : ""} in <b>${lakesWord(nl)}</b>; the other lakes dimmed` : "");
+      (nl ? `<br>${nm}${st.rec ? " recorded" : ""} in <b>${lakesWord(nl)}</b>; the other lakes dimmed` : "") +
+      (o.rest && o.rest() ? `<br>Thin blue-gray lines: the rest of these creeks` : "");
     note.querySelector(".sfnt").innerHTML = `<b>Streams filtered:</b> ${esc(words())}<br><span>${mi(kept)} of ${mi(all)} mi shown` +
       (nl ? ` · ${lakesWord(nl)}` : "") + `</span>`;
     note.hidden = false;
@@ -300,6 +301,7 @@ window.streamFilter = (function () {
   // panel element the sliders go at the top of; note = an element to fill with the note (the page puts it by the panel);
   // open() = show the panel; apply(pass) = hide every stream for which pass(properties) is false (pass null: show all);
   // drive = the longest drive on the map (minutes; none: no drive slider), from = the town the drives start in
+  // rest() = are the parts of those creeks that it leaves out drawn as thin blue-gray lines
   // lakeSpecies = the lakes' species counts (maplakes.py's lake_species: {letter: [lakes, lakes a record names it in]})
   function init(opts) {
     o = opts;
