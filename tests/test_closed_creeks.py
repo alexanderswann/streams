@@ -24,8 +24,8 @@ D = {"streams": {"features": S}}
 
 # ---- the search: the best open stretch, and what is closed; a creek with none open says so and gives no score ----
 rows = {r[0]: r for r in mapsearch.streams(D, lambda p: 8)}
-assert rows["Lee River"][5] == 1 and "fish score 88 · part of it is closed to the public" in rows["Lee River"][1], rows["Lee River"]
-assert "closed to the public" in rows["Mill Brook"][1] and "score" not in rows["Mill Brook"][1] and "part" not in rows["Mill Brook"][1], rows["Mill Brook"]
+assert rows["Lee River"][5] == 1 and "partly closed to the public · fish score 88" in rows["Lee River"][1], rows["Lee River"]
+assert "closed to the public" in rows["Mill Brook"][1] and "score" not in rows["Mill Brook"][1] and "partly" not in rows["Mill Brook"][1], rows["Mill Brook"]
 assert "fish score 60" in rows["Open Brook"][1] and "closed" not in rows["Open Brook"][1], rows["Open Brook"]
 
 # ---- index.js carries the mark (0 is a mark too: its place in lbl.shut) ----

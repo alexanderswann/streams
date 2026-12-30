@@ -125,7 +125,7 @@ def streams(D, minzoom):
             p = feats[ids[best]]["properties"]
             b = shapely.total_bounds(np.array([geoms[x] for x in xs], dtype=object))
             mi = sum(tiles.miles(feats[ids[x]]["geometry"]) for x in own if ids[x] < n0)
-            closed = "" if not any(map(shut, own)) else "part of it is closed to the public" if not all(map(shut, own)) else "closed to the public"
+            closed = "" if not any(map(shut, own)) else "partly closed to the public" if not all(map(shut, own)) else "closed to the public"
             fs = p.get("fs") or 0                             # the score its card shows
             # its drainage: the one most of its miles are in
             dn = Counter()
@@ -134,10 +134,10 @@ def streams(D, minzoom):
                 dn[q.get("k") or q.get("d") or ""] += tiles.miles(feats[ids[x]]["geometry"])
             drain = dn.most_common(1)[0][0] if dn else ""
             det = [f"{mi:.1f} mi" if mi >= 0.1 else "under 0.1 mi"]
+            if closed:                                         # (before the score: a phone cuts the row's end off)
+                det.append(closed)
             if fs and not shut(best):
                 det.append(f"fish score {round(fs)}")
-            if closed:
-                det.append(closed)
             if drain and drain != name:
                 det.append(drain)
             out.append([name, " · ".join(det), r5(p["x"]), r5(p["y"]), bbox(b), int(ids[best]),
