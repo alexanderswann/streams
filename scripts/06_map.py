@@ -2729,7 +2729,7 @@ known_falls["html"] = [fall_html(r) for r in known_falls.itertuples()]
 #   hm, hs  its height in metres (fall_height, above): "l" as its source gives a fall's height ("40-ft fall", "40 feet high",
 #       OpenStreetMap's height tag), else "d" what lidar shows on the steepest 65 ft of creek there, else "t" the drop of the
 #       terrain step matched to it (drops: "matches mapped waterfall"), which is the drop over the step's whole run; d and t
-#       are shown as "≈ ft drop", never as the fall's height;
+#       are shown as "about ... ft drop", never as the fall's height;
 #   nb  what else its sources say of it, in a line above the rest (fallnotes.py): falls that are gone, where a stricter rule stands first; an approximate place, a stretch of cascades
 #       and how long it is, lidar's whole drop, the swimming skill a guide asks for;
 #   lb  its label (name, height), rk its rank where icons crowd (taller, swimming, more sources, named first);
@@ -2769,8 +2769,8 @@ def reach_info(j, shut=None):
             "wr": " · ".join(waysin.tail(WAYS.get(_route_key(r)), mi)) or None, "wn": r.get("wn") if isinstance(r.get("wn"), str) else None}, shut if isinstance(shut, str) else r.get("shut"))
 
 
-def height_text(hm, hs):
-    return "" if hm is None else (ft(hm) if hs == "l" else "≈" + ft(hm) + " drop")
+def height_text(hm, hs):        # on the map: "about", the labels' font on the site has no ≈ (audit/scripts/label_glyphs.py)
+    return "" if hm is None else (ft(hm) if hs == "l" else "about " + ft(hm) + " drop")
 
 
 _kf_reach = near_reach(_kf_m)
@@ -2806,7 +2806,7 @@ X3D["falls"] = gj(known_falls[["name", "src", "note", "kind", "html", "geometry"
 # that no map or guide lists (drops: an unmapped waterfall-like step, short fall or cascade), drawn by the same rule as
 # the known falls (its size, its rank), with a dashed icon: "uncheck" a fall or cascade, "possible" a possible pool,
 # by the same rule as a known fall's likely pool (a drop of SWIM_H or more on a creek of SWIM_KM2 or more that flows all
-# summer). Their heights are the terrain step's drop over its run ("≈ ft drop").
+# summer). Their heights are the terrain step's drop over its run ("about ... ft drop").
 UNMAPPED = {"unmapped waterfall-like step": "Unmapped waterfall-like step", "unmapped short fall (big creek)": "Unmapped short fall",
             "unmapped cascade": "Unmapped cascade"}
 _pp = kp_ll[kp_ll.status.isin(list(UNMAPPED))]

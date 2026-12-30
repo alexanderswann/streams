@@ -70,6 +70,10 @@ $PY audit/scripts/land_says.py ${=AUDIT_AREAS} > $AUDIT_TABLES/land_says.log 2>&
 echo "== roads_say $(date +%H:%M:%S)"
 $PY audit/scripts/roads_say.py ${=AUDIT_AREAS} > $AUDIT_TABLES/roads_say.log 2>&1 || { echo "FAILED roads_say (see $AUDIT_TABLES/roads_say.log)"; failed+=roads_say; }
 grep "NOT JUDGED" $AUDIT_TABLES/roads_say.log
+# label_glyphs.py: every character of a label on the maps has its glyph file (lib/glyphs): one without is a gap in the word (2026-12-30)
+echo "== label_glyphs $(date +%H:%M:%S)"
+$PY audit/scripts/label_glyphs.py ${=AUDIT_AREAS} > $AUDIT_TABLES/label_glyphs.log 2>&1 || { echo "FAILED label_glyphs (see $AUDIT_TABLES/label_glyphs.log)"; failed+=label_glyphs; }
+grep "NOT JUDGED" $AUDIT_TABLES/label_glyphs.log
 echo "== native_trout $(date +%H:%M:%S)"
 $PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # closed_fishing.py: the waters a state closes to fishing (data/closed_fishing.geojson), "tracked, not shown yet" per map; no failure until the
