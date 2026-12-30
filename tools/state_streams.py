@@ -30,6 +30,7 @@ LISTS = {
     "wy": [("WY-ce8a2e29.gpkg", "TCDWater", "Name", None),                     # its surface water inventory of 2019
            ("ID-bc085a88.gpkg", "Hydrort_", "name", None),
            ("ID-eb8adac9.gpkg", "L14_", "STREAM", None)],                      # 2020 305(b) streams
+    "ct": [("CT-768718bc.gpkg", "Hydrography_Line", "STREAM", None)],
 }
 NEAR_M, SIMPLE_M, METRES = 60.0, 4.0, 5070
 
