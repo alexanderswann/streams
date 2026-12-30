@@ -68,6 +68,10 @@ f = F.finish(got)
 chk("an empty or wrong acre field drops no fire; one under 10 acres by both counts is left out", n == 4 and "Pole" not in set(f.fire))
 chk("the acres are the outline's", {x: round(y) for x, y in zip(f.fire, f.acres) if x in ("Heavener", "Tuggles", "Unicoi Gap", "Little Granite")}
     == {"Heavener": 1078, "Tuggles": 1058, "Unicoi Gap": 104, "Little Granite": 5})
+thomas = F.whole(lay([dict(n="Thomas", y=2017, g=sq(0, 0, 9000))], "CAL FIRE"))
+chk("an outline with no name or number inside a fire of the year before is that fire; a named one is a new fire", F.join(thomas, lay([
+    dict(n="Unknown", u="00000000", y=2018, g=sq(500, 500, 1200)), dict(n="Unknown", y=2019, g=sq(500, 500, 1200)),
+    dict(n="Holser", y=2018, g=sq(3000, 500, 1200))], "USFS"))[1] == 2)
 e = lay([dict(n="x", g=sq(0, 0, 9))], "NIFC").iloc[:0]
 chk("no fires at all: an empty list with its columns", list(F.finish(e).columns) == ["fid", "fire", "year", "acres", "src", "geometry"] and F.join(e, base)[1] == 3)
 

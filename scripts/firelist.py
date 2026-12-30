@@ -11,7 +11,8 @@ perimeters, MTBS, BAER) and each fire that the list lacks is added. The rule is 
               name alone is not enough: "Creek" 2017 is a fire of 15,619 acres and another of 0.15, 87 km apart, which
               until then were one fire with their acres added up. NEAR_M: on the 14 maps the pieces of one fire lie up to
               0.7 km apart, different fires of one name and year 1.2 km and more
-  known       a new outline is also left out where fires of its year already cover SAME of it: a part of a complex
+  known       a new outline is also left out where fires of its year already cover SAME of it: a part of a complex; one with
+              neither a name nor a number also where fires of the year before or after do
   a fire that grew   an outline from its first days is replaced by a later source's where that one is GROWN times as
               large (Indigo Lane 2022: 119 acres in WFIGS, 2,150 in MTBS)
   acres       measured on the outline (ALBERS, equal-area), never the source's own field: that was empty for 22 fires on
@@ -236,7 +237,9 @@ def join(fires, rec, min_acres=MIN_ACRES):
                 G[j], src[j] = shapely.union(r.geometry, G[j]), r.src
                 grew += 1
             continue
-        there = [G[j] for j in near.get(i, ()) if Y[j] == r.year]
+        # (an outline with neither a name nor a number: the year before's and after's too. The Thomas Fire of December 2017 has
+        # an "Unknown" of 2018, 359 acres, inside it)
+        there = [G[j] for j in near.get(i, ()) if Y[j] == r.year or not k and not r.ids and abs(Y[j] - r.year) == 1]
         if there and shapely.area(shapely.intersection(shapely.union_all(there), r.geometry)) >= SAME * shapely.area(r.geometry):
             continue
         add.append(i)
