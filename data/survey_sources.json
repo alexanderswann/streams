@@ -5861,25 +5861,27 @@
  },
  {
   "key": "ny_nysm_fish_atlas",
-  "agency": "New York State Museum (served by Trout Unlimited)",
-  "title": "NYSM Fish Atlas Database: fish records for inland NY waters, 1800s-2015",
-  "url": "https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/NYSM_Fish_Atlas_Database/FeatureServer/47",
+  "agency": "New York State Museum",
+  "title": "Atlas of Inland Fishes of New York: its database, fish records of 1800s to 2016",
+  "url": "https://nysm.nysed.gov/sites/default/files/2026-03/nysm-fish-atlas-database.xlsx",
   "licence": "none stated",
-  "type": "arcgis",
-  "layer_url": "https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/NYSM_Fish_Atlas_Database/FeatureServer/47",
-  "where": "1=1",
-  "species_field": "Common_Name",
+  "type": "xlsx",
+  "file_url": "https://nysm.nysed.gov/sites/default/files/2026-03/nysm-fish-atlas-database.xlsx",
+  "sheet": null,
+  "species_field": "Common Name",
   "sample_fields": [
    "Water_or_l",
    "DESC_",
-   "DATE"
+   "DATE",
+   "year",
+   "Lat_DD",
+   "Lon_DD"
   ],
-  "date_field": "DATE",
   "year_field": "year",
   "water_field": "Water_or_l",
   "lat_field": "Lat_DD",
   "lon_field": "Lon_DD",
-  "geometry": true,
+  "geometry": false,
   "full_community": false,
   "extent": [
    -79.8,
@@ -5887,7 +5889,7 @@
    -71.8,
    45.1
   ],
-  "tested": "layer 47 of the service (the row's URL names the service; layer 0 does not exist); 48,421 records, 95 inside central_vt's box (Lake Champlain's NY side)"
+  "tested": "the museum's own file (43 MB, 436,401 records of every fish, a row a species; its AUTH column names people and is not read), 2026-12-29: 520 samples on central_vt, 238 on central_pa. Until then Trout Unlimited's copy was read (48,421 records of the cold-water fish): each of its 286 places on the maps is in this file."
  },
  {
   "key": "or_fhd2_001",

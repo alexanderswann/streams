@@ -38,6 +38,12 @@ done
 echo "== coverage_matrix $(date +%H:%M:%S)"
 COVERAGE_GATE=${COVERAGE_GATE:-known} $PY audit/scripts/coverage_matrix.py ${=AUDIT_AREAS} > $AUDIT_TABLES/coverage_matrix.log 2>&1 \
   || { echo "FAILED coverage_matrix (see $AUDIT_TABLES/coverage_matrix.md)"; failed+=coverage_matrix; }
+# inventory_claims.py: no row of the inventory says what our own files contradict (a map it has nothing on, "read" for what only
+# lies in the store, a copy of a row that isn't there; 2026-12-29). "--list DIR" writes the rows, "--fix" puts them right.
+echo "== inventory_claims $(date +%H:%M:%S)"
+$PY audit/scripts/inventory_claims.py > $AUDIT_TABLES/inventory_claims.log 2>&1 || { echo "FAILED inventory_claims (see $AUDIT_TABLES/inventory_claims.log)"; failed+=inventory_claims; }
+echo "== native_trout $(date +%H:%M:%S)"
+$PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed
 $PY - $AUDIT_TABLES $maps $label "${(j:,:)failed}" ${=AUDIT_AREAS} <<'PY'
 import glob, json, os, sys, time

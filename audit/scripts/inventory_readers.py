@@ -32,6 +32,7 @@ class Unit:
     n: int = 0
     why: str = ""
     day: str = ""
+    of: int = 0                     # features came for several layers at once, this many together: how many are its own is not said
 
 
 def norm(u):
@@ -279,7 +280,7 @@ def insects(ix, drive, repo):
             continue
         got = {re.match(r"layer(\d+)_", n).group(1): b for n, b in m["files"] if re.match(r"layer(\d+)_", n)}
         for i in got:
-            ix.add(svc, i, area, "", Unit("read", m["rows"] or 0 if len(got) == 1 else 0, "", day), "insect_store.py")
+            ix.add(svc, i, area, "", Unit("read", m["rows"] or 0 if len(got) == 1 else 0, "", day, m["rows"] or 0 if len(got) > 1 else 0), "insect_store.py")
         try:
             with open(f"{d}/{rid}/service.json", encoding="utf-8") as f:
                 info = json.load(f)
