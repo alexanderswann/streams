@@ -269,7 +269,7 @@ EXTRA = landsrc.applicable(landsrc.sources(), _states)
 def told(xp):
     """Which of a state layer's holdings PAD-US has already: one record of the same kind over nearly all of it that says the same of access.
     (PAD-US took them from the same layer some years ago: a second outline a yard off cuts a thousand slivers and tells nobody anything.)"""
-    have = pad[pad.src.eq(PADNAME) & pad.FeatClass.isin(["Fee", "Easement"])]
+    have = pad[pad.src.eq(PADNAME) & (pad.FeatClass.isin(["Fee", "Easement"]) | (pad.FeatClass.eq("Proclamation") & pad.Own_Type.eq("TRIB")))]
     g, p = np.asarray(xp.geometry.values, dtype=object), np.asarray(have.geometry.values, dtype=object)
     out = np.zeros(len(g), bool)
     if not len(p) or not len(g):
@@ -292,7 +292,8 @@ for xs in EXTRA:
         netfetch.note(f"land source unavailable: {xs['name']} ({netfetch.reason(ex)})")
         continue
     if not len(xg):
-        netfetch.note(f"{xs['name']} ({xs['publisher']}): no holdings read on this map")
+        if xs["state"] != "US":            # (a layer of the whole country has nothing on most maps)
+            netfetch.note(f"{xs['name']} ({xs['publisher']}): no holdings read on this map")
         continue
     xp = gpd.GeoDataFrame(landsrc.holdings(xs, xg.drop(columns="geometry").to_dict("records")),
                           geometry=xg.geometry.values, crs=CRS)
@@ -360,6 +361,9 @@ known = np.array([bool(named(a)) or b not in ("UNK", "") for a, b in zip(pad.Loc
 rank = ((np.select([military, (cls == "public") | (members & np.isin(own, list(PUBLIC))), cls == "tribal", typ == "NGO", cls == "open"], [-1, 0, 1, 2, 3], 4) * 3
          + np.where(fee, 0, np.where(ease, 1, 2))) * 2 + ~known) * 1e12 + pad.area.values
 rank = rank + np.where(pad.extra.values != "", 5e11, 0)       # a land_sources.csv holding yields to PAD-US's of its kind
+# and one that gives an owner alone, no name and no word of access, to every other record of the ground: an easement that says "open with rules"
+# and names the state forest it lies on tells a visitor more than "the state's, access not said"
+rank = rank + np.where((pad.extra.values != "") & fee & pad.Unit_Nm.isna().values & ~pad.Pub_Access.isin(["OA", "RA", "XA"]).values, 1e14, 0)
 pad["cls"], pad["typ"], pad["acc"] = cls, typ, acc
 print(f"PAD-US 4.1: {len(pad):,} holdings in the boxes:", pad.groupby(["FeatClass", "cls"]).size().to_dict())
 

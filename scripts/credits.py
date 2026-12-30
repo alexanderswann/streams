@@ -2126,7 +2126,7 @@ SOURCES = [
     S("nid", "temp", "National Inventory of Dams", "U.S. Army Corps of Engineers",
       "https://nid.sec.usace.army.mil/",
       "Every dam in the United States that meets the inventory's size or hazard criteria: location, height, storage.",
-      "Which reservoirs are deep enough (a dam of 100 ft or more) to release cold water: the tailwaters below them "
+      "Which reservoirs are deep enough, and hold their water long enough, to release cold water: the tailwaters below them "
       "(the fish score's water temperature, flow class and warm-water gate). The dams' purposes: which lakes are water supply reservoirs.", "all",
       "Public information of the U.S. federal government.", "https://nid.sec.usace.army.mil/",
       hosts=("services2.arcgis.com/FiaPA4ga0iQKduv3",)),

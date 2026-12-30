@@ -63,9 +63,11 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              the terrain's shade (share of mid-July daylight) with the tree canopy along the reach (USFS canopy
              cover, latest year): 1 - (1 - terrain) x (1 - 0.8 canopy); 45%+ is full credit.
              A tailwater below a dam that releases cold water from the reservoir's bottom (tailwaters.py: a lake of
-             100+ acres behind a dam of 100+ ft in the National Inventory of Dams, with trout evidence below it; Piru
-             Creek below Pyramid, the Chattahoochee below Buford, the Smith below Philpott) gets the water-temperature
-             part in full: the estimate knows nothing of the dam
+             100+ acres behind a dam of 100+ ft in the National Inventory of Dams, with trout evidence below it; the
+             Chattahoochee below Buford, the Smith below Philpott) gets the water-temperature part in full where a record says
+             that the water is cold (a thermometer below the dam, else a deep reservoir or the state's own class) and while it
+             stays at 68 F or under (since 2026-12-30: Raystown Lake's lets 77 F water go); further down it is scored on what
+             the dam's water has warmed to, while that is cooler than the estimate, which knows nothing of the dam
   gradient   1-8% best (pool-riffle to step-pool), falling to nothing 10 points past it; on wild brook trout water
              (brook_water) 1-12% (BROOK_GRAD_TOP): brook trout hold the steep step-pool headwaters, and that water was
              marked down for wadeability, not for its trout (the user's choice, 2026-11-30, trout-research R5)
@@ -332,7 +334,7 @@ def dam_of(s):
 SIDE_EVIDENCE = ("flow", "water", "water_class", "water_rule", "water_by_gauge", "flow_src", "dry_cfs", "dry_cfs_drought",
                  "flow_years", "below_dam", "below_div", "div_gauge", "div_share", "div_years", "div_water", "green_p90",
                  "green_dry", "green_p90_max", "green_sur", "green_water", "gauge_site", "gauge_name", "gauge_share", "gauge_summers",
-                 "gauge_years", "gauge_area_km2", "gauge_m", "gauge_below", "tailwater", "model_class", "water_floor")
+                 "gauge_years", "gauge_area_km2", "gauge_m", "gauge_below", "tailwater", "below_res", "tail_c", "tail_gain", "tail_why", "model_class", "water_floor")
 
 
 def second_outlets(s):
@@ -431,8 +433,9 @@ def side_lines_below(s):
     return np.array(rows, int), np.array(below, int)
 
 
-def find_tailwaters(s):
-    """The reservoir's name on each cold tailwater reach (tailwaters.py), else ''; the reservoirs' rivers printed."""
+def find_tailwaters(s, keep=None):
+    """The reservoir's name on each reach that a deep reservoir's release feeds (tailwaters.py), else ''; the reservoirs' rivers printed.
+    keep: a list that takes what tailwater_water() needs (the rivers, the lakes)."""
     import tailwaters
     from config import MAP_OUT, SHARED_DERIVED, EPSG
     out = pd.Series("", index=s.index)
@@ -442,7 +445,11 @@ def find_tailwaters(s):
         return out
     pos = trout_signs(s)[0]
     ev = (pos | s.trout_water.notna()).to_numpy() if "trout_water" in s else pos.to_numpy()
-    found, table = tailwaters.find(s, ev, gpd.read_file(lp), gpd.read_file(dp), EPSG)
+    lakes = gpd.read_file(lp)
+    rivers = tailwaters.rivers(s, ev, lakes, gpd.read_file(dp), EPSG)
+    if keep is not None:
+        keep += [rivers, lakes]
+    found, table = tailwaters.find(s, ev, None, None, EPSG, rivers)
     if len(table):     # one line per river (a braided outlet starts several walks down the same water)
         table = table.drop_duplicates(["reservoir", "river", "first_mi_share", "tailwater_mi"])
         table = table[(table.tailwater_mi > 0) | (table.first_mi_share < tailwaters.EVIDENCE_SHARE)]
@@ -454,9 +461,38 @@ def find_tailwaters(s):
 
 
 def tailwater(s):
-    """The reservoir's name where a reach is a cold tailwater below it, else '' (score() works them out once,
-    find_tailwaters(), into the column _tw)."""
+    """The reservoir's name where its release feeds a reach, else '' (score() works them out once, find_tailwaters(), into the
+    column _tw). Whether that water is cold: tailwater_water()."""
     return s["_tw"] if "_tw" in s else find_tailwaters(s)
+
+
+def tailwater_water(s, keep, inputs):
+    """How warm the water below the deep reservoirs is (tailwaters.temper): a row a reach, c, cold, why. keep: find_tailwaters()';
+    inputs: watertemp.estimate()'s. The flow of a reach: NHDPlus's mean flow of its line."""
+    import tailwaters
+    from config import SHARED, EPSG
+    if not keep or not any(len(r["tw"]) for r in keep[0]):
+        return pd.DataFrame(dict(c=np.nan, sd=np.nan, cold=False, why=None, reservoir=""), index=s.index)
+    f, flow = f"{SHARED}/flow/nhdplus_v2.gpkg", np.full(len(s), np.nan)
+    if os.path.exists(f) and "comid" in s:
+        q = gpd.read_file(f, columns=["comid", "qe_ma"], ignore_geometry=True).drop_duplicates("comid").set_index("comid").qe_ma
+        flow = pd.to_numeric(s["comid"], errors="coerce").map(q).to_numpy(float) * 0.0283168
+    t = next((t for t in (watertemp.RIVERS, watertemp.LOGGERS) if os.path.exists(t)), None)
+    sites = pd.read_csv(t) if t else None
+    if t != watertemp.RIVERS:
+        print(f"NOTE tailwaters: no {os.path.basename(watertemp.RIVERS)} (watertemp.py writes it): "
+              + ("without the readings by hand below the dams" if t else "only deep reservoirs and a state's own class say what is cold"))
+    est, avg = np.asarray(watertemp.estimate(*inputs), float), watertemp.area_mean()
+    est = np.where(np.isfinite(est), est, avg if np.isfinite(avg) else (WATER_FULL + WATER_ZERO) / 2)
+    out, table = tailwaters.temper(s, keep[0], est, flow, keep[1], sites, EPSG)
+    if len(table):
+        table = table.assign(fed=table.fed_mi.round(1)).drop_duplicates(["reservoir", "river", "fed", "thermometers"])
+        print("the water below them (thermometers, F at the dam -> at the end, mi cold of the mi it feeds; and of those past 68 F, still cooler than the map's estimate):")
+        for r in table.itertuples():
+            say = {"thermometer": f"{r.thermometers} thermometers", "deep": f"none; deep, {r.depth_ft:.0f} ft, its water held {r.held_days:.0f} days", "class": "none; the state's class",
+                   "": "no record says it is cold"}[r.proof]
+            print(f"  {r.reservoir}: {r.river or 'unnamed'}: {say}" + (f"; {r.first_f:.0f} -> {r.last_f:.0f} F; {r.cold_mi:.1f} of {r.fed_mi:.1f} mi, {r.warming_mi:.1f}" if r.proof else ""))
+    return out
 
 
 def trout_signs(s):
@@ -844,7 +880,8 @@ def shade_counts(big):
 
 def score(s, left_out=None):
     # left_out: the reaches 05_score.py left out as buried (06_map.py reads buried_reaches.gpkg), for (1)'s creeks
-    s["_tw"] = find_tailwaters(s)
+    below_dams = []
+    s["_tw"] = find_tailwaters(s, below_dams)
     nhd_water = s.flow.map({"perennial": 1.0, "intermittent": 0.35, "unmapped": 0.15, "ephemeral": 0.05}).fillna(0.3)
     cls = s["water_class"].fillna("no data") if "water_class" in s else pd.Series("no data", index=s.index)
     water = num(s, "water")
@@ -1048,7 +1085,6 @@ def score(s, left_out=None):
     terrain, canopy = s.shade_pct.fillna(20) / 100, np.clip(num(s, "canopy_pct").fillna(0) / 100, 0, 1)
     shade = np.clip((1 - (1 - terrain) * (1 - 0.8 * canopy)) / 0.45, 0, 1)
     north = np.clip((s.northness.fillna(0) + 0.15) / 0.30, 0, 1)
-    tw = tailwater(s)
     lake, lake_top, lake_m = watertemp.lake_parts(s)
     # (with what the fit misses at measured sites on the same stream nearby: watertemp.near_correction)
     near = watertemp.near_correction(s["comid"], big) if "comid" in s else 0.0
@@ -1060,10 +1096,17 @@ def score(s, left_out=None):
         pull = watertemp.own_pull(own, np.asarray(watertemp.estimate(*inputs), float))
         near = np.where(np.isfinite(pull), pull, near)
     wt = pd.Series(watertemp.estimate(*inputs) + near, index=s.index)
+    # below a deep reservoir (tailwaters.temper): a cold tailwater where a record says so, up to 68 F, and past that the water's own
+    # temperature by the thermometers below the dam, or by the way it warms (a reach with its own logger goes by that)
+    tail = tailwater_water(s, below_dams, inputs)
+    res = tailwater(s).where(tailwater(s).ne(""), tail.reservoir)
+    tw = res.where(tail.cold, "")
+    past = tail.c.notna() & ~tail.cold & ~pd.Series(own is not None and np.isfinite(pull), index=s.index)
+    wt = wt.where(~past, tail.c)
     # a reach that starts just below a lake is scored on its estimate as a whole (the mean along it), but its first
     # stretch runs warmer: that stretch's own estimate and length, for the maps to say (no part in the score)
     top = pd.Series(watertemp.estimate(*inputs[:3], lake_top, *inputs[4:]) + near, index=s.index)
-    outlet = (top - wt >= OUTLET_NOTE_C) & (lake_m >= OUTLET_NOTE_M)
+    outlet = (top - wt >= OUTLET_NOTE_C) & (lake_m >= OUTLET_NOTE_M) & ~past
     # no estimate: where the area's fit has no skill, its measured sites' mean stands for every creek (the model the
     # skill test compares with: a cold area stays cold); with no measured sites at all, neutral
     avg = watertemp.area_mean()
@@ -1094,6 +1137,7 @@ def score(s, left_out=None):
         f_, plain = lambda c: c * 9 / 5 + 32, pd.Series(watertemp.estimate(*inputs) + plain, index=s.index)
         just = own.c.notna() & (f_(plain) < WARM_GATE_F) & (f_(wt) >= WARM_GATE_F) & (f_(wt) < WARM_GATE_F + watertemp.LOGGER_SPARE_F)
         mark_wt = wt.where(~just, plain)
+    mark_wt = pd.Series(mark_wt, index=s.index).where(~past, tail.c - tail.sd)      # (the mark only where the dam's water is near certain to be that warm)
     warm_f, none_f = warm_factor(s, mark_wt, tw), none_factor(s, big)
     none_f, barrier = one_lowering(none_f, barrier_factor(s))
     s = s.copy()
@@ -1126,6 +1170,10 @@ def score(s, left_out=None):
     s["brook_size"] = np.asarray(brook, bool)      # sized as wild brook trout water (brook_water)
     s["heat_factor"] = np.round(heat, 2)
     s["tailwater"] = tw.where(tw.ne(""), None)
+    s["below_res"] = res.where(res.ne(""), None)                   # the reservoir whose release feeds the reach, cold or not ...
+    s["tail_c"] = tail.c.where(tail.cold | past).round(1)           # ... the water's temperature where it goes by the dam ...
+    s["tail_gain"] = (tail.c - watertemp.estimate(*inputs)).where(tail.cold | past).round(1)      # ... and what that lies off the estimate without it
+    s["tail_why"] = tail.why.where(tail.cold | past, None)
     s.drop(columns="_tw", inplace=True)
     s["channel_factor"] = chan
     s["channel_why"] = pd.Series(channel_why(s), index=s.index).where(lambda v: v.ne(""), None)
