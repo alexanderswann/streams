@@ -53,7 +53,7 @@ from scipy.ndimage import map_coordinates
 from shapely.geometry import Point, MultiPoint, box
 from config import *
 from geomatch import overpass, wilderness_path
-import drivenet, roadclosures
+import drivenet, roadclosures, roadrules
 
 TRAIL_MAX_GRADE = 0.15
 FAINT_FACTOR = 0.6          # a faint trail (an agency's trail OSM lacks): this share of a trail's speed (open ground: 0.30)
@@ -218,7 +218,7 @@ closed_roads = roads.iloc[:0]
 if closed is not None:     # the closed stretches themselves, ridden (5 m past the cut so they join the open road)
     _rows, _parts = roadclosures.closed_parts(roads.geometry.values, closed)
     closed_roads = roads.iloc[_rows].assign(geometry=_parts)
-gated = roads[(roads.access == "no") | roads.motor_vehicle.isin(["no"]) | (roads.highway == "track")]
+gated = roads[roads.access.isin(roadrules.SHUT_TAGS) | roads.motor_vehicle.isin(roadrules.SHUT_TAGS - {"private"}) | (roads.highway == "track")]
 gated = gated[gated.access != "private"]            # private roads count only where the layers below list them
 _ride = shut_roads[shut_roads.ride.astype(bool)]    # closed to cars by our own road layer (drivenet.py), and forest roads no car gets to
 _soft = (_ride.highway.eq("track") | ~_ride.cls.isin(["paved", "bike"])).values
