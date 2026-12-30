@@ -70,6 +70,12 @@ grep "^open_says" $AUDIT_TABLES/open_says.log
 # publish) without a line that says why (data/source_counts_known.csv; 2026-12-30)
 echo "== source_counts $(date +%H:%M:%S)"
 $PY audit/scripts/source_counts.py ${=AUDIT_AREAS} > $AUDIT_TABLES/source_counts.log 2>&1 || { echo "FAILED source_counts (see $AUDIT_TABLES/source_counts.log)"; failed+=source_counts; }
+# one_program.py: every map of this publish made by the same script, step by step (build_stamp.json; explained: data/one_program_known.csv; 2026-12-30)
+echo "== one_program $(date +%H:%M:%S)"
+$PY audit/scripts/one_program.py ${=AUDIT_AREAS} > $AUDIT_TABLES/one_program.log 2>&1 || { echo "FAILED one_program (see $AUDIT_TABLES/one_program.log)"; failed+=one_program; }
+# printed_day.py: the day on a card is the data's own, not the build's or the file's (2026-12-30)
+echo "== printed_day $(date +%H:%M:%S)"
+$PY audit/scripts/printed_day.py ${=AUDIT_AREAS} > $AUDIT_TABLES/printed_day.log 2>&1 || { echo "FAILED printed_day (see $AUDIT_TABLES/printed_day.log)"; failed+=printed_day; }
 echo "== native_trout $(date +%H:%M:%S)"
 $PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed
