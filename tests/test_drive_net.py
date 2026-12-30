@@ -109,6 +109,15 @@ tell = lambda j: D.on_the_way(j, pred, say, at, says, rough[j])
 assert tell(4) == f"{says[1]} \u00b7 {says[0]} \u00b7 2.0 mi of the drive is rough dirt, high clearance advised" and tell(5) == tell(2) == says[0] and tell(0) == "", [tell(j) for j in range(6)]
 assert D._one_each(["G Road is open to cars May 1 to November 30", "X is closed November to May", "G Road is open to cars June 1 to November 30"]) == ["G Road is open to cars June 1 to November 30", "X is closed November to May"]
 assert [D._days(x) for x in ("A is open to cars May 1 to November 30", "A is closed November to March", "A is open in summer only", "A is open to cars September 1 to the end of February")] == [214, 214, 200, 182]
+# a road redrawn between the two downloads is the same road; a bike path beside it, or a street of another name, isn't it
+old = gpd.GeoDataFrame([road(line((0, 0), (500, 0), (1000, 0)), "residential", "Shelburne Drive"), road(line((0, 100), (900, 100)), "tertiary", "Kessler Mill Road"),
+                        road(line((0, 200), (900, 200)), "residential", "Oak Lane"), road(line((0, 300), (900, 300)), "service"), road(line((0, 400), (900, 400)), "track")], crs=CRS)
+new = gpd.GeoDataFrame([fact(line((3, 6), (250, 8), (700, -5), (1004, 2)), name="Shelburne Drive", highway="residential"), fact(line((0, 104), (900, 104)), name="Greenway", highway="cycleway"),
+                        fact(line((0, 204), (900, 204)), name="Elm Lane", highway="residential"), fact(line((0, 305), (200, 305)), highway="service"),
+                        fact(line((0, 404), (900, 404)), name="USFS road 77", highway="track")], crs=CRS)
+none = D.attach(old.geometry.values, new.geometry.values)
+assert none.tolist() == [-1] * 5 and D.redrawn(old, new, none).tolist() == [0, -1, -1, -1, 4]
+assert D.redrawn(old, new, np.array([-1, 0, -1, -1, -1])).tolist() == [-1, 0, -1, -1, 4]          # one another road took already is that road's
 # an agency's site 300 m past the end of the lane drawn to it: its lane, public; not one another road is nearer to, and not for just any lot
 lane = gpd.GeoDataFrame([road(line((0, 0), (1000, 0), (3000, 0), (5000, 0)), "tertiary", "Main Road"), road(line((1000, 0), (1000, 400)), "service"), road(line((3000, 0), (3000, 400)), "service")], crs=CRS)
 site = [shapely.Point(X + 1000, Y + 700), shapely.Point(X + 3300, Y + 100)]

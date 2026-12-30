@@ -660,7 +660,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       graded: ["Graded dirt: car OK when dry", "#f3d9a4", "#8a6d3b", null, 10, false],
       high_clearance: ["Rough dirt: high clearance advised", "#ffc078", "#b35900", null, 10, false],
       "4wd": ["Very rough: 4WD only", "#ffa8a8", "#a51d2d", [3, 2], 10, false],
-      bike: ["Closed to cars, open to bikes", "#b2f2bb", "#2b8a3e", [3, 2], 10, false],
+      bike: ["Closed to cars, bikes usually allowed", "#b2f2bb", "#2b8a3e", [3, 2], 10, false],
       dirt: ["Dirt road, condition unknown", "#e9ecef", "#7a828c", [1.5, 2], 11, false],
       closed: ["Closed to the public", "#ffc9c9", "#c92a2a", [2, 2], 10, false],
     };
@@ -1379,25 +1379,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
            p.src ? `<span class='dm'>From ${p.src.startsWith("USFS") ? "Forest Service records" : esc(p.src.replace(/ only$/, ""))} only; not in OpenStreetMap, may be overgrown or gated</span>` : ""]
             .filter(Boolean).join("<br>");
       }
-      if (id.startsWith("trail-line")) return `<b>${esc(p.n || (p.k === "fire road" ? "Unnamed fire road" : "Unnamed trail"))}</b>` +
-        `<div class="dw">${p.k === "fire road" ? (p.g ? "Fire road, gated to cars" : "Fire road / dirt road") : "Trail"}` +
-        `${p.rt && p.rt !== p.n ? " · " + esc(p.rt) : ""}</div>` +
-        [p.of ? `Official trail · ${esc(p.of)}${p.no ? " #" + esc(p.no) : ""}` : "",
-         p.us ? "Open to: " + esc(p.us) : "",
-         p.g ? `USFS road ${esc(p.g)}: closed to public vehicles, open on foot` : "",
-         p.u ? "<span class='dm'>Possibly unofficial: not in agency trail data</span>" : "",
-         p.src ? "<span class='dm'>From agency records only; not in OpenStreetMap, may be faint or abandoned</span>" : "",
-         p.s ? "Difficulty: " + esc(p.s) : "", p.sf ? "Surface: " + esc(p.sf) : "",
-         p.cl ? `<span class='warn'>Closed${p.cw ? ": " + esc(p.cw) : " or private"}</span>` : "",
-         p.f && !p.u && !p.src ? "Informal or faint trail" : "", (() => {
-           if (!p.b) return "";
-           const BK = {yes: "Open to bikes", likely: "Likely OK for bikes", unlikely: "Probably no bikes", no: "No bikes",
-                       unknown: "Unknown"};
-           const why = String(p.bw || "").replace(/:\s*(no bikes|open to bikes)$/i, ""), lab = BK[p.b] || p.b;
-           return `<span style="color:${p.b === "no" ? "#c92a2a" : p.b === "yes" ? "#2b8a3e" : "inherit"}">Bikes: ${lab}</span>` +
-             (why && why.toLowerCase() !== lab.toLowerCase() && p.b !== "unknown" ? ` <span class="dm">(${esc(why)})</span>` : "") +
-             (p.mtb ? ` · MTB difficulty S${esc(p.mtb)}` : "");
-         })()].filter(Boolean).join("<br>");
+      if (id.startsWith("trail-line")) return trailCard(p, D.lbl);          // a trail's card (map_trails.js)
       if (id === "land" || id === "land-p") return window.landTip ? landTip(p) : "";
       if (id === "parcels-f" || id === "parcels-pb") return window.landParcelTip ? landParcelTip(p) : "";
       if (id === "bedrock") {

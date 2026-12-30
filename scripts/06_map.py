@@ -48,6 +48,7 @@ import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
 import roadclosures      # what a closure says of its own road (roadclosures.tell)
+import bikerules         # where bikes may go on the trails, and the published rules behind it (bikerules.py)
 import closedwaters      # land closed to entry: said near the top of a card, and no way in offered (closedwaters.py)
 import soils         # the soil under each reach (11g_soils.py)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
@@ -699,7 +700,7 @@ def approach(r, now=""):
         chk = getattr(r, "bike_check", None)     # 08_hike.py: the ride uses a fire road bikes may not be allowed on
         bits.append(f"bike {m_:.0f} min" + ("" if said else waysin.ride_words(way_, sum(x_[1] for x_ in LEGS.get(k_) or () if x_[0] == RIDE_) or np.inf) if WAYS else
                     " on closed roads, fire roads or bike trails"
-                    ) + ("" if said else f" (⚠ fire road: double-check bike access, {r.bike_check_min:.0f} min of the ride: {chk})"
+                    ) + ("" if said else f" (⚠ double-check bike access, {f'{r.bike_check_min:.0f}' if r.bike_check_min >= 1 else 'under 1'} min of the ride: {chk})"
                          if isinstance(chk, str) else ""))
         said = True
     shut = getattr(r, "th_closed", None) if now == "" else now
@@ -2213,6 +2214,7 @@ def merge_lines(geoms):
 
 
 # ---- Pacific Crest Trail (02c_pct.py): one line per PCT section, plus label points along the trail ----
+# (California's own letters, A to R; Oregon's B to G and Washington's H to L start over, and read California's places until 2026-12-30)
 PCT_SECTIONS = {"A": "Campo → Warner Springs", "B": "Warner Springs → San Gorgonio Pass (I-10)",
                 "C": "San Gorgonio Pass (I-10) → Cajon Pass (I-15)", "D": "Cajon Pass (I-15) → Agua Dulce",
                 "E": "Agua Dulce → Tehachapi Pass (Hwy 58)", "F": "Tehachapi Pass → Walker Pass"}
@@ -2220,7 +2222,8 @@ pct_json, pct_labels = None, []
 if os.path.exists(f"{SHARED}/pct.gpkg"):
     pct = gpd.read_file(f"{SHARED}/pct.gpkg").to_crs(EPSG)
     if LONG_TRAIL and LONG_TRAIL[1] == "PCT":
-        pct["sec"] = pct.section.str.extract(r"Section ([A-Z])\b", expand=False).fillna("?")
+        pct["sec"] = [f"{m_[1] + ' ' if m_[1] in ('Oregon', 'Washington') else ''}{m_[2]}" if m_ else "?" for m_ in
+                      (re.search(r"(\w+)? ?Section ([A-Z])\b", str(x_)) for x_ in pct.section)]
     else:   # other trails: the OSM section relation's own name ("Appalachian Trail - Georgia")
         pct["sec"] = pct.section.fillna(pct.trail if "trail" in pct else LONG_TRAIL[0] if LONG_TRAIL else "trail")
     # several trails (02c_pct.py's `trail` column): each section keeps its trail's name, as "t", for its hover and labels
@@ -2229,7 +2232,7 @@ if os.path.exists(f"{SHARED}/pct.gpkg"):
     if TRAIL_COL:
         secs["t"] = secs.trail
     secs["geometry"] = [shapely.ops.linemerge(g) if g.geom_type == "MultiLineString" else g for g in secs.geometry]
-    secs["label"] = ([f"Section {k}: {PCT_SECTIONS.get(k, '')}".rstrip(": ") for k in secs.sec]
+    secs["label"] = ([(f"{k[:-2]} Section {k[-1]}" if " " in k else f"Section {k}: {PCT_SECTIONS.get(k, '')}").rstrip(": ") for k in secs.sec]
                      if LONG_TRAIL and LONG_TRAIL[1] == "PCT" else list(secs.sec))
     pct_json = json.loads(secs[["sec", "label", *TRAIL_COL, "geometry"]].to_crs(4326).assign(
         geometry=lambda g: shapely.set_precision(shapely.make_valid(g.geometry.simplify(0.00002).values), 1e-5)).to_json(drop_id=True))
@@ -2266,7 +2269,7 @@ if os.path.exists(f"{SHARED}/trails.gpkg"):
         for k, v in (("Forest Service", "USFS"), ("National Park", "NPS"), ("California State Park", "CA State Parks")):
             if k.lower() in s.lower():
                 return v
-        return s[:40]
+        return re.sub(r"\s*\(.*\)$", "", s)        # whole (cut at 40 letters until 2026-12-30: "Virginia Department of Conservation and")
     unoff = col_("unofficial", False).fillna(False).astype(bool)
     tprops = pd.DataFrame({
         "cw": col_("closed_why"), "n": tr["name"], "k": tr.kind, "rk": tr["rank"].astype(int), "s": tr.sac_scale.map(SAC), "sf": tr.surface,
@@ -2276,7 +2279,12 @@ if os.path.exists(f"{SHARED}/trails.gpkg"):
         "u": unoff.astype(int), "of": col_("official").map(lambda v: agency(v) if isinstance(v, str) else None),
         "no": col_("trail_no"), "us": col_("uses"), "g": col_("gated"),
         "src": col_("source", "OSM").where(lambda x: x != "OSM"),
-        "b": col_("bike", "unknown"), "bw": col_("bike_why"), "mtb": col_("mtb_scale")})
+        "b": col_("bike", "unknown"), "bw": col_("bike_why"), "mtb": col_("mtb_scale"),
+        # who says the opposite, the months, the e-bikes, the published rule (its row in LBL["bike_rules"]) and what a winter trail is (bikerules.py)
+        "bo": col_("bike_odds"), "bt": col_("bike_when"), "eb": col_("ebike"), "br": col_("rule"), "wi": col_("winter")})
+    LBL["bike_rules"] = [{"s": r_["source"], "u": r_["url"], "d": r_["read"], "t": r_["words"]} for r_ in bikerules.table()]
+    if os.path.exists(f"{SHARED}/trails_read.json"):      # the day each source's copy was read (02d_trails.py)
+        LBL["trail_read"] = json.load(open(f"{SHARED}/trails_read.json"))
 else:
     tr = trails.assign(name=trails["name"].where(trails["name"] != "trail"))
     tprops = pd.DataFrame({"n": tr["name"], "k": "trail", "rk": np.where(tr["name"].notna(), 1, 3)})
@@ -2455,7 +2463,7 @@ m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_specs.
 m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_gauges.js") + "</script>"))
 m.get_root().header.add_child(folium.Element(
     "<style>" + _page_file("map_style.css") + _page_file("map_phone.css") + "</style>\n<script>"
-    + _page_file("map_phone.js") + pages.score_js() + _page_file("layer_order.js") + _page_file("map_routes.js")
+    + _page_file("map_phone.js") + _page_file("map_trails.js") + pages.score_js() + _page_file("layer_order.js") + _page_file("map_routes.js")
     + _page_file("map_drainages.js") + _page_file("map_land.js") + "</script>"))
 # the web app and its offline copy (weblib.py, web/offline.js: "Save for offline" in the layer panel)
 m.get_root().header.add_child(folium.Element(weblib.head("../")))

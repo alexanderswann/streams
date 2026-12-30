@@ -104,6 +104,35 @@ def places(shared, crs, box=None):
     return d.geometry.values, d.geometry.values[np.asarray(on, bool)]
 
 
+REDRAWN_M, REDRAWN = 12.0, 0.8
+
+
+def redrawn(roads, f, at):
+    """attach's rows, and the roads it missed because a mapper redrew them between the two downloads (Shelburne Drive in Virginia, 45 points in one and 66 in the
+    other, was driven though the newer has it closed, 2026-12-30): the same name and class as an OpenStreetMap road of `f` that no other took, and REDRAWN of
+    its length within REDRAWN_M of it. A bike path beside a road has another class, a side street another name."""
+    left, spare = np.flatnonzero(at < 0), np.flatnonzero(f.source.eq("OSM").to_numpy() & ~np.isin(np.arange(len(f)), at[at >= 0]))
+    if not len(left) or not len(spare):
+        return at
+    at, lines, known_ = at.copy(), roads.geometry.values, f.geometry.values
+    i, j = shapely.STRtree(known_[spare]).query(lines[left], predicate="dwithin", distance=REDRAWN_M)
+    i, j = left[i], spare[j]
+    text = lambda c: c.where(c.notna(), "").astype(str).to_numpy(object)
+    name, cls, fname, fcls = text(roads["name"]), text(roads.highway), text(f["name"]), text(f.highway)
+    made_up = np.array([x.startswith("USFS road ") for x in fname], bool)          # (02e's name for a road without one)
+    same = (cls[i] == fcls[j]) & ((name[i] == fname[j]) | ((name[i] == "") & made_up[j]))
+    best = {}
+    for a, b in zip(i[same], j[same]):
+        g = lines[a]
+        p = shapely.line_interpolate_point(g, np.linspace(0, 1, max(2, int(g.length // 20) + 1)), normalized=True)
+        share = float((shapely.distance(p, known_[b]) <= REDRAWN_M).mean())
+        if share >= REDRAWN and share > best.get(a, (0, 0))[0]:
+            best[a] = (share, b)
+    for a, (_, b) in best.items():
+        at[a] = b
+    return at
+
+
 # ---- joining what only the Forest Service has ----
 def _insert(line, p):
     """line with the point p (x, y), which lies on it, as a vertex."""
@@ -238,7 +267,7 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=()):
     f = facts(shared, crs)
     if f is not None and box is not None:
         f = f[f.intersects(box)].reset_index(drop=True)
-    at = attach(roads.geometry.values, f.geometry.values) if f is not None and len(f) and n else np.full(n, -1)
+    at = redrawn(roads, f, attach(roads.geometry.values, f.geometry.values)) if f is not None and len(f) and n else np.full(n, -1)
     got = lambda c: (pd.Series([None if j < 0 else f[c].iat[j] for j in at], index=roads.index, dtype=object) if f is not None and c in f
                      else pd.Series([None] * n, index=roads.index, dtype=object))
     car, lv = got("car"), pd.to_numeric(got("fs_level"), errors="coerce")
