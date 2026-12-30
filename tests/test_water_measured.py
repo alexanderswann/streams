@@ -70,15 +70,12 @@ assert got.warm_factor["d"] == 1 and abs(f(got.water_aug["d"]) - 69) < .1 and go
 got = table(("hot summers", "Hot Run", 450, 9010, 20.0, 76.0, 73.0))
 assert abs(f(got.water_aug["e"]) - 73) < .1 and got.warm_factor["e"] == 1 and "water_mark" not in got and got.mark_why.isna().all()
 assert table(("cool summers", "Hot Run", 450, 9010, 20.0, 73.0, 75.2)).warm_factor["e"] == scoring.WARM_FACTOR
-# (two summers, 74.5 F, where the estimate is 73: no mark, and the card says why; where the estimate is over it too, or from three summers on: marked)
+# (74.5 F where the estimate is 73: no mark, and the card says why; where the estimate is over it too: marked)
 just = table(("just over", "Hot Run", 450, 9010, 20.0, 74.0, 74.5))
 assert just.warm_factor["e"] == 1 and abs(f(just.water_aug["e"]) - 74.5) < .1 and just.mark_why.notna().tolist() == [False] * 4 + [True]
 assert table(("just over", "Stony River", 450, 5010, 600.0, 74.0, 74.5)).warm_factor["d"] == scoring.WARM_FACTOR
-q = pd.read_csv(wt.LOGGERS).assign(name="just over", water="Hot Run", lat=at(450, 9010).y, lon=at(450, 9010).x, da_km2=20.0, summers=3)
-q.to_csv(wt.LOGGERS, index=False)
-assert score().warm_factor["e"] == scoring.WARM_FACTOR
 w = wt._logger_weight([1, 1, 3, 1], [2026, 2016, 2026, 1996], 2026)
-assert abs(w[0] - .97) < .01 and w[1] < .8 and w[3] == w[1] and w[2] > w[0]
+assert abs(w[0] - .97) < .01 and w[1] < .7 and w[3] == w[1] and w[2] > w[0]
 import measuredwords
 from units import degf, mi
 word = lambda r: measuredwords.temperature_words(r, "estimated from elevation, ± 3 °F for about two creeks in three", degf, mi, "an average summer of 1991–2020")

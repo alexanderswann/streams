@@ -1060,11 +1060,10 @@ def score(s, left_out=None):
     if watertemp.ON:                         # the water the warm-water mark reads, for the summers it stands for
         mark_wt, by_hand = mark_water(s, inputs, own, near)
         mark_wt = pd.Series(mark_wt, index=s.index)
-    elif own is not None:                    # (a logger of a summer or two, just over the mark where the estimate is under it: none)
+    elif own is not None:                    # (a logger just over the mark where the estimate is under it: none)
         f_, plain = lambda c: c * 9 / 5 + 32, pd.Series(watertemp.estimate(*inputs) + plain, index=s.index)
-        few = pd.to_numeric(own.summers) < watertemp.MARK_SUMMERS
-        few &= (f_(plain) < WARM_GATE_F) & (f_(wt) >= WARM_GATE_F) & (f_(wt) < WARM_GATE_F + watertemp.LOGGER_SPARE_F)
-        mark_wt = wt.where(~few, plain)
+        just = own.c.notna() & (f_(plain) < WARM_GATE_F) & (f_(wt) >= WARM_GATE_F) & (f_(wt) < WARM_GATE_F + watertemp.LOGGER_SPARE_F)
+        mark_wt = wt.where(~just, plain)
     warm_f, none_f = warm_factor(s, mark_wt, tw), none_factor(s, big)
     none_f, barrier = one_lowering(none_f, barrier_factor(s))
     s = s.copy()
@@ -1086,7 +1085,7 @@ def score(s, left_out=None):
             s["water_mark"] = mark_wt.round(2)
             s["mark_why"] = no_mark(s, warm_f, by_hand, tw, brook)
         else:
-            s["mark_why"] = pd.Series("its logger stood here for a summer or two and reads just over it", index=s.index, dtype=object).where(few & tw.eq(""), None)
+            s["mark_why"] = pd.Series(f"its logger reads just over {WARM_GATE_F} °F, the map's estimate is under it", index=s.index, dtype=object).where(just & tw.eq(""), None)
         for c_ in own:
             s["meas_" + c_] = own[c_]
     s["water_outlet"] = top.round(1).where(outlet)
