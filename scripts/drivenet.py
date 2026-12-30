@@ -156,7 +156,8 @@ def doubtful(roads, land, lots):
     """Which roads are nobody's to park on, as far as is known (module docstring): unnamed service roads off public land, less the ones that lead from a
     public road to one of `lots` (points: public parking, trailheads, access sites)."""
     named = roads["name"].notna().to_numpy()
-    svc = roads.highway.eq("service").to_numpy() & ~named & ~roads.access.isin(OPEN_ACCESS).to_numpy()
+    drive = roads["service"].eq("driveway").to_numpy() if "service" in roads else np.zeros(len(roads), bool)      # (the tag is kept since 2026-12-30's 02)
+    svc = roads.highway.eq("service").to_numpy() & (~named | drive) & ~roads.access.isin(OPEN_ACCESS).to_numpy()
     if "fs_id" in roads:
         svc &= roads.fs_id.isna().to_numpy()
     if land is None or not svc.any():
@@ -224,8 +225,9 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False):
     got = lambda c: (pd.Series([None if j < 0 else f[c].iat[j] for j in at], index=roads.index, dtype=object) if f is not None and c in f
                      else pd.Series([None] * n, index=roads.index, dtype=object))
     car, lv = got("car"), pd.to_numeric(got("fs_level"), errors="coerce")
-    tag = roads.access.isin(SHUT_TAGS) | roads.motor_vehicle.isin(SHUT_TAGS)
-    r = gpd.GeoDataFrame(dict(name=roads["name"], highway=roads.highway, access=roads.access, fs_id=got("fs_id"), say=got("say"), cls=got("cls"), lv=lv, whose=got("whose"), added=False),
+    more = lambda c: roads[c] if c in roads else pd.Series(None, index=roads.index, dtype=object)
+    tag = roads.access.isin(SHUT_TAGS) | roads.motor_vehicle.isin(SHUT_TAGS) | more("motorcar").isin(SHUT_TAGS)
+    r = gpd.GeoDataFrame(dict(name=roads["name"], highway=roads.highway, access=roads.access, fs_id=got("fs_id"), say=got("say"), cls=got("cls"), lv=lv, whose=got("whose"), service=more("service"), added=False),
                          geometry=roads.geometry.values, crs=roads.crs)
     track = roads.highway.eq("track")
     good = track & car.eq("yes") & (lv.ge(3) | r.whose.eq("public")) & r.cls.isin(GOOD) & ~tag
