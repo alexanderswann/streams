@@ -3,7 +3,8 @@
 Road network = regional OSM highways (motorway..secondary, cached) + the roads a car uses in mid-July in the study areas (drivenet.py, the same as
 08_hike.py's: not the ones our own road layer has as closed to cars, and with the forest roads kept up for passenger cars). What a drive's roads ask of a
 visitor is said on the access line too: a road open part of the year only ("Red Rock Ranch Road is open to cars May 1 to November 30"; the times are for
-mid-July), and how much of the drive is rough dirt (ROUGH_MI).
+mid-July), how much of the drive is rough dirt (ROUGH_MI), and its miles on private service roads (PRIVATE_MI), which may be gated.
+A start belongs to the road it stands on, by the road's line, never to a freeway or to the road over a river (drivenet.own_road).
 The full closures still in force in mid-July (07_road_closures.py's in_season) are cut out of the roads they run along
 (roadclosures.py): the times are for the season the map scores, so a winter gate or a night's road work doesn't
 count. The closures in force today that the times don't count are named on the trailhead's access line instead
