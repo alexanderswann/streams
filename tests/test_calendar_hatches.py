@@ -88,6 +88,8 @@ assert sulphurs(cal([full(9, tan, 60, 0, [60]), full(12, sul | tan, 1, 0, [1, 1]
 assert "Tricos" in shown(cal([full(3, tan, 60, 0, [60])], records=["trico"]), 14)
 # an insect samples seldom find needs one near that holds it, whatever the region's records (0)
 assert card(cal([full(3, tan)], records=["callibaetis"]), 12)["off"]["callibaetis"] == "seldom found by samples, and by none near"
+x = lambda near: card(cal([full(9, tan | bit("goldendrake"), 60, 0, [60, near])]), 12, gr=0.5)["off"].get("goldendrake")
+assert x(1) == "in only 1 of 60 samples near" and x(6) is None
 # limestone water and tailwaters: the insects scarce there need a sample on the creek itself
 sal = bit("sallies")
 near_, own_ = [full(9, sal | tan, 5, 0, [5, 5], 0)], [full(9, sal | tan, 5, 0, [5, 5], 0)]

@@ -424,7 +424,7 @@
       // a stray: found in almost none of many samples on the creek, or near it (S.few: where so small a share of the samples near
       // hold it, the creek itself seldom does); not asked of the insects whose absence samples can't tell (S.miss null)
       const tells = !S || !S.miss || S.miss[g.k] !== null, own = !!smp && nb.oh[i] > 0 && !(tells && nb.oh[i] < (S.stray || 0) * q[0] * oa);
-      const nh = smp ? nb.hit[i] - nb.oh[i] : 0, nn = all - oa, few = !!smp && tells && nh > 0 && nn >= (S.fewn || 1e9) && nh < S.few * q[0] * nn;
+      const nh = smp ? nb.hit[i] - nb.oh[i] : 0, nn = all - oa, few = !!smp && tells && nh > 0 && nn >= (S.fewn || 1e9) && nh < S.few * (q[0] || 0.65) * nn;
       // missed by the creek's own samples: said of the creek only where few near it hold the insect, or its own are many (samples
       // of one creek are alike: where a third of those near hold it, 5 misses leave it 1 in 4 at the next place, 11 1 in 8)
       const gone = !!smp && !own && oa >= S.absent && Math.pow(1 - q[0], oa) < lucky && (S.p == null || oa >= S.sure || nh < S.near_p * nn);
