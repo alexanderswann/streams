@@ -681,6 +681,21 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     return (d ? `<span>${ic("car")}${mins(+d[1])} drive${d[2] ? ` (${d[2]} mi)` : ""}</span>` : "") +
       legs.map(l => `<span>${ic(l[1] === "bike" ? "bike" : "boot")}${l[1]} ${mins(+l[2])}</span>`).join("");
   }
+  // Directions to where a way in starts [lat, lon], or what stands against it: nobody may go in there today (an order), or
+  // the start is at a closed place, which is said over the button, and takes its place where it is the lot or trailhead itself
+  function goHtml(th, label, p) {
+    if (!th || window.placeSay && placeSay.noWay(p, O.D)) return "";
+    const la = +th[0], lo = +th[1], x = window.placeSay ? placeSay.closedAt(la, lo, O.D) : null;
+    return (x ? placeSay.startLine(x) : "") + (x && x.hard ? "" :
+      `<a class="sh-go" target="_blank" rel="noopener" href="${dirUrl(la, lo)}" data-ll="${la},${lo}">${ic("car")}${label}</a>`);
+  }
+  // an access site, a trailhead or a parking lot (map_places.js writes the card)
+  function placeCard(el, p, info) {
+    const c = $(".maplibregl-popup-content", el), x = $(".maplibregl-popup-close-button", c);
+    [...c.childNodes].forEach(n => { if (n !== x) n.remove(); });
+    c.insertAdjacentHTML("beforeend", placeSay.card(p, info, O.D, dirUrl, ic));
+    $(".sh-a-share", c).addEventListener("click", () => share({n: p.n}, info));
+  }
   function card(el, p, info) {
     const c = $(".maplibregl-popup-content", el), pp = $(".pp", c), tbl = pp && $("table", pp);
     if (!tbl) return;
@@ -701,11 +716,12 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (rank && !useS) hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
     const parts = [hd];
     // land closed to entry (closedwaters.py, map3d.html shutLine): first of all, and no way in, or only to the parking outside
-    const shut = $(":scope > .shut", pp);
-    if (shut) parts.push(shut);
+    // (and the closed areas and rules it lies in: map_places.js)
+    const shut = p.shut != null, noWay = shut || window.placeSay && placeSay.noWay(p, O.D);
+    parts.push(...pp.querySelectorAll(":scope > .shut"));
     // how it is now: the calendar's line for this half-month
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
-    if (cald) {
+    if (cald && !noWay) {          // (nothing to fish with now where nobody may go in)
       const b = $(":scope > b", cald), first = b ? (b.textContent + (b.nextSibling && b.nextSibling.nodeType === 3 ? b.nextSibling.textContent : "")) : "";
       const sc = +((/\((\d+)\)/.exec(first) || [])[1] || 0), tod = $("i", cald);
       const now = make("div", "sh-now " + (sc >= 55 ? "good" : sc >= 35 ? "fair" : ""));
@@ -717,13 +733,14 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       parts.push(now);
     }
     const accRow = rowOf(tbl, "Access"), t = accRow ? trip(accRow.cells[1].textContent) : "";
-    if (t) parts.push(make("div", "sh-trip", t));
+    if (t && (!noWay || shut)) parts.push(make("div", "sh-trip", t));
     const warn = ["Heat", "Fire", "Notes"].map(l => rowOf(tbl, l)).filter(Boolean);
     // of the water's quality (chemistry.py card()) what is wrong with it; the reading alone is no warning: it's in "Water"
     const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x));
     if (warn.length || bad.length) parts.push(make("div", "sh-warn", [...warn.map(r => r.cells[1].textContent), ...bad].map(x => `<div>${esc(x)}</div>`).join("")));
-    const go = make("a", "sh-go", `${ic("car")}Directions to the trailhead`); go.hidden = true; go.target = "_blank"; go.rel = "noopener";
-    if (shut && p.th) { go.lastChild.textContent = "Directions to the parking outside it"; go.href = dirUrl(+p.th[0], +p.th[1]); go.dataset.ll = `${+p.th[0]},${+p.th[1]}`; go.hidden = false; }
+    // p.th: the parking outside closed land, or where to stop for a creek right by its road (06_map.py), which has no route
+    const go = make("div", "sh-way"), th0 = typeof p.th === "string" ? JSON.parse(p.th) : p.th;
+    if (th0) go.innerHTML = goHtml(th0, shut ? "Directions to the parking outside it" : "Directions to the creek", shut ? {} : p);
     parts.push(go);
     const prof = $(":scope > a[href^='profiles.html']", pp);
     const acts = make("div", "sh-acts",
@@ -780,7 +797,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (!el.isConnected) { document.removeEventListener("route-ready", onRoute); return; }
       if (e.detail.el !== el) return;
       const r = e.detail.r, last = r && r.runs.length ? r.runs[r.runs.length - 1].ll : null, th = last && last[last.length - 1];
-      if (th) { go.href = dirUrl(th[0], th[1]); go.dataset.ll = `${+th[0]},${+th[1]}`; go.hidden = false; }
+      if (th) go.innerHTML = goHtml(th, "Directions to the trailhead", p);
       const see = $(".rts", el), rb = $(".sh-a-route", el);
       if (see) { rb.hidden = false; rb.onclick = () => see.click(); }
     };
@@ -848,7 +865,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       <div class="sh-hx"><b class="sh-name">${esc(name)}</b><div class="dw">${name === kind ? (p.cr ? "On " + esc(p.cr) : "") : esc(kind) + (p.cr ? " on " + esc(p.cr) : "")}</div>${aka ? `<div class="dw">Also called ${esc(aka)}</div>` : ""}
       <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", hm == null ? "" : p.hs === "l" ? "height as listed" : p.hs === "d" ? "steepest step only (lidar), the whole fall may be higher" : "drop from elevation data, not the fall's own height"].filter(Boolean).join(" · ")}</div></div></div>
       ${window.shutLine ? shutLine(p) : ""}${p.nb ? `<div class="sh-now fall-nb">${esc(p.nb)}</div>` : ""}${found}${swim ? `<div class="sh-now fall-swim ${ic0}">${swim}</div>` : ""}${legs ? `<div class="sh-trip">${legs}</div>` : ""}
-      ${p.th ? `<a class="sh-go" target="_blank" rel="noopener" href="${dirUrl(p.th[0], p.th[1])}" data-ll="${+p.th[0]},${+p.th[1]}">${ic("car")}Directions to the trailhead</a>` : ""}
+      ${goHtml(p.th, "Directions to the trailhead", p)}
       <div class="sh-acts"><button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>
       ${prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : ""}
       ${srcA ? `<a class="sh-act" href="${esc(srcA.getAttribute("href"))}" target="_blank" rel="noopener">${ic("info")}Source</a>` : ""}</div>
@@ -1004,6 +1021,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     popped = pop;
     document.body.classList.add("pop-open");
     if (info.id === "streams") card(el, info.p, info);
+    if (/^poi-/.test(info.id) && window.placeSay && !info.p.__err) placeCard(el, info.p, info);
     if (info.id === "falls" || info.id === "unmapped") fallCard(el, info.p, info, pop);
     if (/^drop\d+$/.test(info.id) && info.p && info.p.s && !info.p.__err) dropCard(el, info.p, info);
     if (narrow()) {

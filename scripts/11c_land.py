@@ -569,3 +569,11 @@ for w_, a_ in sorted(missing.items(), key=lambda t: -t[1])[:12]:
 for g_, (_, v) in sorted(CTY.items()):
     if not v[2]:
         netfetch.note(f"no parcel viewer in county_viewers.csv for {v[0]} ({g_})")
+
+# ---- what the agencies say of their own access sites today (closed and why, the season, a fee, whose site), for the places' cards: read with the
+# land each build, later than 02e_access.py's points, which 06_map.py puts it on (accesswords.py, accesssites.py) ----
+try:
+    import accesswords, accesspoints
+    accesswords.save(f"{MAP_OUT}/context/access_words.json", accesspoints.area_states(), accesspoints.area_bounds())
+except Exception as e:          # (the land layer above is written: it never fails for this)
+    netfetch.note(f"the agencies' words on their access sites were not read ({netfetch.reason(e)}): the cards have 02e_access.py's few")
