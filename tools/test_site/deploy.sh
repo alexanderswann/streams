@@ -173,6 +173,10 @@ rebuild_maps() { # 2. per map
       # (page_settings.txt: the map's data stays as it is, built elsewhere or kept: the pages alone)
       [[ " $PAGES_ONLY " == *" $m "* && $act == run:06_map ]] && { say "   06_map not run on $m (PAGES_ONLY)"; continue; }
       [[ " $PAGES_ONLY " == *" $m "* && $act == run:06p_pages ]] && act=pages:06p_pages
+      # (the creek profiles too: their page is copied in, their data stays; what changed under them is named)
+      [[ " $PAGES_ONLY " == *" $m "* && $act == run:12_profiles ]] && {
+        say "   12_profiles not run on $m (PAGES_ONLY): its page is copied in, its data stays (changed:$(for l in ${plan[2,-1]}; do [[ $l == changed* ]] && printf ' %s' ${l#changed }; done | tr ' ' '\n' | grep -E '\.py$|^profiles' | tr '\n' ' '))"
+        act=copy:profiles.html; }
       case $act in
         pages:06p_pages)  # the page code alone: the two pages written again from the map as built (seconds, no slot)
           if (cd $ROOT/scripts && AREA=$m NET_FAIL=1 WATER_SUMMERS=$ws ../.venv/bin/python 06p_pages.py > $H/logs/pages_$m.log 2>&1); then
