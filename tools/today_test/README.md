@@ -77,7 +77,7 @@ five (66 %). High days caught: 84 % at one day, 59 % at five.
 Each gauge hidden, 400 days: Central Vermont 10 off against 23 by the usual, better at 17 of 17 gauges; Jackson 7.3 against 8.8, better at 9 of 13, in winter no
 better and no worse (most of its gauges freeze). Water temperature by hand readings (`hand_temps.py`): Central Vermont 2.2 deg F off (199 readings), Jackson 4.5 (151):
 the cards say each map's own number (`off` in `data/today/<area>.json`). No figure in cfs on either (`flow_model/rngmap.py`: Central Vermont 59 late-summer days in 100
-within 50 %, the bar is 60). Big water has its own test (`flow_model/bigtest.py`, `todaylive.big_ok`). Rain and snow are told apart: only rain lifts a creek.
+within 50 %, the bar is 60). Big water has its own test (`flow_model/bigtest.py`, `todaylive.big_ok`). Held against the usual flow of the gauges on rivers of 300 sq mi and more, the page is silent over the line in 9 of 165 half-months (Jackson) and 4 of 111 (Vermont), most of them within 15 % of it (`big_words.py`). A map without its flow files says "often too deep or too fast to wade" by size alone (`rough` in map_today.js). Rain and snow are told apart: only rain lifts a creek.
 
 ## Not tested
 

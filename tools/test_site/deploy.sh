@@ -125,7 +125,50 @@ tree_of() {      # tree_of <commit> <dir>: the commit's tree but output/ (its tr
 code_list() {    # code_list <commit> [<patch> ...]: the code files a deploy writes into the root: the commit's tree but
                  # output/, and every path the patches touch
   { git -C $P ls-tree -r --name-only $1 | grep -v '^output/'
-    for p in "${@:2}"; do sed -n -e 's#^--- a/##p' -e 's#^+++ b/##p' $p; done } | cut -f1 | sort -u
+    # (the header's own line: a binary file has no --- and +++ lines)
+    for p in "${@:2}"; do sed -n -e 's#^diff --git a/.* b/##p' $p; done } | cut -f1 | sort -u
+}
+PLACED=$H/placed   # maps built elsewhere that the site shows: one line each, "<map> <folder>", the folder laid out as a root (output/<map>, data/raw/<map>/_shared/flow)
+placed_same() { # placed_same <map> <folder>: the root's map is that folder's
+  local f
+  for f in map3d_data.js map.pmtiles calendar.json stream_reaches_ranked.csv; do cmp -s $2/output/$1/$f $ROOT/output/$1/$f || return 1; done
+}
+placed_here() { [[ -s $PLACED ]] && grep -q "^$1 " $PLACED; }   # placed_here <map>: is it on the list?
+placed_acts() { # placed_acts <what plan.py wants done> ...: a map from the list always gets its pages from this deploy's code: they came with
+                # it, written by the code it was built with, and plan.py, which compares this root's code with its last, finds nothing to do
+  local a out=()
+  # (no single file swapped into pages another code wrote: they are written whole)
+  for a in $@; do [[ $a == none || $a == inline:* || $a == page:* ]] || out+=($a); done
+  [[ " $out " == *" run:06p_pages "* || " $out " == *" pages:06p_pages "* ]] || out+=(pages:06p_pages)
+  [[ " $out " == *" copy:profiles.html "* || " $out " == *" run:12_profiles "* ]] || out+=(copy:profiles.html)
+  print -- $out
+}
+placed_maps() { # placed_maps put|check: put them in where the root has another map; check: stop where one isn't there. A run that
+                # stops on the way leaves no .test_site_built, and the next one starts from a fresh clone of the baseline: it
+                # showed the old maps again without a word (2026-12-30)
+  local m d o
+  [[ -s $PLACED ]] || return 0
+  while read -r m d; do
+    [[ -z $m || $m == \#* ]] && continue
+    o=$d/output/$m
+    [[ -s $o/map3d_data.js && -s $o/map.pmtiles && -s $o/calendar.json && -s $o/stream_reaches_ranked.csv ]] || die "placed: no whole map of $m in $o"
+    if [[ $1 == check ]]; then
+      placed_same $m $d || die "placed: the root's $m isn't the one of $d"
+      continue
+    fi
+    if ! placed_same $m $d; then
+      rm -rf $ROOT/output/$m.new
+      { cp -Rcp $o $ROOT/output/$m.new 2>/dev/null || cp -Rp $o $ROOT/output/$m.new; } || die "placed: could not copy $o"
+      rm -rf $ROOT/output/$m && mv $ROOT/output/$m.new $ROOT/output/$m || die "placed: $m"
+      say "   $m: the map of $d put in"
+    fi
+    o=$d/data/raw/$m/_shared/flow
+    if [[ -s $o/gauges_daily.csv.gz ]] && ! cmp -s $o/gauges_daily.csv.gz $ROOT/data/raw/$m/_shared/flow/gauges_daily.csv.gz; then
+      mkdir -p $ROOT/data/raw/$m/_shared; rm -rf $ROOT/data/raw/$m/_shared/flow
+      { cp -Rcp $o $ROOT/data/raw/$m/_shared/flow 2>/dev/null || cp -Rp $o $ROOT/data/raw/$m/_shared/flow; } || die "placed: could not copy $o"
+      rm -f $ROOT/output/$m/today_data.js      # (its files' dates are older than it: made again)
+    fi
+  done < $PLACED
 }
 clear_old_code() { # clear_old_code <commit> [<patch> ...]: on a root built on, the code files the last deploy wrote
                  # (.test_site_code) that this one won't write go first. Unpacking a tree only adds and overwrites, so a
@@ -147,7 +190,7 @@ clear_old_code() { # clear_old_code <commit> [<patch> ...]: on a root built on, 
 new_files_clear() { # new_files_clear <patch>: a file the patch creates that the root has although main's tree hasn't is
                  # what an earlier deploy's patch left (a root from before .test_site_code): it goes, so the patch applies
   local f
-  for f in ${(f)"$(awk '/^--- \/dev\/null/ {n = 1; next} n && /^\+\+\+ b\// {sub(/^\+\+\+ b\//, ""); sub(/\t.*/, ""); print} {n = 0}' $1)"}; do
+  for f in ${(f)"$(awk '/^diff --git a\// {f = $0; sub(/^diff --git a\/.* b\//, "", f); next} /^new file mode / && f != "" {print f} {f = ""}' $1)"}; do
     [[ -n $f && -e $ROOT/$f ]] || continue
     git -C $P cat-file -e main:$f 2>/dev/null && continue
     rm -f $ROOT/$f && say "   $f: left by an earlier deploy's patch, removed before ${1:t} adds it"
@@ -168,7 +211,9 @@ rebuild_maps() { # 2. per map
     say "2. $m: $plan[1]$([[ -n ${FROM:-} ]] && echo " (FROM=$FROM given)")"
     for l in ${plan[2,-1]}; do [[ $l == note* ]] && say "   NOTE ${l#note } (the test map keeps that step's old output)"; done
     run=(); done_=(); ws=$($PY $S/settings.py get $m WATER_SUMMERS); ws=${ws:-off}
-    for act in ${=plan[1]#do}; do
+    acts=(${=plan[1]#do})
+    placed_here $m && acts=($(placed_acts $acts))
+    for act in $acts; do
       [[ $act == none ]] && continue
       # (page_settings.txt: the map's data stays as it is, built elsewhere or kept: the pages alone)
       [[ " $PAGES_ONLY " == *" $m "* && $act == run:06_map ]] && { say "   06_map not run on $m (PAGES_ONLY)"; continue; }
@@ -231,6 +276,7 @@ rebuild_maps() { # 2. per map
   # 3. tiles_check
   (cd $ROOT && .venv/bin/python audit/scripts/tiles_check.py $ROOT/output $MAPS > $H/logs/tiles_check.txt 2>&1) ||
     { cat $H/logs/tiles_check.txt; die "tiles_check failed"; }
+  placed_maps check
   say "3. tiles_check: $(grep -c ': ok;' $H/logs/tiles_check.txt) map(s) ok"
   printf '%s\n%s\n' $B "$code" > $ROOT/.test_site_built     # the next deploy builds on this root
 }
@@ -454,6 +500,7 @@ for i in {1..${#patches}}; do
     die "$pnames[$i] does not apply on main $main + the patches before it"
 done
 say "   code: $code"
+placed_maps put
 rebuild_maps
 assemble
 publish
