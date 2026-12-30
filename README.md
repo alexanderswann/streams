@@ -312,7 +312,9 @@ phone. `deploy.sh [patch ...]` builds it in a fresh clone of the newest baseline
 (`TEST_SITE_HOME`, default `/Users/mac/fishing-test-site`): main's code and the patches, then only what they need (a
 `map3d.html`-only change straight into the built pages, else `06_map` and, if touched, `12_profiles`, through
 `scratchrun.sh` in the critical lane; `FROM=<step>` for an earlier step), `tiles_check`, and a page-load check at
-375x812 and 1440x860 before and after the push; `status.sh` says what it holds, `reset.sh` puts back plain main. It is
+375x812 and 1440x860 before and after the push; `status.sh` says what it holds, `reset.sh` puts back plain main. How each test page is made
+(which water summers, and whether `06_map` may run) stands in `page_settings.txt`: `deploy.sh` reads it and refuses a page
+made another way. It is
 its own repo (the live publish empties the live `docs/` each time), and every page carries a TEST VERSION bar, noindex
 and a storage prefix, so its saved maps, settings and offline caches never touch the live site's on the same origin.
 
