@@ -163,7 +163,7 @@ def ceden(rows):
         who = re.sub(r"[^A-Za-z0-9]+", "_", r["SampleAgency"] or "unknown")
         flags = set(re.split(r"[ ,]+", f"{r['QACode']} {r['ResultQualCode']}"))
         yield [f"CEDEN_{who}-{station}", (r["StationName"] or "").strip(), y, x, day, q, "estimated" if flags & {"J", "JF"} else "measured",
-               f"California's {r['Program'].strip()}", "", ""]
+               r["Program"].strip(), "", ""]
 
 
 def ceden_rows(raw):

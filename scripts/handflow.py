@@ -947,21 +947,23 @@ def gains(e0, e1, by=None):
 
 def gate(q):
     """Which parts of the correction this map uses, by its own places hidden: trend (off the gauged lines), with whole
-    river lines hidden and with 25-mile squares hidden, and with no vote for the places measured on one day only (LA's
-    would have sent 1,500 mi down on one dry visit to Stone Creek; the other maps' hold); line, with each place and gauge
-    hidden alone. A trend needs no more than that: given 5 to 8 neighbouring rivers only of a map with many, one that
-    passed took the rest from rms 1 to 0.74 (80 draws on 8 maps, worse in 13), and small creeks from larger ones only
-    (71 places under 2 sq mi by those from 6 up: rms 1.53 to 1.13). Returns
-    dict(trend, line, learned (gate_learned()), table: rows of what, n, before, after (errors()))."""
-    off = (q.kind.ne("gauge") & q.free & (q.keep < 0.5)).to_numpy(bool)
-    more = (q.n > 1).to_numpy(bool)
-    e, rows, say = (q.est - q.ours).to_numpy(float), [], []
-    for by in ("path", "square"):
-        c = hidden(q, by) if off.sum() >= MIN_PLACES else np.zeros(len(q))
-        say.append(gains(e[off], (e - c)[off]) and gains(e[off & more], (e - c)[off & more]))
-        if off.any():
-            rows.append((by, int(off.sum()), errors(e[off]), errors((e - c)[off]), say[-1]))
-    trend = all(say)
+    river lines hidden and with 25-mile squares hidden, and as well with the places measured on one day only left out
+    altogether (LA's sent 1,600 mi down on two dry visits of single days; the seven other maps that have one keep it);
+    line, with each place and gauge hidden alone. A trend needs no more than that: given 5 to 8 neighbouring rivers only of
+    a map with many, one that passed took the rest from rms 1 to 0.74 (80 draws on 8 maps, worse in 13), and small creeks
+    from larger ones only (71 places under 2 sq mi by those from 6 up: rms 1.53 to 1.13). Returns dict(trend, line, learned
+    (gate_learned()), table: rows of what, n, before, after (errors()))."""
+    def off_the_lines(q):
+        off, e, rows = (q.kind.ne("gauge") & q.free & (q.keep < 0.5)).to_numpy(bool), (q.est - q.ours).to_numpy(float), []
+        for by in ("path", "square") if off.any() else ():
+            c = hidden(q, by) if off.sum() >= MIN_PLACES else np.zeros(len(q))
+            rows.append((by, int(off.sum()), errors(e[off]), errors((e - c)[off]), gains(e[off], (e - c)[off])))
+        return rows, bool(rows) and all(r[-1] for r in rows)
+    rows, trend = off_the_lines(q)
+    if trend and (q.n <= 1).any():
+        its, trend = off_the_lines(q[q.n > 1].reset_index(drop=True))
+        rows += [(f"{r[0]}, no single visits", *r[1:]) for r in its] if not trend else []
+    e, off = (q.est - q.ours).to_numpy(float), (q.kind.ne("gauge") & q.free & (q.keep < 0.5)).to_numpy(bool)
     on = ~off & q.path.notna().to_numpy(bool)
     c = hidden(q, "place", trend=False, here=True) if on.sum() >= MIN_PLACES else np.zeros(len(q))
     line = gains(e[on], (e - c)[on])
