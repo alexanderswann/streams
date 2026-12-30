@@ -40,7 +40,7 @@ national number, its name or the nearest, merge()) are one, its status from the 
 import json, os, re, time
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 from geomatch import esri
-import agencyfalls, netfetch
+import agencyfalls, damrelease, netfetch
 
 PAUSE = 1.0
 FT = 3.28084
@@ -55,6 +55,8 @@ L = {
                     "SARPUniqueID,Potential_Project,SARP_Score",
                     "Potential_Project LIKE 'Signif%' OR Potential_Project LIKE 'Moderate%' "
                     "OR Potential_Project LIKE 'Completed%'"),
+    # the National Inventory's dams that could kill if they failed: which of them people work, for the warning below them
+    "nid_high": (damrelease.URL, damrelease.FIELDS, damrelease.WHERE),
     "usfs_aop_all": (agencyfalls.URL["usfs_aop"],
                      "passage_sample_cn,passage_type,passage_location_name,structure_height_measured_m,"
                      "passability_assess,passage_survey_year,common_name,life_stage", "1=1"),

@@ -2,7 +2,7 @@
 
 Run: AREA=<area> ../.venv/bin/python 11g_stored.py [--merge] [--saved] [key ...]
      AREA=<area> ../.venv/bin/python 11g_stored.py --names [key ...]
-  --names   nothing is read from any server: the names (<key>_what) are taken again from the layer files kept beside the
+  --names   nothing is read from any server: the names (<key>_what) and the counts by layer (<key>_by) are taken again from the layer files kept beside the
             map, where the file is the one the table was made from (as many features, the same counts on every reach)
   key ...   only those layers
   --saved   only the layers read from a file saved on this machine (stored.is_saved): a map whose stored layers the
@@ -69,9 +69,9 @@ def put(df, path):
 
 
 def old_table():
-    words = [c for c in pd.read_csv(TABLE, nrows=0).columns if c.endswith("_what")]
+    words = [c for c in pd.read_csv(TABLE, nrows=0).columns if c.endswith(("_what", "_by"))]
     old = pd.read_csv(TABLE, low_memory=False, dtype=dict.fromkeys(words, str))      # (a name "2025" stays "2025", not 2025.0)
-    old = old.assign(**{c: stored.whole(old[c]) for c in words})                    # (a merge before 2026-12-25 wrote that)
+    old = old.assign(**{c: stored.whole(old[c]) for c in words if c.endswith("_what")})                    # (a merge before 2026-12-25 wrote that)
     if old.sid.astype(str).tolist() != reaches.sid.astype(str).tolist():
         sys.exit(f"STOP: {AREA}'s stored layers are of other reaches ({len(old):,}) than the map's now ({len(reaches):,}): "
                  "run the whole step, not --merge or --names")
@@ -95,6 +95,8 @@ def names_again():
         if (was.values != a["what"].astype(str).values).any():
             new[f"{k}_what"] = a["what"].values
             print(f"{k}: names on {int((was != '').sum())} -> {int((a['what'] != '').sum())} reaches", flush=True)
+        if "by" in a:
+            new[f"{k}_by"] = a["by"].values
         _trim()
     if new:
         put(old.assign(**new), TABLE)
@@ -110,6 +112,11 @@ def near():
         if not _near:
             _near.append(stored.near_shapes(reaches))
     return _near[0]
+
+
+def counted(key, a):
+    """The reach table's columns of stored.along()'s answer."""
+    return {f"{key}_{c}": a[c].values for c in ("n", "what", "by") if c in a}
 
 
 def one(r):
@@ -184,7 +191,7 @@ def one(r):
                 touched = int(a.km.notna().sum())
             else:
                 a = stored.along(reaches, g)
-                cols[f"{r['key']}_n"], cols[f"{r['key']}_what"] = a.n.values, a["what"].values
+                cols.update(counted(r["key"], a))
                 touched = int((a.n > 0).sum())
         m = (dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched, layers="file",
                         read=str(dt.date.today()), note=why))
@@ -196,8 +203,7 @@ def one(r):
     if g is not None and n_feat:
         save(g, f"{MAP_OUT}/context/stored/{r['key']}.gpkg")
         a = stored.along(reaches, g)
-        cols[f"{r['key']}_n"] = a.n.values
-        cols[f"{r['key']}_what"] = a["what"].values
+        cols.update(counted(r["key"], a))
         touched = int((a.n > 0).sum())
     elif g is not None:
         cols[f"{r['key']}_n"] = 0
@@ -338,7 +344,7 @@ def merged(old, old_man, results, order):
                 and not str(rows_[k]["note"]).startswith("not read"):
             continue                                # (a big layer read whole before, only to the cap now: la's
                                                     # statewide parcels fell from 18,748 reaches to 4,104, 2026-12-23)
-        drop += [c for c in (f"{k}_v", f"{k}_n", f"{k}_what", f"{k}_km") if c in old.columns]
+        drop += [c for c in (f"{k}_v", f"{k}_n", f"{k}_what", f"{k}_by", f"{k}_km") if c in old.columns]
         new.update(cols)
         rows_[k] = m
     at = {k: i for i, k in enumerate(order)}

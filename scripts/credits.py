@@ -2127,7 +2127,8 @@ SOURCES = [
       "https://nid.sec.usace.army.mil/",
       "Every dam in the United States that meets the inventory's size or hazard criteria: location, height, storage.",
       "Which reservoirs are deep enough, and hold their water long enough, to release cold water: the tailwaters below them "
-      "(the fish score's water temperature, flow class and warm-water gate). The dams' purposes: which lakes are water supply reservoirs.", "all",
+      "(the fish score's water temperature, flow class and warm-water gate). The dams' purposes: which lakes are water supply reservoirs. "
+      "The high-hazard dams that people work: the cards' warning that the water can rise quickly below them.", "all",
       "Public information of the U.S. federal government.", "https://nid.sec.usace.army.mil/",
       hosts=("services2.arcgis.com/FiaPA4ga0iQKduv3",)),
 
@@ -2149,6 +2150,23 @@ SOURCES = [
       note="Networks most phones can't use are left out of the layer: Southern Linc, Southern Company's network for "
            "utilities and businesses (the FCC's data doesn't mark them, so they are named in 11e_coverage.py).",
       hosts=("bdc.fcc.gov/api/public/map", "broadbandmap.fcc.gov"), accessed=("_national/fcc_bdc/*.json.gz",)),
+    S("vt_drive", "cell", "Mobile Wireless Drive Test, 2024/25: voice test totals", "Vermont Department of Public Service",
+      "https://www.arcgis.com/home/item.html?id=b5a57ec08f0a44229aa8d1740cd0e3bb",
+      "Test calls placed with ordinary phones on Vermont's roads, fall 2024 to summer 2025: how many worked, by carrier and "
+      "hexagon about 0.6 mi across.",
+      "The Cell coverage layer: the test calls made within a mile of a tapped spot, and how the calls came out where a carrier "
+      "claims signal and where it doesn't.",
+      ["st:VT"], "No warranty (Vermont Center for Geographic Information's disclaimer); no licence stated.", None,
+      "Vermont Department of Public Service",
+      hosts=("services3.arcgis.com/5tLOjexclC0TuD0h",), accessed=("_national/signal_tests/vt_*.csv.gz",)),
+    S("cpuc_calspeed", "cell", "CalSPEED mobile broadband field test", "California Public Utilities Commission",
+      "https://www.cpuc.ca.gov/industries-and-topics/internet-and-phone/broadband-mapping-program/mobile-broadband-testing",
+      "A phone of each carrier tried at about 4,300 places in California, twice a year: whether a download finished, how fast. "
+      "The newest round is read. It sends data and places no call, so it doesn't show whether a call would go through.",
+      "The same as Vermont's, on the California maps: the data tests made within a mile of a tapped spot.",
+      ["st:CA"], "Information on the commission's website is considered in the public domain, unless otherwise indicated.",
+      "https://www.cpuc.ca.gov/about-cpuc/conditions-of-use", "California Public Utilities Commission (CalSPEED)",
+      hosts=("www.cpuc.ca.gov",), accessed=("_national/signal_tests/ca_*.csv.gz",)),
 
     # ---- soils ----
     S("ssurgo", "geology", "Soil Survey Geographic Database (SSURGO), through Soil Data Access",
@@ -2894,6 +2912,21 @@ def _ccbysa():
             f'example <a href="{first}/{eg}">{first}/{eg}</a>).</p>')
 
 
+def _hazards():
+    """What the maps warn of, and what they don't, for the page's head. The maps with a debris-flow warning now: by their own tables
+    (11_context.py's debris_flow), as the Geological Survey assesses only some burns and a warning ends a few years after its fire."""
+    has = []
+    for k in _visible():
+        p = f"{ROOT}/output/{k}/stream_reaches_ranked.csv"
+        if os.path.exists(p) and "debris_flow" in pd.read_csv(p, nrows=0).columns:
+            if pd.read_csv(p, usecols=["debris_flow"], low_memory=False).debris_flow.notna().any():
+                has.append(k)
+    now = f" (now on {_maps(has)})" if has else ""
+    return ("The cards warn of closed roads and land, recent fires, dams whose releases can raise the water, and debris flows below the "
+            f"recent burns the U.S. Geological Survey has assessed{now}. No map checks landslides, rockfall, floods or avalanches: "
+            "a card with no warning doesn't mean there is no danger.")
+
+
 def page():
     groups, toc = [], []
     for g, title, intro in GROUPS:
@@ -2930,6 +2963,7 @@ def page():
 <p class="lede">The {n} stream maps are built from public data, a few agencies' own layers and some guidebooks. Here is
 every source, grouped by what you see on the map. Tap a source for what it is, what the maps use it for, who publishes
 it, its licence or terms, the credit it asks for and the maps it covers. Each map's credits line links here.</p>
+<p class="lede" id="hazards"><b>Hazards.</b> {_hazards()}</p>
 <nav>{"".join(toc)}</nav>
 {"".join(groups)}
 <footer>Updated {_day(dt.date.today())}. Licences and terms as each publisher's own pages stated them on

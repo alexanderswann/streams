@@ -5,7 +5,8 @@
 // legend (and in a box of its own while the legend is folded) shows one carrier at a time, or any. With the layer on, a
 // tap on the map where nothing else is says each carrier's signal there, and the other popups end with a line saying
 // the same. pages.py puts this file in both pages: cellMaplibre(map, D), and their click handler calls cellSpot() and
-// cellNote().
+// cellNote(). Where a state sent phones out (signaltests.py: C.tests), the line and the popup also give the tests made
+// within a mile of the spot, and the key how they came out inside the shading.
 (function () {
   const FILL = "#fab005", EDGE = "#f08c00", OP = 0.28;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -64,6 +65,29 @@
     inRing(lat, lon, p.r[0]) && !p.r.slice(1).some(h => inRing(lat, lon, h)));
   const short = n => String(n).replace(/,?\s+(Inc|LLC|Corp|Corporation|Co)\.?$/i, "");
   const at = (lat, lon) => C.c.map(c => [short(c.n), covered(c.id, lat, lon)]);
+  // the states' phone tests within a mile of a spot: "Test calls that worked within a mile: AT&T 7 of 19 · ..."
+  const MILE = 1609.344 / 111195;                         // a mile in degrees of latitude
+  function tested(lat, lon) {
+    return (C.tests || []).map(t => {
+      const n = t.c.map(() => [0, 0]), k = Math.cos(lat * Math.PI / 180);
+      for (const p of t.p) {
+        const dy = p[0] / 1e4 - lat, dx = (p[1] / 1e4 - lon) * k;
+        if (dy * dy + dx * dx <= MILE * MILE) n.forEach((s, i) => { s[0] += p[2 + 2 * i]; s[1] += p[3 + 2 * i]; });
+      }
+      const said = t.c.map((c, i) => n[i][1] ? `${esc(short(c))} ${n[i][0]} of ${n[i][1]}` : "").filter(Boolean).join(" · ");
+      return said && `${esc(t.what.replace(/^./, x => x.toUpperCase()))} that worked within a mile: ${said} (${esc(t.who)}, ${esc(t.when)})`;
+    }).filter(Boolean);
+  }
+  // ... and the key's line: how the picked carrier's tests (every carrier's, for "any") came out where it claims signal
+  function checked() {
+    return (C.tests || []).map(t => {
+      const s = [[0, 0], [0, 0]], name = pick === "any" ? null : set(pick).n;
+      t.c.forEach((c, i) => { if (!name || c === name) t.chk[i].forEach((x, j) => { s[j][0] += x[0]; s[j][1] += x[1]; }); });
+      const pc = x => Math.round(100 * x[0] / x[1]);
+      return s[0][1] < 50 ? "" : `<div style="margin-top:2px">${esc(t.who)}'s own ${esc(t.what)} (${esc(t.when)}): ${pc(s[0])} % worked where ` +
+        `the carrier claims signal${s[1][1] < 50 ? "" : `, ${pc(s[1])} % where it doesn't`}.</div>`;
+    }).join("");
+  }
   const src = () => `Derived from FCC National Broadband Map data as of ${esc(C.asof)}` +
     (C.stale ? ` (list as of ${esc(C.stale)})` : "");
   // a popup's last line (on), or the whole popup for a tap where nothing else is (full)
@@ -73,9 +97,9 @@
     if (full)
       return `<div class="pp cellpop"><b>Cell signal here</b><div class="dw">4G LTE or 5G outdoors, as each carrier reports it</div><table>` +
         rows.map(([n, y]) => `<tr><td>${esc(n)}</td><td>${y ? "<b style='color:#2b8a3e'>4G</b>" : "<span class='warn'>none</span>"}</td></tr>`).join("") +
-        `</table><div class="dm">${src()}. The carriers' models, not a measurement: the signal on the ground can be better or worse.</div></div>`;
-    return `<div class="cellnote dm" style="margin-top:5px;border-top:1px solid #eee;padding-top:4px">📶 Signal here (FCC, outdoors): ` +
-      rows.map(([n, y]) => `${esc(n)} ${y ? "<b style='color:#2b8a3e'>4G</b>" : "none"}`).join(" · ") + `</div>`;
+        `</table>` + tested(lat, lon).map(x => `<div style="margin-top:3px">${x}.</div>`).join("") + `<div class="dm">${src()}. The carriers' models, not a measurement: the signal on the ground can be better or worse.</div></div>`;
+    return `<div class="cellnote dm" style="margin-top:5px;border-top:1px solid #eee;padding-top:4px">📶 Signal here, as the carriers claim it (FCC, outdoors): ` +
+      rows.map(([n, y]) => `${esc(n)} ${y ? "<b style='color:#2b8a3e'>4G</b>" : "none"}`).join(" · ") + tested(lat, lon).map(x => `<br>${x}`).join("") + `</div>`;
   }
   // the key and the picker: in the legend while the layer is on, and alone (compact) while the legend is folded
   const swatch = `<i style="display:inline-block;width:15px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px;` +
@@ -92,7 +116,7 @@
     return `<div style="display:flex;align-items:center;gap:2px">${swatch}<b style="margin-right:4px;white-space:nowrap">Cell signal</b>` +
       `<select class="cellpick" style="${sel}">${options()}</select></div>` +
       `<div style="margin-top:3px"><b>Shaded</b>: 4G LTE or 5G outdoors, as each carrier reports it; <b>not shaded</b>: ` +
-      `weak or no signal. Tap the map for each carrier.</div>` +
+      `weak or no signal. Tap the map for each carrier.</div><div class="cellchk">${checked()}</div>` +
       `<div class="dm" style="margin-top:2px;font-size:11px">${src()}: the carriers' models, not measured; cells about ` +
       `1,100 ft across.` + (C.out || []).map(o => ` Left out, as most phones can't use it: ${esc(short(o.n))} ` +
       `(${o.p >= 1 ? Math.round(o.p) : "<1"} % of the map), ${esc(o.why)}.`).join("") +
@@ -104,6 +128,7 @@
   function setPick(k) {
     pick = k;
     document.querySelectorAll(".cellpick").forEach(s => { s.value = k; });
+    if (C) document.querySelectorAll(".cellchk").forEach(e => { e.innerHTML = checked(); });
     subs.forEach(f => f());
   }
   // the key inside a legend (parent), shown while the layer is on

@@ -30,6 +30,14 @@ bad = lambda *s: [w for w, _ in O.access(M(parking=s))]
 assert bad(site("NCWRC", ow="Public access listed by the NC Wildlife Resources Commission: open to the public at the site."), site("USFS", se="Open May - October"), site("OSM", ow="A lot"), site("OSM, USFS", hr="open 24 hours")) == []
 listed = next(iter(O.S.LIST))
 assert len(bad(site("OSM", ow="Open to the public"), site(listed, ow="open to the public"), site("", hr="Open all year"))) == 3 and len(bad(site("WDFW", no="No closures reported"))) == 1
+# ... so a lot known from a list alone says nothing of its season, though 02e gave it a neighbour's word: the word comes with whose it is
+assert not any(O.S._status(w, s, "parking") for w in ("seasonal", "winter") for s in (*O.S.LIST, "OSM", "OSM, FLTFI (FHWA)"))
+assert O.S._status("seasonal", "FLTFI (FHWA), NPS", "parking") == {"season": "Open part of the year only"} and O.S._status("closed", "FLTFI (FHWA)", "parking")["k"] == "in"
+import accesspoints
+lot = dict(source="FLTFI (FHWA)", status=None)
+accesspoints.take_status(lot, float("nan"), "OSM"); assert lot == dict(source="FLTFI (FHWA)", status=None)
+accesspoints.take_status(lot, "seasonal", "NPS"); accesspoints.take_status(lot, "closed", "USFS"); assert lot == dict(source="FLTFI (FHWA), NPS", status="seasonal")
+assert bad(site(lot["source"], ow=O.S.LIST["FLTFI (FHWA)"], se="Open part of the year only")) == [] and len(bad(site("FLTFI (FHWA)", se="Open part of the year only"))) == 1
 # water
 lake = lambda html: [({"html": html, "tip": "Pond"}, PT)]
 W = "<td>Land</td><td>the lake isn't listed as public land, but it has official public access (On site)</td>"

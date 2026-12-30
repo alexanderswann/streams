@@ -7307,7 +7307,8 @@ def _counted(s):
     s["tr"] = [{k: n for k, n in sorted(d.items(), key=lambda q: (q[0] == OTHER, -(q[1] or 0), q[0])) if trout(k)} for d in s.fish]
     names = [", ".join(sorted({"trout species" if k == OTHER else k for k in d})) for d in s.fish]
     f = gpd.GeoDataFrame(dict(kind=[DOC_SEEN if x else f"{w} survey" for w, x in zip(s.who, s.seen)], water=s.water.to_numpy(), year=s.year.to_numpy(), species=names,
-                              full=(s.full & s.told).to_numpy(), label=[f"{w} fish sample {y}" for w, y in zip(s.who, s.year)]), geometry=s.geometry.to_numpy(), crs=CRS)
+                              full=(s.full & s.told).to_numpy(), label=[f"{w} fish sample {y}" for w, y in zip(s.who, s.year)],
+                              near=s.near.to_numpy(float)), geometry=s.geometry.to_numpy(), crs=CRS)         # (near: how well its place is known; finds.left_out)
     f = f[f.species.ne("")].reset_index(drop=True)
     _fish.append(f[~_reprinted(f, list(_fish))].reset_index(drop=True))
     s["trout"], s["only"], s["wild"] = zip(*(_catch(", ".join(d)) for d in s.tr))

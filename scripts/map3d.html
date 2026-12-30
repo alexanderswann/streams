@@ -1317,8 +1317,10 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
       (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +
       (window.streamFilter ? streamFilter.speciesRow(p) : "") +    // map_filter.js: the trout species, recorded or designated
+      (p.uc ? `<tr><td>Water class</td><td>${esc(p.uc)}</td></tr>` : "") +   // waterclass.py: the state's class, which no score reads
       (p.bk ? `<tr><td>Bedrock</td><td>${esc(p.bk)}</td></tr>` : "") +   // 11f_bedrock.py: the rock under it (USGS)
       (p.dr ? `<tr><td>Drains</td><td>${esc(p.dr)}</td></tr>` : "") +
+      (p.so ? `<tr><td>Soil</td><td>${esc(p.so)}</td></tr>` : "") +   // soils.py card(): the soil under it (SSURGO)
       (p.bd ? `<tr><td>Fish barrier downstream</td><td>${esc(p.bd)}</td></tr>` : "") +   // 11g_barriers.py: the agencies' inventories
       (p.wq ? `<tr><td>Water quality</td><td>${esc(p.wq).split(" · ").join("<br>")}</td></tr>` : "") +   // chemistry.py card()
       (p.ht ? `<tr><td>Heat</td><td class="warn">${esc(p.ht)}</td></tr>` : "") +

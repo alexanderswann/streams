@@ -139,4 +139,13 @@ assert why == {("PFBC survey", 2010): older, ("PFBC survey", 2015): older, ("PFB
                ("TWRA brook trout restoration", 2003): "brook trout put there, not found there", ("University of Wyoming (Walters lab) survey record", 0): "its source gives no year",
                ("Somebody survey record", 2020): finds.NO_REASON, ("a new kind", 2020): finds.NO_REASON}, why
 assert (left.why.eq("a creek's own tributary that the map does not draw").sum(), len(left)) == (1, 12), left
+
+# ---- 6. a sample known by its creek and a square 0.6 mi wide (near) is told by a record of that creek within its reach, not by another creek's ----
+sq = lambda w, y, near=1700.0, x=1700: dict(kind="WGFD survey", water=w, year=y, species="brown trout", near=near, geometry=at(x, 5))
+def of(*f):
+    l = finds.left_out(s, ev, h, t.trout_ev.to_dict(), gpd.GeoDataFrame(list(f), geometry="geometry", crs=T.CRS), T.names_trout, T.why_no_find, waternames.side_stream, T.lake_name)
+    return l[l.kind.eq("WGFD survey")].why.tolist()
+assert of(sq("Back Creek", 2020)) == [], "the same creek and year, half a mile off: the same survey"
+assert of(sq("Back Ck", 2018)) == ["a newer find at its place is told"]
+assert of(sq("Back Creek", 2023), sq("Little Back Creek", 2020), sq("Back Creek", 2020, near=np.nan), sq("Back Creek", 2020, near=100.0)) == [finds.NO_REASON] * 4
 print("test_finds_kept: ok")

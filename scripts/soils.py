@@ -9,7 +9,7 @@ has no survey yet, gNATSGO's STATSGO2 fill is not served by SDA and the reach ha
                                            survey's depth: empty), soil_outcrop (% of the unit that is bare rock),
                                            soil_kf (the dominant component's surface K factor: how easily it washes
                                            away) and soil_text (the popup's "Soil" line)
-06_map.py reads it with attach() for the stream popups' "Soil" line; the columns stay with the reaches for any later
+06_map.py reads it with attach() for the cards' "Soil" line (card(): plainer words); the columns stay with the reaches for any later
 use (a creek on well-drained, fast-draining soil holds its summer flow from groundwater; one on poorly drained clay runs
 off and drops). The state soil surveys in the inventory (each state's SSURGO download, Web Soil Survey, the state
 soil maps) are this one survey: SDA serves the national copy, refreshed each October.
@@ -19,7 +19,7 @@ kept in _national/ssurgo/tiles/ and fetched again after REFRESH_DAYS), then the 
 chorizon) in batches, kept in _national/ssurgo/mukeys.csv. A tile or batch that can't be fetched keeps its last copy
 (netfetch.keep_old); with none, the step fails and the map goes without the line (run_late.sh's NOTE).
 """
-import datetime as dt, json, os, time
+import datetime as dt, json, os, re, time
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 from config import NATIONAL
 import netfetch
@@ -187,6 +187,35 @@ def text(r):
     if pd.notna(bare) and bare > 0:
         s += f" · {bare:.0f} % bare rock"
     return s
+
+
+DRAINS = {"Excessively drained": "drains very fast", "Somewhat excessively drained": "drains fast", "Well drained": "drains well",
+          "Moderately well drained": "drains fairly well", "Somewhat poorly drained": "drains slowly", "Poorly drained": "drains poorly",
+          "Very poorly drained": "drains very poorly", "Subaqueous": "under water"}
+
+
+def card(line, drain, wt_cm, rock_cm, bare):
+    """The card's "Soil" line in plain words, from a reach's soil_text, soil_drain, soil_wt_cm, soil_rock_cm and soil_outcrop: "Silt loam, drains
+    poorly · groundwater 0.6 ft down at its highest". The survey's name for the soil ("Cabot") stays in the table alone."""
+    if not isinstance(line, str):
+        return None
+    drain = drain if isinstance(drain, str) else ""
+    tex = line.split(" · ")[0]
+    tex = re.sub(r"\s*\([^()]*(?:\([^()]*\)[^()]*)*\)$", "", tex[len(drain):] if tex.startswith(drain) else tex).strip().lower()
+    for w, plain in ((r"\bpara(?=\w)", ""), (r"\b(?:channery|flaggy)\b", "stony"), (r"\bmedial\b", "ashy"), (r"^stratified\b", "layers of"),
+                     (r"\b(?:un)?weathered ", ""), (r"\bfragmental material\b", "loose stones"), (r"\bg\b", "gravel")):         # the survey's own words for a stone's shape, volcanic ash ...
+        tex = re.sub(w, plain, tex)
+    s = ", ".join(x for x in (tex if tex not in ("variable", "material") else "", DRAINS.get(drain, "")) if x)
+    if not s:
+        return None
+    wt, rock, bare = (pd.to_numeric(x, errors="coerce") for x in (wt_cm, rock_cm, bare))
+    if pd.notna(wt) and wt <= WT_SHOW_CM:
+        s += " · groundwater up to the surface at times" if wt <= 0 else f" · groundwater {_ft(wt)} ft down at its highest"
+    if pd.notna(rock) and rock <= WT_SHOW_CM and tex != "bedrock":
+        s += " · bedrock at the surface in places" if rock <= 0 else f" · bedrock {_ft(rock)} ft down in places"
+    if pd.notna(bare) and bare > 0:
+        s += f" · {bare:.0f} % bare rock"
+    return s[:1].upper() + s[1:]
 
 
 def per_reach(lines, units, attrs):
