@@ -513,10 +513,11 @@
   // a map whose estimates missed the warm readings of its own test (D.heat: the lowest estimate, deg F, at which water of 68 was
   // read; tools/today_test/hand_temps.py) never calls an estimated creek cool enough
   const blind = R => !!X.D.heat && R.tsrc !== "here" && !R.tw;
+  const mayBeHot = R => blind(R) && R.T * 9 / 5 + 32 >= X.D.heat;
   function waterWords(R) {
     const d = Math.round((R.T - R.usT) * 9 / 5), f = R.T * 9 / 5 + 32, nw = R.site && L.S.now[R.site];
-    const w = R.T < 4 ? "cold, trout barely feed" : R.T < 7 ? "cold, trout are slow" : R.T < 10 ? "cool, trout are waking up" : R.sT < 0.95 ? "warm for trout" : blind(R) ? "but we can't tell here if it gets too warm for trout" : "good for trout";
-    return `About <b>${Math.round(f)} °F</b> at the day's warmest: ${w}.` + (Math.abs(d) >= 2 ? ` ${Math.abs(d)}° ${d > 0 ? "warmer" : "colder"} than usual.` : "") +
+    const w = R.T < 4 ? "cold, trout barely feed" : R.T < 7 ? "cold, trout are slow" : R.T < 10 ? "cool, trout are waking up" : R.sT < 0.95 ? "warm for trout" : blind(R) ? 0 : "good for trout";
+    return `About <b>${Math.round(f)} °F</b> at the day's warmest${w ? ": " + w : ", but we can't tell here if it gets too warm for trout"}.` + (Math.abs(d) >= 2 ? ` ${Math.abs(d)}° ${d > 0 ? "warmer" : "colder"} than usual.` : "") +
       (R.sure.t && (R.tsrc === "near" || R.tsrc === "air") ? ` <span class="cdm">Likely ${Math.max(32, Math.round(f + R.sure.t[0]))} to ${Math.round(f + R.sure.t[1])} °F (${R.kind === "spring" ? 9 : 8} days in 10).</span>` : "") +
       (nw ? ` It was ${Math.round(nw[0])} °F at ${clock(nw[1])}.` : "");
   }
@@ -551,7 +552,7 @@
     if (f >= all) o.push(`Too warm to fish for trout ${f >= all + 4 ? "today" : "this afternoon"}: ${near}. Trout played in water this warm can die after you let them go.`);
     else if (f >= all - m) o.push(`This creek may pass ${all} °F this afternoon, too warm to fish for trout. Take its temperature before you fish.`);
     else if (f >= stop) o.push(`Warm for brook trout: ${near}. Fish early, land them fast, or pick a colder creek.`);
-    else if (blind(R) && f >= X.D.heat) o.push("We can't tell whether this creek gets too warm for trout today: our estimates on this map run too cool. Take its temperature before you fish.");
+    else if (mayBeHot(R)) o.push("We can't tell whether this creek gets too warm for trout today: our estimates on this map run too cool. Take its temperature before you fish.");
     else if (R.sure.t && f >= stop - m) o.push(`This creek may pass ${stop} °F this afternoon, warm for brook trout. Take its temperature before you fish.`);
     const ww = waterWarn(R, p);
     if (ww) o.push(ww[1]);
@@ -660,7 +661,7 @@
       return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)}%)${rn ? ` · ${rn}` : ""}${wade(F) ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
     // (a gauge that stands here says today's flow: then only what is said for want of one goes)
     const warn = warnings(R, p), quiet = warn.wade ? "" : R.mine && quietAt(R.i, halfOf(R.day)) === 3 ? careLine(R.i, R) : quietBox(R.i, p, halfOf(R.day), V) || careLine(R.i, R), small = R.src === "near" && R.sq < 5;
-    return `<div class="td-h"><i class="${high ? "qn" : q}">${high ? "–" : Math.round(R.rating) + "%"}</i><div><b>${asof ? new Date(asof + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"}) : "Today"}: ${high ? `${high} water by the gauge on this ${water(p)}` : lab + (R.src === "usual" ? ", if its flow is about usual" : "")}</b>` +
+    return `<div class="td-h"><i class="${high ? "qn" : q}">${high ? "–" : Math.round(R.rating) + "%"}</i><div><b>${asof ? new Date(asof + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"}) : "Today"}: ${high ? `${high} water by the gauge on this ${water(p)}` : lab + (R.src === "usual" || mayBeHot(R) && R.rating >= 35 ? ", if " + [R.src === "usual" && "its flow is about usual", mayBeHot(R) && R.rating >= 35 && "it isn't too warm"].filter(Boolean).join(" and ") : "")}</b>` +
       `${w.length && !high ? " · " + esc(w.join(", ")) : ""}<div class="cdm">${high ? (U => `Not scored for today: at its usual flow it would be ${CLS.find(c => U.rating >= c[0])[1]}, ${Math.round(U.rating)}%.`)(rate(id, 0, null, true)) : sumWords(p, R, stocked)}</div></div></div>` +
       (warn.length ? `<div class="td-warn">${warn.map(x => `<div>${esc(x)}</div>`).join("")}</div>` : "") + quiet +
       `<table class="td-t">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>` +
