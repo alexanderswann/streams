@@ -80,7 +80,8 @@ assert N.name_of("Emery Creek Upper Falls (3,4,5) 15, 40, 15", OS)[0] == "Emery 
 assert N.name_of("Cow Creek Upper Falls (Waterfall OC-11), Old Cow Creek", CD) == ("Cow Creek Upper Falls, Old Cow Creek", "Waterfall OC-11")
 assert N.name_of("Angel Falls [Upstream Limit to Anadromy], South Fork Battle Creek", CD) == ("Angel Falls, South Fork Battle Creek", "Upstream Limit to Anadromy")
 assert N.unnamed("waterfall", "Instream Barrier - LC6.9a") == N.unnamed("waterfall", "Boulder Falls, Bear Creek") == "Falls, unnamed" and N.unnamed("cascade", "Boulder cascade, Battle Creek") == "Cascade, unnamed"
-assert {N.unnamed("waterfall", w) for w in ("Critical Riffle OC-3, Old Cow Creek", "Excessive Gradient, Tule Creek", "Boulders, Bear Creek", "historical upstream limit, San Joaquin River")} == {"Barrier to fish, unnamed"}
+assert {N.unnamed("waterfall", w) for w in ("Critical Riffle OC-3, Old Cow Creek", "Excessive Gradient, Tule Creek", "Boulders, Bear Creek", "historical upstream limit, San Joaquin River")} == {N.NO_FALL}
+assert '"barrier to fish" if n_ == fallnotes.NO_FALL else k_' in page("06_map.py")          # its card's line under the name, and no pool guessed at it
 assert N.no_swim_name("Non Swimmer Area") and N.no_swim_name("no-swim zone") and not N.no_swim_name("Sandy Beach Swimming Area") and not N.no_swim_name(None) and not N.no_swim_name("Swimmers Hole")
 one = lambda **p: {"falls": {"features": [{"properties": p, "geometry": {"coordinates": [-83, 35]}}]}}
 assert mapsearch.falls(one(name="Falls, unnamed", kind="waterfall")) == [] and len(mapsearch.falls(one(name="Drift Falls", kind="waterfall"))) == 1          # nobody looks for "unnamed"

@@ -89,10 +89,13 @@ def osm_height(h, unit, lidar):
 UNNAMED = {"cascade": "Cascade, unnamed", "rapids": "Rapids, unnamed", "gorge": "Gorge, unnamed", "swimming hole": "Swimming hole, unnamed"}
 
 
+NO_FALL = "Barrier to fish, unnamed"
+
+
 def unnamed(kind, words):
     """What a fall without a name is called, by the survey's words for it: a riffle, a steep stretch or a row of boulders that stops fish is no fall."""
     if re.search(r"riffle|gradient|\blimit\b|habitat|boulders?\b|cobbles?\b|log ?jam|low[- ]flow barrier", words, re.I) and not re.search(r"falls?\b|waterfalls?\b|cascade|chute|plunge", words, re.I):
-        return "Barrier to fish, unnamed"
+        return NO_FALL
     return UNNAMED.get(kind, "Falls, unnamed")
 
 
