@@ -282,7 +282,7 @@ BROOK_SCALE = 6.0
 # still over 75 (85 and 86 %). Two stricter uses pay with those creeks: a patch counting only with a find or a state's list behind it
 # 66.9 %, but 68 % of them over 75; one whose data are all from before 2014 not counting 67.0 %, and 82 %. The 2024 edition may hold the
 # surveys to 2023: on the 325 it cannot have known 60.9 and 63.3 % (+0.7 to +4.5). Miles over 75: 22,964 and 21,217
-BROOK_PATCHES = "before 2024"
+BROOK_PATCHES = "2024"
 # Gradient term: full credit from 1 % to GRAD_TOP, nothing 10 points past either end; on wild brook trout water
 # (brook_water) to BROOK_GRAD_TOP. Brook trout hold the steep headwaters (Larson & Moore 1985; NPS, Great Smoky
 # Mountains): the Smokies' brook trout records lie at a median 11 % slope, 42 % of their miles over 15 % (bluelining

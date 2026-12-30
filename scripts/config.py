@@ -11,10 +11,10 @@ import os, re
 # "normal" a summer of 1991-2020, "recent" the last ten, "recent_mark_normal" the last ten with the 74 F mark on
 # 1991-2020. One setting for every step and machine; the environment's WATER_SUMMERS goes before it (tests). After a
 # change run watertemp and every step after it again: a fit file of the other kind is refused
-WATER_SUMMERS = os.environ.get("WATER_SUMMERS", "off")
+WATER_SUMMERS = os.environ.get("WATER_SUMMERS", "recent_mark_normal")
 # "on": beside or instead of a map's own water temperature fit, one model learned from every map's thermometers together
 # (regionaltemp.py), as much of it as the map's hidden rivers gain by. Needs WATER_SUMMERS on
-WATER_REGIONAL = os.environ.get("WATER_REGIONAL", "off")
+WATER_REGIONAL = os.environ.get("WATER_REGIONAL", "on")
 RES = 10                      # m, USGS 3DEP 1/3 arc-second
 TILE = 1500                   # px per download tile (large requests 500 on the server)
 STREAM_KM2 = 0.25             # channel initiation (2,500 cells at 10 m): 03b_stitch.py's stream lines start here

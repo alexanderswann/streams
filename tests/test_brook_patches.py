@@ -73,7 +73,7 @@ in_place = B.words(s.assign(trout_water_2024=was, brook_water_2024=was))[0]["no 
 assert in_place.startswith("Brook trout expected in this area (EBTJV / Trout Unlimited, an assessment before 2024): brook trout only")
 
 # ---- the score: today's edition unless the switch says 2024 ----
-assert scoring.BROOK_PATCHES == "before 2024"
+assert scoring.BROOK_PATCHES == "2024"          # (the trial of the rebuild: the user looks at it before he decides)
 s = s.assign(area_km2=5.0, trout_water_own=[True, True, True, True, False, False], trout_water_own_2024=[True, True, False, True, True, False], trout_found=np.nan, trout_absent=np.nan)
 assert B.for_score(s, "before 2024") is s and B.for_score(before, "2024") is before
 x = B.for_score(s, "2024")
