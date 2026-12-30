@@ -248,6 +248,11 @@ SOURCES = [
       "Stream lines with the streams' names.", NAME_USE, ["st:VA", "st:WV"], "No licence stated (checked 2026-12-29); EPA's are for exploring, "
       "not a regulation.", None,
       "U.S. EPA Freshwater Explorer (Olson, Wharton and Cormier); Virginia Department of Wildlife Resources; Albemarle County"),
+    S("or_stream_names", "streams", "Pacific Northwest hydrography framework; NHD with LLID; Oregon's statewide flow lines", "Oregon Water Resources Department; "
+      "Washington Department of Fish and Wildlife; Oregon State University", "https://www.oregon.gov/owrd/",
+      "Stream lines with the streams' names.", NAME_USE, ["st:OR", "st:WA"], "No licence stated (checked 2026-12-29).", None,
+      "Oregon Water Resources Department and US Geological Survey; WDFW Fish Program, Science Division; Oregon State University (Private Forest "
+      "Accord flow lines)"),
     S("tiger", "streams", "TIGER/Line state outlines (2024)", "U.S. Census Bureau",
       "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
       "The Census Bureau's boundaries of the states.",
