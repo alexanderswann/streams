@@ -258,10 +258,11 @@ if shutil.which("osascript"):          # (a Mac's; the Linux builder has none)
     # ... a creek's or a fall's Directions (map_shell.js goHtml): none to a closed lot or from a closed area, a line over them by a closed ramp
     sh = open(os.path.join(HERE, "..", "scripts", "map_shell.js"), encoding="utf-8").read()
     go = run % "2026-12-30" + "; const O = {D}, dirUrl = dir; " + sh[sh.index("  function goHtml("):sh.index("  // an access site, a trailhead")] + """
-    JSON.stringify([goHtml([36.0004, -81], "Directions to the trailhead", {}), goHtml([36.1004, -81], "Directions to the creek", {}), goHtml([36.01, -81], "Directions", {}), goHtml([36.01, -81], "Directions", {oc: "0"}), goHtml(null, "x", {})])"""
-    lot, ramp, plain, area, none = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", go], capture_output=True, text=True, timeout=60).stdout)
-    assert "High Prairie Trailhead, where the way in starts: closed until further notice." in lot and "sh-go" not in lot
+    JSON.stringify([goHtml([36.0004, -81], "Directions to the trailhead", {}), goHtml([36.1004, -81], "Directions to the creek", {}), goHtml([36.01, -81], "Directions", {}), goHtml([36.01, -81], "Directions", {oc: "0"}), goHtml(null, "x", {}), placeSay.startLine({name: "Lot", r: {k: "in", t: "McKenzie Bridge Campground is closed."}})])"""
+    lot, ramp, plain, area, none, own = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", go], capture_output=True, text=True, timeout=60).stdout)
+    assert "High Prairie Trailhead, where the way in starts, is closed until further notice." in lot and "sh-go" not in lot
     assert "Penland, where the way in starts" in ramp and "sh-go" in ramp and "Directions to the creek" in ramp and "shut" not in plain and "sh-go" in plain and area == none == ""
+    assert "Lot, where the way in starts: McKenzie Bridge Campground is closed." in own, own          # (an agency's own sentence keeps its capitals)
     # a road closure's state comes from its dates on the day it is looked at
     assert a["road"][1] == "Over since Dec 20, by its dates" and a["road"][2].startswith("Planned from Jan 10") and a["road"][3] == "In force until Feb 1" and "upcoming" not in " ".join(a["road"]), a["road"]
 print("test_access_says: ok")

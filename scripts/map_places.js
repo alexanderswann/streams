@@ -42,7 +42,9 @@
     }
     return best;
   }
-  const startLine = x => line({...x.r, t: `${x.name}, where the way in starts: ${x.r.t[0].toLowerCase()}${x.r.t.slice(1)}`});
+  // a rule's words after "X" or "X, where ...": "X is closed: damaged by a storm", but an agency's own sentence as it is ("X: McKenzie Bridge Campground ...")
+  const after = (who, t) => /^Closed\b/.test(t) ? `${who} is c${t.slice(1)}` : `${who}: ${t}`;
+  const startLine = x => line({...x.r, t: after(/^Closed\b/.test(x.r.t) ? `${x.name}, where the way in starts,` : `${x.name}, where the way in starts`, x.r.t)});
 
   // ---- the card of an access site, a trailhead or a parking lot ----
   const cap = s => String(s || "").replace(/^./, m => m.toUpperCase());
@@ -98,7 +100,7 @@
   function landNote(map, ll, D) {
     return officialNear(map, ll).slice(0, 2).map(({p}) => {
       const st = ruleOf(p, D), shut = st && st.r.k === "in";
-      return `<div class="shut ok">${esc(p.n || kindOf(p))} is here: ${esc(shut ? `${kindOf(p).toLowerCase()}, ${st.r.t[0].toLowerCase()}${st.r.t.slice(1)}` : p.ow[0].toLowerCase() + p.ow.slice(1).replace(/ (?:The land|It lies on).*$/, ""))}</div>`;
+      return `<div class="shut ok">${esc(p.n || kindOf(p))} is here: ${esc(shut ? after(kindOf(p).toLowerCase(), st.r.t).replace(" is closed", ", closed") : p.ow[0].toLowerCase() + p.ow.slice(1).replace(/ (?:The land|It lies on).*$/, ""))}</div>`;
     }).join("");
   }
 
