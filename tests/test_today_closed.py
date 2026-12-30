@@ -12,10 +12,11 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     run = lambda js: json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
     # the map's color: the live rating times the score, and on closed land none (gray)
     h = page("map3d.html")
-    case = run("""let k = ""; const scoreK = () => k, FSV0 = "fs", SSV0 = "ss", calOf = () => 0, troutToday = {half: () => 0, expr: a => ["live", a]};
+    case = run("""let k = ""; const scoreK = () => k, FSV0 = "fs", SSV0 = "ss", calOf = () => 0, troutToday = {half: () => 0, expr: a => ["live", a]}, troutKinds = {cal: (c, w) => c === "n" ? ["kind", w] : null};
     """ + cut(h, "  const todayV = () =>", "  const calV = ") + """
-    JSON.stringify(["", "s", "b"].map(x => { k = x; return todayV(); }))""")
+    JSON.stringify(["", "s", "b", "n"].map(x => { k = x; return todayV(); }))""")
     assert all(c[:3] == ["case", ["has", "shut"], -1] and "live" in json.dumps(c[3]) for c in case), case
+    assert case[3][3][0] == "kind" and case[0][3][0] == "live", case          # (Native, Bigger: map_kinds.js puts today into their own score)
     # the list: the best open stretch of a creek stands for it, a creek with closed stretches alone isn't there
     m = page("map_list.js")
     got = run("""const P = [{fs: 90, shut: 0}, {fs: 60}, {fs: 80, shut: 1}, {fs: 50}], F = P.map(p => ({properties: p})), LEAST = 15, window = {troutToday: {on: () => true, scored: s => s / 2}},

@@ -615,11 +615,13 @@
     for (let k = 1; k <= 6; k++) if (wd(k) === 6 || wd(k) === 0) { const n = wd(k) === 6 ? "Saturday" : "Sunday"; if (k === 1) o[0][1] = "Tomorrow"; else o.push([k, n]); }
     return o;
   }
-  // today's score in the card's words: the badge's own (the wild one, or the stocked one, less outside its season, as the
+  // today's score in the card's words: the badge's own (all trout, native or bigger trout, or the stocked one, less outside its season, as the
   // map's colours count it: stocked.when_values)
   function sumWords(p, R, stocked) {
-    const ss = stocked && window.ssParts ? ssParts(p) : null, off = ss && !ss.hs.has(R.h) ? X.P.out : 1, v = ss ? +p.ss : +p.fs || 0;
-    return `${ss ? "Stocked" : "Fish"} score ${Math.round(v)} × ${Math.round(R.rating)}%${off < 1 ? ` × ${Math.round(100 * off)}% (not stocked lately)` : ""} = <b>${Math.round(v * R.rating * off / 100)}</b> today`;
+    const ss = stocked && window.ssParts ? ssParts(p) : null, off = ss && !ss.hs.has(R.h) ? X.P.out : 1;
+    const kb = !ss && window.troutKinds && window.streamFilter ? troutKinds.badge(p, streamFilter.score()) : null;      // (Native or Bigger chosen: that score)
+    const v = ss ? +p.ss : kb ? kb[0] : +p.fs || 0;
+    return `${ss ? "Stocked" : kb ? kb[1][0] + kb[1].slice(1).toLowerCase() : "Fish"} score ${Math.round(v)} × ${Math.round(R.rating)}%${off < 1 ? ` × ${Math.round(100 * off)}% (not stocked lately)` : ""} = <b>${Math.round(v * R.rating * off / 100)}</b> today`;
   }
   const gaugeName = s => ((LBLX().gauge_list || []).find(z => String(z[0]) === s) || [])[1] || "";
   // "Measured here" where the gauge or thermometer stands on the stretch, else how far off on the creek
