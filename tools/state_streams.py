@@ -27,6 +27,9 @@ LISTS = {
     "or": [("OR-5575a95f.gpkg", "Streams_Detailed", "wc_gnis_nm", None),       # served by Oregon Water Resources
            ("WA-99cb0722.gpkg", "Named_Stream_LLIDs", "LLID_STREAMNAME", None),  # Washington DFW
            ("OR-9efa4b7f.gpkg", "L0_", "StreamName", None)],                   # Hydrography_Statewide_Flow_Line
+    "wy": [("WY-ce8a2e29.gpkg", "TCDWater", "Name", None),                     # its surface water inventory of 2019
+           ("ID-bc085a88.gpkg", "Hydrort_", "name", None),
+           ("ID-eb8adac9.gpkg", "L14_", "STREAM", None)],                      # 2020 305(b) streams
 }
 NEAR_M, SIMPLE_M, METRES = 60.0, 4.0, 5070
 

@@ -253,6 +253,10 @@ SOURCES = [
       "Stream lines with the streams' names.", NAME_USE, ["st:OR", "st:WA"], "No licence stated (checked 2026-12-29).", None,
       "Oregon Water Resources Department and US Geological Survey; WDFW Fish Program, Science Division; Oregon State University (Private Forest "
       "Accord flow lines)"),
+    S("wy_stream_names", "streams", "Surface Water Inventory; StreamNet streams; 2020 305(b) streams", "Teton Conservation District; StreamNet; Idaho Department of "
+      "Environmental Quality", "https://www.tetonconservation.org/",
+      "Stream lines with the streams' names.", NAME_USE, ["st:WY", "st:ID"], "No licence stated (checked 2026-12-29).", None,
+      "Teton Conservation District; StreamNet Project, Pacific States Marine Fisheries Commission, Portland, Oregon; (c) IDEQ GIS 2023"),
     S("tiger", "streams", "TIGER/Line state outlines (2024)", "U.S. Census Bureau",
       "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
       "The Census Bureau's boundaries of the states.",

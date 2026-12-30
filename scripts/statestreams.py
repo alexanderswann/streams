@@ -27,6 +27,7 @@ SETS = {
     "pa": (("PA",), [("Pennsylvania's Fish and Boat Commission", 30.0), ("Pennsylvania's Department of Environmental Protection", 30.0)]),
     "va": (("VA", "WV"), [("EPA's conductivity lines", 30.0), ("Virginia's wild trout streams", 30.0), ("Albemarle County", 30.0)]),
     "or": (("OR", "WA"), [("Pacific Northwest framework", 30.0), ("Washington's fish program", 30.0), ("Oregon's Private Forest Accord", 30.0)]),
+    "wy": (("WY", "ID"), [("Teton Conservation District", 30.0), ("StreamNet", 30.0), ("Idaho's water quality report", 30.0)]),
 }
 STREAM = {"creek", "branch", "river", "fork", "prong", "brook", "run", "stream", "lick", "kill", "draft", "wash", "slough"}
 VALLEY = {"hollow", "canyon", "gulch", "ravine", "cove", "draw", "coulee"}
