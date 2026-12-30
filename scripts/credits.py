@@ -1188,7 +1188,7 @@ SOURCES = [
       "The Southeast's hatches, their months and the flies and sizes for them, on the maps' calendars.", "all",
       "Cited for its facts; nothing reproduced."),
     S("knb_bmi", "hatches", "California benthic invertebrate counts, 1994–2016", "A. Simons and others (KNB data repository)", "https://knb.ecoinformatics.org/view/doi:10.5063/F10K26VR",
-      "Insects and other small animals counted at 2,997 places on California's streams.", "Which insects live in which creeks, for the hatches of the California maps.", ["st:CA"],
+      "Insects and other small animals counted at 2,997 places on California's streams.", "Kept for the hatches of the California maps; nothing is drawn from it yet.", ["st:CA"],
       "CC0 1.0 (public domain dedication).", "https://creativecommons.org/publicdomain/zero/1.0/", hosts=("knb.ecoinformatics.org",)),
     S("namc", "hatches", "Aquatic invertebrate database (MAPIT)",
       "National Aquatic Monitoring Center (the Bug Lab), Utah State University and the Bureau of Land Management",
