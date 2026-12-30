@@ -35,6 +35,11 @@ def water_words(n):
     return sorted(set(" ".join(SHORT.get(w, w) for w in re.sub(r"[^a-z ]", " ", n).split()).split()) - KIND_WORDS)
 
 
+def channel_key(name):
+    """A name for comparing: a creek and its wash or channel are one water ("Big Rock Creek", "Big Rock Wash")."""
+    return re.sub(r"\s+(?:creek\s+|river\s+)?(?:wash|channel|creek)$", "", name.lower())
+
+
 _former = {}
 
 

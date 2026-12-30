@@ -515,8 +515,9 @@ The rules that decide what the maps show are listed with their values, code loca
    alongside, or crossing below a fall, doesn't count), or when the drop less the DEM's fill at the lip would miss the
    detector's bar; **matches mapped waterfall** for a known fall within 200 m of the top; else the detector's class.
 6. `05c_drainages.py` (per range): drainage basins. Every DEM cell is traced down the D8 directions to where it
-   leaves the area or ends in a sink (dams). Basins ≥25 km² are named drainages, after their natural trunk creek
-   (not canals or aqueducts; a few NHD gaps are fixed by hand in `NAME_FIX` / `FORK_FIX`); drainages ≥120 km² are
+   leaves the area or ends in a sink (dams). Basins ≥25 km² are named drainages, after the creek they drain, read on the
+   line at their outlet (`drainnames.py`; not canals or aqueducts; a few names NHD lacks or gives otherwise are mended by
+   hand in `NAME_FIX` / `FORK_FIX`); drainages ≥120 km² are
    split into forks, tributaries ≥35 km² that join the trunk. At a confluence the bigger arm continues the trunk,
    unless NHDPlus continues the river up the smaller arm (its level path) and the detailed NHD lines agree. The map
    shows one level of forks; the rest is "Minor front-range drainages" (LA) or "Minor drainages". A tributary of
