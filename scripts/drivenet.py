@@ -238,7 +238,7 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False):
     if not ROUGH_DRIVEN:
         bad = go & r.cls.isin(["high_clearance", "4wd"])
         go, why = go & ~bad, why.where(~bad, "rough dirt, for high-clearance vehicles")
-    out = r[~go & (~track | car.eq("no"))].assign(why=why, ride=(why.notna() & ~roads.access.eq("private")))
+    out = r[~go & (~track | car.eq("no"))].assign(why=why, ride=(why.notna() & ~roads.access.eq("private") & (track | ~roads.motor_vehicle.eq("private"))))
     r = r[go]
     if f is not None:                    # what only the Forest Service has
         open_to_all = f.whose.eq("public") if "whose" in f else False

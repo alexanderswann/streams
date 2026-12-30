@@ -71,6 +71,13 @@ with tempfile.TemporaryDirectory() as d:
     r2, out2 = D.build(roads, shared, CRS, quiet=True)
     assert "Highway 9" not in set(r2["name"]) and out2.set_index("name").ride["Highway 9"] and "Main Road" in set(r2["name"])
     D.ROUGH_DRIVEN = True
+    # a private road isn't ridden because the Forest Service's record closes it too (a ski resort's service road at Teton Village); one gated by a tag for all is
+    resort = pd.concat([roads, gpd.GeoDataFrame([road(line((0, -3000), (900, -3000)), "service", "Resort Way", motor_vehicle="private"), road(line((0, -4000), (900, -4000)), "service", "Lift Road", "private"),
+                                                 road(line((0, -5000), (900, -5000)), "service", "Dam Road", motor_vehicle="no")], crs=CRS)], ignore_index=True)
+    pd.concat([facts, gpd.GeoDataFrame([fact(g, name=n, highway="service", car="no", cls="bike", why="closed to the public by the Forest Service")
+                                        for n, g in zip(("Resort Way", "Lift Road", "Dam Road"), resort.geometry[-3:])], crs=CRS)]).to_file(f"{shared}/road_facts.gpkg")
+    rides = D.build(resort, shared, CRS, quiet=True)[1].set_index("name").ride
+    assert not rides["Resort Way"] and not rides["Lift Road"] and rides["Dam Road"]
     # without 02e's facts (a road layer from before): OpenStreetMap's tags alone, as it was, and a note
     os.rename(f"{shared}/road_facts.gpkg", f"{d}/kept.gpkg")
     r0, out0 = D.build(roads, shared, CRS, lots=lots, quiet=True)
