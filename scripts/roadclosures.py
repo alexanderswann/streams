@@ -10,7 +10,7 @@ Mormon Row (2026-11-22).
 A spot closure (07 draws a point closure as a ring SPOT_R m round it) closes every road through the ring, as before:
 which road at the point is closed isn't known.
 """
-import re
+import datetime as dt, re
 import numpy as np, shapely
 
 BUF_M, ALONG_M, MOST = 25.0, 100.0, 0.8
@@ -112,3 +112,166 @@ def tell(cl):
             gone.append(i)
         cl.iloc[i, cl.columns.get_loc("reason")] = " \u00b7 ".join(keep)
     return cl.drop(cl.index[gone]).reset_index(drop=True) if gone else cl
+
+
+# ---- what a list's words and dates say of a closure: 07_road_closures.py asks as it writes them, 06_map.py for the lists written before ----
+EVENTS = {"Virginia 511", "TDOT SmartWay", "Georgia 511", "NCDOT (DriveNC)", "New England Compass (VTrans)", "Idaho 511 (ITD)", "Caltrans", "DelDOT", "MDOT SHA", "WSDOT"}
+PASSING_DAYS = 2.0        # a closure shorter than this is over before a map built once a week is read
+_INCIDENT = re.compile(r"(?i)\b(?:crash|accident|collision|disabled|stalled|overturned|jack-?knifed|incident|debris|vehicle fire|police activity|congestion)\b")
+_WEATHER = re.compile(r"(?i)\b(?:weather|snow(?:fall)?|ice|icy|high water|flood(?:ed|ing)|fog|wind)\b")
+_WINDOWS = re.compile(r"(\d+) scheduled windows")
+_WAYS = r"(north|south|east|west)"
+_FORMATS = ("%Y-%m-%d %H:%M", "%Y-%m-%d", "%m %d %y %I:%M %p", "%m/%d %y %I:%M %p", "%m/%d/%Y %I:%M %p", "%m/%d/%Y")
+
+
+def source(s):
+    """A closure's source without the day of its last good copy (netfetch.asof)."""
+    return re.sub(r"\s*\(as of [^)]*\)$", "", str(s or ""))
+
+
+def moment(v):
+    """A list's date as every closure carries it, "2026-12-31 00:00": the counties write "12 31 26 12:00 AM", "01/15 23 06:31 PM", "12/01/2026
+    03:20 PM"; None for none ("TBD", "indefinite", blank)."""
+    t = " ".join(str(v or "").split())
+    for f in _FORMATS:
+        try:
+            return dt.datetime.strptime(t, f)
+        except ValueError:
+            pass
+    return None
+
+
+def shuts(words):
+    """What a message says is closed: "full closure", "full closure (one direction)", "lane / one-way", None where only a shoulder is, "" where it
+    doesn't say. ("The west right shoulder is closed" was a closed interstate: 07 looked for "is closed", and the times went round it.)"""
+    t = str(words or "")
+    ways = {w.lower() for w in re.findall(rf"(?i)\ball {_WAYS}\w* lanes? (?:is|are) (?:closed|blocked)", t)}
+    alone = rf"(?i)\bclosure of the {_WAYS}bound lanes?\b|\b{_WAYS}bound (?:lanes? )?(?:is |are )?closed\b"
+    if re.search(r"(?i)\b(?:road|highway|bridge) (?:is |was |remains )?closed\b(?! at night)|\bclosed to (?:all |through |thru )?traffic\b|\ball (?:travel )?lanes (?:are |is )?(?:closed|blocked)\b", t) or len(ways) > 1:
+        return "full closure"
+    if ways or re.search(alone, t):
+        return "full closure (one direction)"
+    if re.search(r"(?i)\balternating\b|\blanes?\b[^.;]*\b(?:closed|closures?|blocked)\b|\bgetting by\b|\bone[- ]lane\b", t):
+        return "lane / one-way"
+    return None if re.search(r"(?i)\bshoulders?\b[^.;]*\bclosed\b", t) else ""
+
+
+def passing(src, words, start, end, read):
+    """Why a closure is over within hours or a day or two, or None: a crash, a disabled truck, a day's weather, one shift's work. A map built once a
+    week can't tell of it, and the times (for mid-July) don't count it. start, end: datetimes or None; read: when the list was read."""
+    if start is not None and end is not None:
+        n = int(m[1]) if (m := _WINDOWS.search(str(words or ""))) else 1       # (07 joins a job's nights into one line)
+        if (end - start) / n < dt.timedelta(days=PASSING_DAYS if n == 1 else 3):
+            return "a job of hours"
+    if end is None and source(src) in EVENTS and (start is None or read is None or read - start < dt.timedelta(days=7)):
+        if _INCIDENT.search(str(words or "")):
+            return "an incident"
+        if _WEATHER.search(str(words or "")):
+            return "the day's weather"
+    return None
+
+
+_homes = None
+
+
+def at_home(src, geom, crs, near_m=300.0):
+    """The part of a closure that lies on its own land: a park that closes roads by their names alone (data/outlines/parks.geojson) closes its own
+    Rich Mountain Road, not the five others of that name 30 to 90 miles away. Any other closure as it is; None where nothing of it does."""
+    global _homes
+    if _homes is None:
+        import geopandas as gpd, os
+        p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "outlines", "parks.geojson")
+        _homes = gpd.read_file(p) if os.path.exists(p) else gpd.GeoDataFrame({"source": []}, geometry=[], crs=4326)
+    h = _homes[_homes.source.eq(source(src))]
+    if not len(h) or geom is None:
+        return geom
+    land = h.to_crs(crs).geometry.iloc[0].buffer(near_m)
+    keep = [p for p in shapely.get_parts(shapely.get_parts(geom)) if p.intersects(land)]
+    return (keep[0] if len(keep) == 1 else shapely.union_all(keep)) if keep else None
+
+
+def judged(cl, crs):
+    """07's closures as a map may show them: (the rows, {why: how many left out}). Each keeps what its list says, with `start` and `end` as dates
+    ("" for none), `severity` by its own words, `mi` its whole length in miles (the map cuts it at its edge), `est` 1 where the end is a list's
+    guess or a long job's (it "was to end"), 0 where it ends with its hours. The gates (`gate`) pass as they are."""
+    if cl is None or not len(cl):
+        return cl, {}
+    cl, out = cl.copy(), {}
+    m = cl.to_crs(crs)
+    gate = cl["gate"].fillna("").ne("").to_numpy() if "gate" in cl else np.zeros(len(cl), bool)
+    keep, sev, a_, b_, est, geo = np.ones(len(cl), bool), list(cl.severity), list(cl.start), list(cl.end), [0] * len(cl), list(cl.geometry)
+    for i, r in enumerate(cl.itertuples()):
+        if gate[i]:
+            continue
+        src, start, end, read = source(r.source), moment(r.start), moment(r.end), moment(getattr(r, "fetched", None))
+        a_[i], b_[i] = start and f"{start:%Y-%m-%d %H:%M}" or "", end and f"{end:%Y-%m-%d %H:%M}" or ""
+        why = passing(src, r.reason, start, end, read)
+        if why is None and src in ("Virginia 511", "San Bernardino County DPW"):
+            s = shuts(r.reason)
+            sev[i], why = (sev[i], "only a shoulder closed") if s is None else (s or sev[i], None)
+        if why is None and src == "SCDOT" and not _WATER.search(str(r.reason)):
+            why = "a bridge over another road"
+        if why is None and src == "FHWA National Bridge Inventory" and re.match(r"(?i)\s*(?:I|US|Interstate)[ -]?\d", str(r.road)):
+            why = "an interstate or US highway in the yearly bridge list only"
+        if why is None:
+            g = at_home(src, m.geometry.iat[i], crs)
+            if g is None:
+                why = "another road of the same name"
+            elif g is not m.geometry.iat[i] and shapely.length(g) < 0.99 * shapely.length(m.geometry.iat[i]):
+                geo[i] = gpd_one(g, crs, cl.crs)
+        if why:
+            keep[i] = False
+            out[why] = out.get(why, 0) + 1
+            continue
+        est[i] = int(end is not None and (src not in EVENTS or start is None or end - start > dt.timedelta(days=7)))
+    cl["severity"], cl["start"], cl["end"], cl["est"] = sev, a_, b_, est
+    cl = cl.set_geometry(geo, crs=cl.crs)
+    cl["mi"] = (cl.to_crs(crs).length / 1609.344).round(2)
+    return cl[keep].reset_index(drop=True), out
+
+
+def gpd_one(g, crs, to):
+    import geopandas as gpd
+    return gpd.GeoSeries([g], crs=crs).to_crs(to).iloc[0]
+
+
+_WATER = re.compile(r"(?i)\b(creek|river|run|branch|fork|brook|stream|kill|cr\.?|riv\.?|br\.?|trib\w*)\b")      # (closuretable's bridges: over water only)
+
+
+# where a list's own page is, for a closure's card and a way in's line
+PAGES = {"Blue Ridge Parkway (NPS)": "https://www.nps.gov/blri/planyourvisit/roadclosures.htm", "Great Smoky Mountains NP": "https://www.nps.gov/grsm/planyourvisit/conditions.htm",
+         "Grand Teton NP": "https://www.nps.gov/grte/planyourvisit/roads.htm", "Caltrans": "https://roads.dot.ca.gov/", "LA County DPW": "https://dpw.lacounty.gov/roadclosures/",
+         "Virginia 511": "https://511.vdot.virginia.gov/", "NCDOT (DriveNC)": "https://drivenc.gov/", "TDOT SmartWay": "https://smartway.tn.gov/", "Georgia 511": "https://511ga.org/",
+         "New England Compass (VTrans)": "https://newengland511.org/", "Idaho 511 (ITD)": "https://511.idaho.gov/", "Cherokee NF (USFS)": "https://www.fs.usda.gov/r08/cherokee/conditions/road-construction",
+         "National Forests in North Carolina": "https://www.fs.usda.gov/r08/northcarolina/about-area/faqs/seasonal-closures"}
+
+
+def weather_only(words, end):
+    """A closure for weather with no end: the Parkway's gates shut for ice and open days later, so it is said of the day it was read, not of today."""
+    return end is None and bool(re.search(r"(?i)\bweather\b", str(words or ""))) and not re.search(r"(?i)\bwinter closure\b|\bseason", str(words or ""))
+
+
+_MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+
+
+def said_end(words, now):
+    """The day a closure's own words give for its end ("closed November 1 to April 30", "until mid-May"), or None: 07_road_closures.py's text_end()."""
+    m = re.search(r"(?i)\b(?:to|until|till|through|thru)\s+(?:(mid|early|late)[\s-]*)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{1,2})?(?!\d)(?:st|nd|rd|th)?(?:,?\s*(20\d\d))?", str(words or ""))
+    if not m:
+        return None
+    mon = _MONTHS.index(m[2].lower()) + 1
+    last = (dt.date(2001, mon % 12 + 1, 1) - dt.timedelta(days=1)).day
+    day = int(m[3]) if m[3] and 1 <= int(m[3]) <= last else {"early": 5, "mid": 15, "late": 25}.get((m[1] or "").lower(), last)
+    if m[4]:
+        return dt.datetime(int(m[4]), mon, day, 23, 59)
+    return min(d for d in (dt.datetime(y, mon, day, 23, 59) for y in (now.year - 1, now.year, now.year + 1)) if d >= now - dt.timedelta(days=60))
+
+
+def read_day(src, fetched):
+    """The day a closure's list was read, "2026-12-18": its last good copy's (netfetch.asof: "(as of Dec 18)") or the build's."""
+    f = moment(str(fetched)[:16])
+    m = re.search(r"\(as of ([A-Z][a-z]{2})[a-z]* (\d{1,2})(?:, (\d{4}))?\)", str(src or ""))
+    if not m or f is None:
+        return str(fetched)[:10]
+    d = dt.datetime(int(m[3]) if m[3] else f.year, _MONTHS.index(m[1].lower()) + 1, int(m[2]))
+    return f"{d.replace(year=d.year - 1) if not m[3] and d > f + dt.timedelta(days=1) else d:%Y-%m-%d}"
