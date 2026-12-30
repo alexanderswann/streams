@@ -277,6 +277,23 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False):
     return r[keep], out[["name", "highway", "cls", "why", "ride", "geometry"]].reset_index(drop=True)
 
 
+ON_ROAD_M, OPEN_BY_M = 3.0, 125.0
+
+
+def site_shut(points, shut, open_):
+    """[bool]: a listed place to park that stands on a road closed to cars (shut: build's; by a record, not only by not being known), with no open road within
+    400 ft: a car doesn't get there, whatever the list says, so the drive ends on the open road and the rest is walked (1 of 526 listed sites on six maps:
+    Roaring Run in Virginia, on a road the Forest Service has closed, 2026-12-30)."""
+    out = np.zeros(len(points), bool)
+    s = shut.geometry.values[shut.why.notna().to_numpy(bool)] if len(shut) else []
+    if not len(points) or not len(s):
+        return out
+    out[np.unique(shapely.STRtree(s).query(points, predicate="dwithin", distance=ON_ROAD_M)[0])] = True
+    if len(open_):
+        out[np.unique(shapely.STRtree(open_.geometry.values).query(points, predicate="dwithin", distance=OPEN_BY_M)[0])] = False
+    return out
+
+
 SHUT_LAND = "on land closed to the public"
 _areas = {}
 
