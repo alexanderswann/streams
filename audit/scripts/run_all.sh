@@ -57,6 +57,8 @@ grep "  DUE " $AUDIT_TABLES/falls_rules.log
 echo "== access_says $(date +%H:%M:%S)"
 $PY audit/scripts/access_says.py ${=AUDIT_AREAS} > $AUDIT_TABLES/access_says.log 2>&1 || { echo "FAILED access_says (see $AUDIT_TABLES/access_says.log)"; failed+=access_says; }
 grep "  DUE " $AUDIT_TABLES/access_says.log
+echo "== native_trout $(date +%H:%M:%S)"
+$PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # closed_fishing.py: the waters a state closes to fishing (data/closed_fishing.geojson), "tracked, not shown yet" per map; no failure until the
 # user wants the rules on the cards (its switch FAILS, or CLOSED_FISHING=fail; 2026-12-30)
 echo "== closed_fishing $(date +%H:%M:%S)"
@@ -77,8 +79,6 @@ $PY audit/scripts/one_program.py ${=AUDIT_AREAS} > $AUDIT_TABLES/one_program.log
 # printed_day.py: the day on a card is the data's own, not the build's or the file's (2026-12-30)
 echo "== printed_day $(date +%H:%M:%S)"
 $PY audit/scripts/printed_day.py ${=AUDIT_AREAS} > $AUDIT_TABLES/printed_day.log 2>&1 || { echo "FAILED printed_day (see $AUDIT_TABLES/printed_day.log)"; failed+=printed_day; }
-echo "== native_trout $(date +%H:%M:%S)"
-$PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed
 $PY - $AUDIT_TABLES $maps $label "${(j:,:)failed}" ${=AUDIT_AREAS} <<'PY'
 import glob, json, os, sys, time
