@@ -88,6 +88,11 @@ def test_page_reading():
 def test_own_words():
     assert pulloffs.words("Fernvale Boating Access", "Moss River") & pulloffs.words("Fernvale Landing", "Moss River")
     assert not pulloffs.words("Moss River Parking", "Moss River")           # the river's name and plain words only
+    # a place of the map without a name has no "n" on its card (Lexington, 2026-12-30: the step stopped there, and the map had no layer)
+    site = dict(name="Fernvale Boating Access", water="Moss River")
+    assert not pulloffs.on_map(site, dict(k="access"), 600, "agency map") and pulloffs.on_map(site, dict(k="access"), 200, "agency map")
+    assert pulloffs.on_map(site, dict(k="access", n="Fernvale Landing"), 600, "agency map") and not pulloffs.on_map(site, dict(k="parking", n="Fernvale Lot"), 200, "agency map")
+    assert pulloffs.on_map(site, dict(k="parking"), 100, "OpenStreetMap") and not pulloffs.on_map(site, dict(k="access", n="Fernvale Landing"), 200, "OpenStreetMap")
 
 
 def test_files():
