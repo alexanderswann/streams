@@ -87,8 +87,10 @@ window.creekList = (function () {
     return {f: `trout found ${y}`, x: `none found ${y}`, d: `trout DNA ${y}`, w: "wild trout water", m: "trout water", i: `trout seen ${y}`, k: `stocked ${y}`}[k]?.trim() || "no survey yet";
   }
   // (each fact stays whole: a line too long for a phone breaks between two of them, it is never cut)
+  // (the state's list says open, the land records private: both)
+  const listed = r => { const t = window.publicListed && publicListed(r.id, F.length); return t === "listed as public" && (r.la || "")[0] === "p" ? "listed as public, private banks" : t; };
   const facts = x => [x.d < 1e6 ? `<span class="cl-d" aria-label="${o.mins(x.d)} drive">${o.ic("car")}${o.mins(x.d)}</span>` : "",
-    `<span>${esc(trout(x.r.pf))}</span>`, `<span>${(window.publicListed && publicListed(x.r.id, F.length)) || LAND[(x.r.la || "")[0]] || "access not known"}</span>`].join("");
+    `<span>${esc(trout(x.r.pf))}</span>`, `<span>${listed(x.r) || LAND[(x.r.la || "")[0]] || "access not known"}</span>`].join("");
   const drainage = e => { const d = e[2].split(" · ").pop(); return /^(\d|under|fish score)/.test(d) ? "" : d; };
 
   // ---- the box ----

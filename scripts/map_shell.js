@@ -772,7 +772,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   function landWords(p, v) {
     const la = p.la || "", ASK = "ask first, unless posted open";      // (one line on a phone)
     if (v) {
-      if (/^listed as public/.test(v)) return ["Listed as open to the public.", ""];
+      // (Virginia lists 345 stretches of the Lexington map whose banks the land records show as private: owners who let people fish, for
+      // part of the year, where the state's signs stand. The list alone read as "go anywhere")
+      if (/^listed as public/.test(v)) return la === "p" ? ["Listed as open to the public, but the banks are private land.",
+        "Private banks: fish only where the state's signs allow it, and read “Who can fish here”"] : ["Listed as open to the public.", ""];
       if (/^open with/.test(v)) return ["Open with limits.", "Open with limits: read “Who can fish here” first"];
       if (/closed/.test(v)) return [/^part/.test(v) ? "Part is closed." : "Closed to the public.", "Closed" + (/^part/.test(v) ? " in part" : "") + ": read “Who can fish here” first"];
       if (/^public/.test(v)) return [la === "o" ? "Public land." : "Partly public land.", la === "o" ? "" : "Partly private land: stay on the public side"];
