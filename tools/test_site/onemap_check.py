@@ -66,7 +66,9 @@ def main():
     mid = lambda k: next(((x["v"][0] + x["v"][2]) / 2, (x["v"][1] + x["v"][3]) / 2) for x in J["areas"] if x["k"] == k)
     whole = lambda c: c.until("StreamsOne.map.loaded() && StreamsOne.map.getLayer('om-area') && StreamsOne.map.queryRenderedFeatures({layers: ['om-area']}).length > 0") and c.js(
         "(m => { const w = m.getContainer().clientWidth, h = m.getContainer().clientHeight, at = b => m.queryRenderedFeatures(b, {layers: ['om-area']}).map(f => f.properties.t);"
-        " return [...at([[-40, 0], [1, h]]), ...at([[w - 1, 0], [w + 40, h]]), ...at([[0, -40], [w, 1]])].join(', '); })(StreamsOne.map)")
+        # over an edge, or under the phone's bar and round buttons
+        " const under = [...document.querySelectorAll('#om-top, #om-fabs')].map(e => e.getBoundingClientRect()).filter(r => r.width).flatMap(r => at([[r.left, r.top], [r.right, r.bottom]]));"
+        " return [...at([[-40, 0], [1, h]]), ...at([[w - 1, 0], [w + 40, h]]), ...at([[0, -40], [w, 1]]), ...under].join(', '); })(StreamsOne.map)")
 
     def ok(what, v):
         print(("ok    " if v else "FAIL  ") + what, flush=True)
@@ -102,6 +104,7 @@ def main():
                 x, y = mid(a)
                 move(c, x, y, 5)
                 c.read(1.5)
+                c.js("history.pushState(null, '', location.href)")      # (what Forward had goes, so that the length counts steps)
                 was, n = c.js("location.hash"), c.js("history.length")
                 move(c, x, y, 9)
                 say(f"{a} opens as the map is moved into it", opened(c, a) and drawn(c, a))
