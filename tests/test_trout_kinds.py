@@ -158,11 +158,11 @@ w_, v_ = m_["scale"]["native"]["worth"], m_["scale"]["native"]["score"]
 assert (np.diff(w_) > 0).all() and (np.diff(v_) > 0).all() and v_[0] == 0 and v_[-1] == 100, "a scale only ever rises"
 
 # ---- bigger trout (the overview, 2026-12-30: "Possibly rainbow trout" stood at 94, above creeks where they are likely; Mossy Creek's 15 in browns below 9 in ones) ----
-# the evidence sets the most a score can be: 80 and over only where browns or rainbows are likely, "possible" under 60, "unlikely" 10 at most
+# the evidence sets the most a score can be: 80 and over only where browns or rainbows are likely, "possible" 40 at most, "unlikely" 8
 big = lambda p, **k: K.bigger_score(k.pop("r", b_).assign(water_aug=k.pop("C", 16.0), area_full_km2=k.pop("km2", 900.0), gradient_pct=0.5, creek=k.pop("creek", "X|X")), {"brown": np.full(3, p), "rainbow": np.full(3, 0.0)}, "East", m_, **k)
 words = lambda w, u="u": {"brown": [w] * 3, "rainbow": [u] * 3}
 for p_ in (0.1, 0.5, 0.8, 0.95):
-    assert big(p_, words=words("u")).max() <= 10 and big(min(p_, 0.6), words=words("p"), own=np.zeros(3, bool)).max() < 60
+    assert big(p_, words=words("u")).max() <= 8 and big(min(p_, 0.6), words=words("p"), own=np.zeros(3, bool)).max() <= 40
 assert big(0.6, words=words("l")).min() > big(0.6, words=words("p")).max() and big(0.97, words=words("v")).min() >= 80 > big(0.6, words=words("l")).max()
 curve = m_["bigger"]["East"]
 assert all((np.diff(curve[c][1]) >= 0).all() for c in ("own", "hidden")) and np.interp(0.5, *curve["own"]) < 2 / 3 < np.interp(0.9, *curve["own"]), "what surveys found, rising with the chance"
