@@ -7,6 +7,9 @@ A small creek runs differently from a gauged river, so a program is held against
 in the same way, map by map and late summer apart from the rest of the year: the share of its readings over 10 times apart from the
 gauge, by the square mile. It has to show itself sound: it fails where that share is over twice theirs and more than chance gives in 1
 of 20, or where it has under LEAST readings to judge by. The table's first row is USGS's visits themselves.
+The test takes unusual creeks for unsound readings: scatter (ln: how far the late-summer days of one place lie apart once the gauge's
+own ups and downs are off, the middle place) tells the two apart, and decides nothing. Oregon's hydrographers fail (16 % over 10 times,
+creeks drawn down for irrigation among them) with 0.37, steadier than USGS's visits (0.59); West Virginia's volunteers have 2.04.
 2026-12-29, first by the live-score session: 29 % of West Virginia's volunteers' readings are over 10 times apart, 2 % of its staff's.
 """
 import csv, glob, os, subprocess, sys
@@ -82,9 +85,11 @@ def judge(a):
         n, k = len(g), int(g.apart.sum())
         m = g[g.groupby("place").place.transform("size") >= 3]
         r = np.corrcoef(m.reading - m.groupby("place").reading.transform("mean"), m.gauge - m.groupby("place").gauge.transform("mean"))[0, 1] if len(m) >= 10 else np.nan
+        low = g[g.date.str[5:7].between("07", "10")].groupby("place").off.agg(["size", "std"])
         why = f"under {LEAST} readings to judge by" if n < LEAST else "its readings stand too far from the gauges'" if k / n > 2 * base and binom.sf(k - 1, n, base) < CHANCE else ""
         rows.append(dict(program=who, places=g.place.nunique(), readings=n, over_10_times=round(k / n, 3), usgs_over_10_times=round(base, 3),
-                         typically_off=round(float(np.exp(g.off.abs().median())), 2), goes_with_gauges=round(float(r), 2), by_readings=len(m), late_summer=round(float(g.date.str[5:7].between("07", "10").mean()), 2), counts="no" if why else "yes", why=why))
+                         typically_off=round(float(np.exp(g.off.abs().median())), 2), goes_with_gauges=round(float(r), 2), by_readings=len(m),
+                         scatter=round(float(low["std"][low["size"] >= 3].median()), 2), late_summer=round(float(g.date.str[5:7].between("07", "10").mean()), 2), counts="no" if why else "yes", why=why))
     return pd.DataFrame(rows).sort_values("readings", ascending=False)
 
 

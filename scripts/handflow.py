@@ -611,7 +611,7 @@ def states(names, geoms, ka, mean, crs, path=STATES):
     return d
 
 
-_STATE_OF = {"NCDENR": "North Carolina DENR", "TDEC": "Tennessee DEC", "NJDEP": "New Jersey DEP"}         # (as they sign, with the state's name)
+_STATE_OF = {"NCDENR": "North Carolina DENR", "TDEC": "Tennessee DEC", "NJDEP": "New Jersey DEP", "PA": "Pennsylvania", "WV": "West Virginia"}         # (as they sign, with the state's name)
 
 
 def agency(name):
