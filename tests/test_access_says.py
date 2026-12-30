@@ -265,4 +265,14 @@ if shutil.which("osascript"):          # (a Mac's; the Linux builder has none)
     assert "Lot, where the way in starts: McKenzie Bridge Campground is closed." in own, own          # (an agency's own sentence keeps its capitals)
     # a road closure's state comes from its dates on the day it is looked at
     assert a["road"][1] == "Over since Dec 20, by its dates" and a["road"][2].startswith("Planned from Jan 10") and a["road"][3] == "In force until Feb 1" and "upcoming" not in " ".join(a["road"]), a["road"]
+# ---- 9. the audit's check on a built map: directions into a closed water supply break it; a start that says so, or on a public road, doesn't ----
+sys.path.insert(0, os.path.join(HERE, "..", "audit", "scripts"))
+import access_says as Q
+f_ = lambda ll, **p: dict(type="Feature", geometry=dict(type="Point", coordinates=list(ll)), properties=p)
+lay = dict(parking=dict(features=[f_(inside, n="Lake lot"), f_(inside, n="Shut lot", ru=0), f_(outside, n="Trillium lot")]), trailheads=dict(features=[f_(inside, tip="Road 10"), f_(outside, tip="Road 2656")]))
+txt = f'{{"th":[{inside[1]},{inside[0]}]}},{{"th":[{outside[1]},{outside[0]}]}}'
+q = lambda told, ways=None: [(k, n) for k, n, _ in Q.sent_in(lay, txt, [dict(k="in", t="Closed.")], told, areas, ways, OR)]
+assert q([]) == [("parking", "Lake lot"), ("start points", "Road 10"), ("a card's directions", "45.45400, -121.82900")], q([])
+assert q([[45.454, -121.829, "This road", 0, "t"]]) == [("parking", "Lake lot")] and q([], [road]) == []
+
 print("test_access_says: ok")
