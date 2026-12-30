@@ -1,5 +1,5 @@
 """The brook trout patches (brookpatches.py): an area where brook trout are expected is no fish record of a creek. The cards say so in the
-2024 edition's words with the age of its data; the score reads the edition scoring.BROOK_PATCHES names, the older one unless told."""
+2024 edition's words with the age of its data; the score reads the edition scoring.BROOK_PATCHES names: 2024's, the user's choice of 2026-12-30."""
 import os, sys
 os.environ.setdefault("AREA", "la")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
@@ -72,8 +72,8 @@ assert B.words(before)[0]["dropped"] == was                                     
 in_place = B.words(s.assign(trout_water_2024=was, brook_water_2024=was))[0]["no record"]             # the 2024 edition could not be read
 assert in_place.startswith("Brook trout expected in this area (EBTJV / Trout Unlimited, an assessment before 2024): brook trout only")
 
-# ---- the score: today's edition unless the switch says 2024 ----
-assert scoring.BROOK_PATCHES == "before 2024"
+# ---- the score: the edition the switch names ----
+assert scoring.BROOK_PATCHES == "2024"                                                             # (the user, 2026-12-30: "Use the 2024 map")
 s = s.assign(area_km2=5.0, trout_water_own=[True, True, True, True, False, False], trout_water_own_2024=[True, True, False, True, True, False], trout_found=np.nan, trout_absent=np.nan)
 assert B.for_score(s, "before 2024") is s and B.for_score(before, "2024") is before
 x = B.for_score(s, "2024")

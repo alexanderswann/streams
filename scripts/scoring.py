@@ -276,13 +276,13 @@ RIDE_REMOTENESS = 2.0    # a minute ridden on the approach counts as this many m
 # surveys 31 / 4.6 km^2 (80 and 287 records: 6.7), iNaturalist 59 / 9.8 km^2 (1,120 and 423: 6.0). The lower one
 BROOK_SCALE = 6.0
 # Which edition of the wild brook trout patches (brookpatches.py) the score reads: "before 2024", or "2024" (EBTJV's assessment of
-# 2024). Off until the user chooses. Measured 2026-12-29 on the eight eastern maps (7,141 every-fish surveys on 1,570 creeks, each
+# 2024), the user's choice (2026-12-30: "Use the 2024 map"). Measured 2026-12-29 on the eight eastern maps (7,141 every-fish surveys on 1,570 creeks, each
 # watershed scored without its own surveys; creeks count alike, 95 % ranges over watersheds). Surveyed creeks scoring over 75 that had
 # wild brook trout: 63.2 % with the older edition, 66.0 % with 2024's (+1.4 to +4.1 points), with as many of the creeks that had them
 # still over 75 (85 and 86 %). Two stricter uses pay with those creeks: a patch counting only with a find or a state's list behind it
 # 66.9 %, but 68 % of them over 75; one whose data are all from before 2014 not counting 67.0 %, and 82 %. The 2024 edition may hold the
 # surveys to 2023: on the 325 it cannot have known 60.9 and 63.3 % (+0.7 to +4.5). Miles over 75: 22,964 and 21,217
-BROOK_PATCHES = "before 2024"
+BROOK_PATCHES = "2024"
 # Gradient term: full credit from 1 % to GRAD_TOP, nothing 10 points past either end; on wild brook trout water
 # (brook_water) to BROOK_GRAD_TOP. Brook trout hold the steep headwaters (Larson & Moore 1985; NPS, Great Smoky
 # Mountains): the Smokies' brook trout records lie at a median 11 % slope, 42 % of their miles over 15 % (bluelining
