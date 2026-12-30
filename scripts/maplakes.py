@@ -16,7 +16,7 @@ import os, re, json, numpy as np, pandas as pd, geopandas as gpd, shapely, foliu
 import landnames     # a holding's name only where the maps may print it: never a private individual's
 from html import escape as hesc
 from branca.element import MacroElement, Template
-from config import REGIONS, MAP_OUT, SHARED_DERIVED, HOME, CRS
+from config import REGIONS, MAP_OUT, SHARED, SHARED_DERIVED, HOME, CRS
 from units import ft, mi, acres     # what the maps show is imperial (units.py)
 
 FILL = {"fish": "#1c7ed6", "none": "#adb5bd", "unknown": "#a5d8ff"}
@@ -27,6 +27,7 @@ KIND = {"Alpine Lakes": "alpine lake (Game & Fish class)", "Lowland Lakes": "low
         "Lowland Reservoirs": "lowland reservoir (Game & Fish class)", "Trout Farm Ponds": "trout farm pond",
         "Unsuitable Standing Waters": "standing water Game & Fish rates unsuitable for fish"}
 from lakedata import SALMONIDS as SCI     # the trout family's names, as the popups say them
+import lakeaccess    # may you go there: access points on its shore, closed areas, water supply
 import lakedepth     # a lake's depth, and what the number is
 import lakesurveys   # what a lake's records come to: the headline, and whose survey a survey was
 import fishspecies, spread, troutspecies   # the trout species a record or a list names (map_filter.js's species filter, 2026-11-30)
@@ -335,7 +336,14 @@ def load(done):
         for i, w in named_by.items():
             if not isinstance(lk.name.iat[i], str) and len(w) == 1:
                 lk.loc[lk.index[i], ["name", "name_src"]] = [w.pop(), "agency list"]
+    for c in ("name", "agency_name"):          # an agency's empty cell is no name ("<Null>", NCWRC)
+        if c in lk:
+            lk.loc[lk[c].astype("string").str.fullmatch(r"(?i)\s*<?(null|none|n/a)>?\s*").fillna(False).to_numpy(bool), c] = None
     lk["depth_report"] = lakedepth.reports(lk)
+    pk, nid = f"{SHARED}/parking_trailheads.gpkg", f"{MAP_OUT}/context/nid_dams.gpkg"
+    lk["shore_access"] = lakeaccess.shore(lk, gpd.read_file(pk) if os.path.exists(pk) else None)
+    lk["closed"] = lakeaccess.closed(lk)
+    lk["supply"] = lakeaccess.supply(lk, gpd.read_file(nid) if os.path.exists(nid) else None)
     pt = lk.geometry.representative_point().to_crs(4326)
     lk["lat"], lk["lon"] = pt.y.round(6).values, pt.x.round(6).values
     # Oncorhynchus nerka at the lake by its scientific name (troutspecies.named's nerka): sockeye where a water a source
@@ -458,6 +466,9 @@ def popup(r, approach, profile=None):
     elif r.inlets:
         conn.append(f"{r.inlets} unnamed inlet{'s' if r.inlets > 1 else ''}")
     gm = f"https://www.google.com/maps/@?api=1&map_action=map&center={r.lat:.5f},{r.lon:.5f}&zoom=16&basemap=satellite"
+    shut, site = getattr(r, "closed", None), lakeaccess.on_site(r)
+    shut = shut if isinstance(shut, dict) else None
+    land, warn = lakeaccess.land(r, landnames.lake_land(r.land) if isinstance(getattr(r, "land", None), str) else None)
     acc = approach(r) + (f" · route about {mi(r.route_km)}" if pd.notna(r.route_km) else "")
     rows = [("Type", hesc(f"{kind} · {_size(r.ha)}")), ("Elevation", hesc(el)),
             ("Fish", f"<b>{hesc(fish)}</b>" + ("<br>" + "<br>".join(hesc(x) for x in recs[:5]) if recs else "")
@@ -467,13 +478,11 @@ def popup(r, approach, profile=None):
              + (f"<br><span class='warn'>{hesc(lakesurveys.FROGS)}</span>" if getattr(r, "frogs", False) is True else "")),
             ("Depth", hesc(lakedepth.say(r))),
             ("Water", hesc("; ".join(conn) if conn else r.connection)),
-            ("Access", hesc(acc)),
-            *([("On site", hesc(r.access))] if isinstance(getattr(r, "access", None), str) else []),
+            ("Access", f"<span class='warn'>closed to the public: {hesc(shut['words'])}</span>" if shut else hesc(acc)),
+            *([("On site", hesc(site))] if site and not shut else []),
             *([("Rules", hesc("; ".join(x for x in (getattr(r, "designation", None), getattr(r, "rules", None)) if isinstance(x, str))))]
               if isinstance(getattr(r, "designation", None), str) or isinstance(getattr(r, "rules", None), str) else []),
-            ("Land", hesc(landnames.lake_land(r.land) if isinstance(getattr(r, "land", None), str) else "private or unlisted (not in PAD-US)")
-             + (f" <span class='warn'>· public access {hesc(r.land_access)}</span>"
-                if getattr(r, "land_access", None) in ("restricted", "closed") else ""))]
+            ("Land", hesc(land) + (f" <span class='warn'>· {hesc(warn)}</span>" if warn else ""))]
     note = [x for x in (r.conflict, r.water_note, r.private_shore,
                         f"{r.wilderness} (no bikes)" if isinstance(r.wilderness, str) else None,
                         f"{r.drainage} · {r.fork}" if isinstance(r.drainage, str) and r.fork != r.drainage else r.drainage)
@@ -494,9 +503,11 @@ def popup(r, approach, profile=None):
             + (" · <a href='https://wgfd.wyo.gov/current-fishing-regulations' target='_blank'>Fishing regulations ↗</a>"
                if r.agency == "Wyoming Game & Fish" else "")
             + "".join(f" · <a href='{hesc(u)}' target='_blank'>Agency page ↗</a>"
-                      for u in (str(getattr(r, "links", "") or "").split("; ")[:2]) if u.startswith("http")) + "</div>")
+                      for u in (str(getattr(r, "links", "") or "").split("; ")[:2]) if u.startswith("http"))
+            + "".join(f" · <a href='{hesc(d['url'])}' target='_blank'>Depth source ↗</a>" for d in [lakedepth.report(r)] if d)
+            + (f" · <a href='{hesc(shut['url'])}' target='_blank'>Why it is closed ↗</a>" if shut else "") + "</div>")
     tip = f"{nm} · {_size(r.ha)} · {short}" + (
-        f" · {r.approach_min:.0f} min in" if pd.notna(r.approach_min) else "")
+        " · closed to the public" if shut else f" · {r.approach_min:.0f} min in" if pd.notna(r.approach_min) else "")
     return cls, html, tip, short
 
 
@@ -564,11 +575,12 @@ def add(m, X3D, done, approach, profile=None):
             m.add_child(ContourClick(dl.get_name(), lakes_layer.get_name()))
             X3D["lake_depth"] = dj
     # table and GPX
-    tab = lk.assign(acres=(lk.ha * 2.47105).round(1), depth=[lakedepth.say(r) for r in lk.itertuples()])
+    tab = lk.assign(acres=(lk.ha * 2.47105).round(1), depth=[lakedepth.say(r) for r in lk.itertuples()],
+                    shut=[c["words"] if isinstance(c, dict) else None for c in lk.closed], on_site=[lakeaccess.on_site(r) for r in lk.itertuples()])
     keep = ["lid", "name", "agency_name", "lake_type", "ftype", "ha", "acres", "elev_m", "elev_src", "depth", "depth_max_m",
             "depth_mean_m", "depth_src", "depth_note", "survey", "game_fish", "common_fish", "fish", "n_records", "conflict", "outlet_name",
             "inlet_names", "connection", "drainage", "fork", "approach_min", "bike_min", "walk_min", "route_km",
-            "bike_check", "th_road", "th_lat", "th_lon", "drive_min", "drive_km", "th_closed", "land", "land_access", "access", "rules",
+            "bike_check", "th_road", "th_lat", "th_lon", "drive_min", "drive_km", "th_closed", "land", "land_access", "access", "on_site", "shut", "rules",
             "designation", "links", "agency_recs", "wilderness", "private_shore",
             "water_note", "src_outline", "nhd_ha", "lidar_dates", "lat", "lon"]
     tab[[c for c in keep if c in tab]].sort_values(["ha"], ascending=False).to_csv(f"{MAP_OUT}/lakes.csv", index=False)
@@ -577,7 +589,7 @@ def add(m, X3D, done, approach, profile=None):
                 '<gpx version="1.1" creator="stream-analysis" xmlns="http://www.topografix.com/GPX/1/1">\n')
         for r in lk.itertuples():
             nm = r.name if isinstance(r.name, str) else f"Lake {r.lid}"
-            desc = hesc(r.tip + (f"; {approach(r)}" if pd.notna(r.approach_min) else ""), quote=False)
+            desc = hesc(r.tip + (f"; {approach(r)}" if pd.notna(r.approach_min) and not isinstance(r.closed, dict) else ""), quote=False)
             f.write(f'<wpt lat="{r.lat:.6f}" lon="{r.lon:.6f}"><name>{hesc(nm, quote=False)}</name><desc>{desc}</desc></wpt>\n')
         f.write("</gpx>\n")
     print(f"lakes: {len(lk)} drawn ({lk.cls.value_counts().to_dict()}), with an approach time {lk.approach_min.notna().sum()}"

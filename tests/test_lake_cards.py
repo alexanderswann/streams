@@ -30,6 +30,9 @@ assert head((2016, "rainbow trout: iNaturalist 2016", True, False, False), net(2
 assert head(got(1954)) == ("fish", "Trout recorded here, last in 1954", "trout recorded, last in 1954")            # an old record says its year
 assert head(net(2019)) == ("none", "No trout caught in the survey of 2019", "no trout caught in 2019")
 assert head(eye(2001)) == ("unknown", "No fish seen in 2001, but nobody fished for them", "no trout record")
+part = lambda y, how: (y, L.words(f"CDFW lake survey {y}: no fish caught", how, "0", True)[0], False, False, False)
+assert head(part(2003, "g")) == head(part(2003, "v")) == ("unknown", "No fish found in 2003, but only part of the lake was looked at", "no trout record")
+assert head(got(2001), part(2003, "g"))[0] == "fish"                                                            # a part decides nothing
 assert head() == ("unknown", "No fisheries agency record", "no trout record")                                    # no record is never "no trout"
 assert head(near(1999)) == ("unknown", "No record for this lake itself, only one near it", "no trout record")     # may be another water's
 assert head(near(2020), got(2013), net(2018))[0] == "none"
@@ -51,6 +54,7 @@ assert w("no trout, char or salmon caught (1 other species)", "v", "o")[0].endsw
 assert w("no fish caught", "gh", "0")[0].endswith("(gill nets and hook and line)")
 assert w("no fish caught", "g", "0", True)[0].endswith("(gill nets, in part of the lake)")
 assert w("no trout, char or salmon caught (1 other species)", "g", "x") == ("CDFW lake survey 2008: trout hybrids", True)
+assert w("golden trout (6)", "v", "t", True) == ("CDFW lake survey 2008: golden trout (6), in part of the lake", True)
 assert w("golden trout (41)", "g", "t") == ("CDFW lake survey 2008: golden trout (41)", True)
 
 # ---- whose survey it was ----
@@ -59,6 +63,10 @@ assert L.is_lake(30, 13.7, 14.2, False) and not L.is_lake(98, 0.23, 142, False) 
 assert not L.is_lake(71, 0.39, 0.51, False) and L.is_lake(64, 3.3, 4.3, True) and L.is_lake(314, 33.8, 27.7, True) and not L.is_lake(848, 0.24, 1.8, True)
 
 CRS, X, Y0 = 26910, 700000, 4400000
+# a pool in an outline is a part of that lake, unless another drawn lake is of its size
+lk = gpd.GeoDataFrame(dict(ha=[4.0, 0.06]), geometry=[box(X, Y0, X + 200, Y0 + 200), box(X + 205, Y0, X + 230, Y0 + 24)], crs=CRS)
+pools = gpd.GeoDataFrame(dict(name=["", "", ""], ha=[0.05, 0.05, 0.05]), geometry=[Point(X + 100, Y0 + 100), Point(X + 195, Y0 + 12), Point(X + 300, Y0 + 12)], crs=CRS)
+assert list(L.drawn(pools, lk, lambda n, i: False)) == [0, 1, -1]
 with tempfile.TemporaryDirectory() as d:
     out, sh = f"{d}/out", f"{d}/shared"
     os.makedirs(f"{out}/context"); os.makedirs(sh)
@@ -120,4 +128,42 @@ assert D(9.1, epa(2012), f"deepest contour 28 ft: the bottom is a little deeper;
     "30 ft at the deepest spot EPA's crew found in 2012 · the deepest contour of the CT DEEP bathymetric survey of Quinebaug Lake: 28 ft"
 assert D(12.2, "Wyoming Game & Fish fishing guide (method and year not given)", None, 6.1).startswith("max 40 ft, mean 20 ft · Wyoming")
 assert D(np.nan) == "no measured depth found" and "max" not in D(np.nan, None, "at least 90 ft at EPA's index site (2012-08-20)")
+
+# ---- depths read from reports, map sheets and pages (data/lake_depths.csv) ----
+import geopandas as gpd
+from shapely.geometry import Point
+rep = lambda ft, kind="max", mean=None, year="1985": dict(ft=ft, mean=mean, kind=kind, src="An atlas", year=year, url="https://x")
+assert D(np.nan, depth_report=rep(80.0, mean=45.0)) == "max 80 ft, mean 45 ft · An atlas, 1985"
+assert D(np.nan, depth_report=rep(None, "over", 16.0)) == "mean 16 ft · An atlas, 1985"
+assert D(np.nan, depth_report=rep(21.7, "about", year="")) == "max about 21.7 ft · An atlas"
+assert D(43.9, epa(2007), regulated=True, depth_report=rep(249.0)) == "max 249 ft · An atlas, 1985 · 144 ft where EPA's crew measured in 2007"
+assert D(2.7, epa(2017), depth_report=rep(6.0, "over")) == "9 ft at the deepest spot EPA's crew found in 2017"            # a contour above a known deeper spot
+assert D(9.1, "DCNR / PA Geological Survey depth bands", band(30), depth_report=rep(34.0)).startswith("max 34 ft")
+assert D(23.9, "DCNR / PA Geological Survey depth map OFMI 15-18.0, 2005-01", band(75), depth_report=rep(99.0)).startswith("max 78 ft")   # a survey stays
+box = lambda x, y, ac: Point(x, y).buffer((ac / 2.47105 * 1e4 / np.pi) ** 0.5)
+o = gpd.GeoSeries([Point(-122.0, 45.0)], crs=4326).to_crs(5070).iloc[0]
+near = gpd.GeoDataFrame({"name": ["Timber Lake", None, "Blue Lake"]}, geometry=[box(o.x, o.y, 20), box(o.x + 400, o.y, 10), box(o.x + 9e3, o.y, 20)], crs=5070)
+near["ha"] = near.area / 1e4
+tr = lambda name, ac, lon=-122.0: dict(state="OR", map="x", lake=name, lat="45.0", lon=str(lon), acres=str(ac), max_ft="20", mean_ft="", kind="over", src="s", year="1976", url="u")
+hit = lambda *t: [i for i, x in enumerate(lakedepth.reports(near, list(t))) if x]
+assert hit(tr("Timber Lake", 11)) == [0] and hit(tr("Timber Lake", 45)) == [0] and hit(tr("Timber Lake", 60)) == []           # the name lets a reservoir swing
+assert hit(tr("Kinzel Lake", 45)) == [] and hit(tr("Kinzel Lake", 11)) in ([0], [1]) and hit(tr("Timber Lake", 11, -121.9)) == []
+t = list(csv.DictReader(open(lakedepth.TABLE, newline="", encoding="utf-8")))
+assert list(t[0]) == "state map lake lat lon acres max_ft mean_ft kind src year url".split() and len(t) == len({(x["map"], x["lat"], x["lon"]) for x in t}) >= 144
+for x in t:
+    assert x["kind"] in ("max", "about", "over") and x["url"].startswith("https://") and x["src"] and (x["max_ft"] or x["mean_ft"]), x
+    assert 0 < float(x["mean_ft"] or 1) <= float(x["max_ft"] or 699) < 700 and float(x["acres"]) > 0, x
+
+# where the maps' lakes are at hand (the build machine, the main checkout): every row finds its own lake, and no second one of the map
+from config import HOME
+for m in sorted({x["map"] for x in t}):
+    p = next((p for p in (f"{h}/data/derived/{m}/_shared/lakes.gpkg" for h in (HOME, "/Users/mac/Fishing")) if os.path.exists(p)), None)
+    if p:
+        g, mine = gpd.read_file(p), [x for x in t if x["map"] == m]
+        got = lakedepth.reports(g, mine)
+        assert sum(x is not None for x in got) == len(mine), (m, len(mine), sum(x is not None for x in got))
+        for x, r_ in zip(got, g.itertuples()):       # never shallower than what our own soundings found, but where the deepest contour says "over"
+            f_ = lakedepth.facts(r_)
+            if x and x["ft"] and x["kind"] != "over":
+                assert x["ft"] >= 0.8 * max([v for v, _ in f_["epa"]] + [f_["top"][0] if f_["top"] else 0]), (m, r_.name, x)
 print("test_lake_cards: ok")

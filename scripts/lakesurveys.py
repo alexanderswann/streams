@@ -47,8 +47,8 @@ def high_lakes(crs, bounds):
 
 
 def is_lake(d, ha, lake_ha, same_name):
-    """Whether a water of ha hectares whose point lies d metres outside the drawn lake (0: in it) is that lake: in it, unless it
-    is a pool at its edge (under 0.15 of its size); beside it only where it shares the name, or is of that size and as near as
+    """Whether a water of ha hectares whose point lies d metres outside the drawn lake (0: in it) is that lake by its size: in it,
+    unless it is a pool (under 0.15 of its size: drawn() then looks for a better one first); beside it only where it shares the name, or is of that size and as near as
     the water is wide (a point 30 m off a 34-acre lake's outline is the lake's, one 60 m off a quarter-acre pond's another
     pond's; an outline drawn at low water is smaller than CDFW's, never much bigger). Over 150 m off, name and size both
     (Rubicon Reservoir's point lies 1,030 ft from its water)."""
@@ -61,12 +61,16 @@ def is_lake(d, ha, lake_ha, same_name):
 
 
 def drawn(hl, lk, same, within=2000):
-    """For each of the table's waters the position in lk of the drawn lake it is, or -1. same(name, i): whether it has lake i's name."""
+    """For each of the table's waters the position in lk of the drawn lake it is, or -1. same(name, i): whether it has lake i's name.
+    A pool within an outline is a part of that lake where no other drawn lake is of its size (trout in a part are trout in the lake; a
+    survey of a part that found none decides nothing: verdict). Of 12 such pools on the California maps (2026-12-29) none had a better
+    lake, and three with golden trout lie in wet meadows that NHD draws as lakes."""
     out = np.full(len(hl), -1)
     i, j = lk.sindex.query(hl.geometry.values, predicate="dwithin", distance=within)
     for k in set(i.tolist()):
-        ok = [(lk.geometry.iat[q].distance(hl.geometry.iat[k]), q) for q in j[i == k]]
-        ok = [(d, q) for d, q in ok if is_lake(d, hl.ha.iat[k], lk.ha.iat[q], same(hl["name"].iat[k], q))]
+        at = [(lk.geometry.iat[q].distance(hl.geometry.iat[k]), q) for q in j[i == k]]
+        ok = [(d, q) for d, q in at if is_lake(d, hl.ha.iat[k], lk.ha.iat[q], same(hl["name"].iat[k], q))]
+        ok = ok or [(d, q) for d, q in at if d <= 0]
         if ok:
             out[k] = min(ok)[1]
     return out
@@ -76,11 +80,12 @@ def words(label, how, found, part=False):
     """(the record's line, whether it found trout): a survey that found none says how it looked, and where only a part of the
     lake was surveyed (part: one basin of a lake drawn as one); one that found trout of no named species (hybrids, or "trout"
     alone) is no survey without trout, as its line had it."""
+    some = ", in part of the lake" if part else ""
     if found in "xu":
-        return re.sub(r":.*", ": " + ("trout hybrids" if found == "x" else "trout, the kind not told"), label), True
+        return re.sub(r":.*", ": " + ("trout hybrids" if found == "x" else "trout, the kind not told"), label) + some, True
     if found == "t":
-        return label, True
-    by = (EYE if how == "v" else " and ".join(HOW[h] for h in how)) + (", in part of the lake" if part else "")
+        return label + some, True
+    by = (EYE if how == "v" else " and ".join(HOW[h] for h in how)) + some
     if how == "v":
         label = label.replace(" caught", " seen")
     return (label[:-1] + f"; {by})" if label.endswith(")") else f"{label} ({by})"), False
@@ -127,6 +132,9 @@ def verdict(events):
     if net:
         return dict(cls="none", head=f"No trout caught in the survey of {net[0]}", short=f"no trout caught in {net[0]}", since=net[0], show=[net[1]])
     seen = max((e for e in own if e[0] and LOOKED.search(e[1])), default=None, key=lambda e: e[0])
+    if seen and "part of the lake" in seen[1]:
+        return dict(cls="unknown", head=f"No {'fish' if 'no fish' in seen[1] else 'trout'} found in {seen[0]}, but only part of the lake was looked at",
+                    short="no trout record", since=0, show=[seen[1]])
     if seen:
         return dict(cls="unknown", head=f"No fish seen in {seen[0]}, but nobody fished for them" if "no fish" in seen[1] else
                     f"No trout seen in {seen[0]}, but nobody fished for them", short="no trout record", since=0, show=[seen[1]])
