@@ -13,7 +13,7 @@ import json, os, re
 import geopandas as gpd, pandas as pd, shapely
 
 TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "closed_waters.geojson")
-SHORE_M, ON_M, DAM_M = 100, 30, 150      # a point this near a shore is the lake's; one that names a creek only this near; a dam's lake
+SHORE_M, ON_M, DAM_M, NEXT_M = 100, 30, 150, 2000   # a point this near a shore is the lake's; one that names a creek only this near; a dam's lake; the lake next door
 ORDER = ("boat ramp", "hand launch", "fishing pier", "walk-in access")
 FLOWS = re.compile(r"(?i)\b(river|creek|run|branch|brook|fork|stream)\b")
 STILL = re.compile(r"(?i)\b(lakes?|ponds?|reservoir|forebay|impoundment)\b")
@@ -49,8 +49,9 @@ def shore(lk, acc):
         if not names[j] & said:
             if creek and d[j] > ON_M:
                 continue            # a landing on the creek beside it
-            if STILL.search(_s(a["water"])) and any(_words(a["water"]) & n for k, n in enumerate(names) if k != j):
-                continue            # it names another lake of the map
+            w = _s(a["water"]) or _s(a["name"])
+            if STILL.search(w) and any(_words(w) & names[k] for k in lk.sindex.query(a.geometry, predicate="dwithin", distance=NEXT_M) if k != j):
+                continue            # it names another lake close by
         x = (a["atype"], _name(a["name"]) or a["atype"], _s(a["source"]).split(",")[0].split(" (")[0])
         if x not in out[j]:
             out[j].append(x)
@@ -106,7 +107,9 @@ def on_site(r):
     for t in sorted({p[0] for p in pts}, key=lambda t: ORDER.index(t) if t in ORDER else 9):
         n = list(dict.fromkeys(p[1] for p in pts if p[0] == t))
         src = list(dict.fromkeys(p[2] for p in pts if p[0] == t and p[2]))
-        out.append(f"{t.capitalize()}: {', '.join(n[:3])}" + (f" and {len(n) - 3} more" if len(n) > 3 else "") + (f" ({', '.join(src[:2])})" if src else ""))
+        # (a boating site on a list is no ramp in a wilderness: you carry the boat in)
+        what = "Boating access" if t == "boat ramp" and isinstance(getattr(r, "wilderness", None), str) else t.capitalize()
+        out.append(f"{what}: {', '.join(n[:3])}" + (f" and {len(n) - 3} more" if len(n) > 3 else "") + (f" ({', '.join(src[:2])})" if src else ""))
     return "; ".join(out)
 
 

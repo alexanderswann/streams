@@ -26,10 +26,11 @@ a = pts(("access", "BLACK BEAR", "boat ramp", "Lake James", "NCWRC", -50, 10),
         ("access", "Shore by the ramp", "walk-in access", "Lacamas Lake", "WDFW", 10540, 10),        # nearer Round Lake, names Lacamas
         ("access", "Mill Creek Bridge", "hand launch", "Mill Creek", "X", 29920, 10),                # a landing on the creek beside it
         ("access", "Slab Creek", "hand launch", "Slab Creek", "X", 29990, 10),                       # on the shore itself: the lake's
+        ("access", "Lacamas Lake Launch", "boat ramp", None, "X", 10510, 10),                       # 33 ft off Round Lake, names the lake next door
         ("access", "Far", "boat ramp", None, "X", -150, 10))
 got = A.shore(lk, a)
 assert got[0] == [("boat ramp", "Black Bear", "NCWRC")] and got[1] == [("boat ramp", "Rose Valley Lake", "PFBC")]
-assert got[2] == [] and got[3] == [("walk-in access", "Shore by the ramp", "WDFW")] and got[4] == [] and got[5] == [("hand launch", "Slab Creek", "X")]
+assert got[2] == [] and got[3] == [("walk-in access", "Shore by the ramp", "WDFW"), ("boat ramp", "Lacamas Lake Launch", "X")] and got[4] == [] and got[5] == [("hand launch", "Slab Creek", "X")]
 assert A.shore(lk, None) == [[]] * 6 and A.shore(lk, a[:0]) == [[]] * 6
 
 # ---- closed: by outline (well inside only) and by the land's name ----
@@ -49,6 +50,7 @@ r = lambda **k: pd.Series(dict(access=None, land_access=None, shore_access=[], c
 ramp = [("walk-in access", "Bank", "DCR"), ("boat ramp", "A", "DWR"), ("boat ramp", "B", "DWR"), ("boat ramp", "C", "DWR"), ("boat ramp", "D", "DWR")]
 assert A.on_site(r()) is None and A.on_site(r(access="Boat ramp: X", shore_access=ramp)) == "Boat ramp: X"
 assert A.on_site(r(shore_access=ramp)) == "Boat ramp: A, B, C and 1 more (DWR); Walk-in access: Bank (DCR)"
+assert A.on_site(r(shore_access=[("boat ramp", "Lake Ann", "OSMB")], wilderness="Mount Jefferson Wilderness")) == "Boating access: Lake Ann (OSMB)"
 assert A.land(r(), None) == ("not listed as public land, so probably private: ask first", "")
 assert A.land(r(shore_access=ramp), None) == ("the lake isn't listed as public land, but it has official public access (On site)", "")
 assert A.land(r(supply=True), None) == ("not listed as public land", A.CHECK) and "closed" not in A.land(r(supply=True, shore_access=ramp), None)[1]
