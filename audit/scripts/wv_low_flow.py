@@ -61,10 +61,13 @@ def main(project, lines, states=TABLE):
     path = pd.read_csv(f"{flow}/nhdplus_v2_paths.csv").drop_duplicates("comid").set_index("comid").levelpathi
     p = H.places(flow, v2, crs)
     H.pd = pd
-    q = H.on_reaches(p, H.features(s, path, p[p.kind.eq("gauge")]), s.geometry.values)
+    r = H.features(s, path, p[p.kind.eq("gauge")])
+    q = H.learned(s, r, H.on_reaches(p, r, s.geometry.values), flow)
     q = q[q.use & ~q.aside].reset_index(drop=True)
     g = H.gate(q)
     c = H.hidden(q, "place", g["trend"], g["line"], here=True) if g["trend"] or g["line"] else np.zeros(len(q))
+    if g["learned"]:                        # as handflow.gate_learned() judges a place hidden alone
+        c = H.with_learned(q, np.clip(c, -H.MOST, H.MOST))
     j = at(q.geometry.values, q.ln_ka, w)
     on = (j >= 0) & q.kind.ne("gauge").to_numpy(bool)
     x = w.iloc[np.maximum(j, 0)]

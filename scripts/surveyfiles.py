@@ -18,7 +18,8 @@ Also: rev (a number: the spec was corrected, its earlier copies aren't read), co
 join_field; the ones named in lake_layers are lakes; order_field: what a table without object ids is paged by), place ([lon, lat] of a source whose every row is one water's),
 expand ({"proj": {code: [lat, lon]}, "year": [first]}: file_url's blanks, one file per value),
 site_layer ({url, key}: a file's places, an ArcGIS layer's, joined to its join_field), species_columns_after (a table with
-a column a species: those after this one, up to species_columns_before), member (a file inside a zip, a spreadsheet's too).
+a column a species: those after this one, up to species_columns_before), member (a file inside a zip, a spreadsheet's too),
+issuer (a certificate its server leaves out: _trust()).
 
 samples(spec, bounds) -> DataFrame (water, year, species "a, b", lat, lon, lake): one row per sample."""
 import datetime as dt, glob, gzip, io, json, os, re, time, zipfile
@@ -120,6 +121,21 @@ def _get(url, **kw):
     return netfetch.fetch("GET", url, headers=UA, timeout=(30, 600), tries=3, **kw).content
 
 
+def _trust(s):
+    """What to check a server's certificate with, where the server leaves out the one that signed it (issuer: that one's file in
+    data/certs/): the usual roots with it beside them. The chain still has to end at one of the roots (2026-12-29: the New York State
+    Museum's; a browser fetches the missing one itself, Python does not)."""
+    if not s.get("issuer"):
+        return {}
+    import certifi
+    p = f"{NATIONAL}/survey_files/{s['issuer']}.roots.pem"
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(certifi.where()) as a, open(f"{ROOT}/data/certs/{s['issuer']}") as b, open(p + ".tmp", "w") as o:
+        o.write(a.read() + "\n" + b.read())
+    os.replace(p + ".tmp", p)
+    return {"verify": p}
+
+
 def _name(s):
     """The name a source's copies are kept under."""
     return s["key"] + (f"-r{s['rev']}" if s.get("rev") else "")
@@ -189,7 +205,7 @@ def _read_file(s, spec, key):
     t = spec["type"] if "type" in spec else "csv"
     url = spec["file_url"]
     ext = {"csv": "csv", "zip_csv": "zip", "xlsx": "xlsx", "shapefile": "zip", "zip_gdb": "zip"}[t]
-    p = spec["_local"] if spec.get("_local") else _cached(key, ext, lambda: _get(url), f"survey source {key}")
+    p = spec["_local"] if spec.get("_local") else _cached(key, ext, lambda: _get(url, **_trust(spec)), f"survey source {key}")
     enc = spec.get("encoding") or "utf-8"
     skip = list(range(1, 1 + int(spec.get("skip_rows") or 0)))      # (the rows after the header that aren't data)
     if t == "csv":
@@ -356,7 +372,9 @@ def _rows(s, bounds):
     if s.get("needs_user"):       # only from the user's file (a CSV, zip or spreadsheet; an ArcGIS layer isn't one)
         ext = {"csv": ".csv", "zip_csv": ".zip", "xlsx": ".xlsx", "shapefile": ".zip", "zip_gdb": ".zip"}.get(s["type"])
         f = user_file(s["key"], ext) if ext else None
-        if not f:
+        if not f and ext and s.get("kept"):     # its address was open once and closed later: our last good copy of then
+            f = f"{NATIONAL}/survey_files/{s['key']}{ext}"
+        if not f or not os.path.exists(f):
             return None
         s = dict({k: v for k, v in s.items() if k != "needs_user"}, _local=f)
     if s.get("habitat_only") or s.get("metrics_only") or s.get("station_only") or s.get("sites_only") \

@@ -27,6 +27,11 @@ today = pd.Timestamp.now().date().isoformat()
 pd.DataFrame(dict(mukey=["1", "2"], muname=["a", "b"], drain=["Well drained"] * 2, fetched=[today] * 2)).to_csv(f"{soils.DIR}/mukeys.csv", index=False)
 a = soils.attributes(["1", "2"]).set_index("mukey")
 assert a.rock_cm["1"] == 46 and a.outcrop.tolist() == [15, 0] and a.kf["1"] == .24 and a.ksat["1"] == 4 and np.isnan(a.rock_cm["2"]), a
+from shapely.geometry import LineString, box
+r = soils.per_reach(gpd.GeoDataFrame(dict(sid=["r:s0", "r:s1", "r:s2"]), geometry=[LineString([(0, 1), (10, 1)]), LineString([(8, 1), (14, 1)]), LineString([(90, 1), (99, 1)])], crs=5070),
+                    gpd.GeoDataFrame(dict(mukey=["1", "2"]), geometry=[box(0, 0, 10, 5), box(10, 0, 20, 5)], crs=5070), a.reset_index())
+assert r.soil_rock_cm.tolist()[0] == 46 and r.soil_outcrop.tolist()[:2] == [15, 0] and r.soil_kf[0] == .24 and r.soil_mukey.tolist()[:2] == ["1", "2"] and r.iloc[2, 1:].isna().all()
+assert r.soil_text[0].endswith("bedrock from 1.5 ft · 15 % bare rock") and list(r) == ["sid", *soils.COLS]
 n = len(asked)
 soils.attributes(["1", "2"])
 assert len(asked) == n, "asked again for what it has"
