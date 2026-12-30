@@ -28,6 +28,9 @@ window.troutKinds = (function () {
 
   // ---- the words ----
   const inch = v => { const h = Math.round(v * 2) / 2, w = Math.floor(h); return (w || "") + (h > w ? "½" : ""); };
+  // the kinds that "Bigger" is about on this map, and in words
+  const big = () => meta.big || "nr", word = k => NAME[k].replace(/ trout$/i, "").toLowerCase();
+  const bigs = (one, and) => [...big()].map(k => word(k) + (one ? "" : "s")).join(", ").replace(/, ([^,]*)$/, ` ${and} $1`);
   const rows = p => (p.tk || "").split("|").filter(Boolean).map(t => { const f = t.split(";");
     return {k: f[0], w: f[1] || "x", o: f[2] || "e", s: +f[3] || 0, lo: +f[4] || 0, hi: +f[5] || 0, big: +f[6] || 0, v: f[7] === "" ? null : +f[7], ev: (f[8] || "").split(",").filter(Boolean), x: f[9] || ""}; });
   const nameOf = r => r.x && r.k === "c" ? r.x : NAME[r.k];
@@ -46,6 +49,7 @@ window.troutKinds = (function () {
       j: "Found by the state's trout samples of 2001 to 2012.", i: "The state's trout samples of 2001 to 2012 found other trout here, but none of these.",
       a: +x >= 10 ? "No survey on file of this creek, or within 10 miles." : `No survey of this creek on file; the nearest is ${+x < 1 ? "under a mile" : +x === 1 ? "about a mile" : `about ${x} miles`} away.`,
       o: "The surveys on file here say nothing of them.",
+      e: up(`${bigs(0, "or")} are likely here, but which of them isn't known.`),
       r: `Wyoming counts ${x} pounds of trout a mile here, all kinds together.`}[c]?.replace("  ", " ") || "";
   }
   const none = " Worked out from its water and from creeks nearby.", why = r => { const e = r.ev.find(x => /^(a:|o$)/.test(x)); return e ? said(e, r.k) : "The surveys on file are too few to say."; };
@@ -56,7 +60,7 @@ window.troutKinds = (function () {
     if (!r.s) return "";
     if (r.k === "s") return `About <b>${inch(r.s)} in</b>, mostly ${inch(r.lo)} to ${inch(r.hi)} in: stocked trout measured in this state's surveys`;
     const lo = inch(r.lo), hi = inch(r.hi), m = r.ev.map(e => /^m(\d{4})(?::(\d+))?$/.exec(e)).find(Boolean);
-    if (m) return `<b>${inch(r.s)} in</b> on average${r.lo ? `, most ${lo} to ${hi} in` : ""}: measured here in ${m[1]}${m[2] ? ` (${(+m[2]).toLocaleString("en-US")} fish)` : ""}`;
+    if (m) return `<b>${inch(r.s)} in</b> on average${r.lo ? `, most ${lo} to ${hi} in` : ""}: measured here in ${m[1]}${m[2] ? ` (${(+m[2]).toLocaleString("en-US")} fish${+m[2] < 20 ? "; so few count for less in the score" : ""})` : ""}`;
     return `About <b>${inch(r.s)} in</b> on average${lo !== hi ? `; ${lo} to ${hi} in on most creeks like it` : ", as on most creeks like it"}${r.big ? `. A good one: ${inch(r.big)} in or more` : ""}`;
   }
   // a creek in one line: its likeliest kinds
@@ -65,6 +69,9 @@ window.troutKinds = (function () {
     const top = rs.filter(r => r.k !== "s" && (r.w === "v" || r.w === "l")), st = rs.find(r => r.k === "s"), w = r => (r.o === "n" || r.o === "w" ? "wild " : "") + nameOf(r).replace(/ [Tt]rout$/, "").replace(/^[A-Z](?=[a-z]+$)/, c => c.toLowerCase());
     const t = top.length ? top.slice(0, 3).map(w).join(", ") + " trout" : "";
     // (none likely: a kind that a survey found here or the state lists)
+    // (none likely by itself, but one or the other of the bigger kinds is)
+    const one = t ? null : rs.find(r => r.w === "p" && r.ev.includes("e"));
+    if (one) return `Likely ${bigs(1, "or")} trout` + (st ? "; stocked too" : "");
     const maybe = t ? null : rs.find(r => r.w === "p" && r.ev.some(e => /^(s\d|j$|m\d|l[wnt]:|P$)/.test(e))) || (of && rs.find(r => r.w === "p"));
     // (nor that: the kinds that are possible there by its water)
     const may = t || maybe ? [] : rs.filter(r => r.w === "p" && r.k !== "s").slice(0, 2).map(r => w({...r, o: "-"}));
@@ -85,7 +92,7 @@ window.troutKinds = (function () {
     d.className = "sh-sec tk";
     d.innerHTML = `<summary>What you are likely to find<span class="v"></span></summary><div>` + full.map(r =>
       `<div class="tk-r"><div class="tk-h"><div><b class="tk-n">${esc(nameOf(r))}</b><span class="tk-w">${r.k === "s" ? (r.x ? "Stocked and fished " + esc(r.x.replace("–", " to ")) : "On the state's stocking list") : WORD[r.w][0]}${r.k === "s" ? "" : dots(r)}${FROM[r.o] && r.k !== "s" ? `<em>${FROM[r.o]}</em>` : ""}</span></div>${chip(r.v)}</div>` +
-      `${size(r) ? `<div class="tk-s">${size(r)}</div>` : ""}<div class="tk-e">${esc(r.ev.filter(e => e !== once).map(e => said(e, r.k)).filter(Boolean).join(" ") + (r.k !== "s" && !r.ev.some(e => !/^(a:|o$|r:)/.test(e)) ? none : ""))}</div></div>`).join("") +
+      `${size(r) ? `<div class="tk-s">${size(r)}</div>` : ""}<div class="tk-e">${esc(r.ev.filter(e => e !== once).map(e => said(e, r.k)).filter(Boolean).join(" ") + (r.k !== "s" && !r.ev.some(e => !/^(a:|o$|r:|e$)/.test(e)) ? none : ""))}</div></div>`).join("") +
       (once ? `<div class="tk-l">${esc(said(once, full[0].k))}</div>` : "") + (un.length ? `<div class="tk-l"><b>Unlikely:</b> ${esc(list(un))}.</div>` : "") + (nk.length ? `<div class="tk-l"><b>Not known:</b> ${esc(list(nk))}. ${esc([...new Set(nk.map(why))].join(" "))}</div>` : "") +
       (ns.length ? `<div class="tk-l"><b>Size not known:</b> ${esc(list(ns))}. ${ns.every(r => r.o === "u") ? "Wild and stocked fish can't be told apart here." : "Too few of them are measured in this region."}</div>` : "") +
       `<div class="tk-f">In our tests on creeks kept back, "very likely" was right 9 times in 10, "likely" 7 in 10, and "unlikely" was wrong about 1 in 10.${full.some(r => r.s) ? " Sizes are averages of fish of 4 in and longer." : ""}</div></div>`;
@@ -102,15 +109,15 @@ window.troutKinds = (function () {
 
   // ---- the legend's words ----
   const natives = () => meta.native || "native trout";
-  const about = k => k === "n" ? `Wild ${natives()}: how likely, and how good the water is for them. Most are small. ` : k === "g" ? "Browns and rainbows, wild or stocked fish that stayed: how likely, and how big the water grows them. " : "";
+  const about = k => k === "n" ? `Wild ${natives()}: how likely, and how good the water is for them. Most are small. ` : k === "g" ? `${bigs(0, "and").replace(/^./, c => c.toUpperCase())}, wild or stocked fish that stayed. How surely they live there sets how high a creek can score; then their size, measured where somebody did, else told by the size of the creek. ` : "";
   const title = k => k === "n" ? "native trout score" : k === "g" ? "bigger trout score" : null;
 
   // ---- for the creek list (map_list.js) ----
   // t: a stretch's kinds in short (troutkinds.short): "bvn12 nPw s-s20"; k: the score chosen. of: which kinds that score is about
-  const about_ = {n: r => "bcd".includes(r.k), g: r => "nr".includes(r.k), s: r => r.k === "s"};
-  const short = t => (t || "").split(" ").filter(Boolean).map(q => ({k: q[0], w: "PM".includes(q[1]) ? "p" : q[1], o: q[2], s: (+q.slice(3) || 0) / 2, ev: "PM".includes(q[1]) ? ["P"] : [], m: q[1] === "M", x: ""}));
+  const about_ = {n: r => "bcd".includes(r.k), g: r => big().includes(r.k), s: r => r.k === "s"};
+  const short = t => (t || "").split(" ").filter(Boolean).map(q => ({k: q[0], w: "PMEF".includes(q[1]) ? "p" : q[1], o: q[2], s: (+q.slice(3) || 0) / 2, ev: "EF".includes(q[1]) ? ["e"] : "PM".includes(q[1]) ? ["P"] : [], m: "MF".includes(q[1]), x: ""}));
   function line(t, k) {
-    const b = brief(short(t), k === "n" ? "bcd" : k === "g" ? "nr" : ""), m = k === "s" && /^(.*); stocked too$/.exec(b);
+    const b = brief(short(t), k === "n" ? "bcd" : k === "g" ? big() : ""), m = k === "s" && /^(.*); stocked too$/.exec(b);
     return m ? `Stocked; ${m[1][0].toLowerCase() + m[1].slice(1)} too` : b;                 // (Stocked asked for: that first)
   }
   // the size a creek sorts by: the biggest of its kinds asked for that are likely there, or were measured there

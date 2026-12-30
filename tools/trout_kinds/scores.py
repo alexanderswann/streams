@@ -54,7 +54,8 @@ def both(name, d, y, new):
 
 
 def main(folder, sizes=None, save=False):
-    not_shown = {"native_off": [], "bigger_off": []}
+    import json
+    not_shown, model = {"native_off": [], "bigger_off": []}, json.load(open(K.MODEL))
     for region, areas in fit.REGIONS.items():
         P = {k: pd.read_pickle(f"{folder}/pred_{region}_{k}.pkl") for k in K.KINDS if os.path.exists(f"{folder}/pred_{region}_{k}.pkl")}
         if not P:
@@ -84,25 +85,27 @@ def main(folder, sizes=None, save=False):
             lot = d.who.str.contains(r"(?i)EMAP|NRSA|National Aquatic")
             both("    drawn by lot (EPA)", d[lot], d.v[lot], "native")
         if "brown" in P and "rainbow" in P:
+            chances = {k: P[k].set_index(["area", "e"]) for k in K.bigger_kinds(region, P)}
+            big = lambda q, c, own: K.bigger_score(R.loc[q.sid].reset_index(), {k: v[c].reindex(pd.MultiIndex.from_frame(q[["area", "e"]])).to_numpy() for k, v in chances.items()}, region, model, np.full(len(q), own))
             d = P["brown"].merge(P["rainbow"][["area", "e", "v", "p0", "p1"]], on=["area", "e"], suffixes=("", "_r"))
             d["either"] = np.maximum(d.v, d.v_r)
-            d["bigger"] = K.bigger_score(R.loc[d.sid].reset_index(), 1 - (1 - d.p0.to_numpy()) * (1 - d.p0_r.to_numpy()))
+            d["either"] = np.max([v["v"].reindex(pd.MultiIndex.from_frame(d[["area", "e"]])).fillna(0).to_numpy() for v in chances.values()], axis=0)
+            d["bigger"] = big(d, "p0", False)
             both(f"{region} Bigger (browns or rainbows found)", d, d.either, "bigger")
             both("    by open surveys alone", d[d.open], d.either[d.open], "bigger")
-            d["with_records"] = K.bigger_score(R.loc[d.sid].reset_index(), 1 - (1 - d.p1.to_numpy()) * (1 - d.p1_r.to_numpy()))
+            d["with_records"] = big(d, "p1", True)
             tell("    with the creek's earlier records", creeks(d, d.either, ["with_records", "fish"]), "with_records")
             not_shown["bigger_off"] += off(creeks(d, d.either, ["with_records", "fish"]), "with_records", areas)
-            if sizes:
+            if sizes and region == "East":
                 z = pd.read_pickle(sizes)
                 z = z[z.kind.isin(["brown", "rainbow"]) & z.sid.isin(d.sid)]
-                big = z.assign(big=(z.mean4 >= 9) | (pd.to_numeric(z.mx, errors="coerce") >= 12)).groupby("sid").big.max()
+                large = z.assign(big=(z.mean4 >= 9) | (pd.to_numeric(z.mx, errors="coerce") >= 12)).groupby("sid").big.max()
                 q = d[d.sid.isin(pd.read_pickle(sizes).sid)]
-                both(f"{region} Bigger (browns or rainbows averaging 9 in or more, or one of 12 in; creeks with measured trout)", q, q.sid.map(big).fillna(False).astype(float), "bigger")
+                both(f"{region} Bigger (browns or rainbows averaging 9 in or more, or one of 12 in; creeks with measured trout)", q, q.sid.map(large).fillna(False).astype(float), "bigger")
 
 
     print("not shown:", not_shown)
     if save:
-        import json
         m = json.load(open(K.MODEL))
         json.dump({**m, **not_shown}, open(K.MODEL, "w"), indent=1)
 

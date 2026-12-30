@@ -1,5 +1,5 @@
-"""The one scale of the scores for "Native" and "Bigger" (scripts/troutkinds.scaled; "scale" in data/trout_kinds.json): the worth of every drawn
-mile of all maps together (chance x how many or how big x the water's own factors), and the score each worth stands for: 90 and over for the
+"""The one scale of the score for "Native" (scripts/troutkinds.scaled; "scale" in data/trout_kinds.json; "Bigger" has none: what it is depends on
+the evidence, bigger.py): the worth of every drawn mile of all maps together (chance x how many x the water's own factors), and the score each worth stands for: 90 and over for the
 best 5 miles in 100, 97 for the best one, 99.5 and over (100 on the map) for 1 mile in 1,000. The same for all maps, never stretched to one.
 
     python tools/trout_kinds/scale.py <folder of tables> [--save]        (<map>_map.pkl of every map: the chances for_map gave)"""
@@ -26,13 +26,13 @@ def worths(folder):
             nat = {"East": ["brook"], "Rockies": ["cutthroat"], "Pacific": ["rainbow", "cutthroat"]}[reg]
             rib = [((L.get(s) or {}).get("ribbon") or (None,))[0] for s in r.sid]
             out.append(pd.DataFrame({"area": a, "name": r.name, "drainage": r.drainage, "sid": r.sid, "miles": pd.to_numeric(r["len"], errors="coerce").fillna(0) / 1609.344,
-                                     "native": K.native_worth(r, some(nat), reg, rib, m), "bigger": K.bigger_worth(r, some(["brown", "rainbow"]))}))
+                                     "native": K.native_worth(r, some(nat), reg, rib, m)}))
     return pd.concat(out, ignore_index=True)
 
 
 def main(folder, save):
     W, scale = worths(folder), {}
-    for c in ("native", "bigger"):
+    for c in ("native",):
         q = W[W[c].notna() & W.miles.gt(0)].sort_values(c, ascending=False)
         s = (q.miles.cumsum() / q.miles.sum()).to_numpy()
         x = [float(q[c].iloc[min(np.searchsorted(s, t), len(q) - 1)]) for t, _ in TOP]

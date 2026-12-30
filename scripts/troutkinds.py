@@ -150,13 +150,14 @@ def evidence(h, t, now):
     out = pd.DataFrame({
         "yes": a(sv & q.v.eq(1), "w", "sum"), "no": a(sv & q.v.eq(0), "w", "sum"), "yes_n": a(sv & q.v.eq(1), "w", "size"), "no_n": a(sv & q.v.eq(0), "w", "size"),
         "yes_y": a(sv & q.v.eq(1), "year", "max"), "no_y": a(sv & q.v.eq(0), "year", "max"),
+        "yes_yrs": a(sv & q.v.eq(1), "year", "nunique"),
         "wild": a(sv & q.v.eq(1), "wild", "any"), "photo": a(q["as"].eq("photo") & q.v.eq(1), "w", "size"), "photo_y": a(q["as"].eq("photo") & q.v.eq(1), "year", "max"),
         "catch_y": a(q["as"].eq("catch") & q.v.eq(1), "year", "max"), "dna_y": a(q["as"].eq("dna") & q.v.eq(1), "year", "max"),
         "fed_y": a(q.v.eq(-1), "year", "max")})
     last = q[sv & q.v.eq(1)].sort_values(["year", "n"], na_position="first").groupby(g).tail(1).set_index(g)
     out["n"], out["e"] = last.n, last.e
     out["most"] = a(sv & q.v.eq(1), "n", "max")
-    for c in ("yes", "no", "yes_n", "no_n", "photo"):
+    for c in ("yes", "no", "yes_n", "no_n", "yes_yrs", "photo"):
         out[c] = out[c].fillna(0)
     return out.reset_index()
 
@@ -175,12 +176,9 @@ def lists(s, waters):
     w = waters[["Name", "Designation", "geometry"]].reset_index(drop=True)
     says = {d: listed(d) for d in w.Designation.unique()}
     rib = {d: ribbon(d) for d in says}
-    wild = {d: bool(re.search(r"(?i)\bwild trout (?:stream|water)|class a wild|natural reproduction|self-sustaining|native .* water", str(d)))
-            and not re.search(r"(?i)\buse\b|presumed", str(d)) for d in says}
-    w = w[[bool(says[d] or rib[d] or wild[d]) for d in w.Designation]].reset_index(drop=True)
-    out = {}
+    w = w[[bool(says[d] or rib[d] or _wild(d)) for d in w.Designation]].reset_index(drop=True)
     if not len(w) or not len(s):
-        return out
+        return {}
     s = s.reset_index(drop=True)
     i, j = w.sindex.query(s.geometry, predicate="dwithin", distance=NAME_M)
     line, zone = s.geometry.values[i], w.geometry.values[j]
@@ -191,18 +189,46 @@ def lists(s, waters):
     share[ask] = shapely.length(shapely.intersection(line[ask], shapely.buffer(_clip(zone[ask], line[ask]), ON_M))) \
         / np.maximum(shapely.length(line[ask]), 1e-9)
     own = named | (share >= (np.where(other, 0.9, OWN)))        # (another creek's list only where it lies along nearly all of the reach: a second name)
-    rank = {k: n for n, k in enumerate(LISTS)}
+    said = {}
     for a, b in zip(i[own], j[own]):
-        d = w.Designation.iat[b]
-        o = out.setdefault(s.sid.iat[a], {"kinds": {}, "wild": False, "ribbon": None, "said": []})
-        for k, how in says[d].items():
-            if k not in o["kinds"] or rank[how] < rank[o["kinds"][k]]:
-                o["kinds"][k] = how
-        o["wild"] |= wild[d]
-        o["ribbon"] = o["ribbon"] or rib[d]
-        if d not in o["said"]:
-            o["said"].append(d)
+        said.setdefault(s.sid.iat[a], []).append(w.Designation.iat[b])
+    return heard(_no_scraps(said, s.sid, creek_of(s), shapely.length(s.geometry.values)))
+
+
+SCRAP_M, SCRAP = 400.0, 0.25      # a list that holds less than a quarter mile of a creek, and less than a quarter of the creek, isn't the creek's
+
+
+def _no_scraps(said, sid, creek, m):
+    """{sid: designations} without the scraps: a state's list of a side creek runs on along the river at its mouth, over a reach of the
+    river cut short there (Pheasanty Run's wild rainbow trout lay on 130 ft of the Cowpasture River, 192 sq mi; 2026-12-30: 53 such on the
+    Lexington map). A patch or a catchment is an area's and is left as it is. creek, m: the creek and the length in metres of each reach sid."""
+    whole = pd.Series(np.asarray(m, float), index=np.asarray(creek, object)).groupby(level=0).sum()
+    at = dict(zip(sid, zip(np.asarray(creek, object), np.asarray(m, float))))
+    have = {}
+    for x, ds in said.items():
+        for d in set(ds):
+            have[(at[x][0], d)] = have.get((at[x][0], d), 0) + at[x][1]
+    scrap = {k for k, v in have.items() if v < SCRAP_M and v < SCRAP * whole[k[0]] and not re.search(r"(?i)patch|catchment|watershed", str(k[1]))}
+    out = {x: [d for d in dict.fromkeys(ds) if (at[x][0], d) not in scrap] for x, ds in said.items()}
+    return {x: ds for x, ds in out.items() if ds}
+
+
+def heard(said):
+    """What the designations of each reach ({sid: designations}) say of its trout: lists()'s answer."""
+    rank, out = {k: n for n, k in enumerate(LISTS)}, {}
+    for x, ds in said.items():
+        o = out[x] = {"kinds": {}, "wild": any(_wild(d) for d in ds), "ribbon": next((q for q in map(ribbon, ds) if q), None), "said": list(ds)}
+        for d in ds:
+            for k, how in listed(d).items():
+                if k not in o["kinds"] or rank[how] < rank[o["kinds"][k]]:
+                    o["kinds"][k] = how
     return out
+
+
+def _wild(d):
+    """Whether a designation is a list of wild trout streams, whatever the kind."""
+    return bool(re.search(r"(?i)\bwild trout (?:stream|water)|class a wild|natural reproduction|self-sustaining|native .* water", str(d))) \
+        and not re.search(r"(?i)\buse\b|presumed", str(d))
 
 
 def _clip(zones, lines):
@@ -321,13 +347,17 @@ def surveys(ev, fish, hits, fhits):
 # They went up the small creeks that few of the other surveys of the southern mountains reach. Only catchments where wild trout were found are
 # held: the file does not tell "none" from "never sampled", so it never says that a creek has no trout, only which kinds the trout were.
 SAMPLES = os.path.join(HERE, "..", "data", "trout_samples_2001_2012.csv.gz")
+SAMPLE_KM2 = 25.9          # (10 sq mi)
 SAMPLED, SAMPLED_BY = 2006.5, "States' trout samples of 2001-2012 (EBTJV)"          # (the year within the twelve is not told: half a year marks it)
 
 
 def add_samples(V, T, H, r, rows, crs):
     """V, T, H (surveys(), with V.sid and V.creek) and the samples in rows (state, brook, brown, rainbow, area: the catchment, in EPSG:3857) on the
     reaches r (sid, creek, mx, my in crs, area_full_km2). A catchment's sample speaks for its largest creek, on the reaches of it that lie in
-    the catchment; not of a kind that another survey of those years tells of there, which is likely the same visit."""
+    the catchment; not of a kind that another survey of those years tells of there, which is likely the same visit. Where that creek drains
+    more than SAMPLE_KM2 the sample is left out: it was made on a brook at the river's side. In the South brook trout are in 73 of 100 samples that
+    found trout under 10 sq mi and in 76 surveys of 100 made at a known place, but above it in 62 samples of 100 and in 25 surveys, and over 150 sq mi
+    in 75 against 5 (2026-12-30)."""
     import geopandas as gpd
     q = r[_num(r, "mx") == _num(r, "mx")].reset_index(drop=True)
     if not len(rows) or not len(q):
@@ -341,6 +371,7 @@ def add_samples(V, T, H, r, rows, crs):
     size_ = np.where(np.isfinite(size_), size_, np.nan_to_num(_num(q, "area_km2")))
     j = j.assign(sid=q.sid.to_numpy()[j.i], creek=q.creek.to_numpy()[j.i], x=q.mx.to_numpy()[j.i], y=q.my.to_numpy()[j.i], big=size_[j.i]).sort_values("big", ascending=False)
     top = j.drop_duplicates("index_right").set_index("index_right")
+    top = top[~(top.big > SAMPLE_KM2)]
     j = j[j.creek == j.index_right.map(top.creek)]
     told_ = H.merge(T[T.v.ge(0)][["e", "k", "year"]], left_on="c", right_on="e")
     told_ = told_[told_.year.between(2001, 2012)][["sid", "k"]].drop_duplicates()
@@ -383,7 +414,7 @@ def creek_of(r):
 # ---- the columns of the model for a table of reaches, and its answer ----
 WATER = ("one", "cold", "warm68", "warm72", "size", "size2", "size5", "slope", "slope3", "shade", "lime", "dry", "acid", "dam", "high", "high2",
          "north", "north_size", "north_high", "north_cold", "south", "south_size", "south_high", "south_cold", "near", "finds")
-OWN_ = ("found", "found1", "none", "none1", "both", "photo", "dna", "fed", "wild", "native", "there", "weak")
+OWN_ = ("found", "found1", "none", "none1", "both", "photo", "dna", "fed", "wild", "native", "there", "weak", "stale")
 
 
 def source(who):
@@ -421,8 +452,9 @@ def columns(r, k, V, T, H, other, said, rate, hidden=(), now=None, open_=()):
     there = lambda q, c: q[c].notna().to_numpy(float) if c in q else np.zeros(len(r))
     how = [(said.get(s) or {}).get("kinds", {}).get(k) for s in r.sid]
     yes, no = f(a, "yes"), f(a, "no")
+    age = np.clip(((now if now is not None else YEAR) - a["yes_y"].to_numpy(float)) / 30, 0, 1) if "yes_y" in a else np.zeros(len(r))      # (the last find's: 1 at 30 years)
     O = np.column_stack([np.log1p(yes), yes > 0, np.log1p(no), no > 0, np.minimum(yes, no), np.log1p(f(b, "photo")), there(b, "dna_y"), there(b, "fed_y"),
-                         *([h_ == w for h_ in how] for w in ("wild", "native", "there", "weak"))]).astype(float)
+                         *([h_ == w for h_ in how] for w in ("wild", "native", "there", "weak")), np.where(yes > 0, np.nan_to_num(age), 0)]).astype(float)
     return {"X": X, "O": O, "surveys": a, "others": b, "list": how, "near": much}
 
 
@@ -500,15 +532,96 @@ def native_worth(r, p, reg="East", ribbons=None, model=None):
     return p * (0.4 + 0.6 * good) * _water(r)
 
 
-def bigger_worth(r, p):
-    """0-1: how likely browns or rainbows are (p), times how big the water grows them: its drainage (their average size rises with it),
-    not above 72 °F (but below a dam that releases cold water, where the estimate doesn't know of it: the fish score's own rule), not steep."""
-    F, g = _num(r, "water_aug") * 1.8 + 32, _num(r, "gradient_pct")
-    if "tailwater" in r:
-        F = np.where(r["tailwater"].fillna("").astype(str).str.strip().ne("").to_numpy(), np.minimum(F, 72), F)
+def bigger_kinds(reg, P=("brown", "rainbow", "cutthroat")):
+    """The kinds that "Bigger" is about: browns and rainbows; in the Rockies cutthroats too, the biggest wild trout of the Snake, Flat Creek and the
+    Hoback (8 to 13 in on average where they were weighed)."""
+    return [k for k in ("brown", "rainbow") + (("cutthroat",) if reg == "Rockies" else ()) if k in P]
+
+
+BIG = {"allowance": [1.3, 20.0], "heat": [[66, 68, 70, 72, 74, 78], [1, 0.9, 0.8, 0.65, 0.45, 0.1]], "most": [[0, 0.1, 0.66, 2 / 3, 0.8, 0.9], [0, 10, 59, 70, 86, 100]]}
+
+
+def bigger_chance(r, P, reg, model, own, area=None):
+    """How often a survey finds browns or rainbows (or cutthroats, bigger_kinds) on the reaches r, by the chances P of each kind: what the tests
+    on hidden creeks and later surveys counted (the model file's "bigger": tools/trout_kinds/bigger.py), apart for creeks with a record of their
+    own (own) and without."""
+    u = 1 - np.prod([1 - np.asarray(P[k], float) for k in bigger_kinds(reg, P)], axis=0)
+    m = ((model or {}).get("bigger") or {}).get(reg) or {}
+    f = lambda c: np.interp(u, *m[c]) if c in m else np.minimum(u, 0.66)            # (never tested there: no more than "possible")
+    q = np.where(np.asarray(own, bool), f("own"), f("hidden"))
+    return np.where(np.isfinite(u), np.minimum(q, 0.66) if area in m.get("broke", ()) else q, np.nan)
+
+
+def bigger_inches(r, reg, model, sizes_=None, kinds=("brown", "rainbow")):
+    """(the average length in inches to be looked for on the reaches r, the fish measured there): the size that goes with a creek of its drainage
+    (the model file's "grows"), moved to the size measured on it by how many were measured: "allowance" [a, b]: 1 / (a + b / fish) of the way, as an earlier
+    survey told of a later one. 6 fish count a fifth, 20 less than half, 200 and more seven tenths; where nobody wrote down how many, as 20."""
+    m = (model or {}).get("bigger") or {}
+    lo, up, top = (m.get(reg) or m.get("East") or {}).get("grows", [6.55, 1.25, 2.6])
     a = np.where(np.isfinite(_num(r, "area_full_km2")), _num(r, "area_full_km2"), _num(r, "area_km2")) / 2.59
-    grows = _ip(np.log10(np.clip(a, 0.1, None)), np.log10([1, 3, 10, 30, 100, 1000]), [0, 0.3, 0.7, 0.9, 1, 1.15])
-    return p * (0.25 + 0.75 * grows) * _ip(F, [72, 75, 78], [1, 0.6, 0.15]) * _ip(g, [0, 4, 10], [1, 1, 0.5]) * _water(r)
+    est = lo + up * np.clip(np.log10(np.clip(np.where(np.isfinite(a), a, 1), 0.3, None)), -0.5, top)
+    n, inch = np.zeros(len(r)), np.zeros(len(r))
+    for i, s in enumerate(r.sid if sizes_ and "sid" in r else ()):
+        for k in kinds:
+            if (s, k) in sizes_:
+                x, f = sizes_[(s, k)][0], sizes_[(s, k)][3]
+                f = 20.0 if not np.isfinite(f) else max(float(f), 1.0)
+                inch[i], n[i] = inch[i] + x * f, n[i] + f
+    g, h = m.get("allowance") or BIG["allowance"]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(n > 0, est + (inch / np.maximum(n, 1) - est) / (g + h / np.maximum(n, 1)), est), n
+
+
+RIVERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "rivers_measured.csv")
+_RIVERS = None
+
+
+def summer(r, area=None):
+    """The summer water °F of the reaches r for the score of bigger trout: the estimate (water_aug), but where thermometers stood on the river itself
+    what they read in July and August, between the sites by drainage and a fifth past the last ones (data/rivers_measured.csv: tools/trout_kinds/river_temps.py);
+    without one, 66 at most on a cold river below a dam (tailwater, the fish score's own: tailwaters.py), of which the estimate knows nothing."""
+    global _RIVERS
+    F = np.array(_num(r, "water_aug") * 1.8 + 32, float)
+    dam = np.array([isinstance(t, str) and bool(t.strip()) for t in r["tailwater"]], bool) if "tailwater" in r else np.zeros(len(r), bool)
+    F = np.where(dam, np.minimum(F, 66), F)
+    if _RIVERS is None:
+        t = pd.read_csv(RIVERS) if os.path.exists(RIVERS) else pd.DataFrame(columns=["map", "creek", "sq_mi", "measured_f"])
+        _RIVERS = {k: (np.log(q.sq_mi.to_numpy(float)), q.measured_f.to_numpy(float)) for k, q in t.sort_values("sq_mi").groupby(["map", "creek"])}
+    if "creek" in r and _RIVERS:
+        sq = np.log(np.maximum(np.nan_to_num(_num(r, "area_full_km2")) / 2.59, 0.01))
+        at = r["area"].to_numpy(object) if area is None and "area" in r else [area] * len(r)
+        for i, (a, c) in enumerate(zip(at, r["creek"])):
+            q = _RIVERS.get((a, c))
+            if q is not None and q[0][0] - 0.2 <= sq[i] <= q[0][-1] + 0.2:
+                F[i] = np.interp(sq[i], *q)
+    return F
+
+
+def bigger_score(r, P, reg="East", model=None, own=None, words=None, sizes_=None, area=None, ribbons=None):
+    """The score 0-100 for bigger trout on the reaches r: how surely browns or rainbows live there sets the most it can be, and how big they run takes
+    it from there. P: {kind: chances}; own: which reaches have a survey or a list of their own; words: {kind: the words shown}; sizes_: measured().
+      the most   "very likely" 100; "likely" (2 surveys of 3 or more find them) 70 to 100; "possible" and "not known" under 60; "unlikely" 10 at most
+      size       of 100 creeks where they were measured, on how many they run smaller (the model file's "sizes"): 9 in 80, 12 in 98
+      less       where the summer water is above 66 °F: a survey finds 50 of them on a stretch below 68 and 5 above (half at 74 °F, as in the
+                 fish score; below a dam that releases cold water, not at all), on a steep creek, by the water's own terms (_water), and by Wyoming's
+                 pounds of trout a mile (ribbons: a class or None for each reach, as in native_worth): 600 and more 1, 300 0.91, 50 0.79, 1 0.67;
+                 0.85 on that map's creeks without a class"""
+    m, n = (model or {}).get("bigger") or {}, len(r)
+    ks = bigger_kinds(reg, P)
+    if not ks:
+        return np.full(n, np.nan)
+    q = bigger_chance(r, P, reg, model, np.ones(n, bool) if own is None else own, area)
+    if words is not None:
+        w = np.array([words[k] for k in ks], object)
+        any_ = lambda x: (w == x).any(axis=0)
+        q = np.where(any_("v"), np.maximum(q, 0.9), np.where(any_("l"), np.maximum(q, 2 / 3), np.where((w == "u").all(axis=0), np.minimum(q, 0.1), q)))
+    most = np.interp(q, *(m.get("most") or BIG["most"]))
+    inch, _ = bigger_inches(r, reg, model, sizes_, ks)
+    F, g = summer(r, area), _num(r, "gradient_pct")
+    size_ = np.interp(inch, *(m.get("sizes") or [[5.5, 6.1, 6.6, 7.3, 8.6, 9.7, 10.5, 12, 15], [0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.985, 1]]))
+    if ribbons is not None and any(ribbons):
+        size_ = size_ * np.array([0.4 + 0.6 * RIBBON_GOOD[x] if x in RIBBON_GOOD else 0.85 for x in ribbons])
+    return np.where(np.isfinite(q), most * size_ * _ip(F, *BIG["heat"]) * _ip(g, [0, 4, 10], [1, 1, 0.7]) * _water(r), np.nan)
 
 
 def scaled(x, how):
@@ -519,10 +632,6 @@ def scaled(x, how):
 
 def native_score(r, p, reg="East", ribbons=None, model=None):
     return scaled(native_worth(r, p, reg, ribbons, model), ((model or {}).get("scale") or {}).get("native"))
-
-
-def bigger_score(r, p, model=None):
-    return scaled(bigger_worth(r, p), ((model or {}).get("scale") or {}).get("bigger"))
 
 
 # ---- how big they were where somebody measured them ----
@@ -624,15 +733,54 @@ MANY, LEAST = 10, 0.25
 BROOK_WARM = 72.0
 
 
-def firm(p, most, how, yes_y, no_y):
-    """The least a creek's own strong evidence says, whatever the model's word: a survey that counted MANY of the kind or more, or the state's
-    list of wild trout streams naming it, and no later survey of every fish without it: "l" (likely). Where the model gives it less than one
-    chance in four, "p" (possible): there the next survey found it on half of the creeks at most (tools/trout_kinds/own.py: elsewhere brook
-    92 %, brown 78 %, rainbow 83 % of the creeks with such a count). None without such evidence."""
+CROWD, TWICE = 100, 15
+# Browns and rainbows last found more than FADED years before, fewer than MANY counted, on water no list names, were there again on 38 of 100 creeks
+# (68; on 43 where the model gave them an even chance or more; browns or rainbows on 4 of 10 where both were such finds): "possible" at most. With
+# MANY counted on 65 (26 creeks), brook trout on 73 (107).
+FADED, FADED_P = 15, 0.45
+
+
+def firm(p, most, how, yes_y, no_y, kind=None, last=np.nan, years=0, never=True):
+    """The least a creek's own strong evidence says, whatever the model's word: a survey that counted MANY of the kind or more, or finds in two
+    different years with none in vain, the last not older than TWICE years, or the state's list of wild trout streams naming it, and no later survey of
+    every fish without it: "l" (likely). A last count of CROWD or more browns or brook trout in the last TWICE years: "v" (the next survey found them again on 93 of 100
+    creeks, 35 of them, and on 98, 105; rainbows on 76). Where the model gives it less than one chance in four, "p" (possible): there the next survey
+    found it on half of the creeks at most (tools/trout_kinds/own.py: elsewhere brook 92 %, brown 78 %, rainbow 83 % of the creeks with such a count; after two finds and
+    none in vain 93, 80 and 81 % of 323, 146 and 122). None without such evidence. last: the latest find's count; years: how many it was found in; never: no
+    survey was in vain."""
     seen, none = np.isfinite(yes_y), np.isfinite(no_y)
-    if not (most >= MANY or how == "wild") or none and (not seen or no_y > yes_y):
+    if none and (not seen or no_y > yes_y):
+        return None
+    if last >= CROWD and kind in ("brown", "brook") and p >= LEAST and YEAR - yes_y <= TWICE:
+        return "v"
+    if not (most >= MANY or how == "wild" or years >= 2 and never and YEAR - yes_y <= TWICE):
         return None
     return "l" if p >= LEAST else "p"
+
+
+def add_measured(V, T, H, r, sizes_):
+    """V, T, H with the trout measured on the reaches r (measured()) as finds of their kind: where no survey on file tells of them that year."""
+    if not sizes_:
+        return V, T, H
+    at = r.set_index("sid")
+    q = pd.DataFrame([(s, k, x[3], x[4], x[0], at.creek.get(s)) for (s, k), x in sizes_.items()], columns=["sid", "k", "n", "year", "inch", "creek"])
+    q = q[q.creek.notna()]
+    told_ = H.merge(T[T.v.ge(0)][["e", "k", "year"]], left_on="c", right_on="e")[["sid", "k", "year"]].drop_duplicates()
+    q = q.merge(told_.assign(told=True), on=["sid", "k", "year"], how="left")
+    n0, v, t, h = int(max([-1, *V.index])) + 1, [], [], []
+    for (c, k, y, inch), g in q.groupby(["creek", "k", "year", "inch"]):
+        if g.told.eq(True).any():
+            continue
+        i = n0 + len(v)
+        w = at.loc[g.sid]
+        v.append((i, float(w.mx.mean()), float(w.my.mean()), float(y), str(c).split("|")[-1], "trout measured there", g.sid.iloc[0], c))
+        t.append((i, k, 1, g.n.iloc[0], False, "survey", float(y)))
+        h += [(s, i) for s in g.sid]
+    if not v:
+        return V, T, H
+    v = pd.DataFrame(v, columns=["c", "x", "y", "year", "water", "who", "sid", "creek"]).set_index("c")
+    return (pd.concat([V, v]), pd.concat([T, pd.DataFrame(t, columns=["e", "k", "v", "n", "wild", "as", "year"])], ignore_index=True),
+            pd.concat([H, pd.DataFrame(h, columns=["sid", "c"])], ignore_index=True))
 
 
 def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=None, sizes_=None):
@@ -642,12 +790,13 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
     reg, nat, sizes = region(states), native_kinds(states), model.get("size", {})
     m_ = model.get(reg, {})
     r = r.reset_index(drop=True)
+    V, T, H = add_measured(V, T, H, r, sizes_)
     n, fed = len(r), fed or {}
     state = np.asarray(state if state is not None else [states[0] if len(states) == 1 else None] * n, object)
     rows, P = [[] for _ in range(n)], {}
     warm = _num(r, "water_aug") * 1.8 + 32
     # why a kind isn't known: how far the nearest survey is that could tell (miles, 10 at most), and whether this creek has one of any kind
-    asked, near_ = {}, _miles(r, V, T)
+    asked, own_, near_ = {}, {}, _miles(r, V, T)
     for k in KINDS:
         if k not in m_:
             continue
@@ -659,6 +808,7 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
                                                        g(b, "photo_y"), g(b, "dna_y"), g(b, "fed_y"))
         had = np.isfinite(yes_y) | np.isfinite(no_y) | np.array([x in ("wild", "native") for x in c["list"]], bool)       # (a record of its own: a survey, or the state's list)
         asked[k] = np.isfinite(yes_y) | np.isfinite(no_y)
+        own_[k] = had
         swap = [{LETTER[a]: LETTER[b] for a, b in ((m_[k].get(n) or {}).get(area) or {}).items()} for n in ("swap", "swap_own")]       # words this map's creeks do not bear out
         keeps = [set(h.get("all", ())) | set(h.get(area, ())) if h else set("vlu") for h in (m_[k].get("holds"), m_[k].get("holds_own"))]
         blind = not m_[k].get("blind_ok", True)                          # no better than a guess on creeks without a record: they read "not known"
@@ -666,6 +816,10 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
         S = size(r, sz)
         st = m_[k].get("steady") or [None]
         always = steady(a) & (st[0] == "v" and area not in st[-1])
+        yrs = g(a, "yes_yrs")
+        listed_ = np.array([((said.get(x) or {}).get("kinds") or {}).get(k) in ("wild", "native") for x in r.sid], bool)
+        faded = (k in ("brown", "rainbow")) & ~listed_ & (YEAR - yes_y > FADED) & ~(most >= MANY)
+        p = P[k] = np.where(faded, np.minimum(p, FADED_P), p)
         for i, sid in enumerate(r.sid):
             l = said.get(sid) or {}
             how = l.get("kinds", {}).get(k)
@@ -684,9 +838,10 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
             seen, on_wild = np.isfinite(yes_y[i]), how in ("wild", "native")
             if w == "x" and on_wild and not seen and not np.isfinite(no_y[i]):            # ... or what a survey finds on a creek so listed, with Wyoming's count of trout or without
                 w = (m_[k].get("counted" if l.get("ribbon") else "listed") or ["x"])[0] or "x"
-            if w in ("x", "p", "u"):                                                      # the creek's own evidence before the model's word and a map's rule
-                fish, year = sizes_[(sid, k)][3:] if (sid, k) in (sizes_ or {}) else (np.nan, np.nan)            # (fish measured here were found here)
-                w = firm(p[i], np.nanmax([most[i], fish, 0]), how, np.nanmax([yes_y[i], year, 0]) or np.nan, no_y[i]) or w
+            if w in ("x", "p", "u", "l"):                                                 # the creek's own evidence before the model's word and a map's rule
+                w = firm(p[i], np.nan_to_num(most[i]), how, yes_y[i], no_y[i], k, num[i], yrs[i], not np.isfinite(no_y[i])) or w
+            if faded[i] and w in ("v", "l"):
+                w = "p"
             if w == "x" and how in ("wild", "native", "there"):                           # the state names the kind here: at least "possible", a word that promises nothing
                 w = "p"
             stock = np.isfinite(fed_y[i]) or (sid in fed and k != "cutthroat" and not (wild[i] or on_wild))
@@ -720,10 +875,22 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
             if not asked[k][i] and w != "u" and (r.sid[i], k) not in (sizes_ or {}):
                 f[8] = ",".join(x for x in (f[8], "o" if any_[i] else f"a:{near_[i]:.0f}") if x)
     nat_ = [k for k in nat if k in P]
-    big_ = [k for k in ("brown", "rainbow") if k in P]
+    big_ = bigger_kinds(reg, P)
     rib = [((said.get(s) or {}).get("ribbon") or (None,))[0] for s in r.sid]
     ns = native_score(r, 1 - np.prod([1 - P[k] for k in nat_], axis=0), reg, rib, model) if nat_ else np.full(n, np.nan)
-    bs = bigger_score(r, 1 - np.prod([1 - P[k] for k in big_], axis=0), model) if big_ else np.full(n, np.nan)
+    words = {k: [next(w for w, k_, *_ in rows[i] if k_ == k) for i in range(n)] for k in big_}
+    of_own = np.any([own_[k] for k in big_], axis=0) if big_ else np.zeros(n, bool)
+    bs = bigger_score(r, P, reg, model, of_own, words, sizes_, area, rib)
+    # (browns or rainbows likely, but not which: said on the row of the one with the better chance, "e")
+    if big_:
+        sure = bigger_chance(r, P, reg, model, of_own, area) >= 2 / 3
+        for i in np.where(sure)[0]:
+            if len(big_) > 1 and not any(words[k][i] in "vl" for k in big_):
+                k0 = max(big_, key=lambda k: P[k][i])
+                j = next(j for j, q in enumerate(rows[i]) if q[1] == k0)
+                w, k, p_, f = rows[i][j]
+                f[1], f[8] = "p", ",".join(x for x in (f[8], "e") if x)
+                rows[i][j] = ("p", k, p_, f)
     # (a score is not shown on a map where it did not rank the creeks better than the fish score: tools/trout_kinds/scores.py --save)
     ns, bs = (np.full(n, np.nan) if area in model.get(c, ()) else v for c, v in (("native_off", ns), ("bigger_off", bs)))
     order = {"v": 0, "l": 1, "p": 2, "x": 3, "u": 4}
@@ -734,7 +901,7 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
         # trout, then the greater chance)
         listed_ = (said.get(sid) or {}).get("kinds", {})
         for w, k, _, f in sorted(rows[i], key=lambda q: (1.5 if q[0] == "x" and listed_.get(q[1]) in ("wild", "native") else order[q[0]], q[1] not in nat, -q[2])):
-            s = ns[i] if k in nat else bs[i]
+            s = ns[i] if k in nat and np.isfinite(ns[i]) else bs[i] if k in big_ else np.nan
             f[7] = "" if w in "ux" or not np.isfinite(s) else str(int(round(s)))
             out.append(";".join(f).rstrip(";"))
         b = (said.get(sid) or {}).get("ribbon")
@@ -755,13 +922,14 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
 
 def short(tk):
     """A reach's rows (for_map's tk) for the page's creek list, a word a kind: its letter, how likely (v, l; p possible, P possible with a record of
-    its own, M one measured there), wild (n native, w wild, u wild or stocked, - not known; s stocked) and its size in half inches where it is known: "bvn12 nPw s-s20".
+    its own, M one measured there, E possible but it or the other bigger kind likely, F that and measured), wild (n native, w wild, u wild or stocked, - not known; s stocked) and its size in half inches where it is known: "bvn12 nPw s-s20".
     Unlikely and unknown kinds are left out."""
     out = []
     for t in (tk or "").split("|"):
         f = (t + ";" * 9).split(";")
         if f[0] == "s" or f[1] in ("v", "l", "p"):
-            w = "-" if f[0] == "s" else f[1] if f[1] != "p" else "M" if re.search(r"(?:^|,)m\d", f[8]) else "P" if re.search(r"(?:^|,)(?:s\d|j\b|l[wnt]:)", f[8]) else "p"
+            either = "e" in f[8].split(",")
+            w = "-" if f[0] == "s" else f[1] if f[1] != "p" else ("F" if either else "M") if re.search(r"(?:^|,)m\d", f[8]) else "E" if either else "P" if re.search(r"(?:^|,)(?:s\d|j\b|l[wnt]:)", f[8]) else "p"
             out.append(f[0] + w + (f[2] or "-") + (str(round(float(f[3]) * 2)) if f[3] else ""))
     return " ".join(out)
 
@@ -832,7 +1000,7 @@ def on_map(s, folder, states, area=None, fed=None):
         z = pd.read_csv(SAMPLES)
         V, T, H = add_samples(V, T, H, r, z[z.state.isin(states)], CRS)
     w = f"{folder}/wild_trout_waters.gpkg"
-    said = lists(g[["sid", "name", "geometry"]], gpd.read_file(w).to_crs(CRS)) if os.path.exists(w) else {}
+    said = lists(g[[c for c in ("sid", "name", "drainage", "geometry") if c in g]], gpd.read_file(w).to_crs(CRS)) if os.path.exists(w) else {}
     ll = gpd.GeoSeries(m.values, crs=g.crs).to_crs(4326)
     big = pd.read_csv(SIZES, dtype={"water": str}) if os.path.exists(SIZES) else pd.DataFrame()
     big = measured(r.assign(lat=ll.y.to_numpy(), lon=ll.x.to_numpy()), big[big.state.isin(states)]) if len(big) else {}
@@ -841,7 +1009,8 @@ def on_map(s, folder, states, area=None, fed=None):
     print(f"kinds of trout: {len(V):,} visits, {V.sid.notna().sum():,} on a drawn reach; native ({', '.join(nat)}) score 60+ on {int((pd.to_numeric(out.ns) >= 60).sum()):,} reaches, "
           f"bigger 60+ on {int((pd.to_numeric(out.bs) >= 60).sum()):,}")
     off = {c: 1 for c, key in (("n", "native_off"), ("g", "bigger_off")) if area in model.get(key, ())}
-    return out, {"native": " and ".join([k for k in nat[:-1]] + nat[-1:]) + " trout", **({"off": off} if off else {})}
+    big_ = [k for k in bigger_kinds(region(states)) if k in model.get(region(states), {})]
+    return out, {"native": " and ".join([k for k in nat[:-1]] + nat[-1:]) + " trout", "big": "".join(CODE[k] for k in big_), **({"off": off} if off else {})}
 
 
 def state_at(points):

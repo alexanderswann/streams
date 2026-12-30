@@ -107,7 +107,7 @@ assert bare_.startswith("c;l;"), "native water that Wyoming classed by its trout
 assert "c;x;" in K.for_map(r, V[:0], T[:0], H[:0], none_, {}, ["WY"], m).iloc[0].tk, "nothing on record and no word that held: not known"
 # a score that did not beat the fish score on a map is not shown there; and a kind nobody told of says how far the nearest survey is
 z = K.for_map(r, V, T, H, none_, said, ["WY"], {**m, "native_off": ["jackson"]}, area="jackson").iloc[0]
-assert z.ns is None and z.bs is not None and next(x for x in z.tk.split("|") if x[0] == "c").split(";")[7] == "", z.tk
+assert z.ns is None and z.bs is not None and next(x for x in z.tk.split("|") if x[0] == "c").split(";")[7] == str(z.bs), z.tk + ": the cutthroats of the Rockies count for bigger trout"
 far = K.for_map(r.assign(mx=8 * 1609.344, creek="Other|Other"), V.assign(sid="elsewhere"), T, H[:0], none_, {}, ["WY"], m).iloc[0].tk
 assert "a:8" in far, far
 import fit
@@ -145,7 +145,7 @@ assert set(K.measured(q, one)) == {("a", "brown")} and set(K.measured(q, span)) 
 assert K.measured(q, one.assign(water="Back Creek")) == {} and K.measured(q, one)[("a", "brown")] == (9.0, 7, 12, 2078, 2024)
 x = K.for_map(r2.assign(tailwater="Philpott Lake"), V[:0], T[:0], H[:0], none_, {}, ["VA"], {"East": {"brown": model(0.6), "rainbow": model(0.3), "brook": model(0.05)}, "size": {}}, area="lexington_va",
               sizes_={("smith", "brown"): (9.0, 7.0, 12.0, 2078, 2024), ("smith", "rainbow"): (14.5, np.nan, np.nan, np.nan, 2021)}).iloc[0].tk.split("|")
-assert x[0].startswith("n;l;;9.0;7.0;12.0;;") and x[0].endswith(";m2024:2078") and any(z.startswith("r;p;") and ";14.5;;;;" in z and "m2021" in z for z in x), x
+assert x[0].startswith("n;v;w;9.0;7.0;12.0;;") and x[0].endswith(";s2024:2078,m2024:2078") and any(z.startswith("r;p;") and ";14.5;;;;" in z and "m2021" in z for z in x), x
 D = pd.read_csv(K.SIZES, dtype={"water": str})
 assert D.inches.between(4, 26).all() and D.kind.isin(K.KINDS).all() and D.lat.notna().all() and D.source.notna().all()
 
@@ -154,21 +154,62 @@ b_ = pd.concat([r2] * 3, ignore_index=True).assign(q_ann_cfs=[1.0, 5.0, 5.0], gr
 m_ = __import__("json").load(open(K.MODEL))
 n1, n2 = K.native_score(b_, np.array([0.97] * 3), "East", None, m_)[:2], K.native_score(b_, np.array([0.99] * 3), "East", None, m_)[:2]
 assert n1[1] > n1[0] and (n2 > n1).all() and (n2 < 100).all(), "above nine chances in ten the score still tells creeks apart"
-z = K.bigger_score(b_, np.array([0.9] * 3), m_)
-assert np.isclose(z[1], z[2]) and K.bigger_score(b_.assign(tailwater=None), np.array([0.9] * 3), m_)[2] < z[2]
-for c in ("native", "bigger"):
-    w_, v_ = m_["scale"][c]["worth"], m_["scale"][c]["score"]
-    assert (np.diff(w_) > 0).all() and (np.diff(v_) > 0).all() and v_[0] == 0 and v_[-1] == 100, "a scale only ever rises"
+w_, v_ = m_["scale"]["native"]["worth"], m_["scale"]["native"]["score"]
+assert (np.diff(w_) > 0).all() and (np.diff(v_) > 0).all() and v_[0] == 0 and v_[-1] == 100, "a scale only ever rises"
+
+# ---- bigger trout (the overview, 2026-12-30: "Possibly rainbow trout" stood at 94, above creeks where they are likely; Mossy Creek's 15 in browns below 9 in ones) ----
+# the evidence sets the most a score can be: 80 and over only where browns or rainbows are likely, "possible" under 60, "unlikely" 10 at most
+big = lambda p, **k: K.bigger_score(k.pop("r", b_).assign(water_aug=k.pop("C", 16.0), area_full_km2=k.pop("km2", 900.0), gradient_pct=0.5, creek=k.pop("creek", "X|X")), {"brown": np.full(3, p), "rainbow": np.full(3, 0.0)}, "East", m_, **k)
+words = lambda w, u="u": {"brown": [w] * 3, "rainbow": [u] * 3}
+for p_ in (0.1, 0.5, 0.8, 0.95):
+    assert big(p_, words=words("u")).max() <= 10 and big(min(p_, 0.6), words=words("p"), own=np.zeros(3, bool)).max() < 60
+assert big(0.6, words=words("l")).min() > big(0.6, words=words("p")).max() and big(0.97, words=words("v")).min() >= 80 > big(0.6, words=words("l")).max()
+curve = m_["bigger"]["East"]
+assert all((np.diff(curve[c][1]) >= 0).all() for c in ("own", "hidden")) and np.interp(0.5, *curve["own"]) < 2 / 3 < np.interp(0.9, *curve["own"]), "what surveys found, rising with the chance"
+assert K.bigger_chance(b_, {"brown": [0.99] * 3, "rainbow": [0.99] * 3}, "Nowhere", m_, [True] * 3).max() < 2 / 3, "a region without a test tells of nothing likely"
+assert K.bigger_chance(b_, {"brown": [0.99] * 3, "rainbow": [0.5] * 3}, "East", m_, [True] * 3, "ne_ct").max() < 2 / 3 and "ne_ct" in curve["broke"], "nor a map whose own creeks broke it"
+# a measured size leads, by how many were measured: 15 in above 9 in; six fish count less than sixty; none measured: the size of the creek
+s3 = lambda inch, fish: {("smith", "brown"): (inch, 7, 12, fish, 2024)}
+at = dict(words=words("v"), km2=100.0)
+z15, z9, z15few, z0 = (big(0.95, **at, sizes_=q)[0] for q in (s3(15.0, 60), s3(9.0, 2078), s3(15.0, 6), None))
+assert z15 > z9 + 5 and z15 > z15few > z0, (z15, z9, z15few, z0)
+assert K.bigger_inches(b_, "East", m_, s3(15.0, np.nan))[0][0] == K.bigger_inches(b_, "East", m_, s3(15.0, 20))[0][0]
+assert big(0.95, words=words("v"), km2=1000.0)[0] > big(0.95, words=words("v"), km2=10.0)[0]
+# a summer too warm: less from 66 °F on, half at 74; a cold river below a dam isn't marked down; where thermometers stood, what they read
+w = {c: big(0.95, words=words("v"), C=(c - 32) / 1.8, r=b_.assign(tailwater=None))[0] for c in (64, 70, 74, 78)}
+assert w[64] > w[70] > w[74] > w[78] and w[74] <= 0.5 * w[64] and w[78] <= 0.12 * w[64], w
+assert big(0.95, words=words("v"), C=24.0)[2] > big(0.95, words=words("v"), C=24.0)[0]
+j_ = pd.DataFrame({"creek": ["James River|Jackson River"] * 2 + ["No|Creek", "Pigeon River|Pigeon River"], "area_full_km2": np.array([400.0, 612, 100, 540]) * 2.59, "water_aug": 22.0, "tailwater": ["Lake Moomaw", "Lake Moomaw", None, "Waterville Lake"]})
+F = K.summer(j_[:3], "lexington_va")
+assert F[0] < 63 and F[1] > 70 and np.isclose(F[2], 22 * 1.8 + 32) and K.summer(j_[3:], "smokies")[0] > 71 and K.summer(j_[:1], "w_nc")[0] == 66
+# a list of a side creek on 130 ft of the river at its mouth isn't the river's (Pheasanty Run's rainbow trout on the Cowpasture)
+said_ = {"a": ["Wild trout stream, class II (rainbow trout) (VA DWR)"], "b": ["Wild trout stream, class II (rainbow trout) (VA DWR)", "Wild brook trout patch (EBTJV / Trout Unlimited)"]}
+o_ = K._no_scraps(said_, ["a", "b", "c"], ["Run", "River", "River"], [3000.0, 40.0, 90000.0])
+assert o_ == {"a": said_["a"], "b": said_["b"][1:]} and K.heard(o_)["a"]["kinds"] == {"rainbow": "wild"} and "rainbow" not in K.heard(o_)["b"]["kinds"]
+assert K._no_scraps(said_, ["a", "b"], ["Run", "Short"], [3000.0, 40.0]) == said_, "a creek as short as that keeps its list"
+# an old find alone promises nothing (rainbow trout in the stocked Greenbrier in 1997, none in 2024), two finds and none in vain do
+assert smith([(1997, "brown trout (3)")], p=0.8)[0]["n"] == "p" and smith([(2015, "brown trout (3)")], p=0.8)[0]["n"] == "l"
+assert smith([(2016, "brown trout (3)"), (2022, "brown trout (2)")])[0]["n"] == "l" and smith([(2024, "brown trout (2078)")])[0]["n"] == "v"
+# browns or rainbows likely, but which isn't known: the row of the likelier says so, and the list does
+x = K.for_map(r2.assign(area_full_km2=250.0, water_aug=17.0), V[:0], T[:0], H[:0], none_, {}, ["VA"], {**m_, "East": {"brown": model(0.65), "rainbow": model(0.62), "brook": model(0.05)}, "size": {}}, area="lexington_va").iloc[0]
+assert "e" in next(q for q in x.tk.split("|") if q[0] == "n").split(";")[8].split(",") and "n;l" not in x.tk and x.bs < 90 and "nE" in K.short(x.tk), x.tk
+# fish measured are a find of theirs, once
+v2, t2, h2 = K.add_measured(V[:0], T[:0], H[:0], r2, s3(9.0, 2078))
+assert len(v2) == 1 and t2.iloc[0].k == "brown" and t2.iloc[0].n == 2078 and set(h2.sid) == {"smith"} and len(K.add_measured(v2, t2, h2, r2, s3(9.0, 2078))[0]) == 1
+assert K.bigger_kinds("Rockies") == ["brown", "rainbow", "cutthroat"] and K.bigger_kinds("East") == ["brown", "rainbow"]
+rb = [K.bigger_score(b_, {"cutthroat": np.full(3, 0.97)}, "Rockies", m_, words={"cutthroat": ["v"] * 3}, ribbons=[x] * 3)[0] for x in ("blue", "red", "yellow", "green")]
+assert rb == sorted(rb, reverse=True) and rb[0] > rb[3], "Wyoming's pounds of trout a mile"
 
 # ---- a row for the page's list ----
 assert K.short("b;v;n;5.9;5.6;6.3;6.9;99;s2016:93|n;p;w;;;;;80;s2001|r;p;;;;;;80;a:3|c;u|s;;s;10.2;8.7;12.0;;93;f2026;Oct 1") == "bvn12 nPw rp- s-s20", K.short("b;v;n;5.9")
 assert K.short("n;p;w;15.0;10;20;;87;s1994,m2021:6|b;p;;7.0;;;;1;lk:EBTJV") == "nMw30 bp-14"
+assert K.short("n;p;;;;;;61;a:2,e|r;p;;14.5;;;;61;m2021,e") == "nE- rF-29"
 assert K.short("") == "" and K.short(None) == ""
 
 # ---- the states' samples of 2001 to 2012: the catchment's largest creek alone, no kind another survey of those years tells of, never "none" ----
 from shapely.geometry import box as _b
 import geopandas as gpd
-q = pd.DataFrame({"sid": list("abc"), "creek": ["X|Main", "X|Main", "X|Side"], "mx": [600000.0, 600500, 600200], "my": [4200000.0, 4200000, 4200300], "area_full_km2": [30.0, 28.0, 3.0]})
+q = pd.DataFrame({"sid": list("abc"), "creek": ["X|Main", "X|Main", "X|Side"], "mx": [600000.0, 600500, 600200], "my": [4200000.0, 4200000, 4200300], "area_full_km2": [20.0, 18.0, 3.0]})
 w = gpd.GeoSeries([_b(599000, 4199000, 601000, 4201000)], crs=26917).to_crs(3857).to_wkt()
 s_ = pd.DataFrame({"state": ["VA"], "brook": [1], "brown": [0], "rainbow": [np.nan], "area": w.values})
 v0 = pd.DataFrame({"x": [600000.0], "y": [4200000.0], "year": [2008], "water": [""], "who": ["VA DWR survey"], "sid": ["a"], "creek": ["X|Main"]}, index=[7])
@@ -177,5 +218,6 @@ v1, t1, h1 = K.add_samples(v0, t0, pd.DataFrame({"sid": ["a"], "c": [7]}), q, s_
 assert len(v1) == 2 and v1.iloc[1].creek == "X|Main" and v1.iloc[1].year == K.SAMPLED
 assert t1[t1.e.eq(8)][["k", "v"]].values.tolist() == [["brook", 1]], "brown is the survey's word of 2008, rainbow isn't told"
 assert set(h1[h1.c.eq(8)].sid) == {"a", "b"}, "the side creek isn't spoken for"
+assert len(K.add_samples(v0, t0, pd.DataFrame({"sid": ["a"], "c": [7]}), q.assign(area_full_km2=[500.0, 480.0, 3.0]), s_, 26917)[0]) == 1, "a river: the sample was of a brook at its side (brook trout in the Craig, 327 sq mi)"
 
 print("ok")
