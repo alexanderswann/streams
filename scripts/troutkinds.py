@@ -555,7 +555,7 @@ def bigger_chance(r, P, reg, model, own, area=None):
 def bigger_inches(r, reg, model, sizes_=None, kinds=("brown", "rainbow")):
     """(the average length in inches to be looked for on the reaches r, the fish measured there): the size that goes with a creek of its drainage
     (the model file's "grows"), moved to the size measured on it by how many were measured: "allowance" [a, b]: 1 / (a + b / fish) of the way, as an earlier
-    survey told of a later one. 6 fish count a fifth, 20 less than half, 200 and more seven tenths; where nobody wrote down how many, as 20."""
+    survey told of a later one. 6 fish count a sixth, 20 a third, 200 and more two thirds and up; where nobody wrote down how many, as 20."""
     m = (model or {}).get("bigger") or {}
     lo, up, top = (m.get(reg) or m.get("East") or {}).get("grows", [6.55, 1.25, 2.6])
     a = np.where(np.isfinite(_num(r, "area_full_km2")), _num(r, "area_full_km2"), _num(r, "area_km2")) / 2.59
@@ -578,7 +578,7 @@ _RIVERS = None
 
 def summer(r, area=None):
     """The summer water °F of the reaches r for the score of bigger trout: the estimate (water_aug), but where thermometers stood on the river itself
-    what they read in July and August, between the sites by drainage and a fifth past the last ones (data/rivers_measured.csv: tools/trout_kinds/river_temps.py);
+    what they read in July and August, between the sites by drainage and a third past the last ones (data/rivers_measured.csv: tools/trout_kinds/river_temps.py);
     without one, 66 at most on a cold river below a dam (tailwater, the fish score's own: tailwaters.py), of which the estimate knows nothing."""
     global _RIVERS
     F = np.array(_num(r, "water_aug") * 1.8 + 32, float)
@@ -592,7 +592,7 @@ def summer(r, area=None):
         at = r["area"].to_numpy(object) if area is None and "area" in r else [area] * len(r)
         for i, (a, c) in enumerate(zip(at, r["creek"])):
             q = _RIVERS.get((a, c))
-            if q is not None and q[0][0] - 0.2 <= sq[i] <= q[0][-1] + 0.2:
+            if q is not None and q[0][0] - 0.35 <= sq[i] <= q[0][-1] + 0.35:
                 F[i] = np.interp(sq[i], *q)
     return F
 
