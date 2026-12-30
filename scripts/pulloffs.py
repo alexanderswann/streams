@@ -29,6 +29,12 @@ def words(name, *waters):
     """the words that make a site's name its own: not the plain ones, nor its water's"""
     w = lambda s: set(re.findall(r"[a-z]{4,}", (s or "").lower().replace("'", "")))
     return w(name) - PLAIN - set().union(*map(w, waters))
+def on_map(site, place, d, source):
+    """whether a found site is a place the map has already: `place` its card (a place without a name has no "n" there), d the distance in metres"""
+    official = source != "OpenStreetMap" and place.get("k") != "parking"
+    return d < SAME_M or official and (d < SAME_SITE_M or bool(words(site["name"], site["water"]) & words(place.get("n"), site["water"])))
+
+
 EDMS = "https://services.dwr.virginia.gov/arcgis/rest/services/Explore_the_Wild/EDMSCOMBINED_FULLSITE/FeatureServer/0"
 EDW = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_InfraRecreationSites_01/MapServer/0"
 NOT_PUBLIC = {"private", "customers", "no", "permit", "residents", "employees", "delivery", "members", "military", "agricultural",
