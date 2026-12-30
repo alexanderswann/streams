@@ -9,7 +9,7 @@
 // (units.py). The reaches carry q (cfs) and le (m) from 06_map.py (streamspecs.py), and their order (o), drainage (a,
 // km²) and gradient (gr, %) as before. The velocity is worked out here, as NHDPlus does (EROM, Jobson 1996), at the
 // mean annual flow from the reach's own flow, drainage and slope: streamspecs.velocity(). The flow and the velocity are
-// estimates ("about"), or a gauge measured the flow (qs "g": "2,320 cfs mean (measured)": measured.py's words) or a dam sets it and the map has no
+// estimates ("about"), or a gauge measured the flow (qs "g": "2,320 cfs mean (measured)": measuredwords.py's words) or a dam sets it and the map has no
 // figure (qs "d"; both: cardflow.py); a reach with no flow figure shows neither, a reach lying in a lake no velocity, and a reach the
 // DEM reads flat (a gradient under 0.05 %, shown 0.0) its velocity as "under" what it would be at 0.05 %.
 //

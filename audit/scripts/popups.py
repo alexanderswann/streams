@@ -42,7 +42,7 @@ def parse(p):
     own = [x for x in dq.split(" · ") if re.match(r"measured low flow|.*, so no flow figure is given", x)]
     # ... nor are handflow.py's, on the flows USGS measured there by hand or at a gauge (the figure's, not the class's)
     hand = [x for x in dq.split(" · ") if re.match(r"low flow about .*USGS", x)]
-    # the row's first words say whether the figure was measured (measured.py): no reason for the class either
+    # the row's first words say whether the figure was measured (measuredwords.py): no reason for the class either
     lead = [x for x in dq.split(" · ") if re.match(r"(?:measured|estimated) (?:here|on this creek|from)", x)]
     said = [x for x in dq.split(" · ") if x not in own and x not in hand and x not in lead]
     out["low_by"] = lead[0].split()[0] if lead else ""

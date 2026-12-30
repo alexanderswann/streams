@@ -137,6 +137,7 @@ function initDrainageMap(map, ctrl) {
       (p.so ? `<tr><td>Soil</td><td>${esc(p.so)}</td></tr>` : "") +
       (p.bd ? `<tr><td>Fish barrier downstream</td><td>${esc(p.bd)}</td></tr>` : "") +
       (window.streamFilter ? streamFilter.speciesRow(p) : "") +    // map_filter.js: the trout species, recorded or designated
+      (p.wq ? `<tr><td>Water quality</td><td>${esc(p.wq).split(" · ").join("<br>")}</td></tr>` : "") +   // chemistry.py card()
       (p.ht ? `<tr><td>Heat</td><td class="warn">${esc(p.ht)}</td></tr>` : "") +
       (p.burn ? `<tr><td>Fire</td><td class="warn">${esc(p.burn)}</td></tr>` : "") +
       (p.flags ? `<tr><td>Notes</td><td>${esc(p.flags)}</td></tr>` : "") +

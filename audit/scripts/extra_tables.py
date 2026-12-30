@@ -77,7 +77,9 @@ def main(areas):
         # ---- score against survey results
         tt = terms(t)
         base = (100 * t.water_term * tt.base * t.burn_factor * t.heat_factor * t.channel_factor
-                * (t["warm_factor"].fillna(1.0) if "warm_factor" in t else 1.0))
+                * (t["warm_factor"].fillna(1.0) if "warm_factor" in t else 1.0)
+                * (t["acid_factor"].fillna(1.0) if "acid_factor" in t else 1.0)
+                * (t["barrier_factor"].fillna(1.0) if "barrier_factor" in t else 1.0))
         evt = t.trout_ev.astype(str)
         wild = found & evt.str.contains(r"wild|Rainbow Trout|rainbow trout \(|brook trout \(|cutthroat", case=False) & ~evt.str.contains("stocked with trout", case=False)
         P, N, W = found & ~lake, absent & ~lake, wild & ~lake

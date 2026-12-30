@@ -181,6 +181,7 @@ function pop(p, a) {
     `<tr><td>Access</td><td>${esc(p.acc)}${a.acc_asof ? `<div class="dw">${esc(a.acc_asof)}</div>` : ""}</td></tr>` +
     (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
     (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +
+    (p.wq ? `<tr><td>Water quality</td><td>${esc(p.wq).split(" · ").join("<br>")}</td></tr>` : "") +
     (p.ht ? `<tr><td>Heat</td><td class="warn">${esc(p.ht)}</td></tr>` : "") +
     (p.burn ? `<tr><td>Fire</td><td class="warn">${esc(p.burn)}</td></tr>` : "") +
     (p.flags ? `<tr><td>Notes</td><td>${esc(p.flags)}</td></tr>` : "") +

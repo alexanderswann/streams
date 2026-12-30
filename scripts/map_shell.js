@@ -716,7 +716,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const accRow = rowOf(tbl, "Access"), t = accRow ? trip(accRow.cells[1].textContent) : "";
     if (t) parts.push(make("div", "sh-trip", t));
     const warn = ["Heat", "Fire", "Notes"].map(l => rowOf(tbl, l)).filter(Boolean);
-    if (warn.length) parts.push(make("div", "sh-warn", warn.map(r => `<div>${esc(r.cells[1].textContent)}</div>`).join("")));
+    // of the water's quality (chemistry.py card()) what is wrong with it; the reading alone is no warning: it's in "Water"
+    const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x));
+    if (warn.length || bad.length) parts.push(make("div", "sh-warn", [...warn.map(r => r.cells[1].textContent), ...bad].map(x => `<div>${esc(x)}</div>`).join("")));
     const go = make("a", "sh-go", `${ic("car")}Directions to the trailhead`); go.hidden = true; go.target = "_blank"; go.rel = "noopener";
     parts.push(go);
     const prof = $(":scope > a[href^='profiles.html']", pp);
@@ -726,9 +728,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       (prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : "") +
       ($(".lkb", tbl) ? `<button type="button" class="sh-act sh-a-like">${ic("like")}Similar</button>` : ""));
     parts.push(acts);
-    // whether the flow, the water temperature and the fish were measured on this creek or estimated (measured.py): the
+    // whether the flow, the water temperature and the fish were measured on this creek or estimated (measuredwords.py): the
     // reach's own words, else what most reaches say
-    const known = k => esc(p[k] ?? (((O.D || {}).lbl || {}).known || {})[k] ?? "");
+    const how = k => esc(p[k] ?? (((O.D || {}).lbl || {}).known || {})[k] ?? "");
     // the popup's own rows, in folded sections
     const sec = (title, v, rows, open) => {
       rows = rows.filter(Boolean);
@@ -754,9 +756,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const secs = [...(useS ? [stock, why] : [why, stock]),
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
-      sec("Water", known("hw"), [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun"),
+      sec("Water", how("hw"), [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Water quality"), rowOf(tbl, "Sun"),
                      rowOf(tbl, "Bedrock"), rowOf(tbl, "Drains"), rowOf(tbl, "Soil")]),     // 11f_bedrock.py: the rock, and its limestone share
-      sec("Trout", known("hf"), [rowOf(tbl, "Trout"), rowOf(tbl, "Species"),
+      sec("Trout", how("hf"), [rowOf(tbl, "Trout"), rowOf(tbl, "Species"),
                      rowOf(tbl, "Fish barrier downstream")])];      // 11g_barriers.py: the agencies' inventories
     if (fsr) fsr.remove();
     if (ssr) ssr.remove();
