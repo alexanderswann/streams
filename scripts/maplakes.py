@@ -165,6 +165,9 @@ def load(done, places=None):
     if not os.path.exists(p):
         return None
     lk = gpd.read_file(p)
+    if "rules" in lk and lk["rules"].fillna("").str.contains("Seasonally closed water", regex=False).any():
+        import lakesources
+        lk = lakesources.vt_closed_only(lk, lakesources.vt_closed_ponds(tuple(lk.to_crs(4326).buffer(0.03).total_bounds)))
     # each lake's drainage and fork: 05c_drainages.py's outlines at the lake's label point (05d_lakes.py: its outlet,
     # or a point inside it). Looked up here since 2026-11-21, so that 05d_lakes.py can run before the reaches are made
     dparts = [gpd.read_file(f"{MAP_OUT}/{r}/drainages.gpkg") for r in done if os.path.exists(f"{MAP_OUT}/{r}/drainages.gpkg")]
@@ -473,7 +476,7 @@ def popup(r, approach, profile=None):
     shut, site = getattr(r, "closed", None), lakeaccess.on_site(r)
     shut = shut if isinstance(shut, dict) else None
     land, warn = lakeaccess.land(r, landnames.lake_land(r.land) if isinstance(getattr(r, "land", None), str) else None)
-    acc = approach(r) + (f" · route about {mi(r.route_km)}" if pd.notna(r.route_km) else "")
+    acc = (approach(r, r.th_left) if hasattr(r, "th_left") else approach(r)) + (f" · route about {mi(r.route_km)}" if pd.notna(r.route_km) else "")
     rows = [("Type", hesc(f"{kind} · {_size(r.ha)}")), ("Elevation", hesc(el)),
             ("Fish", f"<b>{hesc(fish)}</b>" + ("<br>" + "<br>".join(hesc(x) for x in recs[:5]) if recs else "")
              + (f"<br>{hesc(r.survey)}" if isinstance(getattr(r, "survey", None), str) else "")
@@ -516,7 +519,7 @@ def popup(r, approach, profile=None):
     return cls, html, tip, short
 
 
-def add(m, X3D, done, approach, profile=None, places=None, order_of=None, starts=None):
+def add(m, X3D, done, approach, profile=None, places=None, order_of=None, starts=None, notes=None):
     """Add the lake layers to the folium map and X3D; write lakes.csv and lakes.gpx. Returns the lakes or None.
     profile: the outlet profile link (popup)."""
     lk = load(done, places)
@@ -525,6 +528,9 @@ def add(m, X3D, done, approach, profile=None, places=None, order_of=None, starts
     lk["oc"] = order_of(lk.geometry.values) if order_of is not None else None        # the closed areas and rules it lies in (accesssites.py)
     if starts is not None:          # what the way in's start says of itself: at a closed place, in closed land, at a seasonal gate, by an unnamed road (accesssites.starts)
         starts(lk)
+    lk["wn"], lk["th_left"] = None, lk["th_closed"] if "th_closed" in lk else None
+    if notes is not None:           # what its way in depends on today: a closed road on the drive, a road's season (06_map.py way_notes, waysin.py)
+        notes(lk)
     out = [popup(r, approach, profile) for r in lk.itertuples()]
     _n_out = int(lk.outlet_name.notna().sum()) if "outlet_name" in lk else 0
     print(f"lake popups' profile links: {sum('profiles.html' in o[1] for o in out)} of {_n_out} lakes with a named "
@@ -535,11 +541,11 @@ def add(m, X3D, done, approach, profile=None, places=None, order_of=None, starts
     lk["sp"] = [species_code(r) for r in lk.itertuples()]
     lk["ssp"] = [kinds_code(r) for r in lk.itertuples()]
     lk["aka"] = [r.agency_name if isinstance(r.agency_name, str) and r.agency_name != r.name else None for r in lk.itertuples()]
-    g2 = lk[["lid", "c", "e", "dry", "tip", "html", "sp", "ssp", "oc", "aka", "geometry"]].copy()
+    g2 = lk[["lid", "c", "e", "dry", "tip", "html", "sp", "ssp", "oc", "wn", "aka", "geometry"]].copy()
     g2["geometry"] = shapely.set_precision(g2.geometry.simplify(2.0).to_crs(4326).values, 1e-6)   # area CRS: metres
     js = json.loads(g2.to_json(drop_id=True))
     for f_ in js["features"]:                                  # "sp" only where a lake has one
-        for k_ in ("sp", "ssp", "oc", "aka"):
+        for k_ in ("sp", "ssp", "oc", "wn", "aka"):
             if f_["properties"].get(k_) is None:
                 f_["properties"].pop(k_, None)
     # per species letter: the lakes with any of it and those a dated record names it in (the filter's line and note)

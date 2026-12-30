@@ -233,12 +233,12 @@ def gadnr(bb):
     g = _g(GADNR, bb, "Name,Waterbody,WaterType,Link1,Link2,Ramp,BankOnly,CanoeAcc,PierFish,Parking,Status,Draw")
     if g is None:
         return None
-    g = g[~g.Status.fillna("").str.lower().eq("closed") & g.Draw.fillna("Public").eq("Public")]
+    g = g[g.Draw.fillna("Public").eq("Public")]          # (a closed one stays, and says so: left out, its creek's card still sent people there)
     kind = np.where(g.Ramp.map(yes), "boat ramp", np.where(g.CanoeAcc.map(yes), "hand launch",
                     np.where(g.PierFish.map(yes) & ~g.BankOnly.map(yes), "fishing pier", "walk-in access")))
     link = [a if isinstance(a, str) and a.startswith("http") else b if isinstance(b, str) and b.startswith("http")
             else "https://georgiawildlife.com/fishing" for a, b in zip(g.Link1, g.Link2)]
-    return _out(g, name=g.Name.map(clean), atype=kind, water=g.Waterbody.map(clean), source="Georgia DNR", url=link,
+    return _out(g, status=g.Status.map(lambda v: "closed" if clean(v) and clean(v).lower() == "closed" else None), name=g.Name.map(clean), atype=kind, water=g.Waterbody.map(clean), source="Georgia DNR", url=link,
                 parking=g.Parking.fillna("").str.upper().map({"Y": True, "N": False}).where(lambda s: s.notna(), None).values)
 
 
@@ -256,24 +256,27 @@ def scdnr(bb):
                 parking=np.where(pk.str.contains(r"(?i)no parking"), False, np.where(pk.str.contains(r"(?i)park|space"), True, None)))
 
 
+def _shut(v):
+    """A site's status as the points carry it: the source's word where it says closed, else None."""
+    return clean(v).lower() if clean(v) and re.search(r"(?i)clos", clean(v)) and not re.match(r"(?i)no\b", clean(v)) else None
+
+
 def ncwrc(bb):
-    """NCWRC's boating access areas and public fishing areas (open ones)."""
+    """NCWRC's boating access areas and public fishing areas, the closed ones with that status."""
     parts, url = [], "https://www.ncwildlife.gov/boating/boating-access-areas"
     b = _g(f"{NCWRC}/NCWRC_Boating_Access_Areas_view/FeatureServer/0", bb,
            "BAA_Name,Water_Access,Website,Site_Status,Launch_Lane_No,Non_Motorized_Access,Fishing_Pier")
     if b is not None:
-        b = b[~b.Site_Status.fillna("").str.contains("closed", case=False)]
         lanes = pd.to_numeric(b.Launch_Lane_No, errors="coerce").fillna(0)
-        parts.append(_out(b, name=b.BAA_Name.map(_title), atype=np.where(lanes > 0, "boat ramp", "hand launch"),
+        parts.append(_out(b, status=b.Site_Status.map(_shut), name=b.BAA_Name.map(_title), atype=np.where(lanes > 0, "boat ramp", "hand launch"),
                           water=b.Water_Access.map(_title), source="NCWRC",
                           url=b.Website.map(lambda u: u if isinstance(u, str) and u.startswith("http") else url), parking=True))
     f = _g(f"{NCWRC}/NCWRC_Public_Fishing_Areas_view/FeatureServer/0", bb,
            "PFA_Name,Water_Access,Site_Status,Boat_Ramp,Fix_Pier_No,Float_Pier_No,Portable_Boat_Access_Type,Website")
     if f is not None:
-        f = f[f.Site_Status.fillna("OPEN").str.upper().eq("OPEN")]
         pier = (pd.to_numeric(f.Fix_Pier_No, errors="coerce").fillna(0) + pd.to_numeric(f.Float_Pier_No, errors="coerce").fillna(0)) > 0
         launch = f.Portable_Boat_Access_Type.fillna("").str.contains(r"(?i)launch|slide|ramp")
-        parts.append(_out(f, name=f.PFA_Name.map(_title), atype=np.where(launch, "hand launch", np.where(pier, "fishing pier", "walk-in access")),
+        parts.append(_out(f, status=f.Site_Status.map(_shut), name=f.PFA_Name.map(_title), atype=np.where(launch, "hand launch", np.where(pier, "fishing pier", "walk-in access")),
                           water=f.Water_Access.map(_title), source="NCWRC",
                           url=f.Website.map(lambda u: u if isinstance(u, str) and u.startswith("http") else
                                             "https://www.ncwildlife.gov/fishing/where-fish"),

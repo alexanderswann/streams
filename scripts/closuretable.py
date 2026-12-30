@@ -57,15 +57,33 @@ def E(key, state, url, fields, fn, where="1=1", source=None):
 
 SEASONS = "opened to vehicles only in set seasons the source doesn't date: not counted"
 
+def pgc_road(r, july=(7, 15)):
+    """A Game Commission road: closed to cars all year (administrative), closed for now, or open between the days it gives ("Sep 19 to Feb 7 and Apr 23
+    to Jun 1"); None for a public road or one that doesn't exist (yet). "closed" where a car can't use it in mid-July."""
+    if (_s(r.get("road_exists")) or "Yes") != "Yes":
+        return None
+    name, kind = _s(r.get("road_name")) or f"State Game Land {_s(r.get('sgl')) or ''} road".strip(), _s(r.get("road_classification")) or ""
+    if kind.startswith("III"):
+        return "closed", name, "Game land road closed to vehicle travel (administrative)"
+    if _s(r.get("temporary_closure")) == "Yes":
+        return "closed", name, f"Closed for now: {_s(r.get('temporary_closure_notes')) or 'no reason given'}"
+    if not kind.startswith("II "):
+        return None
+    d = lambda k: (lambda t: t and (t + dt.timedelta(hours=12)))(_ms(r.get(k)))
+    w = [(a, b) for a, b in ((d("date_opened_fall"), d("date_closed_fall")), (d("date_opened_spring"), d("date_closed_spring"))) if a and b]
+    if not w:
+        return "closed", name, "Game land road open to vehicles only in set seasons (the fall hunting seasons and spring gobbler); closed in summer"
+    inside = lambda a, b, x: a <= x <= b if a <= b else x >= a or x <= b
+    open_ = any(inside((a.month, a.day), (b.month, b.day), july) for a, b in w)
+    days = " and ".join(f"{a:%b} {a.day} to {b:%b} {b.day}" for a, b in w)
+    return "season" if open_ else "closed", name, f"Game land road open to vehicles {days} only"
+
+
 GATES = [
-    E("PGC game land roads", "PA", "https://pgcmaps.pa.gov/arcgis/rest/services/PGC/NEW_PUBLIC/MapServer/7",
-      "STNAME,SGL,USE_TYPE", lambda r: (
-          ("closed", _s(r.get("STNAME")) or f"State Game Land {_s(r.get('SGL')) or ''} road".strip(),
-           "Game land road closed to vehicle travel (administrative)") if r.get("USE_TYPE") == "A" else
-          ("closed", _s(r.get("STNAME")) or f"State Game Land {_s(r.get('SGL')) or ''} road".strip(),
-           "Game land road open to vehicles only in set seasons (the fall hunting seasons and spring gobbler); "
-           "closed in summer") if r.get("USE_TYPE") == "S" else None),
-      where="USE_TYPE IN ('A','S')", source="Pennsylvania Game Commission"),
+    # the Commission's own list of roads (edited daily; the days its seasonal roads are open): until 2026-12-30 pgcmaps' "Minor Roads", without days
+    E("PGC game land roads", "PA", "https://services1.arcgis.com/k8yxvICm95iIFicb/arcgis/rest/services/PGC_Roads/FeatureServer/200",
+      "road_name,sgl,road_classification,date_opened_fall,date_closed_fall,date_opened_spring,date_closed_spring,temporary_closure,temporary_closure_notes,road_exists",
+      lambda r: pgc_road(r), where="road_classification IN ('II - Seasonal Road','III - Admin Road') OR temporary_closure='Yes'", source="Pennsylvania Game Commission"),
     E("PGC game land gates", "PA", "https://pgcmaps.pa.gov/arcgis/rest/services/PGC/NEW_PUBLIC/MapServer/3",
       "SGL,GATE_TYPE,CURRENT_,GATE_ID", lambda r: (
           "closed", f"State Game Land {_s(r.get('SGL')) or ''} gate".strip(),
@@ -158,21 +176,7 @@ LIVE = [
                                         f"access: {_s(r.get('accessallowed'))}" if _s(r.get("accessallowed")) else "") if x),
           start=_ms(r.get("starttime")), end=_ms(r.get("endtime"))) if _s(r.get("activeincid")) == "Yes" else None,
       source="Clark County, WA"),
-    E("SCDOT closed bridges", "SC", "https://services1.arcgis.com/VaY7cY9pvUYUP1Lf/arcgis/rest/services/Bridges_Closed_To_Travel/FeatureServer/0",
-      "CROSSING,LOCATION,ONRteTypNa,ONRteNum", lambda r: dict(
-          road=" ".join(x for x in (_s(r.get("ONRteTypNa")), _s(r.get("ONRteNum"))) if x) or _s(r.get("LOCATION")),
-          severity="full closure", reason=f"Bridge closed to travel over {_s(r.get('CROSSING')) or 'a crossing'}",
-          start=None, end=None), source="SCDOT"),
-    # the yearly National Bridge Inventory: a bridge coded K (closed to all traffic) over water only (a creek, a river:
-    # its point closes every road through a 60 m ring, so one over another road would close that road too)
-    E("NBI closed bridges", "US", "https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_National_Bridge_Inventory/FeatureServer/0",
-      "FACILITY_CARRIED_007,FEATURES_DESC_006A,LOCATION_009,OPEN_CLOSED_POSTED_041", lambda r: dict(
-          road=(_s(r.get("FACILITY_CARRIED_007")) or "").strip("'\" ") or None, severity="full closure",
-          reason=f"Bridge closed to all traffic over {(_s(r.get('FEATURES_DESC_006A')) or '').strip(chr(39) + chr(34) + ' ').title()} "
-                 "(National Bridge Inventory, yearly)", start=None, end=None)
-      if re.search(r"(?i)\b(creek|river|run|branch|fork|brook|stream|kill|cr\.?|riv\.?|br\.?|trib\w*)\b",
-                   _s(r.get("FEATURES_DESC_006A")) or "") else None,
-      where="OPEN_CLOSED_POSTED_041='K'", source="FHWA National Bridge Inventory"),
+    # (closed bridges: closedbridges.py. SCDOT's layer of them, last edited in April 2020 with 44 of its 56 bridges marked open, is no longer read)
     E("Washington State Parks winter closures", "WA", "https://services5.arcgis.com/4LKAHwqnBooVDUlX/arcgis/rest/services/Temporary_Closure_(Public)/FeatureServer/0",
       "Name", lambda r: dict(road=_s(r.get("Name")), severity="trail closure", reason="Winter trail closure", start=None,
                              end=None), source="Washington State Parks"),
@@ -252,7 +256,6 @@ def take(specs, states):
 # and district, roads by Forest Service road number), matched to the Forest Service's road lines (EDW RoadBasic) by
 # number, inside the NC forests (admin unit 0811) and with the page's name in the road's name, or an unnamed one.
 # A closure whose window takes in mid-July (the maps' approach times) counts as closed; the others are shown only.
-NFSNC_URL = "https://www.fs.usda.gov/r08/northcarolina/about-area/faqs/seasonal-closures"
 EDW_ROADS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0"
 _MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
            "november", "december"]
@@ -280,35 +283,13 @@ def _covers_july(w):
 
 
 def nfsnc_rows(bounds_ll):
-    """[(road, reason, gate, geometry EPSG:4326)] for the seasonal road closures in the box ([] when the page or the
-    road lines can't be read; a note says so)."""
-    import html as _h, netfetch
+    """[(road, reason, gate, geometry EPSG:4326)] for the seasonal road closures in the box, by the forests' page as last read (fspages.py: the site
+    refuses readers; its day goes with the source); [] when nothing of it is held or the road lines can't be read (a note says so)."""
+    import fspages, netfetch
     from accesspoints import _g
-
-    def get():
-        t = netfetch.fetch("GET", NFSNC_URL, headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"}).text
-        i, j = t.find("Trail and Road Seasonal Closures"), t.find("Peregrine Falcon Rock Cliff")
-        if i < 0 or j < i:
-            raise ValueError("the road closures section not found")
-        s = re.sub(r"(?is)<button.*?</button>", lambda m: "\n" + re.sub(r"<[^>]+>|\s+", " ", m.group(0)).strip() + "\n", t[i:j])
-        lines = [re.sub(r"<[^>]+>", "", l).strip() for l in _h.unescape(re.sub(r"(?i)<(br|/p|/li|/h\d)[^>]*>", "\n", s)).split("\n")]
-        out, win, wtext = [], None, None
-        for l in (l for l in lines if l):
-            w = _window(l) if re.search(r"(?i)\b(" + "|".join(_MONTHS) + r")\b", l) and "(" not in l else None
-            if w:
-                win, wtext = w, l
-                continue
-            m = re.match(r"^(.*?)\s*\((?:FS|FR)\s*([0-9]+[A-Z]?(?:[-. ][0-9A-Z]+)?)\b[^)]*\)\s*:?\s*(.*)$", l)
-            if m and win:
-                out.append(dict(name=m.group(1), id=re.sub(r"\s+", "", m.group(2)).upper(), extra=m.group(3),
-                                window=wtext, july=_covers_july(win)))
-        if not out:
-            raise ValueError("no roads read")
-        return out
-    try:
-        roads = netfetch.last_good("nfsnc_seasonal_roads", get, "National Forests in NC seasonal closures")
-    except Exception as e:              # noqa: BLE001
-        netfetch.note(f"National Forests in NC seasonal closures not read ({str(e)[:80]}): left out")
+    roads, _ = fspages.kept("nc_seasonal")
+    if not roads:
+        netfetch.note("National Forests in NC seasonal closures: no copy held (data/fs_pages.json): left out")
         return []
     ids = sorted({r["id"] for r in roads} | {r["id"].replace("-", ".") for r in roads})
     g = _g(EDW_ROADS, bounds_ll, "id,name,admin_org",
@@ -323,7 +304,6 @@ def nfsnc_rows(bounds_ll):
         ok_ = [(not isinstance(n, str)) or not n.strip() or k in key(n) or key(n)[:6] in key(r["name"]) for n in hit["name"]]
         for geom in hit.geometry[ok_]:
             out.append((f"{r['name']} (FS {r['id']})",
-                        f"Seasonal closure {r['window']}" + (f": {r['extra']}" if r["extra"] else "") +
-                        netfetch.asof("National Forests in NC seasonal closures"),
+                        f"Seasonal closure {r['window']}" + (f": {r['extra']}" if r["extra"] else ""),
                         "closed" if r["july"] else "season", geom))
     return out
