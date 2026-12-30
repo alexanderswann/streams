@@ -19,6 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 LISTS = {
     "nc": [("NC-6485bead_atlas/tile_*.gpkg", "", "AUNAME", "OBJECTID")],       # North Carolina ATLAS Hydrography 2.1, read 2026-12-18 and 19
+    "pa": [("PA-5975b71c.gpkg", "L37_", "WtrName", None),                      # Fisheries_All_Sections_202608 (PASDA)
+           ("PA-f7a57e15.gpkg", "Historic_Streams", "NAME", None)],            # DEP's stream network
 }
 NEAR_M, SIMPLE_M, METRES = 60.0, 4.0, 5070
 

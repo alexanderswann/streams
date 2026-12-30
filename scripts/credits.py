@@ -238,6 +238,11 @@ SOURCES = [
       NAME_USE, ["st:NC"], "NCDOT's disclaimer: no liability for errors; not a legal "
       "document.", None,
       "North Carolina Department of Transportation (ATLAS)"),
+    S("pa_stream_names", "streams", "Stream sections (PAFishBoat) and Historic Streams", "Pennsylvania Fish and Boat Commission; Pennsylvania Department of "
+      "Environmental Protection", "https://www.pasda.psu.edu/",
+      "The commission's sections of streams and the department's stream network, with the streams' names.", NAME_USE, ["st:PA"],
+      "No licence stated (checked 2026-12-29).", None,
+      "Pennsylvania Fish and Boat Commission; Pennsylvania Department of Environmental Protection"),
     S("tiger", "streams", "TIGER/Line state outlines (2024)", "U.S. Census Bureau",
       "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
       "The Census Bureau's boundaries of the states.",

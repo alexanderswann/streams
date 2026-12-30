@@ -24,6 +24,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 # the set: its states; its lists, the most trusted first: (who, how near a reach runs on its lines, metres)
 SETS = {
     "nc": (("NC",), [("North Carolina's stream map (ATLAS)", 20.0)]),
+    "pa": (("PA",), [("Pennsylvania's Fish and Boat Commission", 30.0), ("Pennsylvania's Department of Environmental Protection", 30.0)]),
 }
 STREAM = {"creek", "branch", "river", "fork", "prong", "brook", "run", "stream", "lick", "kill", "draft", "wash", "slough"}
 VALLEY = {"hollow", "canyon", "gulch", "ravine", "cove", "draw", "coulee"}
