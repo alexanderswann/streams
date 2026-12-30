@@ -133,7 +133,7 @@ def test_table():
         d = f"{tmp}/r"
         os.makedirs(d)
         pd.DataFrame({"sid": r.sid, "acid_ph": [np.nan, 4.1] + [np.nan] * 5, "acid_site": ["", "A Creek"] + [""] * 5,
-                      "acid_by": ["", "probe"] + [""] * 5,
+                      "acid_by": ["", "probe"] + [""] * 5, "acid_km2": [np.nan, 5.0] + [np.nan] * 5,
                       **{c: [np.nan] * 7 for c in chemistry.READING}}).to_csv(f"{d}/{chemistry.FILE}", index=False)
 
         def no(*a, **k):
@@ -167,7 +167,7 @@ def test_table():
             finally:
                 chemistry.acid_comids, chemistry._shown = was
             assert s.acid_ph.isna().all() and list(s.listings) == WANT and list(s.ph_med.dropna()) == [6.8] and s.ph_med[2] == 6.8
-            assert {"acid_by", "ph_n"} <= set(pd.read_csv(f"{d}/{chemistry.FILE}"))
+            assert {"acid_by", "ph_n", "acid_km2"} <= set(pd.read_csv(f"{d}/{chemistry.FILE}"))
         finally:
             chemistry._acid = None
             chemistry.stations, chemistry.listing_lines = keep
