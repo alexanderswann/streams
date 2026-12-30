@@ -23,7 +23,7 @@ setting it has). Hidden areas (config.py hidden=True) and the sources only they 
 else on the site; they come back with the flag. So are archived areas (config.py's
 ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
-import datetime as dt, fnmatch, glob, html, os, re
+import csv, datetime as dt, fnmatch, glob, html, os, re
 import numpy as np, pandas as pd
 from config import AREAS, ROOT, worked_out
 from flowlib import GREEN_YEARS     # the late summers of Sentinel-2 greenness (02g_greenness.py)
@@ -1344,15 +1344,15 @@ SOURCES = [
       "Boat ramps on TVA's reservoirs: lake access, and official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
       ["acc:TVA"], NONE_STATED, hosts=("services.arcgis.com/w8auYAijfGK1Mydj", "www.tva.com"), also=("trails",)),
     S("lake_reports", "lakes", "Lake depths and fish surveys from reports",
-      "National Park Service, Bureau of Reclamation, Virginia DWR, PA DCNR and PFBC, Georgia EPD, and published studies",
+      "National Park Service, Bureau of Reclamation, USGS, Virginia DWR, NCWRC, PA DCNR and PFBC, Georgia EPD, Portland State University, and published studies",
       "https://irma.nps.gov/DataStore/",
       "Figures read from reports no web service carries: Grand Teton's alpine lake surveys (NPS), sonar surveys of "
       "Jenny and Jackson Lakes (Larsen et al. 2016; McGlue et al. 2023), Reclamation's survey of Lake Arrowhead, "
-      "Virginia DWR's Lake Robertson map, DCNR's depth maps, PFBC's lake surveys and Georgia EPD's report on Lake Burton.",
+      "Virginia DWR's lake pages, reports and maps, DCNR's depth maps, PFBC's lake surveys, Georgia EPD's report on Lake Burton, the Atlas of Oregon Lakes (Portland State University), USGS's Lakes of Oregon and North Carolina's reservoir reports.",
       "Lake depths and gill-net or trap-net fish records; each lake's popup names its report and links it.",
       "lakedata",
       "Figures read from each report and credited to it in the popup.",
-      hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov", "epd.georgia.gov")),
+      hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov", "epd.georgia.gov", "oregonlakesatlas.org")),
     S("gbif", "lakes", "GBIF occurrence records", "Global Biodiversity Information Facility (GBIF.org)",
       "https://www.gbif.org/",
       "Species records from museums, agencies, surveys and iNaturalist, gathered into one index.",
@@ -2576,7 +2576,10 @@ def areas_of(s):
             pts = pd.concat([pd.read_csv(p_, usecols=["lat", "lon"]) for p_ in files]) if files else None
             keys += [k for k in AREAS if pts is not None and bool(np.any(_inside(k, pts.lon.values, pts.lat.values)))]
         elif kind == "lakedata":
-            at = [d["at"] for d in _lake_records() if d.get("crs", 4326) == 4326]
+            import lakedepth
+            with open(lakedepth.TABLE, newline="", encoding="utf-8") as f:
+                at = [(float(d["lon"]), float(d["lat"])) for d in csv.DictReader(f)]
+            at += [d["at"] for d in _lake_records() if d.get("crs", 4326) == 4326]
             keys += [k for k in AREAS if any(_inside(k, x, y) for x, y in at)]
         elif kind == "cty":
             want_c = _geoids(arg)

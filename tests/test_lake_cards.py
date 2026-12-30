@@ -128,4 +128,42 @@ assert D(9.1, epa(2012), f"deepest contour 28 ft: the bottom is a little deeper;
     "30 ft at the deepest spot EPA's crew found in 2012 · the deepest contour of the CT DEEP bathymetric survey of Quinebaug Lake: 28 ft"
 assert D(12.2, "Wyoming Game & Fish fishing guide (method and year not given)", None, 6.1).startswith("max 40 ft, mean 20 ft · Wyoming")
 assert D(np.nan) == "no measured depth found" and "max" not in D(np.nan, None, "at least 90 ft at EPA's index site (2012-08-20)")
+
+# ---- depths read from reports, map sheets and pages (data/lake_depths.csv) ----
+import geopandas as gpd
+from shapely.geometry import Point
+rep = lambda ft, kind="max", mean=None, year="1985": dict(ft=ft, mean=mean, kind=kind, src="An atlas", year=year, url="https://x")
+assert D(np.nan, depth_report=rep(80.0, mean=45.0)) == "max 80 ft, mean 45 ft · An atlas, 1985"
+assert D(np.nan, depth_report=rep(None, "over", 16.0)) == "mean 16 ft · An atlas, 1985"
+assert D(np.nan, depth_report=rep(21.7, "about", year="")) == "max about 21.7 ft · An atlas"
+assert D(43.9, epa(2007), regulated=True, depth_report=rep(249.0)) == "max 249 ft · An atlas, 1985 · 144 ft where EPA's crew measured in 2007"
+assert D(2.7, epa(2017), depth_report=rep(6.0, "over")) == "9 ft at the deepest spot EPA's crew found in 2017"            # a contour above a known deeper spot
+assert D(9.1, "DCNR / PA Geological Survey depth bands", band(30), depth_report=rep(34.0)).startswith("max 34 ft")
+assert D(23.9, "DCNR / PA Geological Survey depth map OFMI 15-18.0, 2005-01", band(75), depth_report=rep(99.0)).startswith("max 78 ft")   # a survey stays
+box = lambda x, y, ac: Point(x, y).buffer((ac / 2.47105 * 1e4 / np.pi) ** 0.5)
+o = gpd.GeoSeries([Point(-122.0, 45.0)], crs=4326).to_crs(5070).iloc[0]
+near = gpd.GeoDataFrame({"name": ["Timber Lake", None, "Blue Lake"]}, geometry=[box(o.x, o.y, 20), box(o.x + 400, o.y, 10), box(o.x + 9e3, o.y, 20)], crs=5070)
+near["ha"] = near.area / 1e4
+tr = lambda name, ac, lon=-122.0: dict(state="OR", map="x", lake=name, lat="45.0", lon=str(lon), acres=str(ac), max_ft="20", mean_ft="", kind="over", src="s", year="1976", url="u")
+hit = lambda *t: [i for i, x in enumerate(lakedepth.reports(near, list(t))) if x]
+assert hit(tr("Timber Lake", 11)) == [0] and hit(tr("Timber Lake", 45)) == [0] and hit(tr("Timber Lake", 60)) == []           # the name lets a reservoir swing
+assert hit(tr("Kinzel Lake", 45)) == [] and hit(tr("Kinzel Lake", 11)) in ([0], [1]) and hit(tr("Timber Lake", 11, -121.9)) == []
+t = list(csv.DictReader(open(lakedepth.TABLE, newline="", encoding="utf-8")))
+assert list(t[0]) == "state map lake lat lon acres max_ft mean_ft kind src year url".split() and len(t) == len({(x["map"], x["lat"], x["lon"]) for x in t}) >= 144
+for x in t:
+    assert x["kind"] in ("max", "about", "over") and x["url"].startswith("https://") and x["src"] and (x["max_ft"] or x["mean_ft"]), x
+    assert 0 < float(x["mean_ft"] or 1) <= float(x["max_ft"] or 699) < 700 and float(x["acres"]) > 0, x
+
+# where the maps' lakes are at hand (the build machine, the main checkout): every row finds its own lake, and no second one of the map
+from config import HOME
+for m in sorted({x["map"] for x in t}):
+    p = next((p for p in (f"{h}/data/derived/{m}/_shared/lakes.gpkg" for h in (HOME, "/Users/mac/Fishing")) if os.path.exists(p)), None)
+    if p:
+        g, mine = gpd.read_file(p), [x for x in t if x["map"] == m]
+        got = lakedepth.reports(g, mine)
+        assert sum(x is not None for x in got) == len(mine), (m, len(mine), sum(x is not None for x in got))
+        for x, r_ in zip(got, g.itertuples()):       # never shallower than what our own soundings found, but where the deepest contour says "over"
+            f_ = lakedepth.facts(r_)
+            if x and x["ft"] and x["kind"] != "over":
+                assert x["ft"] >= 0.8 * max([v for v, _ in f_["epa"]] + [f_["top"][0] if f_["top"] else 0]), (m, r_.name, x)
 print("test_lake_cards: ok")

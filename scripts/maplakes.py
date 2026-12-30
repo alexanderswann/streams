@@ -494,7 +494,8 @@ def popup(r, approach, profile=None):
             + (" · <a href='https://wgfd.wyo.gov/current-fishing-regulations' target='_blank'>Fishing regulations ↗</a>"
                if r.agency == "Wyoming Game & Fish" else "")
             + "".join(f" · <a href='{hesc(u)}' target='_blank'>Agency page ↗</a>"
-                      for u in (str(getattr(r, "links", "") or "").split("; ")[:2]) if u.startswith("http")) + "</div>")
+                      for u in (str(getattr(r, "links", "") or "").split("; ")[:2]) if u.startswith("http"))
+            + "".join(f" · <a href='{hesc(d['url'])}' target='_blank'>Depth source ↗</a>" for d in [lakedepth.report(r)] if d) + "</div>")
     tip = f"{nm} · {_size(r.ha)} · {short}" + (
         f" · {r.approach_min:.0f} min in" if pd.notna(r.approach_min) else "")
     return cls, html, tip, short
