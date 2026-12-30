@@ -220,7 +220,9 @@ def speaks(t, gdf, key, buf, waters, line, listed=None):
         there = [k for k in by.get((c.des[i], c.nam[i]), ()) if creek[k] != c.creek[i] and shapely.distance(g[k], seg[i]) < BESIDE_M]
         beside = shapely.length(shapely.intersection(seg[i], shapely.buffer(shapely.union_all(g[there]), BESIDE_M))) / c.on[i] if there else 0.0
         sure[i] = beside < BESIDE
-    sure &= ~scraps(c, sure, wide, side, creek, into, called, g, seg, geom)
+    km2 = np.array([gdf.area_km2.to_numpy(float)[k].max() for k in pieces]) if "area_km2" in gdf else np.zeros(len(g))
+    last = (into >= 0) & (creek[into] == creek) & (km2[into] >= SIDE_X * km2)     # (a side creek's last piece under the river's name: its list is its own)
+    sure &= ~scraps(c, sure & ~last[c["at"].to_numpy()], wide, side, creek, into, called, g, seg, geom)
     # by its list's words: a side creek that flows into the creek of the class
     has = set(zip(c["at"][sure], c.des[sure], c.nam[sure]))
     for i in np.flatnonzero(~sure & ~wide):

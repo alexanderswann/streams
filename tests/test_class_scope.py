@@ -54,6 +54,8 @@ assert read(river + run, [(RUN, "Pheasanty Run", over)]) == {"p1": ["Pheasanty R
 # ... under no name, where the run is drawn, and where it is too small for the map: the list's line goes up another way
 assert set(read(river + run, [(RUN, "", over)])) == {"p1", "p2"}
 assert read(river, [(RUN, "", over)]) == read(river, [(RUN, "Pheasanty Run", over)]) == {}
+# ... the run's last piece under the river's name is still the run's mouth
+assert set(read(river + [run[0], ("p2", "Cowpasture River", 6, [(0, 120), (0, 0)])], [(RUN, "Pheasanty Run", over)])) == {"p1", "p2"}
 # ... the river's own list stays: by its name, whatever stands after it, and by a line that stays with the river, however short
 piece = drawn((-150, 0), (150, 0))
 for own_ in ("Cowpasture River", "Cowpasture River Upper 2", "Cowpasture River & Tributaries", "Bullpasture Section"):
