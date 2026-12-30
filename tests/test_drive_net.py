@@ -84,6 +84,13 @@ with tempfile.TemporaryDirectory() as d:
     at_ = [shapely.Point(X + x[0], Y + x[1]) for x in ((100, 1), (850, 1), (100, 60), (100, 5001))]
     assert D.site_shut(at_, shut_, open1).tolist() == [True, False, False, False]
     assert D.site_shut(at_, shut_, open1.iloc[:0]).tolist() == [True, True, False, False] and not D.site_shut(at_, shut_.iloc[:0], open1).any()
+    # a road its town gave up, or a list has as private: a street of it isn't ridden, a fire road is (08_hike.py flags it); nothing is ridden on closed land
+    towns = pd.concat([roads, gpd.GeoDataFrame([road(line((0, -6000), (900, -6000)), "residential", "Old Town Road"), road(line((0, -7000), (900, -7000)), "track", "Mill Road"),
+                                                road(line((0, -8000), (900, -8000)), "unclassified", "Range Road"), road(line((0, -9000), (900, -9000)), "residential", "Legal Trail 3")], crs=CRS)], ignore_index=True)
+    pd.concat([facts, gpd.GeoDataFrame([fact(g, name=n, highway=h, car="no", cls=c, why="x", whose=w) for (n, h, c, w), g in zip(
+        (("Old Town Road", "residential", "bike", "private"), ("Mill Road", "track", "bike", "private"), ("Range Road", "unclassified", "closed", None), ("Legal Trail 3", "residential", "bike", None)),
+        towns.geometry[-4:])], crs=CRS)]).to_file(f"{shared}/road_facts.gpkg")
+    assert D.build(towns, shared, CRS, quiet=True)[1].set_index("name").ride[["Old Town Road", "Mill Road", "Range Road", "Legal Trail 3"]].tolist() == [False, True, False, True]
     # without 02e's facts (a road layer from before): OpenStreetMap's tags alone, as it was, and a note
     os.rename(f"{shared}/road_facts.gpkg", f"{d}/kept.gpkg")
     r0, out0 = D.build(roads, shared, CRS, lots=lots, quiet=True)

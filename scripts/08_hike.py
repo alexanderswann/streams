@@ -82,6 +82,7 @@ PAVED = {"paved", "asphalt", "concrete", "concrete:plates", "chipseal", "paving_
 LONG_NO = "a hiking trail closed to bikes (the Appalachian, Long or Pacific Crest Trail)"
 OWN_NO = "no bikes there by the land's own rule, unless posted"
 OSM_NO = "closed or private in OpenStreetMap"
+LIST_NO = "private on the state's road map"      # (a timber company's or a farm's track: its ride counts, as every fire road's does, and is flagged)
 DOUBT = {"a Forest Service road missing from OpenStreetMap, maybe overgrown or gated"}
 
 
@@ -327,6 +328,7 @@ _fire_no, _path_no = forbidden(fire), forbidden(_paths)
 CHECK = {"wilderness, no bikes by law": burn(bl.geometry[in_wild & bl.kind.eq("road").values].intersection(wild)),
          **{k: burn(pd.concat([fire.geometry[_fire_no[k]], _paths.geometry[_path_no[k]]])) for k in _fire_no},
          "fire closure": burn(pd.concat([fire.geometry[fire_closure], ar.geometry[ar.cls.eq("closed").values]])),
+         **({LIST_NO: burn(ar.geometry[ar.whose.eq("private").values])} if "whose" in ar else {}),
          OSM_NO: burn(pd.concat([fire.geometry[osm_closed], _paths.geometry[_paths.bike_why.eq("closed").values]])),
          "a Forest Service road missing from OpenStreetMap, maybe overgrown or gated": burn(us.geometry)}
 CHECK = {k: v & bike for k, v in CHECK.items()}

@@ -10,7 +10,7 @@ line = lambda *c: LineString([(500000 + x, 4900000 + y) for x, y in c])
 say = lambda f, **r: {k: v for k, v in f(r).items() if k != "why"}
 assert say(L.vermont, AOTCLASS=3, SURFACETYPE=2) == dict(car="yes", whose="public") and say(L.vermont, AOTCLASS=3, SURFACETYPE=5) == {}
 assert say(L.vermont, AOTCLASS=4, SURFACETYPE=5) == dict(car="yes", cls="high_clearance") and say(L.vermont, AOTCLASS=4, SURFACETYPE=6) == dict(car=None, cls="4wd")
-assert say(L.vermont, AOTCLASS=7) == say(L.vermont, AOTCLASS=96) == dict(car="no") and say(L.vermont, AOTCLASS=8) == say(L.vermont, AOTCLASS=97) == dict(whose="private")
+assert say(L.vermont, AOTCLASS=7) == dict(car="no") and say(L.vermont, AOTCLASS=96) == dict(car="no", whose="private") and say(L.vermont, AOTCLASS=8) == say(L.vermont, AOTCLASS=97) == dict(whose="private")
 assert say(L.vermont, AOTCLASS=99) == say(L.vermont, AOTCLASS=None) == {} and say(L.vermont, AOTCLASS=30, SURFACETYPE=1, ROADCLOSED="Closed") == dict(car="no")
 assert say(L.oregon, Ownership="PI", Status="O") == say(L.oregon, Ownership="Port Blakely", Status=None) == dict(whose="private")
 assert "Port Blakely" in L.oregon(dict(Ownership="Port Blakely"))["why"] and L.oregon(dict(Ownership="PI"))["why"].endswith("road map")
@@ -49,7 +49,7 @@ road = lambda g, hw, n=None: dict(name=n, ref=None, highway=hw, fs_id=None, sour
 rd = gpd.GeoDataFrame([road(line((0, 0), (1600, 0)), "track"), road(line((0, 2000), (900, 2000)), "track"), road(line((0, 4000), (900, 4000)), "residential", "Oak Street"),
                        road(line((0, 6000), (900, 6000)), "unclassified", "Camp Road"), road(line((0, 8000), (900, 8000)), "track", "Town Road"), road(line((0, 9000), (900, 9000)), "track")], crs=32618)
 j = L.join(rd, lists, R.marks)
-assert j.cls.tolist() == ["high_clearance", None, None, None, None, None] and j.car.tolist() == ["yes", "no", None, None, "yes", None] and j.whose.tolist() == [None, None, None, "private", "public", None], j
+assert j.cls.tolist() == ["high_clearance", None, None, None, None, None] and j.car.tolist() == ["yes", "no", None, None, "yes", None] and j.whose.tolist() == [None, "private", None, "private", "public", None], j
 for c in ("car", "whose", "cls"):
     rd[f"li_{c}"] = j[c]
 cls, car = R.classes(rd)

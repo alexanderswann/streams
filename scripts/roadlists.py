@@ -33,7 +33,7 @@ def vermont(r):
     if k in (7, 70):         # 19 V.S.A. 301(8): a public right-of-way, not a highway
         return dict(car="no", why="a legal trail: a public way, not a road for cars")
     if k == 96:
-        return dict(car="no", why="given up as a road by its town")
+        return dict(car="no", whose="private", why="given up as a road by its town: it may be private now")      # (its neighbours' land again, unlike a legal trail)
     if k in (8, 9, 10, 89, 97):
         return dict(whose="private", why="a private road on Vermont's road map")
     if k == 92:
