@@ -64,6 +64,9 @@ def main():
     # by hand: the map moved there, not a link or the menu
     move = lambda c, x, y, z: c.js(f"void StreamsOne.map.jumpTo({{center: [{x}, {y}], zoom: {z}}})")
     mid = lambda k: next(((x["v"][0] + x["v"][2]) / 2, (x["v"][1] + x["v"][3]) / 2) for x in J["areas"] if x["k"] == k)
+    # as far in as the region just fits, or that many zooms farther out (a small one on a wide screen opens later, a large one sooner)
+    into = lambda c, k, out=0: c.js("(m => { const b = m.cameraForBounds([[%s, %s], [%s, %s]]); m.jumpTo({center: b.center, zoom: b.zoom - %s}); })(StreamsOne.map)"
+                                    % (*next(x["v"] for x in J["areas"] if x["k"] == k), out))
     whole = lambda c: c.until("StreamsOne.map.loaded() && StreamsOne.map.getLayer('om-area') && StreamsOne.map.queryRenderedFeatures({layers: ['om-area']}).length > 0") and c.js(
         "(m => { const w = m.getContainer().clientWidth, h = m.getContainer().clientHeight, at = b => m.queryRenderedFeatures(b, {layers: ['om-area']}).map(f => f.properties.t);"
         # over an edge, or under the phone's bar and round buttons
@@ -101,16 +104,15 @@ def main():
                 say("Back comes to the front page", opened(c, None))
                 # into a region by moving the map alone: one step, and Back brings the country back where it was
                 c.js("(e => e && e.offsetParent && e.click())(document.querySelector('.om-tomap'))")
-                x, y = mid(a)
-                move(c, x, y, 5)
+                into(c, a, 2.5)
                 c.read(1.5)
                 c.js("history.pushState(null, '', location.href)")      # (what Forward had goes, so that the length counts steps)
                 was, n = c.js("location.hash"), c.js("history.length")
-                move(c, x, y, 9)
+                into(c, a)
                 say(f"{a} opens as the map is moved into it", opened(c, a) and drawn(c, a))
                 n1 = c.js("history.length")
                 if b != a:
-                    move(c, *mid(b), 9)
+                    into(c, b)
                     say(f"and {b} from there", opened(c, b) and drawn(c, b))
                 say(f"one step for the first, none for the next ({n}, {n1}, {c.js('history.length')})", n1 == n + 1 and c.js("history.length") == n1)
                 c.js("history.back()")
@@ -143,9 +145,9 @@ def main():
                     say(f"no connection: {a} opens", opened(c, a) and drawn(c, a))
                     c.js(f"StreamsOne.goTo('{b}')")
                     say(f"no connection: {b}, not saved, says so", b == a or c.until("/isn't saved here/.test((document.querySelector('.ofl-net') || {}).textContent)"))
-                    if b != a:                              # the first one's panel is still there: not a word that all is shown
-                        c.until("StreamsOne.map.loaded() && !StreamsOne.map.isMoving() && StreamsOne.missing()", 10)
-                        say(f"no connection: over {b} the panel doesn't say 'all creeks shown'", c.js("/creeks missing here/.test(document.body.innerText) && !/all creeks shown/.test(document.body.innerText)"))
+                    if b != a:                              # next door the first one's panel is still there, farther off the front page's: neither says all is shown
+                        c.until("StreamsOne.map.loaded() && !StreamsOne.map.isMoving() && (StreamsOne.missing() || !StreamsOne.state().open)", 10)
+                        say(f"no connection: nothing says 'all creeks shown' over {b}", not c.js("/all creeks shown/.test(document.body.innerText)"))
                     # its page by its address: the browser may have it from the visit above, with some of its creeks
                     c.do("Page.navigate", {"url": f"{U}{b}/stream_map.html"})
                     c.read(2)
