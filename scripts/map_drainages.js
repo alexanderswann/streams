@@ -127,7 +127,7 @@ function initDrainageMap(map, ctrl) {
       `<table>${streamSpecs.row(p)}` +
       fsRow(p) +                       // map_score.js: the score, and its breakdown on hover or tap
       `<tr><td>${p.dq ? "Summer flow" : "NHD flow"}</td><td>${esc(p.dq || p.fl.replace(/^NHD /, ""))}</td></tr>` +
-      `<tr><td>Access</td><td>${esc(p.acc)}${(window.LBL || {}).acc_asof ? `<div class="dm">${esc(window.LBL.acc_asof)}</div>` : ""}</td></tr>` +
+      `<tr><td>Access</td><td>${esc(p.acc)}${(window.LBL || {}).acc_asof && p.shut == null ? `<div class="dm">${esc(window.LBL.acc_asof)}</div>` : ""}</td></tr>` +
       (window.routeRow ? routeRow(p) : "") +     // map_routes.js: the route's miles, filled in as it is drawn
       (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
       (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +

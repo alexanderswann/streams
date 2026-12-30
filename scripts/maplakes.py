@@ -27,6 +27,7 @@ KIND = {"Alpine Lakes": "alpine lake (Game & Fish class)", "Lowland Lakes": "low
         "Lowland Reservoirs": "lowland reservoir (Game & Fish class)", "Trout Farm Ponds": "trout farm pond",
         "Unsuitable Standing Waters": "standing water Game & Fish rates unsuitable for fish"}
 from lakedata import SALMONIDS as SCI     # the trout family's names, as the popups say them
+import closedwaters  # land closed to entry
 import lakeaccess    # may you go there: access points on its shore, closed areas, water supply
 import lakedepth     # a lake's depth, and what the number is
 import lakesurveys   # what a lake's records come to: the headline, and whose survey a survey was
@@ -342,7 +343,7 @@ def load(done):
     lk["depth_report"] = lakedepth.reports(lk)
     pk, nid = f"{SHARED}/parking_trailheads.gpkg", f"{MAP_OUT}/context/nid_dams.gpkg"
     lk["shore_access"] = lakeaccess.shore(lk, gpd.read_file(pk) if os.path.exists(pk) else None)
-    lk["closed"] = lakeaccess.closed(lk)
+    lk["closed"] = lakeaccess.closed(lk, closedwaters.areas(lk.crs, f"{SHARED}/netcache"))
     lk["supply"] = lakeaccess.supply(lk, gpd.read_file(nid) if os.path.exists(nid) else None)
     pt = lk.geometry.representative_point().to_crs(4326)
     lk["lat"], lk["lon"] = pt.y.round(6).values, pt.x.round(6).values
@@ -478,7 +479,7 @@ def popup(r, approach, profile=None):
              + (f"<br><span class='warn'>{hesc(lakesurveys.FROGS)}</span>" if getattr(r, "frogs", False) is True else "")),
             ("Depth", hesc(lakedepth.say(r))),
             ("Water", hesc("; ".join(conn) if conn else r.connection)),
-            ("Access", f"<span class='warn'>closed to the public: {hesc(shut['words'])}</span>" if shut else hesc(acc)),
+            ("Access", f"<span class='warn'>{hesc(shut['t'][0].lower() + shut['t'][1:])}</span>" if shut else hesc(acc)),
             *([("On site", hesc(site))] if site and not shut else []),
             *([("Rules", hesc("; ".join(x for x in (getattr(r, "designation", None), getattr(r, "rules", None)) if isinstance(x, str))))]
               if isinstance(getattr(r, "designation", None), str) or isinstance(getattr(r, "rules", None), str) else []),
@@ -505,9 +506,9 @@ def popup(r, approach, profile=None):
             + "".join(f" · <a href='{hesc(u)}' target='_blank'>Agency page ↗</a>"
                       for u in (str(getattr(r, "links", "") or "").split("; ")[:2]) if u.startswith("http"))
             + "".join(f" · <a href='{hesc(d['url'])}' target='_blank'>Depth source ↗</a>" for d in [lakedepth.report(r)] if d)
-            + (f" · <a href='{hesc(shut['url'])}' target='_blank'>Why it is closed ↗</a>" if shut else "") + "</div>")
+            + (f" · <a href='{hesc(shut['u'])}' target='_blank'>Why it is closed ↗</a>" if shut else "") + "</div>")
     tip = f"{nm} · {_size(r.ha)} · {short}" + (
-        " · closed to the public" if shut else f" · {r.approach_min:.0f} min in" if pd.notna(r.approach_min) else "")
+        f" · {shut['t'].split(':')[0].lower()}" if shut else f" · {r.approach_min:.0f} min in" if pd.notna(r.approach_min) else "")
     return cls, html, tip, short
 
 
@@ -576,7 +577,7 @@ def add(m, X3D, done, approach, profile=None):
             X3D["lake_depth"] = dj
     # table and GPX
     tab = lk.assign(acres=(lk.ha * 2.47105).round(1), depth=[lakedepth.say(r) for r in lk.itertuples()],
-                    shut=[c["words"] if isinstance(c, dict) else None for c in lk.closed], on_site=[lakeaccess.on_site(r) for r in lk.itertuples()])
+                    shut=[c["t"] if isinstance(c, dict) else None for c in lk.closed], on_site=[lakeaccess.on_site(r) for r in lk.itertuples()])
     keep = ["lid", "name", "agency_name", "lake_type", "ftype", "ha", "acres", "elev_m", "elev_src", "depth", "depth_max_m",
             "depth_mean_m", "depth_src", "depth_note", "survey", "game_fish", "common_fish", "fish", "n_records", "conflict", "outlet_name",
             "inlet_names", "connection", "drainage", "fork", "approach_min", "bike_min", "walk_min", "route_km",

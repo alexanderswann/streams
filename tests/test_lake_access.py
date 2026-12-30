@@ -33,12 +33,10 @@ assert got[0] == [("boat ramp", "Black Bear", "NCWRC")] and got[1] == [("boat ra
 assert got[2] == [] and got[3] == [("walk-in access", "Shore by the ramp", "WDFW"), ("boat ramp", "Lacamas Lake Launch", "X")] and got[4] == [] and got[5] == [("hand launch", "Slab Creek", "X")]
 assert A.shore(lk, None) == [[]] * 6 and A.shore(lk, a[:0]) == [[]] * 6
 
-# ---- closed: by outline (well inside only) and by the land's name ----
-ll = lambda g: mapping(gpd.GeoSeries([g], crs=CRS).to_crs(4326).iloc[0])
-f = lambda g=None, **k: dict(type="Feature", properties=dict(place="P", words="w", src="s", url="u") | k, geometry=g)
-shut = A.closed(lk, [f(ll(box(4000, -1000, 11000, 1500).segmentize(100)), edge_ft=1000), f(unit="Asheville watershed", words="n")])
-assert [bool(x) for x in shut] == [False, True, True, False, True, False] and shut[4]["words"] == "n" and shut[1]["url"] == "u"
-assert A.closed(lk[:0], [f(unit="x")]) == []
+# ---- closed: the whole lake lies well inside the area (closedwaters.py; its own test: test_closed_waters.py) ----
+row_ = dict(place="P", t="Closed to the public: w", s="s", u="u")
+shut = A.closed(lk, [(row_, box(4000, -1000, 11000, 1500), 304.8)])
+assert [bool(x) for x in shut] == [False, True, True, False, False, False] and shut[1]["u"] == "u" and A.closed(lk[:0], [(row_, box(0, 0, 1, 1), 0)]) == []
 
 # ---- water supply: never where a dam of the lake is for recreation too ----
 d = gpd.GeoDataFrame({"PURPOSES": ["Water Supply", "Recreation, Water Supply", "Hydroelectric, Water Supply", "Recreation", None]},
@@ -58,16 +56,14 @@ assert A.land(r(supply=True), "Forest Service: Tahoe National Forest")[1] == "" 
 assert A.land(r(supply=True), "PAD-US land, manager unknown")[1] == A.CHECK
 assert A.land(r(land_access="restricted"), "X") == ("X", "public access restricted") and A.land(r(land_access="closed"), "X")[1] == "public access closed"
 assert "official public access" in A.land(r(land_access="closed", shore_access=ramp), "X")[1]
-no = dict(place="P", words="the P is a city's drinking water", src="s", url="https://x")
+no = dict(place="P", t="Closed to the public: the P is a city's drinking water", s="s", u="https://x")
 assert A.land(r(closed=no, shore_access=ramp, supply=True), "Forest Service") == ("Forest Service", "closed to the public")
+assert A.land(r(closed=dict(no, t="Listed as closed to the public: Beale")), "X")[1] == "listed as closed to the public"
 
-# ---- the table: each row says what, whose words and where ----
-t = json.load(open(A.TABLE, encoding="utf-8"))["features"]
-for x in t:
-    p = x["properties"]
-    assert p["place"] and p["words"] and p["src"] and p["url"].startswith("https://") and p["read"] and p["states"] and (x["geometry"] or p["unit"]), p
+# ---- the table's Bull Run ----
+import closedwaters
 bull = gpd.GeoDataFrame({"name": ["Bull Run Lake", "Lost Lake", "Trillium Lake"]}, geometry=gpd.points_from_xy([-121.829, -121.824, -121.740], [45.454, 45.489, 45.268]).buffer(1e-3), crs=4326).to_crs(CRS)
-assert [bool(x) for x in A.closed(bull, t)] == [True, False, False]       # Lost Lake, a mile outside, is open
+assert [bool(x) for x in A.closed(bull, closedwaters.areas(CRS))] == [True, False, False]       # Lost Lake, a mile outside, is open
 
 # ---- the whole card ----
 import maplakes
