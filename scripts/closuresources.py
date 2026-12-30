@@ -34,9 +34,9 @@ What the readers hold to:
     closure whose ends the notice names but that can't be found isn't drawn along the whole road.
 Every request goes through netfetch.py, one a source, with a pause between two of one host; the kept copy serves when a
 page can't be read. The outlines come from the agencies' own layers (each names its source, `of`)."""
-import datetime as dt, html, json, os, re, time
+import datetime as dt, html, io, json, os, re, time
 from html.parser import HTMLParser
-import numpy as np, shapely
+import numpy as np, pandas as pd, shapely
 from shapely.geometry import box, shape, LineString, Point
 import netfetch
 
@@ -202,7 +202,7 @@ def said_dates(text, posted):
         end = end if g[7] else _year(end, posted, True)
         start = _day(*g[:4], last=False)
         start = start if g[3] else max((start.replace(year=end.year - k) for k in (0, 1) if start.replace(year=end.year - k) < end), default=None)
-    m = re.search(rf"(?i)\b(?:effective|beginning|begins?|starting|starts?|since|as of|from|closed on|close on|will be closed .{{0,60}}? on|will close .{{0,60}}? on)\s+(?:on\s+)?(?:{_NUM}|{_WHEN})", t)
+    m = re.search(rf"(?i)\b(?:effective|beginning|begins?|starting|starts?|since|as of|from|closed on|close on|closing on|will be closed .{{0,60}}? on|will close .{{0,60}}? on)\s+(?:on\s+)?(?:{_NUM}|{_WHEN})", t)
     if start is None and m:
         g = m.groups()
         start = _num(g[:3], False) if g[0] else _day(*g[3:7], last=False) if (g[5] or g[6]) else None
@@ -254,7 +254,7 @@ _NOT = re.compile(r"(?i)\b(?:may|might|could|can|would|should) (?:\w+ )?(?:close
                   r"trailers?|rvs?|firewood|fuelwood|hunting|hunters?|camping|fishing|boating|dogs|drones|overnight|oversized?)\b|\b(?:clos\w+) (?:for|to) (?:firewood|camping|hunting)\b")
 _SHUT = re.compile(r"(?i)\b(?:is|are|be|been|remains?|stays?|being)\s+(?:(?:now|currently|temporarily|indefinitely|also|still|fully|completely|all|both|again|officially)\s+)*(?:gated and locked\b|closed\b|closing\b)|\bwill\s+(?:\w+\s+)?close\b|\bhas closed\b|\bhave closed\b")
 _HEAD = re.compile(r"(?i)\b(?:temporary |indefinite |seasonal |winter |full )*(?:closed|closure)\b")
-_ABBR = re.compile(r"\b(Rd|Dr|St|Mt|Ft|Hwy|Rte|Ave|Blvd|Ln|Pkwy|Jr|Sr|No|approx|vs|a\.m|p\.m|U\.S|" + "|".join(m.title() for m in _MON) + r"|Sept)\.(?=\s)")
+_ABBR = re.compile(r"\b(Rd|Dr|St|Mt|Ft|Hwy|Rte|Ave|Blvd|Ln|Pkwy|Jr|Sr|No|approx|vs|a\.m|p\.m|U\.S|[A-Z]\.[A-Z]|" + "|".join(m.title() for m in _MON) + r"|Sept)\.(?=\s)")
 
 
 def sentences(text):
@@ -349,6 +349,8 @@ def closures_in(text, posted, title=False):
         # "The following ... are in effect: X is closed"; "These side roads are closed ...: A and B Roads"
         subj = subj.rsplit(": ", 1)[-1] if not re.search(r"^\s*\w+ \d{1,2}, \d{4}\s*:", subj) else subj.split(": ", 1)[1]
         found = names(subj)
+        if not found and (o := re.match(r"\s+(the .+)", s[m.end():])) and re.search(r"(?i)\bha(?:s|ve) closed$", s[:m.end()]):
+            found = names(re.sub(r"\b(?:hiking |walking |biking )?(trails|roads)\b", lambda x: x.group(1).title(), o.group(1)).split(" in the ")[0])      # "has closed the A and B hiking trails"
         if not found and ":" in s[m.end():]:
             found = names(s[m.end():].split(":", 1)[1])
         where = lambda n: re.search(rf"(?i)\b(?:with|along|off|near|on|via|by|onto|at|toward|north of|south of|east of|west of) (?:the )?{re.escape(n)}", subj) and not re.search(r"(?i)\bbridge\b", subj)
@@ -837,6 +839,208 @@ def _seki(js, now):
 
 
 # ---------------------------------------------------------------- every source of a map
+# ---- West Virginia DOH: the Road and Bridge Closure Report ----
+# wv511.org's page links the state's list of closed roads and bridges by county, a PDF: name, route ("CO 0019 / 33" is County
+# Route 19/33), the day it closed, why, the day it is to open, a comment, mileposts. Tree cutting by day and closures by
+# night are left out. A milepost says a slip lies somewhere on the road and not where: the road's line has none, so such a
+# row isn't placed.
+WV511 = "https://wv511.org/emergencyClosures.aspx"
+_WV_COLS = ("Local Name", "Route", "Status", "Closed Date", "Event", "Open Date", "Comments")
+_WV_ROUTE = re.compile(r"\b([A-Z]{2,4}) (\d{4}) ?/ ?(\d{2})\b")
+
+
+def wv_links(text):
+    got = [(html.unescape(t), "https://wv511.org" + h) for t, h in re.findall(r'title="([^"]*(?:Closure|Bridge Report)[^"]*)"\s+href="(/wsvc/dfile/[^"]+\.pdf)"', text)]
+    if not got:
+        raise Changed("the page links no closure report")
+    return got
+
+
+def wv511(text, now, counties):
+    """The report's text, laid out as on its pages (columns are centred under their headings)."""
+    out, cols, county, cur, all_ = [], None, None, None, []
+    for ln in text.split("\n"):
+        if all(c in ln for c in _WV_COLS):
+            at = [(ln.index(c) + len(c) / 2, c) for c in _WV_COLS] + ([(ln.rindex(" MP ") + 2, "MP")] if " MP " in ln else [])
+            cols, cur = at, None
+            continue
+        parts = [(m.start(), m.end(), m.group(0).strip()) for m in re.finditer(r"\S+(?: \S+)*", ln)]
+        if not cols or not parts:
+            continue
+        if len(parts) == 1 and parts[0][2] in _WV_COUNTIES and parts[0][0] > cols[1][0] - 12:
+            county, cur = parts[0][2], None
+            continue
+        if m := _WV_ROUTE.search(ln):
+            cur = {c: [] for _, c in cols}
+            all_.append((county, m.groups(), cur))
+        if cur is None:
+            continue
+        for a, b, t in parts:
+            if a < cols[0][0] - 14 and re.fullmatch(r"(?:Road and|Emergency|Road|and|Bridge|Closure|Report|Flood)(?: \w+)?", t):
+                continue                                    # (the report's name, down the left side)
+            c = min(cols, key=lambda x: abs(x[0] - (a + b) / 2))[1]
+            cur[c].append(t)
+    if cols is None:
+        raise Changed("the report has other columns")
+    for county, (sys_, n, sub), c in all_:
+        c = {k: re.sub(r"(?<=[A-Z])- (?=\d)", "-", squeeze(" ".join(v))) for k, v in c.items()}
+        why = f"{c['Event']}. {c['Comments']}".strip(". ")
+        d = {k: dt.datetime.strptime(m.group(0), "%m/%d/%Y") if (m := re.search(r"\d{1,2}/\d{1,2}/\d{4}", c[k])) else None for k in ("Closed Date", "Open Date")}
+        if "Active" not in c["Status"] or county not in counties or re.search(r"(?i)\bnight|tree (?:canopy|cutting|trimming)|\bone lane\b|\blane closures?\b", why):
+            continue
+        num = f"{int(n)}/{int(sub)}" if int(sub) else str(int(n))
+        ref = {"CO": f"CR {num}", "WV": f"WV {num}", "US": f"US {num}"}.get(sys_)
+        name = re.sub(r"(?i)\s*(?:@|\bMP\b|\bnear\b|-).*$", "", c["Local Name"]).strip()
+        lim, rest = limits(c["Local Name"])
+        name = squeeze(re.sub(r"[()]", " ", rest)) if lim else name
+        add(out, "West Virginia DOH", WV511, now, dict(dict(road=name or ref, name=name or ref, also=[ref] if ref else [], start=d["Closed Date"], end=d["Open Date"] and d["Open Date"].replace(hour=23, minute=59),
+            reason=f"{c['Local Name']}, {county} County: closed, {why}", spot="bridge" if re.search(r"(?i)\bbridge\b", name) else None, part=bool(c.get("MP")) and not lim), **lim), within=counties[county][1])
+    return out
+
+
+_WV_COUNTIES = set("""Barbour Berkeley Boone Braxton Brooke Cabell Calhoun Clay Doddridge Fayette Gilmer Grant Greenbrier Hampshire Hancock Hardy Harrison
+Jackson Jefferson Kanawha Lewis Lincoln Logan Marion Marshall Mason McDowell Mercer Mineral Mingo Monongalia Monroe Morgan Nicholas Ohio Pendleton Pleasants
+Pocahontas Preston Putnam Raleigh Randolph Ritchie Roane Summers Taylor Tucker Tyler Upshur Wayne Webster Wetzel Wirt Wood Wyoming""".split())
+
+
+def _pdf(url, what):
+    """A PDF's text, laid out as on its pages."""
+    import pypdf
+    def get():
+        r = netfetch.fetch("GET", url, tries=2, pause=10, headers=UA, timeout=60, ok=lambda r: r.ok and r.content[:5] == b"%PDF-")
+        return "\n".join(p.extract_text(extraction_mode="layout") for p in pypdf.PdfReader(io.BytesIO(r.content)).pages)
+    return netfetch.last_good(f"closures-{netfetch.key(what, None)}", get, what)
+
+
+# ---- WYDOT: the closures and advisories page ----
+# One table for the state: route, nearest town (both told once for the rows under them), "Between A and B", "Road Closed Due To
+# Seasonal Closure". Closed for the day's weather, wind or a crash is left out.
+WYOROAD = "https://www.wyoroad.info/highway/conditions/RoadClosures.html"
+WY_TOWNS = {"Jackson": (-110.762, 43.480, 45.0)}        # the nearest town WYDOT gives the roads of our map, and how far they run from it (Flagg Ranch)
+
+
+def wydot(text, now):
+    t = max(parse(text).tables, key=len, default=[])
+    if not t or [squeeze(x) for x in t[0]][:4] != ["Route", "Nearest Town", "Location", "Closure Reason"]:
+        raise Changed("the table of roads has other headings")
+    got, route, town = {}, None, None
+    for r in t[1:]:
+        r = [squeeze(x) for x in r]
+        if r and re.fullmatch(r"(?:I|US|WY) \d+\w*", r[0]):
+            route, r = r[0], r[1:]
+        if r and r[0].endswith("NWS Forecast"):
+            town, r = r[0].removesuffix("NWS Forecast").strip(), r[1:]
+        if len(r) < 2 or town not in WY_TOWNS or not re.match(r"(?i)road closed", r[1]) or not re.search(r"(?i)seasonal|slide|wash|bridge|construction|repair|flood damage|sinkhole", r[1]):
+            continue
+        got.setdefault((r[0], r[1], town), []).append(route)
+    out = []
+    for (where, why, town), refs in got.items():
+        m = re.search(r"(?i)between (?:the )?(.+?) and (?:the )?(.+)$", where)
+        add(out, "WYDOT", WYOROAD, now, dict(road=refs[0], name=refs[0], also=refs[1:], frm=m and m[1], to=m and m[2], start=None, end=None, reason=f"{where}: {why}"), near=WY_TOWNS[town])
+    return out
+
+
+# ---- DelDOT: the traffic centre's advisories ----
+# A line of capitals and a point each. Taken: a road CLOSED BETWEEN two others for road work (or a bridge, a washout), with the day it
+# is to open or older than two days. A tree down, a crash, flooding and closed lanes are left out.
+DELDOT = "https://tmc.deldot.gov/json/advisory.json"
+DELDOT_PAGE = "https://deldot.gov/map/"
+
+
+def deldot(js, now):
+    out = []
+    ev = js["advisories"]
+    if ev and not all("where" in e and "timestampMS" in e for e in ev[:5]):
+        raise Changed("the advisories have other fields")
+    for e in ev:
+        t = squeeze(e["where"].get("location"))
+        m = re.search(r"^(.+?)(?: (?:NORTHBOUND|SOUTHBOUND|EASTBOUND|WESTBOUND)(?:/\w+)?)?(?: IS)? CLOSED(?: IN BOTH DIRECTIONS)?(?: FOR ROAD WORK)? BETWEEN (.+?) AND (.+?)(?: DUE TO| FOR | UNTIL |\.|$)", t) \
+            or re.search(r"^(.+?) BETWEEN (.+?) AND (.+?):? (?:ROAD )?CLOSED\b", t)
+        if not m or re.search(r"\b(?:LANES?|SHOULDER|RAMP|TURN|INTERMITTENT|TREE|CRASH|FLOOD\w*|WIRES?|POLE)\b", t) or not re.search(r"WORK|BRIDGE|CONSTRUCTION|SINKHOLE|WASH|REPLACE|REPAIR", t):
+            continue
+        said = squeeze(f"{t}. {e.get('impact') or ''}")
+        start = dt.datetime.fromtimestamp(int(e["timestampMS"]) / 1000)
+        end = said_dates(re.sub(r"(?i)\buntil (?:mon|tue|wed|thu|fri|sat|sun)\w*,? ", "until ", said).lower(), now)[1]
+        if end is None and now - start < HOURS:
+            continue
+        cap = lambda x: re.sub(r"[A-Za-z][A-Za-z']*", lambda w: w[0] if re.fullmatch(r"DE|US|SR", w[0]) else w[0].capitalize(), x).strip()
+        n = cap(re.sub(r" (?:NORTHBOUND|SOUTHBOUND|EASTBOUND|WESTBOUND)(?:/\w+)?$| \([^)]*\)", "", m[1]))
+        add(out, "DelDOT", DELDOT_PAGE, now, dict(road=n, name=n, also=[cap(x) for x in re.findall(r"\(([^)]*)\)", m[1])], frm=cap(m[2]), to=cap(m[3]), start=start, end=end, reason=said),
+            near=(float(e["where"]["lon"]), float(e["where"]["lat"]), 4.0))
+    return out
+
+
+# ---- Maryland's road closure service (counties' own entries) ----
+# Cecil and Harford counties' roads on our Pennsylvania map. An end decades off is a stand-in: such an entry says nothing of today.
+MD_ROADS = "https://mdgeodata.md.gov/appdata/rest/services/SHA_RoadClosure/RoadClosurePublic/MapServer/0/query"
+
+
+def maryland(js, now):
+    out = []
+    for f in js["features"]:
+        a = f["attributes"]
+        if "ClosureTyp" not in a:
+            raise Changed("the entries have other fields")
+        day = lambda k: dt.datetime.fromtimestamp(a[k] / 1000) if a.get(k) else None
+        st, en, why = day("ClosureSta"), day("ClosureEnd"), squeeze(a.get("Comments"))
+        if squeeze(a["ClosureTyp"]).lower() != "closed" or not a.get("Pub") or a.get("TestRec") or en is None or st is None or en - st > dt.timedelta(1100) \
+                or any(a.get(k) for k in ("Weather", "Accident", "Trees", "Water", "Ice", "Snow", "Parade", "Fire", "Wire", "Debris", "Hazmat")):
+            continue
+        n = squeeze(a["RoadName"]).title()
+        cut = lambda k: squeeze(str(a.get(k) or "").split(",")[0]).title() or None
+        add(out, "Maryland DOT", "https://chart.maryland.gov/", now, dict(road=n, name=n, frm=cut("CrossSt1") if cut("CrossSt2") else None, to=cut("CrossSt2") if cut("CrossSt1") else None, start=st, end=en,
+            reason=f"{n}: closed, {why or 'no reason given'}"), near=(float(a["Long"]), float(a["Lat"]), 4.0))
+    return out
+
+
+# ---- Tennessee's state parks: the trails they call closed ----
+TDEC = "https://services5.arcgis.com/bPacKTm9cauMXVfn/arcgis/rest/services/TDEC_Trail_Closures_Public/FeatureServer/0/query"
+
+
+def tdec(js, now):
+    out = []
+    for f in js["features"]:
+        p = f["properties"]
+        if "TRSTAT" not in p:
+            raise Changed("the trails have other fields")
+        n = squeeze(p.get("TR_NAME")) or squeeze(p.get("SEGMNT_NAM"))
+        if n and f.get("geometry") and re.match(r"(?i)(?:temporarily |permanently )?closed", squeeze(p["TRSTAT"])):
+            d = dt.datetime.fromtimestamp(p["EditDate"] / 1000) if p.get("EditDate") else None
+            add(out, "Tennessee State Parks", "https://tnstateparks.com/", now, dict(road=n, name=n, start=None, end=None, reason=f"{n}: {squeeze(p['TRSTAT']).lower()}" + (f" (the park's entry of {d:%B %-d, %Y})" if d else "")),
+                severity="trail closure", line=shape(f["geometry"]))
+    return out
+
+
+# ---- South Carolina DNR: Jocassee Gorges ----
+# The property's page is kept as an ArcGIS item: its cards, of which only those shown to everyone count (a card "CLOSED Until Further
+# Notice" waits there for the staff's groups).
+JOCASSEE = "https://www.arcgis.com/sharing/rest/content/items/244a7849c8f84d59a31b046ad40e9a8a/data"
+JOCASSEE_PAGE = "https://jocassee-gorges-scdnr.hub.arcgis.com/"
+
+
+def jocassee(js, now, home):
+    def cards(o):
+        if isinstance(o, dict):
+            if (o.get("visibility") or {}).get("access", "default") not in ("default", "public"):
+                return
+            if isinstance(o.get("markdown"), str):
+                yield o["markdown"]
+            for v in o.values():
+                yield from cards(v)
+        elif isinstance(o, list):
+            for v in o:
+                yield from cards(v)
+    texts = [squeeze(re.sub(r"<[^>]+>", " ", html.unescape(html.unescape(c)))) for c in cards(js["values"])]
+    if not any("Jocassee" in t for t in texts):
+        raise Changed("the page has no text")
+    out = []
+    for t in (t for t in texts if re.search(r"(?i)alerts? in effect", t)):
+        for k, s in notice("", re.sub(r"^.*?ALERTS? IN EFFECT[\s_*\u200b]*|[^\x00-\u2fff]", "", t), now):
+            why = next((x for x in sentences(t) if re.search(r"(?i)\bdue to\b", x) and _SHUT.search(x)), "")
+            add(out, "South Carolina DNR", JOCASSEE_PAGE, now, dict(k, reason=f"{s} {why}" if why and why not in s else s), within=home)
+    return out
+
+
 def _read(what, fn):
     """fn()'s rows; [] with a NOTE when the source can't be read or no longer looks as it did."""
     try:
@@ -884,9 +1088,25 @@ def rows(states, bbox, now):
         for park, url in CT_PARKS.items():
             line = _read(f"CT DEEP's line of {park}", lambda: [_ct_line(park)])
             out += _read(f"CT DEEP, {park}", lambda: ct_park(page(url, "CT DEEP"), park, url, now, line[0] if line else None))
+    if "WV" in st and (cs := homes("wv_county", bbox)):
+        for title, url in _read("West Virginia DOH", lambda: wv_links(page(WV511, "West Virginia DOH"))):
+            out += _read(f"West Virginia DOH, {title}", lambda: wv511(_pdf(url, f"West Virginia DOH, {title}"), now, cs))
+    if "WY" in st:
+        out += _read("WYDOT", lambda: wydot(page(WYOROAD, "WYDOT"), now))
+    if "DE" in st:
+        out += _read("DelDOT", lambda: deldot(data(DELDOT, "DelDOT", "advisories"), now))
+    if "MD" in st:
+        out += _read("Maryland DOT", lambda: maryland(data(MD_ROADS, "Maryland DOT", "features", dict(where="ClosureEnd > CURRENT_TIMESTAMP", geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
+                     spatialRel="esriSpatialRelIntersects", returnGeometry="false", f="json", outFields="RoadName,ClosureTyp,Comments,ClosureSta,ClosureEnd,Weather,Accident,Trees,Water,Ice,Snow,Parade,Fire,Wire,Debris,Hazmat,Pub,TestRec,CrossSt1,CrossSt2,Lat,Long")), now))
+    if "TN" in st:
+        out += _read("Tennessee State Parks", lambda: tdec(data(TDEC, "Tennessee State Parks", "features", dict(where="TRSTAT LIKE '%Closed%'", geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
+                     spatialRel="esriSpatialRelIntersects", outFields="TR_NAME,SEGMNT_NAM,TRSTAT,EditDate", outSR=4326, f="geojson", geometryPrecision=6)), now))
+    if "SC" in st and (pr := homes("sc_property", bbox)):
+        out += _read("South Carolina DNR", lambda: jocassee(data(JOCASSEE, "South Carolina DNR", "values", dict(f="json")), now, pr["JOCASSEE"][1]))
     forest_paths(out, bbox)
     b = box(*bbox)
-    return [r for r in out if (g := r["line"] if r["line"] is not None else r["within"]) is None or g.intersects(b)]
+    where = lambda r: r["line"] if r["line"] is not None else r["within"] if r["within"] is not None else Point(r["near"][:2]).buffer(r["near"][2] / 60) if r["near"] is not None else None
+    return [r for r in out if (g := where(r)) is None or g.intersects(b)]
 
 
 _GEO = dict(where="IsVisible='Yes' AND IsPublic='Yes'", outFields="MapLabel,Notes,IsVisible,IsPublic,GDB_To_Date", outSR=4326, f="geojson", geometryPrecision=6)
@@ -943,7 +1163,7 @@ def forest_paths(out, bbox):
             for n in [r["name"], *r["also"]]:
                 if (x := number(n)) and x[0] == "fs":
                     want.setdefault(f"id='{x[1]}'", []).append(r)
-            if r["near"] is not None and r["ends"] is None:
+            if r["source"] in PARKS.values() and r["near"] is not None and r["ends"] is None:
                 want.setdefault("UPPER(name)='{}'".format(r["name"].upper().replace("'", "''")), []).append(r)
     if not want:
         return
@@ -986,9 +1206,12 @@ def words(name):
     return (tuple(t[:m.start()].split()), m[1].lower()) if m else (tuple(t.split()), "")
 
 
+_STATES = "ca|or|wa|wy|id|vt|ny|nh|ct|ma|pa|nj|de|md|va|wv|nc|tn|sc|ga"
+
+
 def number(name):
     """The number of a numbered road ("Highway 180", "FSR 18", "Road 995E") with what it is: ("fs" or "", "180")."""
-    m = re.fullmatch(r"(?i)(forest service road|forest road|fs road|fsr|fr|nfsr|road|state route|state highway|highway|hwy|route|rte|county road|cr|sr|us|or|ca|ss)[\s#-]*(\d+\w*)", squeeze(name).strip(" ."))
+    m = re.fullmatch(rf"(?i)(forest service road|forest road|fs road|fsr|fr|nfsr|road|state route|state highway|highway|hwy|route|rte|county road|cr|sr|us|ss|{_STATES})[\s#-]*(\d+\w*(?:/\d+)?)", squeeze(name).strip(" ."))
     if not m:
         return None
     k = m[1].lower()
@@ -1022,8 +1245,10 @@ def _match(cand, name, small, ends=False):
     if num:
         kind, n = num
         hit = np.zeros(len(cand), bool)
-        if kind != "county" and "ref" in cand:
-            pat = r"\bN?FS?R?\s*0*{}\b" if kind == "fs" else r"(?:^|;)\s*(?!CR|NF|FS|FR)[A-Z]+[ -]?0*{}(?![\w])"
+        if "ref" in cand:
+            sys_ = re.match(rf"(?i)(us|{_STATES})[\s-]*\d", squeeze(name))       # (US 89 isn't WY 89; "Highway 180" may be either)
+            sys_ = sys_[1].upper() if sys_ else "(?!CR|NF|FS|FR)[A-Z]+"
+            pat = r"\bN?FS?R?\s*0*{}\b" if kind == "fs" else r"(?:^|;)\s*C[RO]\s*0*{}(?![\w/])" if kind == "county" else r"(?:^|;)\s*" + sys_ + r"[ -]?0*{}(?![\w])"
             hit |= cand["ref"].fillna("").astype(str).str.upper().str.contains(pat.format(re.escape(n))).to_numpy()
         if kind == "fs" and "fs_id" in cand:
             hit |= cand["fs_id"].fillna("").astype(str).str.upper().str.lstrip("0").eq(n).to_numpy()
@@ -1056,11 +1281,12 @@ FAR = 1500.0                   # m: a place a notice names lies this near its ro
 PATHS = {"path", "footway", "cycleway", "bridleway", "steps"}
 
 
-def place(row, roads, places=None):
+def place(row, roads, places=None, more=None):
     """The closed part of the row's road, in the roads' CRS, or None: not found, or its ends not. `roads`: name, highway,
-    geometry in a metric CRS; its columns ref, fs_id and bridge are used where it has them (02e's access_roads.gpkg has the
-    first two: numbers are found by them only). places: named points (name, geometry) in the same CRS, for ends that aren't
-    roads ("Meadow Valley"). A closure at one point ("at the intersection with ...") comes back as a Point."""
+    geometry in a metric CRS; its columns ref, fs_id and bridge are used where it has them. places: named points (name,
+    geometry) in the same CRS, for ends that aren't roads ("Meadow Valley"). more: a second set of roads, tried where the
+    first doesn't have the road: osm_roads.gpkg has every road by name and no number, 02e's access_roads.gpkg the numbers
+    and only some of the roads. A closure at one point ("at the intersection with ...") comes back as a Point."""
     import geopandas as gpd
     crs = roads.crs
     project = lambda g: gpd.GeoSeries([g], crs=4326).to_crs(crs).iloc[0]
@@ -1078,22 +1304,29 @@ def place(row, roads, places=None):
         home, small = project(Point(lon, lat)).buffer(mi * 1609.344), True
     if home is None:
         return None
-    near = roads[roads.intersects(home)]
+    cut = bool(row.get("frm") or row.get("ends"))
     trail = row.get("severity") == "trail closure"
-    cand = near if trail else near[~near["highway"].isin(PATHS)]
-    # by its name, then by the other names the notice gives it, until one can be laid
-    for n in [row["name"], *row.get("also", [])]:
-        for hit in _match(cand, n, small, bool(row.get("frm") or row.get("ends"))):
-            g = _lay(row, hit, near, places, home, project)
-            if g is not None and not g.is_empty:
-                return g
-    if row.get("path") is not None:
-        g = _lay(row, gpd.GeoDataFrame({"name": [row["name"]]}, geometry=[project(row["path"])], crs=crs), near, places, home, project)
-        return g if g is not None and not g.is_empty else None
-    return None
+    ask = [row["name"], *row.get("also", [])]
+    sets = [r[r.intersects(home)] for r in (roads, more) if r is not None]
+    cands = [n if trail else n[~n["highway"].isin(PATHS)] for n in sets]
+    if len(cands) == 2 and cut:                 # a number's names, from the set that has the numbers
+        ask += sorted({x for n in ask if number(n) for hit in _match(cands[1], n, small)[:1] for x in hit["name"].dropna()})
+    cross = gpd.GeoDataFrame(pd.concat([x[["name", "highway", "geometry"]] for x in sets], ignore_index=True), crs=crs)
+    # by its name, then by the other names the notice gives it, until one can be laid; from the set that has more of it
+    def first(near, cand):
+        for n in ask:
+            for hit in _match(cand, n, small, cut):
+                g = _lay(row, hit, near, cross, places, home, project)
+                if g is not None and not g.is_empty:
+                    return g
+    got = [g for g in (first(near, cand) for near, cand in zip(sets, cands)) if g is not None]
+    if not got and row.get("path") is not None:
+        g = _lay(row, gpd.GeoDataFrame({"name": [row["name"]], "highway": ["unclassified"]}, geometry=[project(row["path"])], crs=crs), sets[0], cross, places, home, project)
+        got = [g] if g is not None and not g.is_empty else []
+    return max(got, key=lambda g: g.length, default=None)
 
 
-def _lay(row, hit, near, places, home, project):
+def _lay(row, hit, near, cross, places, home, project):
     """The closed part of these road lines, by the row's ends."""
     if row.get("spot") == "bridge":
         b = hit[hit["bridge"].fillna("no").astype(str).ne("no")] if "bridge" in hit else hit.iloc[0:0]
@@ -1106,7 +1339,7 @@ def _lay(row, hit, near, places, home, project):
             q = shapely.shortest_line(road, a).coords[0]
             return Point(q) if a.distance(road) < 300 else None
         return _between(lines_, road, a, b, near)
-    frm, to = (_anchor(row.get(k), road, near, hit, places, home) for k in ("frm", "to"))
+    frm, to = (_anchor(row.get(k), road, cross, set(hit["name"]) | {row["name"]}, places, home) for k in ("frm", "to"))
     if not row.get("frm") and not row.get("to"):
         return _lines(road.intersection(home))
     if row.get("at"):
@@ -1117,9 +1350,19 @@ def _lay(row, hit, near, places, home, project):
         return _lines(road.intersection(home))
     if frm is not None and (row.get("side") or row.get("beyond")):
         return _side(lines_, frm, row.get("side"), near, hit, home)
+    if frm is not None and not row.get("to") and _ends_at(lines_, frm):
+        return _lines(road.intersection(home))      # "closed beginning at the intersection of ...": the road starts there
     if frm is not None and re.search(r"(?i)\b(?:end of (?:the )?road|road'?s? end|county line|park boundary|forest boundary)\b", str(row.get("to") or "")):
         return _side(lines_, frm, None, near, hit, home)
     return None
+
+
+def _ends_at(lines_, at):
+    """Does the road start (or end) at this point, and not run on past it?"""
+    G, _ = _graph(_with(lines_, at), None)
+    k = min(G.nodes, key=lambda n: np.hypot(n[0] - at.x, n[1] - at.y), default=None)
+    return k is not None and np.hypot(k[0] - at.x, k[1] - at.y) < SNAP and (G.degree[k] == 1 or
+        any(G.degree[n] == 1 and np.hypot(n[0] - at.x, n[1] - at.y) < SNAP for n in G.nodes))
 
 
 def _lines(g):
@@ -1127,13 +1370,16 @@ def _lines(g):
     return shapely.line_merge(shapely.multilinestrings(p)) if p else None
 
 
-def _anchor(name, road, near, hit, places, home):
+def _anchor(name, road, cross, own, places, home):
     """The point of `road` where the named cross road meets it, or the nearest to a named place; None."""
     if not name:
         return None
     t = re.sub(r"(?i)\b(?:the|intersection|junction|of|with)\b", " ", str(name)) if re.match(r"(?i)(?:the )?(?:intersection|junction)", str(name)) else str(name)
-    other = near.drop(index=hit.index, errors="ignore")
-    for x in _match(other, squeeze(t), True):
+    trail = re.search(r"(?i)\s+trail\s?head$", t)       # ("the Half Mile Trail trailhead": where that trail leaves the road)
+    t = t[:trail.start()] if trail else t
+    other = cross[~cross["name"].isin(own)]
+    other = other[other["highway"].isin(PATHS | {"track"})] if trail else other
+    for x in _match(other, squeeze(t), True) or (_match(other, squeeze(t) + " Trail", True) if trail else []):
         x = x[x.distance(road) <= SNAP]
         if len(x):
             pts = [Point(shapely.shortest_line(road, g).coords[0]) for g in x.geometry]
