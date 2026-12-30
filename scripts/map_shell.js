@@ -736,18 +736,22 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     (p.pf || "").split(",").forEach(t => { if (t) q[t[0]] = t.slice(1); });
     const none = q.x ? `a ${q.x} survey found none` : "", up = s => s.replace(/^./, m => m.toUpperCase());
     if (q.f) return {good: true, t: `Trout proven here: ${join(q.f.slice(4)) || "trout"}, ${q.f.slice(0, 4)} survey` + (none ? `; ${none}` : "") + ("k" in q ? "; also stocked" : "")};
+    // trout DNA in the water, with no fish in hand since: said as that. A test or a search that found none of a kind lists nothing
+    if (q.d) return {t: `Trout DNA in the water: ${join(q.d.slice(4)) || "trout"}, ${q.d.slice(0, 4)}` + (none ? `; ${none}` : "") + ("w" in q || "m" in q ? `; listed as ${"w" in q ? "wild " : ""}trout water` : "") + ("k" in q ? "; also stocked" : "")};
+    const kinds = s => [...s.slice(4)].length ? join(s.slice(4)) : "trout";
+    const less = q.t ? `a ${q.t.slice(0, 4)} DNA test found no ${kinds(q.t)}` : q.l ? `a ${q.l.slice(0, 4)} search found no ${kinds(q.l)}` : "";
     if ("w" in q || "m" in q) return {t: `Listed as ${"w" in q ? "wild " : ""}trout water` +
-      (none ? `, but ${none}` : "k" in q ? ` and stocked${yr(q.k)}` : "i" in q ? `; trout seen here${q.i ? " in " + q.i : ""}` : "; no survey here yet")};
+      (none ? `, but ${none}` : "k" in q ? ` and stocked${yr(q.k)}` : "i" in q ? `; trout seen here${q.i ? " in " + q.i : ""}` : less ? `; ${less}` : "; no survey here yet")};
     if ("k" in q) return {t: `Stocked with trout${yr(q.k)}` + (none ? `; ${none}` : "i" in q ? "; trout also seen here" : "")};
     if (none) return {t: `A ${q.x} survey found no trout here` + ("i" in q ? `; trout seen here${q.i ? " in " + q.i : ""}` : "")};
     if ("i" in q) return {t: `Trout seen here${q.i ? " in " + q.i : ""}; no survey yet`};
     // a species record that isn't in the trout records, else the nearest record along the same water
     const own = [...(p.sp || "").matchAll(/([A-Z])(\d{4})/g)];
-    if (own.length) { const y = own.map(m => m[2]).sort().pop(); return {t: `${up(join(own.map(m => m[1])))} recorded here in ${y}; no survey yet`}; }
+    if (own.length) { const y = own.map(m => m[2]).sort().pop(); return {t: `${up(join(own.map(m => m[1])))} recorded here in ${y}; ${less || "no survey yet"}`}; }
     const near = (p.spn || "").split(",").map(t => /^([A-Z]):\d+:([ud])(\d+)$/.exec(t)).filter(Boolean).sort((a, b) => a[3] - b[3]);
     if (near.length) { const [, , w, d] = near[0], cs = near.filter(m => m[2] === w && m[3] === d).map(m => m[1]);
-      return {t: `No survey here yet; ${join(cs)} found ${d} mi ${w === "u" ? "upstream" : "downstream"}`}; }
-    return {t: "No survey here yet (many creeks have none)"};
+      return {t: `${less ? up(less) : "No survey here yet"}; ${join(cs)} found ${d} mi ${w === "u" ? "upstream" : "downstream"}`}; }
+    return {t: less ? up(less) : "No survey here yet (many creeks have none)"};
   }
   // whose land: [the line's words, the warning by Directions ("": none)]. Where the map has the public access lists
   // (map_public.js), their word stands (v: publicCard's), never the banks' alone: private land can be open by agreement
