@@ -83,6 +83,8 @@ assert N.no_swim_name("Non Swimmer Area") and N.no_swim_name("no-swim zone") and
 one = lambda **p: {"falls": {"features": [{"properties": p, "geometry": {"coordinates": [-83, 35]}}]}}
 assert mapsearch.falls(one(name="Falls, unnamed", kind="waterfall")) == [] and len(mapsearch.falls(one(name="Drift Falls", kind="waterfall"))) == 1          # nobody looks for "unnamed"
 
+assert 'fallnotes.name_of(n_, s_)[0]' in page("12_profiles.py")          # the creek profiles too
+
 # ---- places and falls that are gone ----
 assert N.rough_note("Point: Google Maps listing ((10); the water is very cold), looked up by hand 2026-11-30; approximate. Nearest NHD stream line") and N.rough_note("Point: VRC site map (approximate).") and not N.rough_note("combined drop of approximately 100 ft") and not N.rough_note(None)
 assert "under water" in N.gone("(World Waterfall Database, Inundated)", "Bull Falls")[0] and "historical" in N.gone(None, "Cascades (historical)")[0] and N.gone("(World Waterfall Database, Confirmed)", "Bull Falls") is None
