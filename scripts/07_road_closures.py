@@ -71,7 +71,7 @@ UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
 # Every time here is on the area's own clock, whichever machine builds the map: a feed's moment (epoch or ISO), "now" and
 # the fetch stamp all go through the process's time zone. Until 2026-12-24 that was the build machine's, so North
 # Carolina's and Virginia's road work, built on Pacific clocks, read 5:00 to 14:00 for 8:00 to 17:00.
-import accesspoints, troutcal, closuretable, caltransheld
+import accesspoints, troutcal, closuretable, caltransheld, roadclosures
 from closuretable import iso
 _w, _s, _e, _n = accesspoints.area_bounds()
 os.environ["TZ"] = troutcal.zone_of(accesspoints.area_states(), (_w + _e) / 2, (_s + _n) / 2)
@@ -729,13 +729,11 @@ if has("grsm_roads"):     # Great Smoky Mountains NP: its alerts (closures by ro
         for a in alerts if isinstance(alerts, list) else []:
             if not (a.get("road_closure_name") or a.get("road_closure_road_names")) or str(a.get("is_active")) != "1":
                 continue
-            text = " ".join(str(a.get(k) or "") for k in ("title", "description", "road_closure_road_names",
-                                                         "road_closure_description"))
-            for nm in sorted({re.sub(r"\s+(?:North|South)$", "", n) for n in park}):
-                k = _roadkey(nm)
-                if k and nm not in done and re.search(k, text, re.I) and (g := geom_of(nm)) is not None:
+            words = [a.get(k) for k in ("title", "description", "road_closure_road_names", "road_closure_description")]
+            for nm, why in roadclosures.notice(words, {re.sub(r"\s+(?:North|South)$", "", n) for n in park}, _roadkey):
+                if nm not in done and (g := geom_of(nm)) is not None:
                     done.add(nm)
-                    add("Great Smoky Mountains NP", nm, "full closure", txt(a.get("title"), a.get("road_closure_description")),
+                    add("Great Smoky Mountains NP", nm, "full closure", why,
                         when(a.get("road_closure_start_date")), when(a.get("road_closure_end_date")), g, always=True)
         # the seasonal roads table: "4/1-11/29" -> closed outside those dates (this year's); "TBD", "Year-round" -> nothing
         html = get_text("https://www.nps.gov/grsm/planyourvisit/seasonalroads.htm", "Great Smoky Mountains NP")

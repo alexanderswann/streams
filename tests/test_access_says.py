@@ -135,6 +135,14 @@ t = roadclosures.tell(cl)
 assert t.road.tolist() == ["Little Greenbrier Road", "Rich Mountain Road", "Balsam Road", "US-220S"] and t.reason.tolist() == ["Seasonal road closures", why, cl.reason[3], cl.reason[4]], t[["road", "reason"]]
 assert roadclosures.tell(cl.iloc[[0]]).road.tolist() == ["Greenbrier Road"] and roadclosures.tell(None) is None          # (alone on its notice it stays)
 
+# the same at the source (07_road_closures.py): the names found longest first, each with the sentence that names it
+import re
+key = lambda n: r"\b" + r"\s+".join(re.escape(w) for w in re.sub(r"(?i)\b(?:road|motor nature trail)\b", " ", n).split()) + r"\b"
+got = dict(roadclosures.notice(["Seasonal road closures", "<p>Roaring Fork Motor Nature Trail is closed. Little Greenbrier Road is closed for the season.</p>", "", "Rich Mountain Road and Parson Branch Road are closed for the season."],
+                               {"Greenbrier Road", "Little Greenbrier Road", "Rich Mountain Road", "Parson Branch Road", "Roaring Fork Motor Nature Trail", "Kuwohi Road"}, key))
+assert sorted(got) == ["Little Greenbrier Road", "Parson Branch Road", "Rich Mountain Road", "Roaring Fork Motor Nature Trail"] and got["Little Greenbrier Road"] == "Seasonal road closures \u00b7 Little Greenbrier Road is closed for the season.", got
+assert dict(roadclosures.notice(["Greenbrier Road closed", "", "", ""], {"Greenbrier Road", "Little Greenbrier Road"}, key)) == {"Greenbrier Road": "Greenbrier Road closed"}
+
 # ---- reading them: the agencies' layers and pages as they answer; a source that fails keeps its last copy and its day ----
 import netfetch
 class R:
