@@ -142,7 +142,7 @@ def stream_minzoom(p):
     return z
 
 
-IDX = ["fs", "ss", "ns", "bs", "a", "q", "sp", "ssp", "spn", "gr", "le", "o", "dm", "ld"]
+IDX = ["fs", "ss", "ns", "bs", "a", "q", "sp", "ssp", "spn", "gr", "le", "o", "dm", "ld", "shut"]      # (shut: closed to the public, which the creek list leaves out)
 
 
 def miles(g):
