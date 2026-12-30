@@ -31,6 +31,10 @@ assert settle([None, D, D], [D, None, None], [-1, 0, 1], [60, 50, 40]) == [None,
 # two ways up, both called so: the bigger; and none where the list writes it on a bigger creek we know by another name
 assert settle([None, D, D], [D, None, None], [-1, 0, 0], [60, 50, 8]) == [None, D, None]
 assert settle([None, D, D], [D, "Jones Run", None], [-1, 0, 0], [60, 50, 8]) == [None, None, None]
+# a feeder of another water that joins the creek further down is not the creek ...
+assert settle([None, None, D], [D, "Jones Run", None], [-1, 0, 1], [60, 9, 5]) == [None, None, D]
+assert settle([None, None, D, None], [D, "Jones Run", None, D], [-1, 0, 1, 0], [60, 9, 5, 50]) == [None] * 4
+# ... (above: "Jones Run" is a stray name on a piece of it, the only way there)
 # a new creek: its main stem and not its feeders, also over a reach the list says nothing of
 assert settle([None, "Otts Creek", None, "Otts Creek", "Otts Creek"], ["James River"] + [None] * 4, [-1, 0, 1, 2, 2], [900, 20, 19, 12, 6]) == [None, "Otts Creek", None, "Otts Creek", None]
 # never over a name the map has

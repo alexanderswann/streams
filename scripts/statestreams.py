@@ -142,7 +142,8 @@ def settle(said, names, down, area):
     """Which of the names a state's lines give to unnamed reaches are the reaches' own. Some lists write a creek's name on its tributaries
     too (Virginia's wild trout streams: "Doyles River" on Jones Run). At a junction a creek's name goes up one way: the way that has it
     on our map; else the biggest of those the list gives it to, and not that one either where the list writes the name on a bigger creek
-    there that we know by another name. What is refused at a junction is refused all the way up.
+    there that we know by another name. Nor does a feeder of another water that joins the creek further down have the creek's name (Idaho's
+    "Mahogany Creek" above the South Fork of Mahogany Creek). What is refused at a junction is refused all the way up.
     said: the state's names (None: none); names: the map's (None: unnamed); down: the reach below each (-1: none); area: their drainage."""
     n = len(said)
     down, area = np.asarray(down), np.nan_to_num(np.asarray(area, float))
@@ -153,6 +154,16 @@ def settle(said, names, down, area):
     for i, k in enumerate(down):
         if k >= 0:
             into.setdefault(int(k), []).append(i)
+    def own_way(i, out):
+        """False where the creek runs into another water and further down into itself, unless it is the biggest way there all along (the
+        other name is then a stray one on a piece of it)."""
+        a, k, other, biggest, steps = i, down[i], False, True, 0
+        while k >= 0 and steps < 3000:
+            biggest = biggest and all(j == a or area[j] <= area[a] and not (has[j] and alike(has[j], said[i])) for j in into[int(k)])
+            if out[k] and alike(out[k], said[i]):
+                return biggest or not other
+            other, a, k, steps = other or bool(out[k]), k, down[k], steps + 1
+        return True
     out, no = list(has), [False] * n          # out: the name a reach goes by now; no: the state's name for it was refused
     seen, order = np.zeros(n, bool), []
     for i in range(n):                        # each reach after the one below it (a loop is cut where it closes)
@@ -174,6 +185,7 @@ def settle(said, names, down, area):
             continue
         if not (k >= 0 and out[k] and alike(out[k], said[i])):
             junctions.pop()                   # another water comes next: whatever else joins there is no rival
+            no[i] = not own_way(i, out)
         for a, k in junctions:
             for j in into.get(int(k), []):
                 if j != a and (has[j] and alike(has[j], said[i]) or area[j] > area[a] and said[j] and alike(said[j], said[i])):
