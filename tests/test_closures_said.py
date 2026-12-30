@@ -123,6 +123,16 @@ assert W.road_season("FR 12", "cars 01/01-01/15,04/01-05/16,10/01-12/31")["y"] =
 assert W.road_season("FR 12", "cars 09/01-02/29")["y"] == ["03-01", "08-31"] and W.road_season("FR 12", "cars 01/01-12/31") is None and W.road_season("FR 12", None) is None
 assert "ask the forest" in W.road_season("FR 12", "cars 01/01-01/02")["t"]
 
+# a seasonal gate from a page the project holds a copy of (fspages.py): said with that day, and not at all where the vehicle map has the road's season
+import datetime as dt_
+held_ = table([dict(source="National Forests in North Carolina (as of Dec 17, 2026)", road="Deep Gap (FS 71)", gate="season", in_season=False, reason="Seasonal closure January 2nd - April 1st", geometry=LineString([(x, y), (x + 900, y)]))])
+p_ = gpd.GeoSeries([Point(x + 100, y)], crs=UTM).to_crs(4326)
+now_ = dt_.datetime(2026, 12, 30, 3)
+one = W.start_gates(p_.y.values, p_.x.values, held_, UTM, now_, seasons=[None])[0]
+assert one["d"] == "Dec 17, 2026" and one["y"] == ["01-02", "04-01"] and one["s"] == "National Forests in North Carolina", one
+assert W.start_gates(p_.y.values, p_.x.values, held_, UTM, now_, seasons=[{"t": "open to cars Apr 1 to Dec 31 only"}]) == [None]
+assert W.start_gates(p_.y.values, p_.x.values, held_.assign(source="Oregon Department of Forestry"), UTM, now_, seasons=[{"t": "s"}])[0]["d"] == "Dec 30, 2026"      # (a list read today says its own word)
+
 # ---- the drive's closures of today, from 09_drive.py's note, by their dates ----
 now = dt.datetime(2026, 12, 19, 1, 41)
 cl = pd.DataFrame([dict(source="Grand Teton NP", road="Teton Park Road", note="Teton Park Road closed for winter until Apr 30", reason="closed November 1 to April 30 from Taggart Lake", end=""),

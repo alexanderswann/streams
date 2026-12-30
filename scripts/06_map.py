@@ -833,8 +833,8 @@ def way_notes(d_, what, key):
     at_ = d_[["th_lat", "th_lon"]].apply(pd.to_numeric, errors="coerce").round(5).apply(tuple, axis=1) if len(d_) else pd.Series(dtype=object)
     one_ = [x_ for x_ in at_.unique() if x_[0] == x_[0]]
     la_, lo_ = np.array([x_[0] for x_ in one_], float), np.array([x_[1] for x_ in one_], float)
-    seas_ = dict(zip(one_, waysin.start_seasons(la_, lo_, _acc_roads, CRS)))
-    gate_ = dict(zip(one_, waysin.start_gates(la_, lo_, whole, CRS, _read_day)))
+    ss_ = waysin.start_seasons(la_, lo_, _acc_roads, CRS)
+    seas_, gate_ = dict(zip(one_, ss_)), dict(zip(one_, waysin.start_gates(la_, lo_, whole, CRS, _read_day, seasons=ss_)))
     out_, left_ = [], []
     for x_, t_, i_, own_, shut_ in zip(at_, d_["th_closed"] if "th_closed" in d_ else [None] * len(d_), d_[key].astype(str), d_["oc"] if "oc" in d_ else [None] * len(d_), d_["shut"] if "shut" in d_ else [None] * len(d_)):
         left_.append(waysin.undated(t_) if _read_day else t_)
