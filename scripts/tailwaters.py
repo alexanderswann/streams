@@ -24,8 +24,8 @@ of six dams on three maps (LA, north Georgia, the Smokies); the rule below finds
 
 2. temper(): how warm is that water? Until 2026-12-30 every such reach counted as cold. Three things made warm rivers cold: no
 thermometer was asked (Raystown Lake's dam lets 77 F water go), the dam's height stood for the lake's depth (Kettle Creek Lake lies 13 ft
-deep behind a 165 ft flood dam and changes its water every 3 days), and nothing warmed on the way down (or came to an end: the
-walk ran on up to BRAID_MAX reaches past it). Now a record has to say so:
+deep behind a 165 ft flood dam and changes its water every 3 days), and nothing warmed on the way down, or stopped where another
+river came in (the Winooski below the Little River). Now a record has to say so:
   - a thermometer below the dam (watertemp.RIVERS: a logger, or readings by hand in HAND_SUMMERS summers or more). It wins over
     everything else, cold or warm;
   - or, where none stands there, a reservoir that is deep (DEEP_FT on average, its normal storage over its area) and holds its water long
@@ -34,8 +34,10 @@ walk ran on up to BRAID_MAX reaches past it). Now a record has to say so:
 From the dam down the water comes nearer to what the map's estimate gives the reach without a dam: by the side water that joins it, and
 through its surface (EXCHANGE, more on a small river and across a lake than on a big one); the thermometers correct it on both
 sides of them, each as far as it is sure and near (a Kalman smoother). With the readings of one place hidden, at 151 places below 34
-dams, this misses them by 2.0 F where the map's estimate misses by 6.6. The reach is a cold tailwater while the water is COLD_C (68 F: up to
-there water temperature counts in full) or under; below that it is scored on the water's own temperature, while that is cooler than the estimate.
+dams, this misses them by 2.0 F where the map's estimate misses by 6.6; where it is the warmer of the two (38 places) by 1.5 against 2.5.
+The reach is a cold tailwater while the water is COLD_C (68 F: up to there water temperature counts in full) or under; past that
+it is scored on the water's own temperature, warmer than the estimate only by a thermometer's word, and marked as too warm for trout only
+where the water is that warm less `sd`.
 """
 import re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
@@ -72,7 +74,8 @@ TAIL_CLASS = re.compile(r"(?i)\btail ?(?:water|race)|\bwild trout (?:water|strea
 def rivers(s, evidence, lakes, dams, crs):
     """The rivers below the deep reservoirs, the highest lake's first: dicts of the reservoir (reservoir, dam, dam_ft, lake_acres,
     acre_ft), its `path` (rows of s from the dam down, those in lakes too), `share`, how much of its first miles has trout
-    evidence, and `tw`: the rows the dam's release feeds ([]: no trout water). Arguments: find()'s."""
+    evidence, `tw`: the rows the dam's release keeps flowing ([]: no trout water), and `own`: those with its water in them, from the
+    first with trout evidence to the walk's end. Arguments: find()'s."""
     out = []
     if dams is None or not len(dams) or lakes is None or not len(lakes) or not len(s):
         return out
@@ -134,24 +137,26 @@ def rivers(s, evidence, lakes, dams, crs):
             hits = np.flatnonzero(ev[p])
             tw = p[hits[0]:hits[-1] + 1] if share >= EVIDENCE_SHARE and len(hits) else p[:0]
             # the river's braids: a reach that starts at a node of the tailwater (a tributary only ends at one) and
-            # its next ones, where they meet the tailwater again (until 2026-12-30 also where they didn't: the river's own next
-            # reaches past the tailwater's end); and a side channel 05_score.py ties to it (side_sid)
-            tws = set(int(j) for j in tw)
-            for j in list(tws):
-                for b in tree.query(en[j], predicate="dwithin", distance=JOIN_M):
-                    b, arm = int(b), []
-                    while b is not None and b not in tws and not inl[b] and len(arm) < BRAID_MAX:
-                        arm.append(b)
-                        b = below(b)
-                    if b in tws:
-                        tws.update(arm)
-            if "side_sid" in g and len(tws):
-                on = set(g.sid.iloc[list(tws)])
-                tws |= set(np.flatnonzero(g["side_sid"].isin(on).to_numpy() & ~inl).tolist())
+            # its next ones until they meet the tailwater again; and a side channel 05_score.py ties to it (side_sid). At the
+            # tailwater's end these are the river's own next reaches, past the creek that doubles it too (the Winooski below the
+            # Little River): the dam keeps them flowing, but they are not its water (`own`: down to the walk's end)
+            tws, own = set(int(j) for j in tw), set(int(j) for j in (p[hits[0]:] if len(tw) else p[:0]))
+            for into, always in ((tws, True), (own, False)):
+                for j in list(into):
+                    for b in tree.query(en[j], predicate="dwithin", distance=JOIN_M):
+                        b, arm = int(b), []
+                        while b is not None and b not in into and not inl[b] and len(arm) < BRAID_MAX:
+                            arm.append(b)
+                            b = below(b)
+                        if always or b in into:
+                            into.update(arm)
+                if "side_sid" in g and len(into):
+                    on = set(g.sid.iloc[list(into)])
+                    into |= set(np.flatnonzero(g["side_sid"].isin(on).to_numpy() & ~inl).tolist())
             tw = [int(j) for j in tw] + sorted(tws - set(int(j) for j in tw))
             acre_ft = pd.to_numeric(pd.Series([dam.get("NORMAL_STORAGE")]), errors="coerce").iat[0]
             out.append(dict(reservoir=name, dam=dam.get("NAME"), dam_ft=dam.get("NID_HEIGHT"), lake_acres=round(lk.ha.at[k] * 2.47105), acre_ft=acre_ft,
-                            river=next((n for n in g["name"].iloc[p] if isinstance(n, str)), ""), share=share, path=every, tw=tw))
+                            river=next((n for n in g["name"].iloc[p] if isinstance(n, str)), ""), share=share, path=every, tw=tw, own=sorted(own)))
     return out
 
 
@@ -214,12 +219,12 @@ def _sites_on(g, path, sites, crs):
 
 
 def temper(s, found, est, flow, lakes, sites, crs):
-    """The water below the deep reservoirs, one row a reach of s: `c`, its summer temperature (C; NaN where no record says that the
-    dam's cold water is there, or the map's own estimate is cooler), `cold`: is it a cold tailwater (COLD_C or under)?, `why`: the
-    record that says so, in words. And a table of the rivers. found: rivers(); est: the map's estimate without the dam (C); flow:
+    """The water below the deep reservoirs, one row a reach of s: `c`, its summer temperature (C; NaN where no record says what the dam
+    releases, and where none of it is a thermometer's and the map's own estimate is cooler), `sd`, how sure (C), `cold`: is it a cold
+    tailwater (COLD_C or under)?, `why`: the record that says so, in words, `reservoir`: whose. And a table of the rivers. found: rivers(); est: the map's estimate without the dam (C); flow:
     the mean flow of each reach (m3/s; NaN: by its drainage); sites: watertemp.RIVERS' table, or None."""
     n = len(s)
-    out = pd.DataFrame(dict(c=np.full(n, np.nan), cold=np.zeros(n, bool), why=np.full(n, None, object)))
+    out = pd.DataFrame(dict(c=np.full(n, np.nan), sd=np.full(n, np.nan), cold=np.zeros(n, bool), why=np.full(n, None, object), reservoir=""))
     rows, taken = [], np.full(n, np.inf)
     if not n or not any(len(r["tw"]) for r in found):
         return out.set_axis(s.index), pd.DataFrame(rows)
@@ -235,7 +240,7 @@ def temper(s, found, est, flow, lakes, sites, crs):
     ltree = shapely.STRtree(lk.geometry.values)
     for r in found:
         p = r["path"]
-        if not len(r["tw"]) or not np.isfinite(est[p]).any():
+        if not len(r["own"]) or not np.isfinite(est[p]).any():
             continue
         e = pd.Series(est[p]).interpolate(limit_direction="both").to_numpy()
         surface, pool = np.where(inl[p], 0.0, ln[p] * WIDTH_M * np.sqrt(flow[p])), {}
@@ -256,7 +261,7 @@ def temper(s, found, est, flow, lakes, sites, crs):
         classed = ln[first][named].sum() >= EVIDENCE_SHARE * ln[first].sum() if len(first) else False
         proof = "thermometer" if speaks else "deep" if deep else "class" if classed else ""
         row = dict(reservoir=r["reservoir"], dam=r["dam"], river=r["river"], proof=proof, thermometers=len(speaks), depth_ft=depth, held_days=held,
-                   fed_mi=ln[r["tw"]].sum() / MI, cold_mi=0.0, warming_mi=0.0)
+                   fed_mi=ln[r["own"]].sum() / MI, cold_mi=0.0, warming_mi=0.0)
         rows.append(row)
         if not proof:
             continue
@@ -266,8 +271,8 @@ def temper(s, found, est, flow, lakes, sites, crs):
         far = (np.cumsum(run) - run / 2) / MI          # mi from the dam to each reach's middle
         row.update(first_f=t[0] * 1.8 + 32, last_f=t[-1] * 1.8 + 32)
         place = {int(i): k for k, i in enumerate(p)}
-        fed = set(r["tw"])
-        for i in r["tw"]:                     # (a braid or a side channel: the water of the river beside it)
+        fed = set(r["own"])
+        for i in r["own"]:                    # (a braid or a side channel: the water of the river beside it)
             k = place.get(i)
             if k is None:
                 k = int(np.argmin([g.geometry.iat[i].distance(q) for q in g.geometry.values[p]]))
@@ -275,17 +280,17 @@ def temper(s, found, est, flow, lakes, sites, crs):
                 continue
             taken[i] = far[k]
             cold = bool(t[k] <= COLD_C)
-            if cold or t[k] < est[i]:
-                out.iloc[i, 0], out.iloc[i, 1] = t[k], cold
-            else:
-                out.iloc[i, 0], out.iloc[i, 1] = np.nan, False
+            if not (cold or speaks or t[k] < est[i]):
+                out.iloc[i] = [np.nan, np.nan, False, None, ""]
+                continue
+            out.iloc[i] = [t[k], sd[k], cold, None, r["reservoir"]]
             if speaks:
                 j, x = min(speaks, key=lambda v: abs(far[v[0]] - far[k]))
-                out.iloc[i, 2] = (f"{'a thermometer' if x.logger else 'readings by hand'} {max(far[j], 0.1):.1f} mi below the dam: {x.read * 1.8 + 32:.0f} °F, "
+                out.iloc[i, 3] = (f"{'a thermometer' if x.logger else 'readings by hand'} {max(far[j], 0.1):.1f} mi below the dam: {x.read * 1.8 + 32:.0f} °F, "
                                   + (f"{x.by}, " if isinstance(x.by, str) else "") + f"{int(x.y0)}" + (f"–{int(x.y1)}" if x.y1 > x.y0 else ""))
             else:
-                out.iloc[i, 2] = (f"no thermometer stands below it; the reservoir is deep, {depth:.0f} ft on average" if deep else
-                                  "no thermometer stands below it; the state manages it as trout water of its own")
+                out.iloc[i, 3] = (f"no thermometer to go by; the reservoir is deep, {depth:.0f} ft on average" if deep else
+                                  "no thermometer to go by; the state manages it as trout water of its own")
         ii = np.array(sorted(fed), int)
         row.update(cold_mi=ln[ii][out.cold.to_numpy()[ii]].sum() / MI, warming_mi=ln[ii][(out.c.notna() & ~out.cold).to_numpy()[ii]].sum() / MI)
     return out.set_axis(s.index), pd.DataFrame(rows)

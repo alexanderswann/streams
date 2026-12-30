@@ -4,7 +4,7 @@
     states is not, but for the state's own class for the river below it
   - the water warms on its way down, sooner on a small river, by a creek that joins it and across a lake; the tailwater ends at 68 F and what follows
     keeps the water's own temperature while that is under the estimate
-  - every reach the release feeds keeps its year-round flow, cold or not, and the walk doesn't run past its end
+  - every reach the release feeds keeps its year-round flow, cold or not; the dam's water ends where another river doubles it
   - the score: a cold tailwater in full and no warm-water mark; below it by the water's temperature; the words on the card
 AREA is ne_ct; reads the area's config only."""
 import json, os, sys, tempfile
@@ -57,7 +57,7 @@ assert not run(nan, s=s.assign(trout_water_own=False))[0].cold.any()
 
 # ---- thermometers
 o, t, _ = run(DEEP, site(1, 77.0))                                     # Raystown Lake: deep, and warm below
-assert t.proof.tolist() == ["thermometer"] and not o.cold.any() and o.c.isna().all() and t.first_f.iloc[0] > 70, (t, F(o.c))
+assert t.proof.tolist() == ["thermometer"] and not o.cold.any() and (F(o.c) > 72).all() and abs(F(o.c.iloc[1]) - 77) < 1.5 and o.sd.iloc[1] < o.sd.iloc[11], (t, F(o.c))
 o, t, _ = run(SHALLOW, site(0, 55.0), site(8, 66.0))                   # a shallow one, and cold
 assert o.cold.iloc[:9].all() and abs(F(o.c.iloc[0]) - 55) < 2.5 and abs(F(o.c.iloc[8]) - 66) < 2.5 and o.why.iloc[0] == "a thermometer 0.6 mi below the dam: 55 °F, USGS, 2010–2012", (F(o.c), o.why.iloc[0])
 o, t, _ = run(SHALLOW, site(1, 72.0, False, 6, 7))                     # Kettle Creek: seven readings by hand in six summers
@@ -74,14 +74,18 @@ c = lambda flow, area=one * 50, surface=one * 3e4: T.carry(e, area, one * flow, 
 assert (c(2.0) > c(20.0)).all() and c(20.0, area=np.array([50, 80, 80, 80.0]))[1] > c(20.0)[1] and c(20.0, surface=np.array([3e4, 2e6, 3e4, 3e4]))[1] > c(20.0)[1] + 1
 assert abs(T.carry(e, one * 50, one * 1e9, one, 10.0, 1.0)[0] - 10).max() < 1e-3                  # (a river without end stays as it was)
 
-# ---- the walk ends where the trout water does: not the river's own next reaches after it, but a braid that comes back
+# ---- the dam's water goes on past the last trout record, but not past the river that doubles it; a braid that comes back is its water
 ev = np.arange(N) < 5
-assert sorted(run(DEEP, ev=ev)[2]) == [f"r{k}" for k in range(5)]
+o = run(DEEP, ev=ev)[0]
+assert o.c.notna().all()
+joined = river.assign(area_full_km2=np.where(np.arange(N) < 5, 100.0, 900.0))
+o, _, fed = run(DEEP, s=joined, ev=ev)
+assert o.c.notna().tolist() == [True] * 5 + [False] * 7 and "r5" in fed                    # (it still keeps the next ones flowing)
 arm = gpd.GeoDataFrame(dict(sid=["b0", "b1"], name=None, len_m=2100.0, area_km2=1.0, area_full_km2=1.0, in_lake=0, trout_water=None, trout_water_own=False),
                        geometry=[LineString([(X0 + 4000, Y0), (X0 + 5000, Y0 + 300), (X0 + 6000, Y0 + 300)]), LineString([(X0 + 6000, Y0 + 300), (X0 + 7000, Y0 + 300), (X0 + 8000, Y0)])], crs=CRS)
 two = pd.concat([river, arm], ignore_index=True)
 o, t, fed = run(DEEP, s=two, ev=np.r_[ev, False, False])
-assert sorted(fed) == ["b0", "b1"] + [f"r{k}" for k in range(5)] and o.cold.iloc[N] and abs(o.c.iloc[N] - o.c.iloc[2]) < 1.5, sorted(fed)
+assert {"b0", "b1", "r0", "r4"} <= set(fed) and o.cold.iloc[N] and abs(o.c.iloc[N] - o.c.iloc[2]) < 1.5, sorted(fed)
 
 # ---- the score
 import scoring, watertemp as wt
@@ -110,6 +114,9 @@ assert (warm.water_term == 1).all() and (cold.water_term == 1).all()            
 assert cold.tailwater.iloc[0] == "Big Lake" and cold.warm_factor.iloc[0] == 1 and cold.t_cool.iloc[0] == 1 and cold.fish_score.iloc[0] > warm.fish_score.iloc[0] + 20
 k = 9
 assert cold.tailwater.isna().iloc[k] and cold.warm_factor.iloc[k] == 1 and 70 < F(cold.water_aug.iloc[k]) < 73 and 0 < cold.t_cool.iloc[k] < 1
+hot = score(DEEP, site(1, 78.0), site(9, 74.4))              # (a thermometer's word that it is warmer than the estimate, 75: the mark where that is sure)
+assert hot.tailwater.isna().all() and hot.warm_factor.iloc[1] == scoring.WARM_FACTOR and hot.warm_factor.iloc[k] == 1 and F(hot.water_aug.iloc[1]) > 76.5, hot[["water_aug", "warm_factor"]]
+assert "by the thermometers there; a thermometer" in measuredwords.temperature_words(next(hot.iloc[[1]].itertuples()), "", degf, mi)
 assert cold.water_aug.iloc[0] == warm.water_aug.iloc[0]        # (a cold tailwater's estimate stays what the creek would be without the dam: the calendar reads it)
 r = next(cold.iloc[[k]].itertuples())
 w = measuredwords.temperature_words(r, "estimated from elevation", degf, mi)
