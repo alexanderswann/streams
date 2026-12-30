@@ -123,6 +123,22 @@ assert W.road_season("FR 12", "cars 01/01-01/15,04/01-05/16,10/01-12/31")["y"] =
 assert W.road_season("FR 12", "cars 09/01-02/29")["y"] == ["03-01", "08-31"] and W.road_season("FR 12", "cars 01/01-12/31") is None and W.road_season("FR 12", None) is None
 assert "ask the forest" in W.road_season("FR 12", "cars 01/01-01/02")["t"]
 
+# one road under two spellings is told once; two roads of like names, and one road by two agencies, are not
+two_ = lambda *r: W.tail(dict(roads=list(r)), mi)[0]
+assert two_(("Round Mt Road", "Forest Service", None, 2, 2250), ("Round Mountain Road", "OpenStreetMap", None, 3, 1290)) == "Closed to cars on the way: Round Mt Road 2.2 mi", two_(("Round Mt Road", "Forest Service", None, 2, 2250), ("Round Mountain Road", "OpenStreetMap", None, 3, 1290))
+assert two_(("FR 712", "Forest Service", None, 2, 1700), ("FR 715", "Forest Service", None, 2, 1700)).count("1.1 mi") == 2
+assert two_(("Blue Ridge Parkway, milepost 367.6\u2013375.7", "Blue Ridge Parkway (NPS)", "x", 0, 900)) == "Closed to cars on the way: Blue Ridge Parkway 0.6 mi (Blue Ridge Parkway)"
+
+# a seasonal gate from a page the project holds a copy of (fspages.py): said with that day, and not at all where the vehicle map has the road's season
+import datetime as dt_
+held_ = table([dict(source="National Forests in North Carolina (as of Dec 17, 2026)", road="Deep Gap (FS 71)", gate="season", in_season=False, reason="Seasonal closure January 2nd - April 1st", geometry=LineString([(x, y), (x + 900, y)]))])
+p_ = gpd.GeoSeries([Point(x + 100, y)], crs=UTM).to_crs(4326)
+now_ = dt_.datetime(2026, 12, 30, 3)
+one = W.start_gates(p_.y.values, p_.x.values, held_, UTM, now_, seasons=[None])[0]
+assert one["d"] == "Dec 17, 2026" and one["y"] == ["01-02", "04-01"] and one["s"] == "National Forests in North Carolina", one
+assert W.start_gates(p_.y.values, p_.x.values, held_, UTM, now_, seasons=[{"t": "open to cars Apr 1 to Dec 31 only"}]) == [None]
+assert W.start_gates(p_.y.values, p_.x.values, held_.assign(source="Oregon Department of Forestry"), UTM, now_, seasons=[{"t": "s"}])[0]["d"] == "Dec 30, 2026"      # (a list read today says its own word)
+
 # ---- the drive's closures of today, from 09_drive.py's note, by their dates ----
 now = dt.datetime(2026, 12, 19, 1, 41)
 cl = pd.DataFrame([dict(source="Grand Teton NP", road="Teton Park Road", note="Teton Park Road closed for winter until Apr 30", reason="closed November 1 to April 30 from Taggart Lake", end=""),
@@ -148,7 +164,8 @@ if shutil.which("osascript"):
     run = 'var window = globalThis; window.PLACES_DAY = "%s"; ' + js + "\nconst D = " + json.dumps(D) + ", C = " + json.dumps(C) + """, P = placeSay;
     JSON.stringify({way: P.wayLines({wn: "0,1"}, D), two: P.wayLines({wn: "2"}, D), none: P.wayLines({}, D), when: Object.fromEntries(Object.entries(C).map(([k, c]) => [k, P.closureWhen(c)])),
       card: P.closureCard(C.chaney), brp: P.closureCard(C.brp), roads: P.wayRoads("Drive 5 min → bike 9 min on a road closed to cars → hike 2 min · Closed to cars on the way: Smith Creek Road 1.6 mi · Gate at the start: X · ⚠ Y closed (as of Dec 1)"),
-      eaton: P.areaCard({Agency: "U.S. Forest Service", Closure_Date: "January 2026"})})"""
+      eaton: P.areaCard({Agency: "U.S. Forest Service", Closure_Date: "January 2026"}), left: P.closuresLeft({flat: 3, unread: ["Clark County, WA"], unplaced: ["Rend Trail: closed <b>until</b> 2027 (NPS)"]}, "Dec 30"),
+      nothing: [P.closuresLeft(null), P.closuresLeft(undefined, "Dec 30")]})"""
     ask = lambda day: json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", run % day], capture_output=True, text=True, timeout=60).stdout)
     p, q = ask("2026-12-30"), ask("2027-05-20")
     assert p["way"].count('class="way shut care"') == 2 and "is closed for the winter until Apr 30" in p["way"] and "read Dec 19, 2026" in p["way"], p["way"]
@@ -159,5 +176,7 @@ if shutil.which("osascript"):
     assert p["when"]["sr39"] == "Closed since Nov 14, 2012; still so on Dec 18, no end given" and p["when"]["brp"].startswith("Closed for weather when read, Dec 17"), p["when"]
     assert p["when"]["inyo"] == "Closed when its list was read, Dec 18, no end given", p["when"]["inyo"]
     assert "dpw.lacounty.gov" in p["card"] and "read Dec 18" in p["card"] and "1.4 mi" in p["card"] and "the map shows the part inside its edge" in p["brp"] and "16 mi in all" in p["brp"], p["card"]
+    assert "3 closures in flat country" in p["left"] and "Not read on Dec 30: Clark County, WA; anything drawn from it is older" in p["left"] and "1 more on the lists, no place found for it on this map" in p["left"] and "&lt;b&gt;" in p["left"], p["left"]
+    assert p["nothing"] == ["", ""]
     assert p["roads"].count("way-note") == 2 and "⚠" not in p["roads"] and "January 2026" in p["eaton"]
 print("ok")

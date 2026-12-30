@@ -152,5 +152,14 @@
   const areaCard = p => `<div class="pp"><b>Closed after a fire</b><div class="warn">Nobody may go in: the Eaton Fire closure area</div>` +
     `<div class="dm">Closed by ${esc(p.Agency || "the agency")}${p.Closure_Date ? `, ${esc(p.Closure_Date)}` : ""}. Source: <a href="https://trails.lacounty.gov/" target="_blank" rel="noopener">LA County Parks' map of the closures ↗</a></div></div>`;
 
-  window.placeSay = {state, line, orders, orderLines, wayLines, wayRoads, closureOpacity, closureCard, areaCard, noWay, closedAt, startLine, card, tip, landNote, officialNear, closureNow, closureWhen, closureFilter, facts, kindOf};
+  // under the layer's switch: what the lists say and the map can't draw. An empty road on the map is no promise that it is open
+  function closuresLeft(o, day) {
+    if (!o) return "";
+    const n = (o.unplaced || []).length;
+    return `<div class="sh-left">` + (o.flat ? `Left out on purpose: ${o.flat} closure${o.flat > 1 ? "s" : ""} in flat country, away from the hills. ` : "") +
+      ((o.unread || []).length ? `Not read${day ? " on " + esc(day) : ""}: ${o.unread.map(esc).join(", ")}; anything drawn from ${o.unread.length > 1 ? "them" : "it"} is older. ` : "") +
+      (n ? `<details><summary>${n} more on the lists, no place found for ${n > 1 ? "them" : "it"} on this map (some lie past its edge)</summary><ul>${o.unplaced.map(t => `<li>${esc(t)}</li>`).join("")}</ul></details>` : "") + `</div>`;
+  }
+
+  window.placeSay = {closuresLeft, state, line, orders, orderLines, wayLines, wayRoads, closureOpacity, closureCard, areaCard, noWay, closedAt, startLine, card, tip, landNote, officialNear, closureNow, closureWhen, closureFilter, facts, kindOf};
 })();

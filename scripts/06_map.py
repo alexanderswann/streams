@@ -833,8 +833,8 @@ def way_notes(d_, what, key):
     at_ = d_[["th_lat", "th_lon"]].apply(pd.to_numeric, errors="coerce").round(5).apply(tuple, axis=1) if len(d_) else pd.Series(dtype=object)
     one_ = [x_ for x_ in at_.unique() if x_[0] == x_[0]]
     la_, lo_ = np.array([x_[0] for x_ in one_], float), np.array([x_[1] for x_ in one_], float)
-    seas_ = dict(zip(one_, waysin.start_seasons(la_, lo_, _acc_roads, CRS)))
-    gate_ = dict(zip(one_, waysin.start_gates(la_, lo_, whole, CRS, _read_day)))
+    ss_ = waysin.start_seasons(la_, lo_, _acc_roads, CRS)
+    seas_, gate_ = dict(zip(one_, ss_)), dict(zip(one_, waysin.start_gates(la_, lo_, whole, CRS, _read_day, seasons=ss_)))
     out_, left_ = [], []
     for x_, t_, i_, own_, shut_ in zip(at_, d_["th_closed"] if "th_closed" in d_ else [None] * len(d_), d_[key].astype(str), d_["oc"] if "oc" in d_ else [None] * len(d_), d_["shut"] if "shut" in d_ else [None] * len(d_)):
         left_.append(roadrules.less(waysin.undated(t_), seas_.get(x_)) if _read_day else t_)      # (the start's road's season is a dated rule: once)
@@ -3121,6 +3121,8 @@ if closures is not None and len(closures):
     c_show["wx"] = [int(roadclosures.weather_only(r_.reason, r_.end or None)) for r_ in c_show.itertuples()]
     X3D["closures"] = gj(c_show[["road", "from", "to", "severity", "reason", "when", "start", "end", "times", "source", "u", "read", "mi", "cut", "est", "wx", "geometry"]])
     X3D["closures_fetched"] = f"{_day:%b} {_day.day}" if _rc else str(fetched)[:10]
+    if _rc and (_rc.get("flat") or _rc.get("unplaced") or _rc.get("unread")):          # what the lists say that the layer doesn't draw (closuresLeft)
+        X3D["closures_out"] = {k_: _rc.get(k_) for k_ in ("flat", "unplaced", "unread")}
 # (The agencies' gates and the closure orders were layers of the folium map, which nobody publishes: no page drew them. The orders that close an
 # area are on the cards of what lies in it, and in the layer of restricted land, below: accesssites.orders)
 if gated is not None and len(gated) and roads_json is None:   # older runs: the access-road layer replaces this
