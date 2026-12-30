@@ -14,15 +14,18 @@ roadrules.py): whether cars may use it in mid-July, its maintenance level, its s
                      to visitors (of those marked driveways 98 % and 94 %; 2026-12-30). No way in starts there (`doubt`): the drive ends at the last public
                      road, unless the road leads to a public parking lot, a trailhead or an official access site, or its tags open it
 """
-import os
+import os, re
 import geopandas as gpd, numpy as np, pandas as pd, shapely
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components, dijkstra
 import closedwaters
-from roadrules import OPEN_TAGS, SHUT_TAGS
+from roadrules import MONTHS, OPEN_TAGS, SHUT_TAGS
 
 FOREST_KMH = {3: 32, 4: 35, 5: 35}      # 20 and 22 mph, on a winding road three quarters of it (09_drive.py): gravel
 GOOD = {"paved", "graded"}
+ROUGH_DRIVEN = True    # an ordinary road of OpenStreetMap's that the Forest Service keeps for high-clearance vehicles (level 2), or its mappers found rough, is
+                       # driven as before, and the card says how many miles of it (09_drive.py). False: the drive ends where it begins, and it is ridden:
+                       # the user's choice, not made (2026-12-30)
 JOIN_M = 60.0          # a Forest Service road's end is this near the road it starts from: 02e cuts it 130 ft from the way, and draws it on by as much
 LOT_M = 60.0           # a public lot or an access site this near a service road is what the road leads to
 OPEN_ACCESS = OPEN_TAGS | {"public", "destination"}
@@ -221,7 +224,10 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False):
     r.loc[good, "added"] = True
     go = (~track | good) & ~tag & car.ne("no")
     why = pd.Series(np.where(car.eq("no"), got("why"), None), index=roads.index, dtype=object)
-    out = r[~go & (~track | car.eq("no"))].assign(why=why, ride=(car.eq("no") & ~roads.access.eq("private")))
+    if not ROUGH_DRIVEN:
+        bad = go & r.cls.isin(["high_clearance", "4wd"])
+        go, why = go & ~bad, why.where(~bad, "rough dirt, for high-clearance vehicles")
+    out = r[~go & (~track | car.eq("no"))].assign(why=why, ride=(why.notna() & ~roads.access.eq("private")))
     r = r[go]
     if f is not None:                    # what only the Forest Service has
         o = f[f.source.ne("OSM") & f.car.eq("yes") & pd.to_numeric(f.fs_level, errors="coerce").ge(3) & f.cls.isin(GOOD)]
@@ -300,13 +306,38 @@ def down(t_min, pred, leg_km, leg_rough, leg_say):
     return km, rough, at
 
 
+def _one_each(out):
+    """Seasons with a road said once: where two stretches of it have different ones, the one it is open the fewest days by."""
+    road = lambda x: re.split(r" is (?:open|closed) ", x)[0]
+    best = {}
+    for x in out:
+        r = road(x)
+        if r not in best or _days(x) < _days(best[r]):
+            best[r] = x
+    return list(best.values())
+
+
+def _days(say):
+    """About how many days a year a season's words leave a road open (May 1 to November 30: 214); 200 where they give no days."""
+    at = lambda m, d: sum(_LEN[:_MONTH[m]]) + (int(d) if d else 0)
+    n = 0
+    for a, b, c, e in re.findall(rf"({'|'.join(_MONTH)})(?: (\d+))? to (?:the end of )?({'|'.join(_MONTH)})(?: (\d+))?", say):
+        n += (at(c, e or _LEN[_MONTH[c]]) - at(a, b or 1)) % 366 + 1
+    return 200 if not n else 366 - n if " is closed " in say else n
+
+
+_MONTH = {m: i for i, m in enumerate(MONTHS)}
+_LEN = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+
+
 def on_the_way(j, pred, leg_say, said_at, says, rough_mi=0):
-    """What the drive to node j asks: the seasons of its roads (says, by leg_say - 1), the last road's first, each once, then its rough dirt; "" for nothing."""
+    """What the drive to node j asks: the seasons of its roads (says, by leg_say - 1), the last road's first, a road once, then its rough dirt; "" for nothing."""
     out, k = [], said_at[j]
     while k >= 0:
         if says[leg_say[k] - 1] not in out:
             out.append(says[leg_say[k] - 1])
         k = said_at[pred[k]] if pred[k] >= 0 else -1
+    out = _one_each(out)
     if rough_mi:
         out.append(f"{rough_mi:.1f} mi of the drive is rough dirt, high clearance advised")
     return " \u00b7 ".join(out)
