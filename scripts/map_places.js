@@ -161,5 +161,15 @@
       (n ? `<details><summary>${n} more on the lists, no place found for ${n > 1 ? "them" : "it"} on this map (some lie past its edge)</summary><ul>${o.unplaced.map(t => `<li>${esc(t)}</li>`).join("")}</ul></details>` : "") + `</div>`;
   }
 
-  window.placeSay = {closuresLeft, state, line, orders, orderLines, wayLines, wayRoads, closureOpacity, closureCard, areaCard, noWay, closedAt, startLine, card, tip, landNote, officialNear, closureNow, closureWhen, closureFilter, facts, kindOf};
+  // a road's card, its first lines: t what it takes to get up it (word: the road layer's own, "Graded dirt: car OK when dry"). A private road
+  // says whose it is first, then what it is made of (more), and nothing that reads as "drive in"; told: the list's note (ln) is said by that
+  function road(p, word) {
+    const note = p.ln || "", bike = p.c === "bike", mine = p.pv === 1;
+    if (p.pv && bike) return {t: mine ? "Closed to cars, private" : "Closed to cars, no bikes by its keeper's list"};
+    if (p.c === "closed" || !(mine || /\bprivate road\b/i.test(note))) return {t: word};
+    return {t: note ? note[0].toUpperCase() + note.slice(1) : "Private road", told: !!note,
+      more: (bike ? "Closed to cars" : word.split(":")[0]) + (mine ? " · ask its owner before you use it" : "")};
+  }
+
+  window.placeSay = {road, closuresLeft, state, line, orders, orderLines, wayLines, wayRoads, closureOpacity, closureCard, areaCard, noWay, closedAt, startLine, card, tip, landNote, officialNear, closureNow, closureWhen, closureFilter, facts, kindOf};
 })();

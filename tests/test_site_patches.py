@@ -58,4 +58,26 @@ with tempfile.TemporaryDirectory() as t:
     assert acts("run:06p_pages", "run:12_profiles")[0] == "run:06p_pages run:12_profiles" and acts("inline:map_shell.js", "page:map3d.html")[0] == "pages:06p_pages copy:profiles.html" and acts("run:06_map")[0] == "run:06_map pages:06p_pages copy:profiles.html"
 assert "placed_here $m && acts=($(placed_acts $acts))" in sh
 assert re.search(r"^placed_maps put\nrebuild_maps\nassemble$", sh, re.M) and re.search(r"tiles_check failed\"; \}\n  placed_maps check\n", sh)
+# a push that can't reach GitHub is tried again; one GitHub refuses isn't; one that arrived all the same counts (2026-12-30: no name lookup
+# for some minutes, and a checked site stayed behind). A git that answers from a list, no network
+with tempfile.TemporaryDirectory() as t:
+    open(f"{t}/git", "w").write(f"""#!/bin/zsh
+case $3 in
+  rev-parse) print abc123;;
+  ls-remote) cat {t}/remote 2>/dev/null;;
+  push) print x >> {t}/tried; n=$(wc -l < {t}/tried | tr -d ' '); w=$(sed -n ${{n}}p {t}/answers); [[ $w == ok ]] && exit 0; print -u2 -- $w; exit 1;;
+esac
+"""); os.chmod(f"{t}/git", 0o755)
+    def push(*answers, remote=""):
+        open(f"{t}/answers", "w").write("\n".join(answers) + "\n"); open(f"{t}/remote", "w").write(remote)
+        if os.path.exists(f"{t}/tried"): os.remove(f"{t}/tried")
+        r = subprocess.run(["zsh", "-c", f"SITE={t}; say() {{ print -- $1 }}\n{fn('push_site')}\npush_site; print rc $?"], capture_output=True, text=True,
+                           env=dict(os.environ, PATH=f"{t}:{os.environ['PATH']}", PUSH_TRIES="4", PUSH_WAIT="0"))
+        return r.stdout.split("rc ")[1].strip() + "/" + str(len(open(f"{t}/tried").readlines())), r.stdout
+    off = "fatal: unable to access 'https://github.com/x.git/': Could not resolve host: github.com"
+    assert push("ok")[0] == "0/1" and push(off, off, "ok")[0] == "0/3" and push(off, off, off, off, "ok")[0] == "1/4"
+    assert push("fatal: unable to access 'https://github.com/x.git/': The requested URL returned error: 502", "ok")[0] == "0/2"
+    got = push("remote: Permission to x.git denied to y.", "ok"); assert got[0] == "1/1" and "Permission" in got[1], got
+    assert push("! [remote rejected] gh-pages -> gh-pages (cannot lock ref)", remote="abc123\trefs/heads/gh-pages\n")[0] == "0/1"
+assert "push_site || die" in sh and len(re.findall(r"push -q -f origin", sh)) == 1
 print("test_site_patches: ok")

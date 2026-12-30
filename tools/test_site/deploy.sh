@@ -315,6 +315,20 @@ EOF
   big=$(find $DOCS -type f -size +95M | head -1); [[ -z $big ]] || die "$big is over 95 MB"
   say "4. site: $(du -sh $DOCS | cut -f1) in $DOCS"
 }
+push_site() {    # the site's one commit to GitHub. GitHub out of reach (2026-12-30: the Mac looked up no names for some minutes, after an hour's
+                 # checks): again every minute, 15 times in all. Refused for another reason: once, and its words
+  local i out head
+  head=$(git -C $SITE rev-parse HEAD) || return 1
+  for (( i = 1; i <= ${PUSH_TRIES:-15}; i++ )); do
+    out=$(git -C $SITE push -q -f origin gh-pages 2>&1) && return 0
+    # it is there all the same (the answer got lost, or somebody pushed the same commit)
+    [[ $(git -C $SITE ls-remote origin refs/heads/gh-pages 2>/dev/null) == $head* ]] && return 0
+    say "   push $i: $(print -r -- $out | grep -v '^To ' | head -1 | cut -c1-160)"
+    print -r -- $out | grep -qiE 'could not resolve|failed to connect|couldn.t connect|connection (was )?(reset|refused|timed out)|timed out|hung up|early EOF|RPC failed|returned error: 5' || return 1
+    (( i < ${PUSH_TRIES:-15} )) && sleep ${PUSH_WAIT:-60}
+  done
+  return 1
+}
 publish() {      # 5.-6. check the site in $DOCS and push it (the Mac)
   [[ -d $SITE/.git ]] || {
     local tmp=$H/site.new; rm -rf $tmp
@@ -352,8 +366,9 @@ publish() {      # 5.-6. check the site in $DOCS and push it (the Mac)
     git add -A docs || exit 1
     git commit -q -m "$msg" || exit 1
     git branch -D -q gh-pages 2>/dev/null
-    git branch -m gh-pages && git push -q -f origin gh-pages
-  ) || die "the push failed"
+    git branch -m gh-pages
+  ) || die "the commit of the site failed"
+  push_site || die "the push failed; the checked commit stands in $SITE (git push -f origin gh-pages there, no new deploy needed)"
   say "6. pushed: $(git -C $SITE log --oneline -1 | cut -c1-110)"
   cp $st $H/state.json
   say "   waiting for GitHub Pages to serve it ..."
