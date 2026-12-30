@@ -69,6 +69,9 @@ assert holds("road_is", made(road={"c": "closed"}), "^closed$", name="^Forest Ro
 C = dict(road="I40", severity="full closure", source="NBI", end="indefinite")
 assert holds("road_shut", made(shut=C), name="I-?40") and not holds("road_not_shut", made(shut=C), name="I-?40") and holds("road_not_shut", made(shut=C), name="I-?81")
 assert holds("road_not_shut", made(shut={**C, "end": "2020-01-01"}), name="I-?40") and holds("road_not_shut", made(shut={**C, "severity": "lane closure"}), name="I-?40") and not holds("road_shut", made())
+W = r"all (north|south|east|west)?(bound)? ?lanes are closed.*detour"
+assert holds("road_not_shut", made(shut={**C, "reason": "All west lanes are closed. Follow posted detour."}), W, name="I-?40")
+assert not holds("road_not_shut", made(shut={**C, "reason": "The south right shoulder is closed."}), W, name="I-?40") and not holds("road_not_shut", made(shut=C), W, name="I-?40")
 assert not K.in_force({**C, "start": "2030-01-01"}, "2026-12-30") and K.in_force({**C, "end": "2026-12-30 17:00"}, "2026-12-30")
 # no way in from a place
 assert holds("no_start", made(start=[.01]), f"{LA} {LO}", near="60") and not holds("no_start", made(start=[.0001]), f"{LA} {LO}; 41 -75", near="60")

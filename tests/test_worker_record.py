@@ -47,3 +47,27 @@ for summary, ok in ((["steps: OK in 5 min", "checks: OK"], True), ([], False), (
         said = "no 'steps: OK' line" in r.stdout + r.stderr
         assert said != ok, (summary, r.stdout, r.stderr)
 print("test_worker_record: ok")
+
+# receive_map.sh: the laptop's own check logs may differ (its checks write them during the push), a file of the map never
+import hashlib
+chk = open(f"{W}/receive_map.sh").read()
+chk = chk[chk.index("import hashlib, json, os, sys\nsrc, area"):]
+chk = chk[:chk.index("\nPY\n")]
+for change, ok in ((None, True), ("audit/tables/build_kenai/x.log", True), ("output/kenai/a.txt", False), ("data/raw/kenai/a.txt", False)):
+    for how in ("changed", "gone"):
+        with tempfile.TemporaryDirectory() as t:
+            files = {}
+            for rel in ("data/raw/kenai/a.txt", "data/derived/kenai/a.txt", "output/kenai/a.txt", "audit/tables/build_kenai/x.log"):
+                os.makedirs(os.path.dirname(f"{t}/{rel}"), exist_ok=True)
+                open(f"{t}/{rel}", "w").write(rel)
+                files[rel] = [len(rel), hashlib.sha256(rel.encode()).hexdigest()]
+            json.dump({"area": "kenai", "commit": "c", "files": files, "record": {"state": "done", "exit": 0, "summary": ["steps: OK in 5 min"]}},
+                      open(f"{t}/MANIFEST.json", "w"))
+            if change and how == "changed":
+                open(f"{t}/{change}", "a").write("more")
+            elif change:
+                os.remove(f"{t}/{change}")
+            q = subprocess.run([sys.executable, "-", t, "kenai", "c", "", os.devnull, "1", W], input=chk, text=True, capture_output=True)
+            assert (q.returncode == 0) == ok, (change, how, q.stdout, q.stderr)
+            assert ("check logs differ" in q.stdout) == bool(change and "audit" in change), q.stdout
+print("test_worker_record: check logs may differ, map files not: ok")
