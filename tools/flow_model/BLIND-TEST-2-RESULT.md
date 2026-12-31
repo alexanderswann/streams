@@ -36,6 +36,8 @@ Virginia all year 80, July to October 77: pass. Vermont 82 and 82: pass. Weak: t
 
 Within 25 %: Virginia 28 -> 34, Vermont 47 -> 47. All year within 50 %: Virginia 70 -> 73, Vermont 86 -> 85.
 
+**Added at 1 pm: the Dec 30 model's 53 is not the sixth's figure in Virginia.** There the sixth ships the usual flow the pages had before, which can't be asked at these gauges. What it has instead: VIRGINIA-NUMBER-dec31.md.
+
 **What looks bad, plainly**
 - Virginia's 61 is far under the 75 its open gauges gave with the river hidden. The open figure must not be told without this one.
 - None of the 28 gauges with daily flows stands on a creek the maps draw. So the days are tested around the maps, not on them. The sixth's 63 and 68 are neither proven nor refuted by them.
