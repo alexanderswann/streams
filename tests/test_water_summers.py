@@ -78,6 +78,7 @@ assert bool(P.cc0["VTFWD"]) and not bool(P.cc0["CTDEEP"]) and P["name"]["CTDEEP"
 
 # sites added from one table: a logger's months, a reading; the licence; a table with a column or a kind it doesn't know
 box_ = (-73.0, 41.0, -72.0, 42.0)
+tempsites.MORE = f"{T}/more.csv.gz"
 assert not len(tempsites.added(box_)) and not len(tempsites.added_readings(box_)) and tempsites.added_by() == {}      # no file
 A_ = pd.DataFrame([("Mill Brook at A", 41.5, -72.5, 2021, 7, 68.0, 31, "logger", "A power company", "yes", "x", None, None),
                    ("Mill Brook at A", 41.5, -72.5, 2021, 8, 66.0, 31, "logger", "A power company", "yes", "x", None, None),
@@ -93,6 +94,9 @@ q_ = tempsites.added_readings(box_)
 assert len(q_) == 1 and abs(q_.v.iloc[0] - 15) < 0.01 and q_.hour.iloc[0] == 14 and q_.date.iloc[0].year == 2013           # not the one at night
 assert wt._by(pd.DataFrame(dict(source="added", name=["Mill Brook at A", "Far"]))) == ["A power company", None]
 assert wt._by_hand(pd.DataFrame(dict(source=["added", "added_reading"]))).tolist() == [False, True]
+A_.iloc[:3].assign(place="Mill Brook at C", by="D").to_csv(tempsites.MORE, index=False)                                # the repo's own table beside it
+assert set(tempsites.added(box_).name) == {"Mill Brook at A", "Mill Brook at C"} and tempsites.added_by()["Mill Brook at C"] == "D"
+os.remove(tempsites.MORE)
 A_.assign(kind="graph").to_csv(f"{T}/{tempsites.ADDED}", index=False)
 assert fails(lambda: tempsites.added(box_), ValueError)
 A_.drop(columns="days").to_csv(f"{T}/{tempsites.ADDED}", index=False)

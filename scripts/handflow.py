@@ -671,6 +671,9 @@ def tie(path, ln_ka, gauges):
     return out
 
 
+FAR_M, ALIKE = 600.0, 1.25  # a place farther off than AT_M is on the creek of its own name whose drainage is within ALIKE of its own: USGS's old
+                            # points lie that far off (2026-12-30: 5 of Jackson's gauges and 12 of Lexington's were read by nobody, Teton Creek's
+                            # near Driggs among them, 730 ft off: 82 cfs on the card, where ten summers read 28)
 FIT_M = 700.0               # no reach this near has the station's own drainage: ours is wrong there, or its figure
 LEAST_OF, MOST_BY_HAND = 0.5, 2.0       # ... ours is at least half of it (less is a side channel or a piece at a map's edge),
                             # and for a place visited by hand at most twice (its point, too, may be wrong)
@@ -712,6 +715,10 @@ def on_reaches(p, r, geoms):
         j = j[np.argsort(shapely.distance(geoms[j], g), kind="stable")]
         if np.isfinite(k):
             ok = j[(ka[j] / k < LIKE) & (k / ka[j] < LIKE)]
+            if not len(ok) and creek(name) is not None:
+                w = t.query(g, predicate="dwithin", distance=FAR_M)
+                w = w[(ka[w] / k < ALIKE) & (k / ka[w] < ALIKE) & (names[w] == creek(name))]
+                ok = w[np.argsort(shapely.distance(geoms[w], g), kind="stable")][:1]
             own = own_creek(names, ka, name, k, kind, j, t.query(g, predicate="dwithin", distance=FIT_M)) if not len(ok) else None
         else:                       # no drainage given: only where the reaches around are of one size
             ok, own = j if len(j) and ka[j].max() < 2 * max(ka[j].min(), .01) else j[:0], None

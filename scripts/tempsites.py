@@ -48,7 +48,7 @@ On the sites the fits share, the four sources moved the held-out error of the Ju
 5.0 -> 4.7 F, southern Sierra 4.8 -> 4.5 F, Shasta-Lassen 4.8 -> 4.9 F (CEDEN's valley sites pull it 1.4 F warm), the
 other five maps they reach within 0.1 F.
 """
-import datetime as dt
+import datetime as dt, os
 import numpy as np, pandas as pd
 import netfetch
 
@@ -775,20 +775,31 @@ def usgs_hand(bounds):
 
 
 ADDED = "stream_temp_added.csv"       # under data/raw/_national; no file: nothing is added
+MORE = f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/data/stream_temp_more.csv.gz"      # the same columns, by tools/streamtemps.py (2026-12-30): the Corps of
+                                      # Engineers' thermometers below its dams, Vermont's stream project, GLOBE
+
+
+def _added_table():
+    """ADDED and MORE as one table, or None without either file."""
+    from config import NATIONAL
+    out = []
+    for path in (f"{NATIONAL}/{ADDED}", MORE):
+        if not os.path.exists(path):
+            continue
+        t = pd.read_csv(path, dtype={"place": str, "by": str, "show": str, "source": str, "kind": str, "date": str, "dam": str})
+        lack = {"place", "lat", "lon", "year", "month", "mean_f", "days", "kind", "by", "show", "source"} - set(t.columns)
+        odd = sorted(set(t.kind.dropna()) - {"logger", "reading"}) if "kind" in t else []
+        if lack or odd:
+            raise ValueError(f"{os.path.basename(path)}: " + (f"no column {', '.join(sorted(lack))}" if lack else f"kind {odd[0]!r} is neither logger nor reading"))
+        out.append(t)
+    return pd.concat(out, ignore_index=True) if out else None
 
 
 def _added(bounds, kind):
-    """The rows of ADDED in the box of one kind ("logger" or "reading"), v in C; empty without the file."""
-    import os
-    from config import NATIONAL
-    path = f"{NATIONAL}/{ADDED}"
-    if not os.path.exists(path):
+    """The rows of ADDED and MORE in the box of one kind ("logger" or "reading"), v in C; empty without the files."""
+    t = _added_table()
+    if t is None:
         return pd.DataFrame()
-    t = pd.read_csv(path, dtype={"place": str, "by": str, "show": str, "source": str, "kind": str, "date": str})
-    lack = {"place", "lat", "lon", "year", "month", "mean_f", "days", "kind", "by", "show", "source"} - set(t.columns)
-    odd = sorted(set(t.kind.dropna()) - {"logger", "reading"}) if "kind" in t else []
-    if lack or odd:
-        raise ValueError(f"{ADDED}: " + (f"no column {', '.join(sorted(lack))}" if lack else f"kind {odd[0]!r} is neither logger nor reading"))
     W, S, E, N = bounds
     t = t[t.kind.eq(kind) & t.lon.between(W, E) & t.lat.between(S, N)]
     return t.assign(v=((pd.to_numeric(t.mean_f, errors="coerce") - 32) * 5 / 9))
@@ -833,12 +844,11 @@ def added_readings(bounds):
 
 
 def added_by():
-    """{place: who measured, or None where its licence shows nothing} of ADDED."""
-    import os
-    from config import NATIONAL
-    if not os.path.exists(f"{NATIONAL}/{ADDED}"):
+    """{place: who measured, or None where its licence shows nothing} of ADDED and MORE."""
+    t = _added_table()
+    if t is None:
         return {}
-    t = pd.read_csv(f"{NATIONAL}/{ADDED}", dtype=str).drop_duplicates("place")
+    t = t.drop_duplicates("place")
     return {p: b if str(s).strip().lower() == "yes" and isinstance(b, str) else None for p, b, s in zip(t.place, t.by, t.show)}
 
 

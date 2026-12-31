@@ -10,6 +10,9 @@ nearest to it, within REACH_M, that doesn't contradict what the station says of 
                   unnamed reach (UNNAMED_M), never on one with another name
   its code        Virginia DEQ's three letters after the basin number are one creek's (1BHDY: Honey Run)
   its drainage    as its agency prints it, or as NHDPlus gives the very line the station was put on (NorWeST's are)
+  its point       a gauge's old map point can lie farther from its creek than REACH_M: where no reach near answers, the drawn reach
+                  within FAR_M that bears its own name and has the drainage its agency prints (within SAME) is its reach (2026-12-30:
+                  Flat Creek below Cache Creek in Jackson, 530 ft off; its 17 summers spoke for no stretch)
   its original    the Chesapeake Bay Program's copy of another agency's station, standing over COPY_KM from the original
 A station whose name and place disagree, or that stands as near to one creek as to another and says nothing, speaks for
 no stretch and isn't in the fit. Where the map draws no reach near (its margin), the same with NHDPlus's lines."""
@@ -17,6 +20,7 @@ import difflib, re
 import numpy as np, pandas as pd
 
 REACH_M, V2_M = 150.0, 200.0      # how near a drawn reach, an NHDPlus line
+FAR_M = 600.0                     # ... where both its name and its printed drainage say which creek it is
 UNNAMED_M = 60.0                  # how near an unnamed reach must be to be the creek a station names
 APART_M, OTHER = 15.0, 2.72       # a silent station between two creeks (one OTHER times the other's drainage or more): the
                                   # nearer by this much, else it can't be told
@@ -307,6 +311,17 @@ def is_lake(name):
     return isinstance(name, str) and bool(_LAKE.search(name)) and not _FLOWS.search(name)
 
 
+def farther(name, point, geoms, area, water, printed, tree):
+    """The nearest reach within FAR_M that bears the station's own name and drains what its agency prints (within SAME); -1: none."""
+    import shapely
+    said = says(name)
+    if said[2] or not printed > 0:
+        return -1
+    j = tree.query(point, predicate="dwithin", distance=FAR_M)
+    j = [x for x in j if abs(np.log(max(area[x], 0.01) / printed)) <= np.log(SAME) and role(water[x], said) == "own"]
+    return min(j, key=lambda x: shapely.distance(geoms[x], point)) if j else -1
+
+
 def place(sites, reaches, v2):
     """sites (a GeoDataFrame with name, ids, printed), reaches (the drawn ones: geometry, name, area, comid), v2 (NHDPlus's
     lines: geometry, name, area, comid; both in the sites' CRS) -> one row a site: area (km2), comid, water (the reach's
@@ -334,6 +349,10 @@ def place(sites, reaches, v2):
                 got = (n, j, d, nm, i, why)                                               # line where only it has the creek)
             if got[4] >= 0:
                 break
+        if (got is None or got[0] == 1 or got[4] < 0) and np.isfinite(stated[k]) and not snapped[k] and lay[0][2] is not None:
+            i = farther(name, p, reaches.geometry.values, reaches.area_.to_numpy(float), reaches.name_.to_numpy(object), stated[k], lay[0][2])
+            if i >= 0:
+                got = (0, np.array([i]), np.array([shapely.distance(reaches.geometry.values[i], p)]), [reaches.name_.iloc[i]], 0, "its name and its stated drainage, farther off")
         if got is None:
             out.append((np.nan, np.nan, None, "no line near", True, False)), cand.append(None)
             continue
