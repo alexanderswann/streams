@@ -409,24 +409,25 @@
   // the calendar's for the small zoomed-out lines, which carry no number of their own. In slices of a few hundredths of a
   // second, so the map can be moved meanwhile; newer numbers stop it (their own call paints)
   async function paint() {
-    const sum = new Map(), h = L.h, mine = L, none = new Set();
+    const sum = new Map(), h = L.h, mine = L, none = new Set(), high = new Set();
     let t = performance.now();
     for (let i = 0; i < X.n; i++) {
       if (i % 200 === 0 && performance.now() - t > 25) { await new Promise(f => setTimeout(f)); if (L !== mine || !on) return; t = performance.now(); }
       const R = rate(i);
       if (!R) continue;
-      if (R.unk) { none.add(i); map.setFeatureState({source: "streams", id: i}, {td: -1, tr: -1}); continue; }
-      const u = usualRate(i, h), v = Math.round(R.rating * 10) / 10;
-      map.setFeatureState({source: "streams", id: i}, {td: v / 100, tr: u > 0 ? v / u : 1});
+      if (R.unk) { none.add(i); map.setFeatureState({source: "streams", id: i}, {td: -1, tr: -1, hi: 0}); continue; }
+      const hi = tooHigh(R), u = usualRate(i, h), v = Math.round(fishes(R) * 10) / 10;
+      if (hi) high.add(i);
+      map.setFeatureState({source: "streams", id: i}, {td: v / 100, tr: u > 0 ? v / u : 1, hi: hi ? 1 : 0});
       if (i < X.D.n0) { const s = sum.get(X.dr[i]) || [0, 0]; s[0] += R.rating; s[1] += u; sum.set(X.dr[i], s); }
     }
     L.byDrain = [...sum].map(([d, [a, b]]) => [X.D.d[d], b > 0 ? Math.round(1000 * a / b) / 1000 : 1]);
-    L.none = none;
+    L.none = none; L.high = high;
     applied = L.S.t;
     document.dispatchEvent(new Event("today-scores"));          // the creek list ranks again (map_list.js)
   }
   // before today's numbers are in, the water below dams has no colour: which stretches those are is known without them
-  function dams() { for (let i = 0; i < X.n; i++) if (X.f[i] % 8 & 4 && X.wt[i]) map.setFeatureState({source: "streams", id: i}, {td: -1, tr: -1}); }
+  function dams() { for (let i = 0; i < X.n; i++) if (X.f[i] % 8 & 4 && X.wt[i]) map.setFeatureState({source: "streams", id: i}, {td: -1, tr: -1, hi: 0}); }
   // the calendar's rating of this half-month on the packed numbers (troutcal.half)
   function usualRate(i, h) {
     const T = cal(), C = K(), t0 = X.wt[i], f = X.f[i] % 8, tw = !!(f & 2), ws = T.water, wt = t0 === 8000 ? ws.S : (t0 - 1) / 100, b = blend(T, X.cell[i], X.la[i]);
@@ -493,8 +494,6 @@
   const wade = R => R.hw < 0.92 || (R.rise > 0.15 && R.pc > 60);
   // ... high as it always is at this time of year (snowmelt), not high for the date: the same warning, and it says so
   const asEver = R => R.ratio <= 1.3 && R.rise <= 0.08, ever = R => asEver(R) ? `, as usual for ${part(R.day)}` : "";
-  // high for the date by the river's gauge, or rising: only then a dash instead of a score
-  const highNow = R => wade(R) && (K().lin(X.P.high, R.ratio) < 0.92 || R.rise > 0.15);
   // a spring answer that one temperature station gives, or two that disagree: the same day if springs fed it only in part, or fully.
   // On a day of high water that one label can decide the rating, and hide that the creek is dangerous
   const whatIf = R => X.rs && X.rs[R.i] && X.rs[R.i][5] && !R.mine && (R.kind === "spring" || R.kind === "partly") ? rate(R.i, R.k, R.kind === "spring" ? "partly" : "spring") : null;
@@ -531,6 +530,15 @@
     return null; };
   const away = m => m < 1 ? "under a mile away" : m < 2 ? "1 mile away" : `${Math.round(m)} miles away`;
   const riverHigh = R => { const V = riverOf(R); return !!V && wade(V.R); };
+  // too high to fish (the user, 2026-12-30, "Yes, both red": a red line on the map, on the card a low number in a red box): a gauge on this river,
+  // the stretch's own or the one its score goes by, says that the water is high for the date (from about 2.4 times its usual on), and over the line
+  // from which wading is dangerous (wadeRisk; big water always). What is only estimated, high as usual for the date (snowmelt) or rising
+  // but not high yet warns in words and keeps its number
+  const HIGHCOL = "#d00000";
+  const tooHigh = R => { if (!R || R.unk) return false; const V = R.mine ? null : riverOf(R), G = R.mine ? R : V && !V.warn ? V.R : null;
+    return !!G && K().lin(X.P.high, G.ratio) < 0.92 && (!!bigAt(R.i, halfOf(R.day), null, R) || wadeRisk(G) === 2); };
+  // ... and the most such a river fishes, in % (null: no cap, its own sum). One place: the card, the map and the list all ask for it here
+  const CAP = null, fishes = R => CAP !== null && tooHigh(R) ? Math.min(R.rating, CAP) : R.rating;
   // big water: a reach whose usual flow for the date is itself over the second line (todaylive.big_water; window.TODAY_BIG, in the
   // page itself). It is said on the card before today's numbers are asked for, without them, and on a day of low water too:
   // 0 no, 1 by an estimated flow, 2 by a gauge on the river. Where the answer is not no but not known, a quiet line says so:
@@ -763,7 +771,7 @@
     const ss = stocked && window.ssParts ? ssParts(p) : null, off = ss && !ss.hs.has(R.h) ? X.P.out : 1;
     const kb = !ss && window.troutKinds && window.streamFilter ? troutKinds.badge(p, streamFilter.score()) : null;      // (Native or Bigger chosen: that score)
     const v = ss ? +p.ss : kb ? kb[0] : +p.fs || 0;
-    return `${ss ? "Stocked" : kb ? kb[1][0] + kb[1].slice(1).toLowerCase() : "Fish"} score ${Math.round(v)} × ${Math.round(R.rating)}%${off < 1 ? ` × ${Math.round(100 * off)}% (not stocked lately)` : ""} = <b>${Math.round(v * R.rating * off / 100)}</b> today`;
+    return `${ss ? "Stocked" : kb ? kb[1][0] + kb[1].slice(1).toLowerCase() : "Fish"} score ${Math.round(v)} × ${Math.round(fishes(R))}%${off < 1 ? ` × ${Math.round(100 * off)}% (not stocked lately)` : ""} = <b>${Math.round(v * fishes(R) * off / 100)}</b> today`;
   }
   const gaugeName = s => ((LBLX().gauge_list || []).find(z => String(z[0]) === s) || [])[1] || "";
   // "Measured here" where the gauge or thermometer stands on the stretch, else how far off on the creek
@@ -776,11 +784,10 @@
     const R = rate(id);
     if (!R) return `<div class="td-load">No rating here: this creek has no temperature estimate.</div>`;
     const [, lab, q] = cls(R), w = why(R), g = X.g[X.gi.get(R.site)], rows = [];
-    // (the river's gauge says it is high: no number, the word says it)
-    const V = riverOf(R), gone = silent(R), high = V && !R.unk && highNow(V.R) ? V.R.hi < 0.6 ? "very high" : "high" : "";
+    const V = riverOf(R), gone = silent(R), high = tooHigh(R) ? (V ? V.R : R).hw < 0.6 ? "very high" : "high" : "";
     const est = R.unk ? (V && V.warn ? `<span class="cdm">That gauge only warns: on this ${water(p)} two gauges can read far apart on the same day.</span>` : "") : R.src === "near" ? (gone ? `<span class="cdm">The gauge on this creek ${gone}.</span> ` : "") + flowFrom(R) : R.src === "here" ? `<span class="cdm">${esc(g ? gaugeName(g.s) : "")}, ${asof ? "daily mean" : when(R.mine.t)}</span>`
-      : R.src === "river" ? `<span class="cdm">${esc(gaugeName(V.s))}, ${asof ? "daily mean" : when(V.R.mine.t)}. ${high ? "" : "Today's score goes by it."}${gone ? ` The gauge nearer by ${gone}.` : ""}</span>`
-      : `<span class="cdm">${V && V.warn ? "That gauge only warns: on this " + water(p) + " two gauges can read far apart on the same day. " : ""}${high ? "" : "Scored as if usual for the date."}</span>`;
+      : R.src === "river" ? `<span class="cdm">${esc(gaugeName(V.s))}, ${asof ? "daily mean" : when(V.R.mine.t)}. ${asof ? "The" : "Today's"} score goes by it.${gone ? ` The gauge nearer by ${gone}.` : ""}</span>`
+      : `<span class="cdm">${V && V.warn ? "That gauge only warns: on this " + water(p) + " two gauges can read far apart on the same day. " : ""}Scored as if usual for the date.</span>`;
     rows.push(["Flow", `<div>${R.src === "here" ? onCreek(p, g) : R.src === "river" ? chip("river", `Measured on ${X.arm.has(R.i) ? "the river beside it" : "this " + water(p)}, ${away(V.mi)}`) : chip(R.src === "near" ? "near" : "none")}</div>${flowWords(R, p)}<div>${est}</div>`]);
     const wq = X.w.find(q => q.s === R.site), wc = R.tsrc === "here" ? onCreek(p, wq) : R.tw && R.tsrc === "usual" ? chip("usual", "Estimated: held cool by the dam") : chip(R.tsrc, R.tsrc !== "near" ? "" : R.from === "own" ? "Estimated from this creek's past readings" : "Estimated from other thermometers");
     const wn = waterFrom(R) || (R.tsrc === "here" ? `<span class="cdm">Yesterday's high there, moved by the air's change.</span>` : R.tsrc === "near" || R.tsrc === "air" ? `<span class="cdm">About ${(X.D.off || [3, 4])[R.sq < 1 ? 1 : 0]} °F off on average.</span>` : "");
@@ -798,8 +805,8 @@
     // (no reading: no number at all; an ordinary creek keeps its usual score, and the card says whose it is)
     const unk = R.unk === 1 ? DAM : R.unk ? `No new reading: at ${when((R.mine || V.R.mine).t)} this ${water(p)} was high, and we don't know how much water there is now.` : "", plain = !unk && R.src === "usual";
     const noRead = plain ? bare() || `No ${asof ? "" : "live "}reading near enough${asof ? "" : " right now"}.` : "";
-    return `<div class="td-h"><i class="${high || unk ? "qn" : q}">${high || unk ? "–" : Math.round(R.rating) + "%"}</i><div><b>${plain ? `Usual for ${part(R.day)}` : asof ? new Date(asof + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"}) : "Today"}: ${unk ? "not known" : high ? `${high} water by the gauge on this ${water(p)}` : lab + (mayBeHot(R) && R.rating >= 35 ? ", if it isn't too warm" : "")}</b>` +
-      `${w.length && !high && !unk ? " · " + esc(w.join(", ")) : ""}<div class="cdm">${unk ? unk : plain ? `${noRead} ${usualFor(1)} ${sumWords(p, R, stocked).replace(/ today$/, "")}` : high ? (U => `Not scored for today: at its usual flow it would be ${CLS.find(c => U.rating >= c[0])[1]}, ${Math.round(U.rating)}%.`)(rate(id, 0, null, true)) : sumWords(p, R, stocked)}</div></div></div>` +
+    return `<div class="td-h"><i class="${unk ? "qn" : high ? "qh" : q}">${unk ? "–" : Math.round(fishes(R)) + "%"}</i><div><b>${plain ? `Usual for ${part(R.day)}` : asof ? new Date(asof + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"}) : "Today"}: ${unk ? "not known" : high ? "too high to fish" : lab + (mayBeHot(R) && R.rating >= 35 ? ", if it isn't too warm" : "")}</b>` +
+      `${unk ? "" : high ? ` · ${high} water by the gauge on this ${water(p)}` : w.length ? " · " + esc(w.join(", ")) : ""}<div class="cdm">${unk ? unk : plain ? `${noRead} ${usualFor(1)} ${sumWords(p, R, stocked).replace(/ today$/, "")}` : sumWords(p, R, stocked)}</div></div></div>` +
       (warn.length ? `<div class="td-warn">${warn.map(x => `<div>${esc(x)}</div>`).join("")}</div>` : "") + quiet +
       `<table class="td-t">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>` +
       `<div class="cdm td-f">${small ? "No gauge is on a creek this small, so this is a rough guess. " : ""}Nobody has looked at this creek today: look before you wade.` +
@@ -896,11 +903,12 @@
     if (!L) return `${asof ? "Today's numbers couldn't be loaded." : noLive()} <a href="#" class="td-again">Try again</a>`;
     const S = L.S, n = L.rows.length, m = L.wrows.length;
     const dots = L.none && L.none.size ? `<div class="td-kn"><i></i><span>Not known today. ${DAM}${[...L.none].some(i => { const R = rate(i); return R && R.unk === 2; }) ? " Or the river was high at its last reading." : ""}</span></div>` : "";
+    const reds = L.high && L.high.size ? `<div class="td-kn td-kh"><i></i><span>Too high ${asof ? "that day" : "today"}, by the gauge on the river.</span></div>` : "";
     const got = [n ? `${n} stream gauges` : "", m ? `${m} water thermometers` : "", S.wx ? "the weather" : ""].filter(Boolean);
     return (got.length ? `The score × how each creek fishes ${asof ? "that day" : "today"}: its flow against its own usual for the date, its water temperature, sun and mud. From ${got.join(", ")}${asof ? "" : ", " + clock(S.t)}.` +
         (n ? " Most creeks are estimates from nearby gauges; the card says which." : ` <b>${asof ? "No stream gauge numbers came." : noLive()} So high or low water doesn't show.</b>`) : `${asof ? "No live numbers came." : noLive()} ${usualFor()}`) +
       (S.err.length && got.length ? ` <b>Missing: ${esc(S.err.join(", "))}.</b>` : "") + (S.kept ? " No newer numbers came." : "") +
-      ` Gray = under 15${shut ? ", or closed to the public" : ""}. <a href="#" class="td-again">Update</a>${dots}<div>USGS (provisional) · Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, CC BY 4.0</div>`;
+      ` Gray = under 15${shut ? ", or closed to the public" : ""}. <a href="#" class="td-again">Update</a>${reds}${dots}<div>USGS (provisional) · Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, CC BY 4.0</div>`;
   }
   // the colours' value for the map (map3d.html): the reach's own rating x the score where it has been worked out, else (the
   // small zoomed-out lines) this half-month's calendar value x its drainage's mean change
@@ -923,18 +931,22 @@
   // a reach's score today for the creek list: the score times how it fishes today, as the card's own sum. null: Today is off,
   // its numbers aren't on the map yet, or the reach has none. (The list's data has no stocking season, so it isn't in it.)
   // -1: nothing is known of today there: no place in the list
-  const scored = (score, id) => { if (!on || score == null) return null; if (!L || !applied) return state === "failed" || X && X.f[id] % 8 & 4 ? -1 : null; const R = rate(id); return !R ? null : R.unk ? -1 : Math.min(100, score * R.rating / 100); };
+  const scored = (score, id) => { if (!on || score == null) return null; if (!L || !applied) return state === "failed" || X && X.f[id] % 8 & 4 ? -1 : null; const R = rate(id); return !R ? null : R.unk ? -1 : Math.min(100, score * fishes(R) / 100); };
+  // ... too high to fish today: at the end of the list, however it is sorted (map_list.js)
+  const high = id => on && !!L && !!applied && (L.high ? L.high.has(+id) : tooHigh(rate(id)));
+  // the red line of the map (map3d.html)
+  const highX = ["==", ["feature-state", "hi"], 1];
 
-  window.troutToday = {scored, note, usual: () => !!L && !!bare(), none, DAM, init: (m, cb) => { map = m; done = cb; }, set, again, expr, card, key, on: () => on, day: () => asof, half: () => halfOf(day0()), ready: () => !!cal() && !!window.troutCal,
-                       core: {unpack, digest, rate, stand, near, usualRate, bigAt, quietAt, riverOf, waterWarn, tiny, careLine, headBox, look, withL, get PK() { return PK; }, get L() { return L; }, get X() { return X; }, html}};
+  window.troutToday = {scored, high, highX, HIGHCOL, note, usual: () => !!L && !!bare(), none, DAM, init: (m, cb) => { map = m; done = cb; }, set, again, expr, card, key, on: () => on, day: () => asof, half: () => halfOf(day0()), ready: () => !!cal() && !!window.troutCal,
+                       core: {unpack, digest, rate, stand, near, usualRate, bigAt, quietAt, riverOf, waterWarn, tiny, careLine, headBox, look, withL, get PK() { return PK; }, get L() { return L; }, get X() { return X; }, html, tooHigh, fishes}};
 
   if (typeof document !== "undefined" && !document.getElementById("td-style")) {
     const st = document.createElement("style");
     st.id = "td-style";
     st.textContent = ".td-ask button{font:inherit;font-size:13px;width:100%;text-align:left;border:1px solid #c9ced6;border-radius:8px;background:#fff;color:#1864ab;font-weight:600;padding:9px 11px;margin:6px 0 2px;cursor:pointer}" +
       ".td-box{line-height:1.4}.td-h{display:flex;gap:10px;align-items:center}.td-h>i{flex:none;width:42px;height:38px;border-radius:9px;color:#fff;font:700 15px/38px system-ui,-apple-system,sans-serif;text-align:center}" +
-      ".td-h>i.q0{color:#123}.td-h>i.qn{background:#868e96}.td-t{border-collapse:collapse;margin:6px 0 2px;width:100%}.td-t td{padding:4px 0;vertical-align:top;border-top:1px solid #e3e7ec;white-space:normal}.td-t td:first-child{color:#6b7280;width:62px;padding-right:8px}" +
-      "#td-note{color:#5c3c00;background:#fff3bf!important;font-weight:600;line-height:1.35}.td-kn{display:flex;gap:7px;margin-top:4px}.td-kn i{flex:none;width:26px;height:6px;margin-top:5px;border-radius:3px;background:radial-gradient(circle,#fff 1.3px,transparent 1.5px) 0 0/6px 6px,#6b7785}" +
+      ".td-h>i.q0{color:#123}.td-h>i.qn{background:#868e96}.td-h>i.qh{background:" + HIGHCOL + "}.td-t{border-collapse:collapse;margin:6px 0 2px;width:100%}.td-t td{padding:4px 0;vertical-align:top;border-top:1px solid #e3e7ec;white-space:normal}.td-t td:first-child{color:#6b7280;width:62px;padding-right:8px}" +
+      "#td-note{color:#5c3c00;background:#fff3bf!important;font-weight:600;line-height:1.35}.td-kn{display:flex;gap:7px;margin-top:4px}.td-kn i{flex:none;width:26px;height:6px;margin-top:5px;border-radius:3px;background:radial-gradient(circle,#fff 1.3px,transparent 1.5px) 0 0/6px 6px,#6b7785}.td-kn.td-kh i{height:8px;background:" + HIGHCOL + "}" +
       ".td-src{display:inline-block;font-size:11px;border-radius:9px;padding:0 7px;line-height:17px;margin-top:2px}.td-src.m{background:#d3f9d8;color:#1b5e2a}.td-src.e{background:#fff3bf;color:#6b4e00}.td-src.u{background:#e9ecef;color:#495057}" +
       ".td-warn{margin:7px 0 2px;padding:7px 9px;border-radius:7px;background:#ffe3e3;color:#8f1d1d;font-weight:600}.td-quiet{margin:7px 0 4px;padding:1px 0 1px 9px;border-left:3px solid #adb5bd;color:#495057}.td-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px}.td-f{font-size:11px;margin-top:3px}.td-load{padding:4px 0;color:#495057}";
     document.head.appendChild(st);

@@ -1,6 +1,6 @@
 """Below a dam a river is judged against its own usual for the half-month (the overview, 2026-12-30: the Snake at exactly its usual flow of June had no score on 59 miles, because June
 carries more water than the year's typical day). The season's part of the score is the calendar's there; the words on wading go on by the real amount of water, also when the river is only as high as every June, and say
-so; a dash instead of a score only where the river is high for the date, or rising. No "low water" at the usual flow. And a dam whose storage the dam list doesn't state
+so. No "low water" at the usual flow. And a dam whose storage the dam list doesn't state
 (Waterbury Dam: 0) is a store, if it makes a lake. Run: python tests/test_season_below_dams.py"""
 import json, os, re, shutil, subprocess, sys, tempfile
 import numpy as np
@@ -19,15 +19,15 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
         """ + sums + """
         const low = r < 0 ? 0.5 : 0.9, """ + re.search(r"hi = Math\.min\(C\.lin\(P\.high, 10 \*\* r\), .*?\)\);\n", t).group(0).replace("\n", "") + " " + line("    const sQ = low * hi, hw").strip() + """
         return {lyr: Math.round(1000 * lyr) / 1000, hi, hw, rise, ratio: 10 ** r, pc: 60}; };
-      """ + line("  const wade = R =>") + line("  const asEver = R =>") + line("  const highNow = R =>") + """
+      """ + line("  const wade = R =>") + line("  const asEver = R =>") + """
       const o = [go(1, 0, 1, 0), go(1, 1, 1, 0), go(0, 0, 1, 0), go(1, 0, 0, 0), go(1, 0, 1, l10(3)), go(1, 0, 1, 0, 0.3)];
-      JSON.stringify(o.map(R => [R.lyr, R.hi > 0.99, wade(R), highNow(R), ever(R)]))""")
+      JSON.stringify(o.map(R => [R.lyr, R.hi > 0.99, wade(R), C.lin(P.high, R.ratio) < 0.92, ever(R)]))""")
     dam, tail, creek, none, high, up = out
     assert dam == [0.1, True, True, False, ", as usual for early June"], dam          # June's usual: a score, the warning stays, and it says that June is like that
     assert tail[0] == 0 and tail[1:4] == [True, True, False], tail                    # a tailwater: the calendar has no flow mark there
     assert creek[0] == 0.602 and not creek[1] and creek[2], creek                     # an ordinary creek's gauge: as before
     assert none[0] == 0.1, none                                                       # no gauge: the calendar's blend, as before
-    assert high[2] and high[3] and high[4] == "" and up[3] and up[4] == "", (high, up)      # three times the usual, or rising: a dash
+    assert high[2:] == [True, True, ""] and up[2:] == [True, False, ""], (high, up)      # three times the usual; rising: the warning without "as usual"
 # no repair takes a wading warning away (2026-12-30: with Waterbury's gauge out of the ordinary creeks' blend 1,190 miles of Vermont lost their red line): such a gauge (reg 2) goes on
 # speaking for the warning, and below a dam without a reading the line is red where the creeks near run high
 if shutil.which("osascript"):

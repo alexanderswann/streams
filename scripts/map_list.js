@@ -60,7 +60,8 @@ window.creekList = (function () {
   const drive = r => F[r.id].properties.dm ?? 1e6;
   function rank() {
     const f = window.streamFilter, q = ground(), out = [], k = f ? f.score() : "", TK = window.troutKinds;
-    const best = (a, b) => b.s - a.s || a.d - b.d, before = sort === "close" ? (a, b) => a.d - b.d || b.s - a.s : sort === "size" ? (a, b) => (b.z || 0) - (a.z || 0) || best(a, b) : best;
+    const best = (a, b) => b.s - a.s || a.d - b.d, by = sort === "close" ? (a, b) => a.d - b.d || b.s - a.s : sort === "size" ? (a, b) => (b.z || 0) - (a.z || 0) || best(a, b) : best;
+    const before = (a, b) => a.no - b.no || by(a, b);        // (no: too high to fish today, never above a creek that can be fished)
     const T = window.troutToday && troutToday.on() ? troutToday : null;        // "Today" (map_today.js): today's score ranks and shows
     live = false; blank = new Set();
     C.forEach(c => {
@@ -74,7 +75,7 @@ window.creekList = (function () {
         const td = T ? T.scored(s, r.id) : null;
         if (td === -1) { blank.add(c); return; }       // (nothing is known of today there: no place in the list)
         if (td !== null) live = true;
-        const x = {c, r, s: Math.round(td === null ? s : td), d: drive(r), z: TK && r.t ? TK.inches(r.t, k) : null};
+        const x = {c, r, s: Math.round(td === null ? s : td), d: drive(r), z: TK && r.t ? TK.inches(r.t, k) : null, no: td !== null && T.high(r.id) ? 1 : 0};
         if (!top || before(x, top) < 0) top = x;
       });
       if (top) { out.push(top); blank.delete(c); }
@@ -137,7 +138,7 @@ window.creekList = (function () {
     const n = all.length, top = keep ? rowsEl.scrollTop : 0, T = window.troutToday && troutToday.on() ? troutToday : null, say = T && T.note ? T.note() : "";
     rowsEl.innerHTML = (say ? `<div class="cl-now" role="status">${esc(say)}</div>` : "") + all.slice(0, shown).map((x, i) => `<button type="button" class="cl-r${x.r.id === sel ? " on" : ""}" data-i="${i}">` +
         `<span class="cl-pin">${i + 1}</span><span class="cl-t"><b>${esc(x.c.e[1])}${x.c.twin && drainage(x.c.e) ? `<i>${esc(drainage(x.c.e))}</i>` : ""}</b>` +
-        `${x.r.t && kinds() ? `<small class="cl-w">${esc(troutKinds.line(x.r.t, score()))}${x.z ? ` · <b class="cl-z">${size(x.z)}</b>` : ""}</small>` : ""}<small>${facts(x)}</small></span><span class="cl-s" style="background:${o.col(x.s)}" aria-label="score ${x.s}">${x.s}</span></button>`).join("") +
+        `${x.r.t && kinds() ? `<small class="cl-w">${esc(troutKinds.line(x.r.t, score()))}${x.z ? ` · <b class="cl-z">${size(x.z)}</b>` : ""}</small>` : ""}${x.no ? `<small class="cl-no">Too high to fish ${T.day() ? "that day" : "today"}</small>` : ""}<small>${facts(x)}</small></span><span class="cl-s" style="background:${x.no ? T.HIGHCOL : o.col(x.s)}" aria-label="score ${x.s}">${x.s}</span></button>`).join("") +
       (n > shown ? `<button type="button" class="cl-more">Show ${Math.min(PAGE, n - shown)} more</button>` : "") +
       (C ? `<div class="cl-foot">${n ? "" : kind() ? `No named creek in view scores ${LEAST} or more for ${kind()}; on some it isn't known. Zoom out to look farther.<br>` : `No named creek in view${window.streamFilter && streamFilter.on() ? " passes the filters" : ""}. Zoom out${window.streamFilter && streamFilter.on() ? ", or take a filter off" : ""}.<br>`}` +
         `${blank.size && T ? `${blank.size.toLocaleString("en-US")} creek${blank.size > 1 ? "s" : ""} not listed, not known today. ${esc(T.DAM)}<br>` : ""}${live && !T.usual() ? `<b>Scores are for ${troutToday.day() ? "that day" : "today"}</b>, from the live gauges and weather${window.streamFilter && streamFilter.score() ? ". The stocking season isn't counted here" : ""}.<br>` : ""}Unnamed creeks and creeks scoring under ${LEAST} aren't listed. Drive times are from ${esc(o.from)}.</div>` : "");
@@ -308,7 +309,7 @@ window.creekList = (function () {
 .cl-k{flex:none;padding:0 14px 8px}.cl-k[hidden]{display:none}.cl-k div{display:flex;gap:5px}.cl-k div+div{margin-top:5px}.cl-k p{margin:7px 0 0;font-size:13px;color:#495057}
 .cl-k button{flex:1 1 auto;min-width:0;min-height:40px;padding:0 4px;border:1px solid #b6c1ca;border-radius:9px;background:#fff;color:#1d2329;font:14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .cl-k button.on{background:#1864ab;border-color:#1864ab;color:#fff;font-weight:600}
-.cl-t small.cl-w{display:block;color:#1d2329}.cl-t b.cl-z{display:inline;font-size:inherit;font-weight:400}.cl-size .cl-t b.cl-z{font-weight:700}
+.cl-t small.cl-w{display:block;color:#1d2329}.cl-t small.cl-no{display:block;color:#8f1d1d;font-weight:600}.cl-t b.cl-z{display:inline;font-size:inherit;font-weight:400}.cl-size .cl-t b.cl-z{font-weight:700}
 .cl-more{display:block;width:calc(100% - 28px);margin:10px 14px 4px;min-height:44px;border:1px solid #d0d5db;border-radius:22px;background:#fff;color:#1864ab;font:600 14px system-ui,sans-serif;cursor:pointer}
 .cl-now{position:sticky;top:0;z-index:1;margin:0 10px 6px;padding:6px 10px;border-radius:8px;background:#fff3bf;color:#5c3c00;font-weight:600;font-size:12.5px;line-height:1.35}
 .cl-foot{padding:10px 14px 14px;color:#6c757d;font-size:12.5px}

@@ -121,7 +121,7 @@ assert rv == [["01", "1,1", "3c", 0]], rv       # (d's gauge isn't on the page, 
 rate = js[js.index("  function rate(i, k, as, alone) {"):js.index("  // the season's flow over the year's typical day")]
 assert "const rv = !mine && held && !alone ? gaugeOf(i) : null, rg = rv && !rv[2] ? fresh_(rv[0]) : null" in rate and "riverOf" not in rate
 assert rate.count('src !== "usual" && src !== "river"') == 1 and 'if (R.held && (R.src !== "usual" || R.unk) || R.unk) rows.push(["Next", `<span class="cdm">Not known${R.held ? ": the dam sets its water" : ""}.' in js, "no forecast below a dam"
-assert "Not scored for today: at its usual flow it would be" in js and "rate(id, 0, null, true)" in js and "mayBeHigh(R) || riverHigh(R)" in js
+assert "Not scored for today" not in js and "mayBeHigh(R) || riverHigh(R)" in js        # (too high: test_too_high_today.py)
 
 # the quiet line in all the same places (bigBox() ends in it), in today's box where no wading warning stands
 assert ': quietBox(i, p, h); };' in js and 'warn.wade ? "" : R.mine && quietAt' in js and "o.wade = !!ww;" in js
@@ -131,7 +131,7 @@ shell, calj = open(f"{HERE}/../scripts/map_shell.js").read(), open(f"{HERE}/../s
 assert "Now, " not in shell + calj + js and "Now (" not in shell + calj + js and '? "Usual for " : ""}${hName(h)}' in calj
 assert 'o.band.className = head[1] ? "sh-now" : o.tone' in js and "parts.splice(top, 0, box.top);" in shell
 assert js.count('StreamsLoad.script("today_data.js")') == 1 and js.count("await numbers();") == 3
-assert '${high || unk ? "–" : Math.round(R.rating) + "%"}</i>' in js, "the badge says what its number is"
+assert '${unk ? "–" : Math.round(fishes(R)) + "%"}</i>' in js, "the badge says what its number is"
 assert "GL = {keep: 30, wait: 5, again: 2}" in js and "if (looking) return looking;" in js and "GL.wait * 1000" in js
 assert js.count("waterWarn(R, p") == 3 and "waterWarn(rate(o.id), o.p)" in js
 assert js.count("Look before you wade.") >= 3 and "it runs below a dam, with no gauge." in js and "A side arm: we don't know how much of the water runs here." in js
