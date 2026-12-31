@@ -4,7 +4,7 @@
   "worse": [
    "low flow, limestone"
   ],
-  "inside": 86,
+  "inside": 83,
   "wide": 1.0,
   "judged": 32,
   "share": {
@@ -13,63 +13,60 @@
    "gauges": 32
   },
   "gauges": 32,
-  "within50": 80,
+  "within50": 78,
   "open": {
    "gauges": 32,
-   "within50": 80,
-   "within25": 50
+   "within50": 78,
+   "within25": 48
   },
   "blind": null,
   "least": 5.2,
   "small": {
    "gauges": 2,
-   "within50": 59
+   "within50": 61
   }
  },
  "central_vt": {
-  "usual": "half",
+  "usual": "new",
   "worse": [],
-  "inside": 86,
+  "inside": 89,
   "wide": 1.0,
-  "judged": 17,
+  "judged": 24,
   "share": {
-   "inside": 78,
-   "wide": 1.05,
-   "gauges": 17
+   "inside": 82,
+   "wide": 1.0,
+   "gauges": 24
   },
-  "gauges": 10,
-  "within50": 77,
+  "gauges": 24,
+  "within50": 70,
   "open": {
-   "gauges": 17,
-   "within50": 65,
-   "within25": 37
+   "gauges": 24,
+   "within50": 70,
+   "within25": 44
   },
-  "blind": {
-   "gauges": 10,
-   "within50": 77
-  },
-  "least": 3.8,
+  "blind": null,
+  "least": 1.0,
   "small": {
-   "gauges": 5,
-   "within50": 50
+   "gauges": 8,
+   "within50": 54
   }
  },
  "feather_yuba": {
   "usual": "new",
   "worse": [],
-  "inside": 76,
-  "wide": 1.15,
+  "inside": 78,
+  "wide": 1.05,
   "judged": 16,
   "share": {
    "inside": 71,
-   "wide": 1.25,
+   "wide": 1.3,
    "gauges": 16
   },
   "gauges": 16,
-  "within50": 51,
+  "within50": 52,
   "open": {
    "gauges": 16,
-   "within50": 51,
+   "within50": 52,
    "within25": 30
   },
   "blind": null,
@@ -84,26 +81,26 @@
   "worse": [
    "low flow, under 25 sq mi"
   ],
-  "inside": 77,
-  "wide": 1.15,
+  "inside": 80,
+  "wide": 1.0,
   "judged": 9,
   "share": {
-   "inside": 91,
+   "inside": 90,
    "wide": 1.0,
    "gauges": 9
   },
-  "gauges": 9,
-  "within50": 61,
+  "gauges": 5,
+  "within50": 64,
   "open": {
-   "gauges": 9,
-   "within50": 61,
-   "within25": 33
+   "gauges": 5,
+   "within50": 64,
+   "within25": 40
   },
   "blind": null,
-  "least": 5.1,
+  "least": 10.8,
   "small": {
-   "gauges": 2,
-   "within50": 55
+   "gauges": 1,
+   "within50": 98
   }
  },
  "la": {
@@ -112,8 +109,8 @@
    "low flow, under 25 sq mi",
    "gauges, July-October"
   ],
-  "inside": 49,
-  "wide": 2.25,
+  "inside": 47,
+  "wide": 2.4,
   "judged": 33,
   "share": {
    "inside": 41,
@@ -135,31 +132,28 @@
   }
  },
  "lexington_va": {
-  "usual": "third",
+  "usual": "new",
   "worse": [],
   "inside": 86,
   "wide": 1.0,
-  "judged": 47,
+  "judged": 68,
   "share": {
-   "inside": 81,
+   "inside": 80,
    "wide": 1.0,
-   "gauges": 47
+   "gauges": 68
   },
-  "gauges": 47,
-  "within50": 70,
+  "gauges": 68,
+  "within50": 72,
   "open": {
-   "gauges": 47,
-   "within50": 70,
-   "within25": 40
+   "gauges": 68,
+   "within50": 72,
+   "within25": 42
   },
-  "blind": {
-   "gauges": 35,
-   "within50": 77
-  },
-  "least": 8.5,
+  "blind": null,
+  "least": 5.0,
   "small": {
-   "gauges": 3,
-   "within50": 52
+   "gauges": 6,
+   "within50": 45
   }
  },
  "n_georgia": {
@@ -174,10 +168,10 @@
    "gauges": 44
   },
   "gauges": 44,
-  "within50": 77,
+  "within50": 78,
   "open": {
    "gauges": 44,
-   "within50": 77,
+   "within50": 78,
    "within25": 52
   },
   "blind": null,
@@ -190,26 +184,26 @@
  "ne_ct": {
   "usual": "new",
   "worse": [],
-  "inside": 86,
+  "inside": 85,
   "wide": 1.0,
   "judged": 12,
   "share": {
-   "inside": 84,
+   "inside": 83,
    "wide": 1.0,
    "gauges": 12
   },
   "gauges": 12,
-  "within50": 78,
+  "within50": 75,
   "open": {
    "gauges": 12,
-   "within50": 78,
-   "within25": 48
+   "within50": 75,
+   "within25": 46
   },
   "blind": null,
   "least": 4.3,
   "small": {
    "gauges": 1,
-   "within50": 28
+   "within50": 30
   }
  },
  "or_cascades": {
@@ -219,47 +213,47 @@
   "wide": 1.0,
   "judged": 33,
   "share": {
-   "inside": 88,
+   "inside": 87,
    "wide": 1.0,
    "gauges": 33
   },
   "gauges": 33,
-  "within50": 64,
+  "within50": 63,
   "open": {
    "gauges": 33,
-   "within50": 64,
-   "within25": 35
+   "within50": 63,
+   "within25": 33
   },
   "blind": null,
   "least": 0.8,
   "small": {
    "gauges": 9,
-   "within50": 47
+   "within50": 49
   }
  },
  "s_sierra": {
   "usual": "new",
   "worse": [],
-  "inside": 75,
-  "wide": 1.15,
+  "inside": 71,
+  "wide": 1.25,
   "judged": 14,
   "share": {
-   "inside": 62,
-   "wide": 1.6,
+   "inside": 60,
+   "wide": 1.7,
    "gauges": 14
   },
   "gauges": 14,
-  "within50": 45,
+  "within50": 43,
   "open": {
    "gauges": 14,
-   "within50": 45,
+   "within50": 43,
    "within25": 22
   },
   "blind": null,
   "least": 4.4,
   "small": {
    "gauges": 2,
-   "within50": 9
+   "within50": 8
   }
  },
  "se_pa": {
@@ -267,7 +261,7 @@
   "worse": [
    "low flow, limestone"
   ],
-  "inside": 87,
+  "inside": 86,
   "wide": 1.0,
   "judged": 46,
   "share": {
@@ -275,18 +269,18 @@
    "wide": 1.0,
    "gauges": 46
   },
-  "gauges": 46,
+  "gauges": 44,
   "within50": 76,
   "open": {
-   "gauges": 46,
+   "gauges": 44,
    "within50": 76,
-   "within25": 47
+   "within25": 48
   },
   "blind": null,
   "least": 0.9,
   "small": {
    "gauges": 15,
-   "within50": 70
+   "within50": 71
   }
  },
  "shasta_lassen": {
@@ -295,7 +289,7 @@
    "gauges, July-October"
   ],
   "inside": 65,
-  "wide": 1.45,
+  "wide": 1.6,
   "judged": 12,
   "share": null,
   "gauges": 3,
@@ -317,11 +311,11 @@
   "worse": [
    "low flow, limestone"
   ],
-  "inside": 84,
+  "inside": 83,
   "wide": 1.0,
   "judged": 9,
   "share": {
-   "inside": 86,
+   "inside": 85,
    "wide": 1.0,
    "gauges": 9
   },
@@ -342,26 +336,26 @@
  "w_nc": {
   "usual": "new",
   "worse": [],
-  "inside": 91,
+  "inside": 92,
   "wide": 1.0,
-  "judged": 34,
+  "judged": 35,
   "share": {
-   "inside": 92,
+   "inside": 91,
    "wide": 1.0,
-   "gauges": 34
+   "gauges": 35
   },
-  "gauges": 34,
-  "within50": 85,
+  "gauges": 35,
+  "within50": 84,
   "open": {
-   "gauges": 34,
-   "within50": 85,
-   "within25": 60
+   "gauges": 35,
+   "within50": 84,
+   "within25": 61
   },
   "blind": null,
   "least": 3.0,
   "small": {
    "gauges": 8,
-   "within50": 66
+   "within50": 68
   }
  }
 }

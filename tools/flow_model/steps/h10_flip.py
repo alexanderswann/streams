@@ -1,0 +1,11 @@
+"""the gate's flip in Vermont: trees' half on or off, with and without like rock, and my figure in the slot. Whole rivers hidden. argv: maps"""
+import sys; exec(open("code/h3_lib.py").read()); C=[("as is, trees' half on",None,"trees"),("as is, off",None,None),("like rock, trees on",.3,"trees"),("like rock, off",.3,None),("like rock, mine on",.3,"mine"),("as is, mine on",None,"mine")]
+for m in sys.argv[1:]:
+    q=pd.read_pickle(f"out/hf_{m}.pkl"); q["site"]=q.site.astype(str); q=q[~q.site.isin(shut)].reset_index(drop=True); i=np.array([pos.get((m,s),-1) for s in q.site]); q["riv"]=np.where(i>=0,z["river"][i],-1); q["tied"]=q.keep>H.standing(q)+1e-9; mine=np.where(i>=0,np.mean([k[i] for k in KS],0),np.nan); q["keep"]=np.maximum(q.keep.where(q.tied,0),H.standing(q)); J=(q.use&~q.aside&(q.kind!="state")).values&np.isfinite(mine); c=q.carb.values; V={"all":J,"no gauge there":J&(q.kind!="gauge").values,"under 20 %":J&(c<.2),"20-40 %":J&(c>=.2)&(c<.4),"40 % and more":J&(c>=.4)}; est=(q.est-q.ln_ka).values; G=groups(q); u,ix=np.unique(G,return_inverse=True); print(m," | ".join(f"{n} {v.sum()}" for n,v in V.items()))
+    for n,rock,le in C:
+        H._trend=T0 if rock is None else lambda a,b,ref,h:T0(a,b,ref,h)*np.exp(-abs(a.carb.values[:,None]-b.carb.values)/rock); use=q[~q.aside&q.use].reset_index(drop=True); g=H.gate(use); g["springs"]=H.gate(H.usgs_alone(use)); g["learned"]=g["springs"]["learned"]=bool(le); Q=q.assign(learned=mine+q.ln_ka) if le=="mine" else q; out=np.zeros(len(q))
+        for s in range(3):
+            fold=np.random.default_rng(s).permutation(len(u))[ix]%8
+            for k in range(8):
+                w=Q[fold==k].reset_index(drop=True); t=Q[fold!=k].reset_index(drop=True); r=w.assign(keep=H.standing(w),cfs=np.exp(w.ours),open=w.ok,free=w.ok,creek=None); r["free"]&=~H.spring_fed(r,t); out[fold==k]+=np.log(np.maximum(H.correct(r,t,g).low.astype(float).values,H.FLOOR))/3
+        a=out-q.ln_ka.values; f=lambda v:np.average(np.minimum(abs(est-a)[v],1.5),weights=1/np.unique(G[v],return_counts=True)[1][np.unique(G[v],return_inverse=True)[1]]); print(f"  {n:24s} "+" | ".join(f"{f(v):.3f} x{np.exp(np.median((est-a)[v])):.2f}" if v.sum()>3 else "-" for v in V.values()),flush=True)

@@ -1,0 +1,7 @@
+"""a build folder as the sixth's will be: test5's with the low flows the sixth's handflow.py (188ca839) gives. -> out/rehearse/<map>"""
+import sys,os,glob,shutil,numpy as np,pandas as pd,subprocess
+for m in sys.argv[1:]:
+    B=f"/Users/mac/Fishing/local/test5-{m}/output/{m}"; O=f"out/rehearse/{m}"; shutil.rmtree(O,ignore_errors=True); os.makedirs(O); d=pd.read_csv(f"{B}/stream_reaches_ranked.csv",dtype=str,low_memory=False,keep_default_na=False); n=pd.read_pickle(f"out/cards_hf0_{m}.pkl").drop_duplicates("sid").set_index("sid").low_cfs.astype(float); o=pd.to_numeric(d.low_cfs,errors="coerce").values; v=n.reindex(d.sid).values; mi=pd.to_numeric(d.len_m).values/1609; q=abs(np.log(np.maximum(v,.01)/np.maximum(o,.01))); k=np.isfinite(q); print(m,f"{mi.sum():.0f} mi | the sixth's low flows against test5's: over 10 % apart on {mi[k&(q>np.log(1.1))].sum():.0f} mi, over 1.5 times on {mi[k&(q>np.log(1.5))].sum():.0f} mi | no figure in one of them on {mi[np.isfinite(o)!=np.isfinite(v)].sum():.0f} mi")
+    d["low_cfs"]=[f"{x:.2f}" if np.isfinite(x) else "" for x in v]; d.to_csv(f"{O}/stream_reaches_ranked.csv",index=False)
+    for f in ("streams_drawn.gpkg","today_data.js","map3d_data.js","stream_map.html"): subprocess.run(["cp","-c",f"{B}/{f}",O+"/"])
+    for f in glob.glob(f"{B}/*/flow_streams.csv"): r=os.path.basename(os.path.dirname(f)); os.makedirs(f"{O}/{r}"); subprocess.run(["cp","-c",f,f"{O}/{r}/"])

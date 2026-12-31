@@ -1,0 +1,7 @@
+"""are the stretches of a new build numbered as those of the build a table was made for? Same numbers, the middle of the line within 100 ft, the drainage within 1.02 times; then how far the cards' late-summer low moved. Stops (exit 1) under 99.9 of 100. argv: map, output folder before, output folder new"""
+import sys,geopandas as gpd,pandas as pd,numpy as np
+m,A,B=sys.argv[1:4]
+def rd(f): r=pd.read_csv(f"{f}/stream_reaches_ranked.csv",usecols=["sid","len_m","area_full_km2","low_cfs"],low_memory=False).drop_duplicates("sid").set_index("sid"); return r,gpd.read_file(f"{f}/streams_drawn.gpkg",columns=["sid"]).to_crs(5070).drop_duplicates("sid").set_index("sid").geometry.reindex(r.index).interpolate(.5,normalized=True)
+a,ga=rd(A); b,gb=rd(B); i=a.index.intersection(b.index); d=ga.reindex(i).distance(gb.reindex(i),align=False).values; k=(d<=30)&((abs(np.log(b.area_full_km2.reindex(i).values/a.area_full_km2.reindex(i).values))<np.log(1.02))|a.area_full_km2.reindex(i).isna().values); s=k.sum()/max(len(a),len(b)); mi=b.len_m.reindex(i).values/1609; r=(b.low_cfs.reindex(i)/a.low_cfs.reindex(i)).values; h=lambda t:f"{mi[(r>t)|(r<1/t)].sum():.0f}"
+print(f"{m}: {len(a)} and {len(b)} stretches, the same number at the same place on {100*s:.2f} of 100 | the cards' low moved by over 10 % on {h(1.1)} mi, over 1.5 times on {h(1.5)} mi, over 2 times on {h(2)} mi of {mi.sum():.0f}")
+if s<.999: sys.exit("numbered otherwise: carry the table over by place first (prod6/carry.py)")

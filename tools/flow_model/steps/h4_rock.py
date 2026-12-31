@@ -1,0 +1,7 @@
+"""like rock in the cards' neighbour correction, all maps: the trend's kernel times exp(-difference in limestone share / width). Whole rivers hidden, closed gauges left out. Then all maps with a trend together, rivers drawn again. argv: maps"""
+import sys; exec(open("code/h3_lib.py").read()); W=[None,.1,.2,.3,.5]; P=[]
+for m in sys.argv[1:]:
+    q=pd.read_pickle(f"out/hf_{m}.pkl"); q["site"]=q.site.astype(str); q=q[~q.site.isin(shut)].reset_index(drop=True); q["i"]=[pos.get((m,s),-1) for s in q.site]; q["riv"]=np.where(q.i>=0,z["river"][q.i],-1); q["tied"]=q.keep>H.standing(q)+1e-9; J=(q.use&~q.aside&(q.kind!="state")).values; riv=groups(q); est=(q.est-q.ln_ka).values; c=q.carb.values; R=[card(q,rock=w) for w in W]; g=R[0][1]; on=bool(g["trend"])
+    f=lambda a,v:(lambda k:np.average(np.minimum(abs(est-a)[v],1.5),weights=1/k[1][k[0]]) if v.sum()>3 else np.nan)(np.unique(riv[v],return_inverse=True,return_counts=True)[1:]); print(f"{m:13s} trend {on!s:5s} {J.sum():3d} places | all "+" ".join(f"{f(a,J):.3f}" for a,_ in R)+f" | under 20 % rock with some ({(J&(c>=.02)&(c<.2)).sum()}) "+" ".join(f"{f(a,J&(c>=.02)&(c<.2)):.3f}" for a,_ in R)+f" | 20-40 % ({(J&(c>=.2)&(c<.4)).sum()}) "+" ".join(f"{f(a,J&(c>=.2)&(c<.4)):.3f}" for a,_ in R)+" | trend with it "+"".join("y" if r[1]["trend"] else "n" for r in R),flush=True)
+    P.append(pd.DataFrame(dict(m=m,riv=[f"{m}{x}" for x in riv],est=est,c=c,J=J,on=on,hand=q.kind!="gauge",**{f"w{w}":a for w,(a,_) in zip(W,R)})))
+P=pd.concat(P); P.to_pickle(f"out/h4_{sys.argv[1]}.pkl")
