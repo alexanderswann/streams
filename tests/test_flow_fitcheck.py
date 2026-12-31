@@ -11,10 +11,10 @@ lows = [round(0.05 * 1.13 ** i, 3) for i in range(60)]
 import math
 
 
-def table(ids, f=0):
+def table(ids, f=0, figures=dict(stretches=60, without=1)):
     rows = "sid,l,s,k,x,f,w\n" + "".join(f"{s},{round(100 * math.log(v))},0,0,0,{f},\n" for s, v in zip(ids, lows))
     open(f"{d}/x_flow.csv.gz.b64", "w").write(base64.b64encode(gzip.compress(rows.encode())).decode())
-    json.dump(dict(shapes=[[0] * 24]), open(f"{d}/x_flow.json", "w"))
+    json.dump(dict(shapes=[[0] * 24], **({"figures": figures} if figures else {})), open(f"{d}/x_flow.json", "w"))
 
 
 def cards(ids, k=1.0):
@@ -30,6 +30,12 @@ ok, say = fitcheck.check("x", d, d)
 assert not ok and "NOT THIS MAP'S TABLE" in say, say
 table(ids[:-1] + ["r:s99"])                    # a stretch the map doesn't have
 assert not fitcheck.check("x", d, d)[0]
+# a map whose stretches lacked the soil figures can't go out quietly, nor one that doesn't say (Central Vermont until 2026-12-30: 98 in 100)
+table(ids, figures=dict(stretches=60, without=59))
+ok, say = fitcheck.check("x", d, d)
+assert not ok and "SOIL FIGURES WERE MISSING on 59 of 60" in say, say
+table(ids, figures=None)
+assert not fitcheck.check("x", d, d)[0]
 half = [v if i % 5 else v * 1.6 for i, v in enumerate(lows)]      # a card in five with another late-summer flow: it belongs, and it is said
 table(ids)
 open(f"{d}/stream_reaches_ranked.csv", "w").write("sid,low_cfs\n" + "".join(f"{s},{v}\n" for s, v in zip(ids, half)))
@@ -37,4 +43,12 @@ ok, say = fitcheck.check("x", d, d)
 assert ok and "two late-summer flows" in say, say
 s = open(f"{HERE}/../tools/test_site/deploy.sh").read()
 assert "flow_model/fitcheck.py $m output/$m data/today" in s and s.index("fitcheck.py") < s.index("  # 4. "), "the deploy asks before it goes on"
+# ... every table on file says it, and the step that learns stops before it writes one
+import glob
+F = f"{HERE}/../"
+for p in glob.glob(f"{F}data/today/*_flow.json"):
+    g = json.load(open(p)).get("figures")
+    assert g and g["without"] <= fitcheck.LACK * g["stretches"], (p, g)
+s = open(f"{F}tools/today_test/flow_model/lexuse.py").read()
+assert s.index("STOP: {len(lack)} figures") < s.index("without=int(") < s.index("late-summer usual cfs per sq mi"), "stops before the table, and counts"
 print("flow_fitcheck: ok")

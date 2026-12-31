@@ -2,7 +2,7 @@
 # the flow table fitted to a build of a map, one command: fit.sh <map> <folder that holds output/<map>> <name>  -> flow2/fit/<name>/out/<map>_flow.*  (then: copy both into data/today/ of the branch). Stops where they don't fit
 W=/Users/mac/Fishing/local/work.noindex/live-score; FM=$W/flow2/fm; m=$1; R=${2:A}/output/$m; D=$W/flow2/fit/$3; V=$W/rootM/.venv/bin/python; export PYTHONWARNINGS=ignore PYTHONDONTWRITEBYTECODE=1; cd $FM || exit 1
 [[ -s $R/stream_reaches_ranked.csv && -s $R/streams_drawn.gpkg && -s $R/today_data.js && -s $R/map3d_data.js ]] || { echo "STOP: no whole map in $R"; exit 1; }
-$V fitmap.py $m $W/rootM/output/$m ftx_$m.csv $R F.csv $D || { echo "STOP: not fitted"; exit 1; }
+$V fitmap.py $m $W/flow2/old/$m ftx_$m.csv $R F.csv $D || { echo "STOP: not fitted"; exit 1; }
 $V claymap.py $m $D/ftx_$m.csv $R/stream_reaches_ranked.csv $D/clay_$m.csv || exit 1
 zsh /Users/mac/Fishing/scripts/buildslot.sh run zsh $FM/lexfit.sh $m $D || exit 1
 zsh fitpack.sh $m $D $R $W/wt11/scripts $D/out || { echo "STOP: not packed"; exit 1; }

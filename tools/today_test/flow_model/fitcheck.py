@@ -2,23 +2,31 @@
 A new build of a map numbers its stretches again: the same number then means another creek, and every flow on the cards would be another
 creek's. Stops (exit 1) unless the table holds every stretch of the map and none besides, and its late-summer flow is the card's own (within
 1.15 times, from 0.03 cfs up, not where springs or a dam set it) on BELONGS of the stretches. The right table: 86 to 99 in 100; one of another
-build: 20 (Central Vermont, 2026-12-30). Under ONE it says that cards may show two late-summer flows: fit.sh or tocard.py puts it right."""
+build: 20 (Central Vermont, 2026-12-30). Under ONE it says that cards may show two late-summer flows: fit.sh or tocard.py puts it right.
+And the table must say on how many stretches its trees had to do without the soil and climate figures they had learned with (the about file's
+figures: lexuse.py, claypack.py), at most LACK of them: 98 in 100 of Central Vermont's lacked them until 2026-12-30, its spring flows came out a
+third too low, and 332 stretches had no word on big water, without a word in any log."""
 import base64, gzip, io, json, sys
 
 import numpy as np
 import pandas as pd
 
-BELONGS, ONE = 0.6, 0.97
+BELONGS, ONE, LACK = 0.6, 0.97, 0.1
 
 
 def check(m, out, folder):
     d = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f"{folder}/{m}_flow.csv.gz.b64").read()))), dtype={"g": str}).set_index("sid")
-    shapes = np.array(json.load(open(f"{folder}/{m}_flow.json"))["shapes"])
+    about = json.load(open(f"{folder}/{m}_flow.json"))
+    shapes, fig = np.array(about["shapes"]), about.get("figures")
     r = pd.read_csv(f"{out}/stream_reaches_ranked.csv", usecols=lambda c: c in ("sid", "low_cfs"), low_memory=False).drop_duplicates("sid").set_index("sid")
     a, b = set(d.index), set(r.index)
     say = f"{m}: map {len(b)}, flow table {len(a)}, in both {len(a & b)}"
     if a != b:
         return False, say + ". NOT THIS MAP'S TABLE"
+    if not fig:
+        return False, say + ". It doesn't say on how many stretches the soil figures were missing: make it again (fit.sh)"
+    if fig["without"] > LACK * fig["stretches"]:
+        return False, say + f". THE SOIL FIGURES WERE MISSING on {fig['without']} of {fig['stretches']} stretches: load them (scmap.py), then fit.sh"
     low = np.exp((d.l.values[:, None] + shapes[d.s.values])[:, 12:20].min(1) / 100)
     card = r.low_cfs.reindex(d.index).values
     k = (card >= 0.03) & (d.f.values == 0) & (d.w.fillna("").values != "d" if "w" in d else True)
