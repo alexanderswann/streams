@@ -6709,6 +6709,19 @@ def _names():
     return _NAMES
 
 
+_NAMED_LAKES = None
+
+
+def _named_lakes():
+    """NHD's lakes that have a name, inside the map (_names)."""
+    global _NAMED_LAKES
+    if _NAMED_LAKES is None:
+        k = [v[v.kind.eq("lake")] for v in _names().values()]
+        k = [v for v in k if len(v)]
+        _NAMED_LAKES = gpd.GeoDataFrame(geometry=shapely.make_valid(pd.concat(k).geometry.values), crs=CRS) if k else gpd.GeoDataFrame(geometry=[], crs=CRS)
+    return _NAMED_LAKES
+
+
 _LAKE_NAMES = None
 
 
@@ -7175,8 +7188,10 @@ def _reprinted(g, have):
 def _not_told_again(e, others, found=True):
     """The trout records e without those a record of others tells of: the same year within REPRINT_M, trout found by both, or (found False)
     by neither. One with wild brook trout only where the other's line names them; fish in hand never by a test for their DNA, which the
-    score takes for less."""
+    score takes for less; and a survey known by its creek alone (ON_CREEK) only by records that name every trout it found (the Teton River's
+    brown trout of 2025 were in the list of kinds, not in the count told in its stead)."""
     out, dna = np.zeros(len(e), bool), e.kind.isin(DNA_KINDS).to_numpy()
+    some, by = (e.kind.eq(ON_CREEK) & bool(found)).to_numpy(), {}
     near = e["near"].to_numpy(float) if "near" in e else np.full(len(e), float(REPRINT_M))        # (_counted: how well the place is known)
     for d in others:
         i_, j_ = d.sindex.query(e.geometry.values, predicate="dwithin", distance=near)
@@ -7187,7 +7202,11 @@ def _not_told_again(e, others, found=True):
         same = (e.year.to_numpy()[i_] == d.year.to_numpy()[j_]) & (e.trout.to_numpy()[i_] == found) & (d.trout.to_numpy()[j_] == found) & (
             d.label.str.contains("brook trout", case=False).to_numpy(bool)[j_] | ~e.wild_brook.to_numpy()[i_]) & ~d.kind.str.contains("stocking").to_numpy()[j_] & (
             dna[i_] | ~d.kind.isin(DNA_KINDS).to_numpy()[j_])
-        out[i_[same]] = True
+        out[i_[same & ~some[i_]]] = True
+        for i, j in zip(i_[same & some[i_]], j_[same & some[i_]]):
+            by[i] = by.get(i, set()) | set(troutspecies.named(d.label.iat[j]))
+    for i, k in by.items():
+        out[i] = set(troutspecies.named(e.label.iat[i])) <= k
     return e[~out].reset_index(drop=True)
 
 
@@ -7527,7 +7546,12 @@ def _reach_of_line(line):
 
 def _on_creeks_points(line, short=False, named=True):
     """The points that stand for a creek known by its name (its line): one where it is short, else as many as reach all of it by its
-    name; along a creek the map has no name for, one for each of its reaches."""
+    name; along a creek the map has no name for, one for each of its reaches. None in a lake the creek runs through, where the map draws no
+    creek (the Lamoille's in Arrowhead Mountain Lake), unless it is all lake."""
+    lk = _named_lakes()
+    if len(lk):
+        dry = shapely.difference(line, shapely.union_all(lk.geometry.values[lk.sindex.query(line, predicate="intersects")]))
+        line = dry if dry.length > 0 else line
     if not named:
         at = _along(line, NO_NAME_EVERY_M)
     elif short:

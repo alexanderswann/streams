@@ -97,6 +97,19 @@ T._on_creeks([T._creek_row("b", long_, "South Fork (Bear Creek)", 2024, ["mounta
 assert len(T._sal_ev) == 1 and set(T._sal_ev[0].label) == {"IDFG survey 2024: mountain whitefish"}
 T._sal_ev.clear()
 
+# a list of kinds is told by a count of the same year only where the count names them all
+rec = lambda kind, label, **k: T._ev(gpd.GeoDataFrame(dict(water=["Bear Creek"]), geometry=[long_.interpolate(3000)], crs=T.CRS), kind, "Bear Creek", 2025, True, label, lake=False, **k)
+count = rec("IDFG survey", "IDFG electrofishing 2025: cutthroat trout (90 a mile), rainbow trout (4 a mile)")
+for kinds, left in (("cutthroat trout, brown trout", 1), ("rainbow trout, cutthroat trout", 0)):
+    lst = rec(T.ON_CREEK, f"FTR survey 2025: {kinds}").assign(aimed=True, near=float(T.CATCH_NEAR_M))
+    assert len(T.told_once([count, lst])[1]) == left, kinds
+
+# no point of a creek stands in a lake it runs through, where the map draws no creek
+T._NAMED_LAKES = gpd.GeoDataFrame(geometry=[long_.interpolate(long_.length / 2).buffer(4000)], crs=T.CRS)
+at = T._on_creeks_points(long_)
+assert at and not any(q.within(T._NAMED_LAKES.geometry.iloc[0]) for q in at)
+T._NAMED_LAKES = gpd.GeoDataFrame(geometry=[], crs=T.CRS)
+
 # ---- the card's words
 card = lambda near=None, **k: M.fish(NS(**({"near": near} | k)))
 c = {"creek": (2022, "IDFG")}
