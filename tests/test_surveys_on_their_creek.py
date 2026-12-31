@@ -92,6 +92,10 @@ got = pd.concat(T._sal_ev).drop_duplicates("label")
 assert set(T._fish[-1].label) == {"USFWS survey 2024", "USFWS survey 2021", "USFWS survey 2019"}         # (the card says who: "(USFWS)", never the method and its year)
 assert list(got.label) == ["USFWS redd survey 2024: atlantic salmon", "USFWS redd survey 2019: mountain whitefish"] and set(got.kind) == {T.ON_CREEK} and not got.lake.any(), got.label.tolist()
 T._sal_ev.clear()
+# (and where the map has no name for the creek: the South Fork Snake's whitefish had gone from its card, 2026-12-30)
+T._on_creeks([T._creek_row("b", long_, "South Fork (Bear Creek)", 2024, ["mountain whitefish"], "IDFG", "survey", named=False)])
+assert len(T._sal_ev) == 1 and set(T._sal_ev[0].label) == {"IDFG survey 2024: mountain whitefish"}
+T._sal_ev.clear()
 
 # ---- the card's words
 card = lambda near=None, **k: M.fish(NS(**({"near": near} | k)))

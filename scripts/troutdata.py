@@ -7552,7 +7552,7 @@ def _on_creeks(rows):
         fish.append(g.assign(kind=(r["kind"] or f"{r['who']} survey") if short else ON_CREEK, species=r["species"], full=False, label=f"{r['who']} survey {r['year']}"))       # (who alone: measuredwords.py says it)
         # (its salmon and whitefish are the species line's, as any survey's: the latest year of each)
         sea = {x for x in r["species"].split(", ") if set(troutspecies.named(x)) & troutspecies.SHOWN and not names_trout(x)} - told.setdefault((r["who"], str(r["stream"]), "sea"), set())
-        if sea and r["named"]:
+        if sea:
             told[r["who"], str(r["stream"]), "sea"] |= sea
             _sal_ev.append(_ev(g, f"{r['who']} survey" if short else ON_CREEK, g.water, r["year"], True, f"{said}: {', '.join(sorted(sea))}", lake=False))
         # (the latest year of each kind of trout: an older survey that adds none is not told)
