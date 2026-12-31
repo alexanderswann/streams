@@ -51,6 +51,8 @@
          w: D.w.map(([s, y, x, reg, u]) => ({s, y, x, reg, u}))};
     X.gi = new Map(X.g.map((g, i) => [g.s, i]));
     X.hd = new Map(); (D.hd || []).forEach(([d, many, q]) => { let v = 0; q.split(",").forEach(s => X.hd.set(v += parseInt(s, 36), [d, many])); });      // days of water behind the dams above (todaylive.held_days)
+    X.ov = new Map();                   // a map without flows in cfs: from 1 + the digit / 10 times its usual on, a creek is over the line of danger (overLine())
+    if (D.ov) { let v = 0; D.ov[0].split(",").forEach((d, k) => X.ov.set(v += parseInt(d, 36), D.ov[1].slice(24 * k, 24 * k + 24))); }
     X.arm = new Set(D.arm || []);        // the side arms of dammed rivers: the river's gauge stands beside them (todaylive.river_arms)
     const byRiver = l => { const o = new Map(); (l || []).forEach(([s, q, m, w]) => { let v = 0; q.split(",").forEach((d, n) => o.set(v += parseInt(d, 36), [s, parseInt(m[n], 36), w || 0])); }); return o; };
     X.rv = byRiver(D.rv); X.rv2 = byRiver(D.rv2);      // the river's gauge, and the one that may speak for it when it is silent
@@ -580,6 +582,14 @@
   // river). At Lexington's gauges on 3 days in 100; on USGS's visits on such days the first line was passed in 73 of 100 (wading.py)
   const wadeMore = R => { const m = R.mine ? R.mine.cfs : R.cfs, u = R.ucfs, W = X.P.wade, c = W[0] * R.sq ** W[2];
     return !wade(R) && m != null && u != null && R.sq > 0 && m >= c && u < c && m > 1.05 * u ? wadeRisk(R) || 1 : 0; };
+  // ... or over the second line, from which wading is dangerous, though it isn't high for the date (that begins at about 2.4 times the usual):
+  // the Hoback on April 8, 2026: usual just under the line, 833 cfs, 2.7 times the line, and no word. By the reading, else the estimate; a
+  // spring's run that carries far more than its land gives has no such line (todaylive.big_water)
+  const overLine = R => { if (R.src === "usual" || !(R.ratio >= 1.1) || !(R.sq > 0)) return false;
+    const m = R.mine ? R.mine.cfs : R.cfs, P = X.P;
+    if (m != null) return m >= P.wade[1] * R.sq ** P.wade[2] && !(P.care && R.ucfs > P.care * R.sq && R.sq < P.run);
+    const d = X.ov.has(R.i) ? parseInt(X.ov.get(R.i)[halfOf(R.day)], 36) : 0;
+    return d > 0 && R.ratio >= 1 + d / 10; };
   // below a dam, where today's flow isn't known: the gauge on the same river, if one reads (todaylive.river_gauges; no store of
   // water between them). Its reading warns here, stands in the flow's row and is the stretch's own in the sum (rate()). Where a
   // river's gauges aren't high on the same days (Back Creek, between two pumped-storage lakes) it only warns (warn: 1)
@@ -638,6 +648,7 @@
   const quietWords = (k, p, V) => { const w = water(p);
     return (V ? "Below a dam: the water can rise without warning." : k === 2 ? `We don't know how much water this ${w} carries: it runs below a dam, with no gauge.` : k === 3 ? "Below a dam: we don't know how much water comes down today." :
       k === 4 ? "A side arm: we don't know how much of the water runs here." : k === 5 ? `We don't know how much water this ${w} carries: some is taken out above, with no gauge.` :
+      k === 7 ? `A canal may bring more water into this ${w}, and no gauge says how much.` :
       `This may be big water: by our rough estimate, its usual flow is almost too much to wade.`) + " Look before you wade."; };
   const quietBox = (i, p, h, V) => { const k = quietAt(i, h), t = k ? quietWords(k, p, V) : sideArm(p); return t ? `<div class="td-quiet">${t}</div>` : ""; };
   const bigBox = (i, p) => { const h = halfOf(day0()), k = bigAt(i, h, p); return k ? `<div class="td-warn">${bigWords(k, 0, p)}</div>` : quietBox(i, p, h); };
@@ -724,7 +735,7 @@
     return [1, `${big ? bigWords(big, 0, p) + " And the" : "The"} gauge on this ${water(p)} ${wade(M) ? "stood high" : "showed more water than usual"} at its last reading (${when(M.mine.t)})${bad(M) ? ", and wading was dangerous then" : ""}. It has sent none since. Look before you wade.`];
   }
   function warnBy(R, p, glance) {
-    const big = bigAt(R.i, halfOf(R.day), p, R), V = riverOf(R), vk = !V ? -1 : wade(V.R) ? big ? 2 : wadeRisk(V.R) : wadeMore(V.R) && !big ? 1 : -1;
+    const big = bigAt(R.i, halfOf(R.day), p, R), V = riverOf(R), vk = !V ? -1 : wade(V.R) ? big ? 2 : wadeRisk(V.R) : big ? -1 : overLine(V.R) ? 2 : wadeMore(V.R) ? 1 : -1;
     if (vk >= 0) return [1, `${!wade(V.R) ? "More water than usual" : V.R.hw < 0.6 ? "Very high water" : "High water"}${V.R.rise > 0.08 ? ", and rising," : wade(V.R) && ever(V.R) ? ever(V.R) + "," : ""} at the gauge on this ${water(p)}, ${away(V.mi)}: ${["look before you wade", "wade only with care, and keep children out", "wading is dangerous"][vk]}.`];
     const was = oldHigh(R);
     if (was) return [1, `The gauge on this ${water(p)} stood high at its last reading (${when(was)}), and we don't know how much water the dam lets down now. Look before you wade.`];
@@ -736,6 +747,7 @@
       if (!big && tiny(R, p)) return [1, `${R.hi < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""} for this brook${up ? ", and rising" : ""}: likely cloudy and hard to fish. Stay out of fast water.`];
       return [1, `${R.hw < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""}${ever(R)}${k ? up ? " and rising" : "" : ` for this creek${up ? ", and rising" : ""}`}${["", ": wade only with care, and keep children out", ": wading is dangerous"][k]}.`]; }
     if (big) { const more = R.src !== "usual" && R.ratio >= 1.1 && rank(R) > 60; return [more ? 1 : 0, bigWords(big, more, p)]; }
+    if (overLine(R)) return [1, R.mine ? "More water than usual: wading is dangerous." : "More water than usual, and it may be too high to wade: this flow is a rough estimate."];
     if (mayBeHigh(R)) return [1, `The water may be ${glance ? "high today" : "much higher than this"}: that springs feed this creek rests on ${X.rs[R.i][0] > 1 ? "two stations that disagree" : "one station"}. Look before you wade.`];
     const m = wadeMore(R);
     return !m ? null : [1, m < 2 ? "More water than usual: wade only with care, and keep children out."

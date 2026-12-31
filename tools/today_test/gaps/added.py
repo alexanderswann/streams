@@ -1,0 +1,6 @@
+"""two builds of one map, stretch by stretch: what a repair changed. added.py <map> <tag before> <tag after>"""
+import sys, pandas as pd, numpy as np, json
+m,a,b=sys.argv[1:4]; A,B=(pd.read_pickle(f"out/c6_{t}.pkl").set_index(["i","day"]) for t in (a,b)); B=B.reindex(A.index); mi=pd.Series(np.array(json.load(open(f"out/mi_{m}.json")))[A.index.get_level_values(0)],index=A.index); k=A.index.get_level_values(1).nunique()-1; nd=A.index.get_level_values(1)!="as"
+w0,w1=A.warn.fillna(""),B.warn.fillna(""); r=lambda w,l:np.where(l==1,np.where(w.str.contains("dangerous|too deep or too fast|too high to wade"),3,np.where(w.str.contains("only with care|Look before|too high|children"),2,1)),0); s0,s1=r(w0,A.wl),r(w1,B.wl); c=lambda q:round(mi[nd&q].sum()/k,2)
+print(m,"warnings a day",c(A.wl==1),"->",c(B.wl==1),"| new",c((s0==0)&(s1>0)),"stronger",c((s0>0)&(s1>s0)),"MILDER",c((s1>0)&(s1<s0)),"GONE",c((s0>0)&(s1==0)),"| rating changed",c((A.rating-B.rating).abs()>.01),"score",c((A.score-B.score).abs()>.01),"source",c(A.src!=B.src))
+x=pd.DataFrame({"mi":mi,"w0":w0.str[:95],"w1":w1.str[:115]})[nd&(w0!=w1)]; print((x.groupby(["w0","w1"]).mi.sum()/k).round(2).sort_values(ascending=False).head(12).to_string())

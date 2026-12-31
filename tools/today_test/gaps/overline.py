@@ -1,0 +1,19 @@
+"""days on which a creek's estimated flow (its usual x today's ratio) is over the line from which the card calls wading dangerous, with no strong warning:
+overline.py <site> <map> <root> <flow folder>  (24 days; lakes left out; springs' runs that carry far more than their land gives left out as todaylive.big_water does)"""
+import sys; sys.path.insert(0,"bin"); from page import *; import pandas as pd, numpy as np, io, gzip, base64, collections
+st,m,root,ff=sys.argv[1:5]; q=pd.read_csv(f"/Users/mac/Fishing/data/raw/{m}/_shared/flow/gauges_daily.csv.gz",dtype={"site_no":str}); w=q[q.date>="2025-10-01"].pivot_table(index="date",columns="site_no",values="cfs"); days=[]
+for a in [d for d in w.index if d[-2:] in ("08","23")][-24:]:
+    b=str((pd.Timestamp(a)-pd.Timedelta(days=1)).date())
+    if b in w.index: days.append([a,{s:[float(w.at[a,s]),0,0,float(w.at[b,s]) if pd.notna(w.at[b,s]) else None] for s in w if pd.notna(w.at[a,s])}])
+rd=lambda p:(lambda x:json.JSONDecoder().raw_decode(x,x.index("{"))[0])(open(p).read())
+F=[f["properties"] for f in rd(f"{root}/output/{m}/map3d_data.js")["streams"]["features"]]; T=rd(f"{st}/{m}/today_data.js"); n=len(F); P=[{k:p.get(k) for k in ("n","a","q","dr","dq","fl","fs")} for p in F]; sid=json.load(open(f"out/sid_{m}.json"))[:n]
+z=pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f"{ff}/{m}_flow.csv.gz.b64").read()))),dtype={"g":str}).drop_duplicates("sid").set_index("sid").reindex(sid); J=json.load(open(f"{ff}/{m}_flow.json")); PC=T["pc"]; k50=PC.index(50); med={g[0]:10**(g[5]+np.array(g[6]).reshape(24,-1)[:,k50]/100) for g in T["g"]}
+sq=np.maximum([p["a"] or 0 for p in F],.01)*.386102; use=np.full((n,24),np.nan); has=z.l.notna().values; use[has]=np.exp((z.l.values[has,None]+np.array(J["shapes"],float)[z.s.values[has].astype(int)])/100)
+for i,g in T["own"].items():
+    if int(i)<n and g in med: use[int(i)]=med[g]
+W=T["par"]["wade"]; line=W[1]*sq**W[2]; spring=(np.nanmean(use,1)>T["par"]["care"]*sq)&(sq<T["par"]["run"])
+JS="""([D,P])=>{const C=troutToday.core,o={};for(const [day,f] of D){C.digest({day,t:0,flow:f,temp:{},now:{},wx:null,err:[]});const r=[];for(let i=0;i<P.length;i++){const R=C.rate(i);if(!R){r.push(0);continue}const w=C.waterWarn(R,P[i]);r.push([R.src,R.ratio,R.held?1:0,w&&w[0]===1?1:0,w?w[1]:'',C.quietAt(i,C.halfOf?C.halfOf(day):(+day.slice(5,7)-1)*2+(+day.slice(8)>15?1:0)),C.bigAt(i,(+day.slice(5,7)-1)*2+(+day.slice(8)>15?1:0),P[i],R)])}o[day]=r}return o}"""
+with page(st,m,"as",today=True) as g: G=g.evaluate(JS,[days,P]); print("errors",[e for e in g.err if "404" not in e][:3])
+R=pd.DataFrame([(d,i,*x) for d,L in G.items() for i,x in enumerate(L) if x],columns="day i src ratio held red words quiet big".split()); h=R.day.map(lambda d:(int(d[5:7])-1)*2+(int(d[8:])>15)); R["mi"]=np.array(json.load(open(f"out/mi_{m}.json")))[R.i]; R["u"]=use[R.i,h]/line[R.i]; R["m"]=R.u*R.ratio; R["spring"]=spring[R.i]; R["n"]=R.i.map(lambda i:F[i].get("n")); R["sq"]=sq[R.i]; R["h"]=h; R.to_pickle(f"out/over_{m}.pkl"); k=R.day.nunique()
+c=R[(R.src!="usual")&(R.held==0)&~R.spring]; o=c[c.m>=1]; print(m,"a day: over the danger line by the estimate",round(o.mi.sum()/k,1),"mi, with a strong warning",round(o[o.red==1].mi.sum()/k,1),"without",round(o[o.red==0].mi.sum()/k,2)); y=o[o.red==0]
+print(y.assign(u=pd.cut(y.u,[0,.42,.7,.85,1,9]),r=pd.cut(y.ratio,[0,1,1.1,1.5,2,2.5,99])).pivot_table(index="u",columns="r",values="mi",aggfunc="sum",observed=False).div(k).round(2).to_string()); print("the quiet words there now:",y.groupby(["quiet"]).mi.sum().div(k).round(2).to_dict(),"big's own:",y.groupby("big").mi.sum().div(k).round(2).to_dict()); print(y.groupby("n",dropna=False).agg(mi=("mi",lambda v:round(v.sum()/k,2)),sq=("sq","median"),m=("m","max"),days=("day","nunique")).sort_values("mi",ascending=False).head(10).round(2).to_string())
