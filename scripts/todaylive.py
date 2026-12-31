@@ -66,9 +66,17 @@ def usual_flow(daily, sites):
     return out
 
 
-def held_back(flow, dams):
+LAKE_ACRES, STORE = 20, 0.317             # a dam without a stated storage (held_back(); tools/today_test/gaps/t12.py)
+
+
+def held_back(flow, dams, lakes=None):
     """(NHDPlus V2 lines with DAM_DAYS or more of their mean flow held behind dams upstream, all lines): each dam's normal
-    storage put on the biggest line within 250 m (else the nearest within 1 km) and summed down the main path."""
+    storage put on the biggest line within 250 m (else the nearest within 1 km) and summed down the main path. A dam whose storage
+    the list gives as 0 or not at all (139 of 935 on three maps, 32 of Vermont's 56, Waterbury Dam among them) and that makes a lake of
+    LAKE_ACRES or more counts as a store of a size nobody states: at least DAM_DAYS of its river right below it, or height x lake x
+    STORE where that is more (within a factor of 2 of the stated storage at 76 of 100 dams, each map left out; too rough to tell on
+    which side of 30 days a dam is, 84 of 100, so in doubt it is a store). One that stays under DAM_DAYS even at three times that is
+    none (0 of 10 such dams with a stated storage was), nor is one without such a lake."""
     import geopandas as gpd
     v = gpd.read_file(f"{flow}/nhdplus_v2.gpkg", columns=["comid", "hydroseq", "dnhydroseq", "totdasqkm", "qe_ma"]).to_crs(5070)
     v = v.drop_duplicates("comid").reset_index(drop=True)
@@ -76,11 +84,23 @@ def held_back(flow, dams):
     if os.path.exists(dams):
         d = gpd.read_file(dams).to_crs(5070)
         d["st"] = pd.to_numeric(d.NORMAL_STORAGE, errors="coerce").fillna(0)
+        all_ = d
         d = d[d.st > 0]
         j = gpd.sjoin(gpd.GeoDataFrame(d[["st"]], geometry=d.buffer(250), crs=5070), v[["comid", "totdasqkm", "geometry"]])
         j = j.sort_values("totdasqkm").groupby(level=0).tail(1)
         k = gpd.sjoin_nearest(d.loc[~d.index.isin(j.index), ["st", "geometry"]], v[["comid", "geometry"]], max_distance=1000)
         own = pd.concat([j[["st", "comid"]], k[["st", "comid"]]]).groupby("comid").st.sum()
+        if lakes and os.path.exists(lakes):
+            e, w = all_[~(all_.st > 0)], gpd.read_file(lakes).to_crs(5070)
+            w["acres_"] = w.area / 4046.86
+            e = gpd.sjoin(gpd.GeoDataFrame({"h": pd.to_numeric(e.NID_HEIGHT, errors="coerce").fillna(0)}, geometry=e.buffer(250), crs=5070), w.loc[w.acres_ >= LAKE_ACRES, ["acres_", "geometry"]])
+            e = e.sort_values("acres_").groupby(level=0).tail(1).drop(columns="index_right")
+            e = gpd.sjoin(e, v[["comid", "totdasqkm", "qe_ma", "geometry"]]).sort_values("totdasqkm").groupby(level=0).tail(1)
+            e["least"], e["st"] = 1.0001 * DAM_DAYS * e.qe_ma.clip(lower=0.05) * 1.983471, STORE * e.h * e.acres_
+            e = e[3 * e.st >= e.least].copy()
+            e["st"] = np.maximum(e.st, e.least)
+            own = own.add(e.groupby("comid").st.sum(), fill_value=0)
+            print(f"dams without a stated storage: {int((~(all_.st > 0)).sum())} of {len(all_)}, {len(e)} of them stores of a size nobody states")
     acc = v.comid.map(own).fillna(0.0).to_numpy(float).copy()
     at = {h: i for i, h in enumerate(v.hydroseq)}
     for i in np.argsort(-v.hydroseq.values):
@@ -441,7 +461,7 @@ def write(map_out, shared, temp_file, out=None):
     live = [g for g in glist if g.isdigit() and g in st.index and st.km2[g] > 0]
     daily = pd.read_csv(need[1], dtype={"site_no": str})
     U = usual_flow(daily, live)
-    held, v2 = held_back(flow, f"{map_out}/context/nid_dams.gpkg")
+    held, v2 = held_back(flow, f"{map_out}/context/nid_dams.gpkg", shared.replace("/raw/", "/derived/") + "/lakes.gpkg")
     pt = gpd.GeoDataFrame({"s": live}, geometry=gpd.points_from_xy([glist[g][3] for g in live], [glist[g][2] for g in live]), crs=4326).to_crs(5070)
 
     def on_held(p, km2, m):         # the points on a held-back line of about their drainage

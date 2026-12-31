@@ -219,7 +219,11 @@
     const rv = !mine && held && !alone && X.rv ? X.rv.get(i) : null, rg = rv && !rv[2] ? L.own.get(rv[0]) : null, by = mine || rg;
     const src = mine ? "here" : rg ? "river" : !held && N.live ? "near" : "usual";
     let z = by ? by.z : src === "near" ? N.z : 0, r = by ? by.r : src === "near" ? N.r : 0, rise = by ? by.rise : src === "near" ? N.rise : 0;
-    let lyr = by ? (g => usualQ(g, x)[X.D.pc.indexOf(50)] - g.yr)(X.g[X.gi.get(mine ? site : rv[0])]) : lrAt(T, c, X.la[i], x);
+    // the season's part: the gauge's own month against its own whole year. Below a dam that says how the dam is run and not how a creek
+    // stands (the Snake at exactly its usual flow of June had no score on 59 miles, 2026-12-30): there the calendar's own part, on a
+    // tailwater none. The words on wading go on by the gauge's own (hw): as much water is as deep in June as in any other month
+    const bg = by ? X.g[X.gi.get(mine ? site : rv[0])] : null, own_ = bg ? usualQ(bg, x)[X.D.pc.indexOf(50)] - bg.yr : null;
+    let lyr = bg && !bg.reg ? own_ : bg && tw ? 0 : lrAt(T, c, X.la[i], x);
     // a spring creek without a gauge: the neighbours' news in part, the last weeks' least (par.spring; not where its own
     // flow was measured as an ordinary creek's: springs there hold the water's temperature only)
     const kind = X.S ? as || kindOf(i) : null, damp = kind === "spring" && X.S[i] !== 13 && !mine && !held ? X.P.spring : null, all = r;
@@ -234,7 +238,7 @@
     }
     // (low for the date counts half the season's surplus over the typical day: a creek at half its March usual isn't low)
     const pc = pct(z), P = X.P, low = C.lin(P.low, 10 ** (r + Math.max(lyr, 0) / 2 * (r < 0 ? 1 : 0))), hi = Math.min(C.lin(P.high, 10 ** r), C.lin(P.big, 10 ** (r + lyr)));
-    const sQ = low * hi;
+    const sQ = low * hi, hw = own_ === null ? hi : Math.min(hi, C.lin(P.big, 10 ** (r + own_)));
     // water: the usual for the date, then today's difference
     const ws = T.water, wt = t0 === 8000 ? ws.S : (t0 - 1) / 100, d = at(ws.d, x), kk = at(ws.k, x);
     // (and what each half-month's own air moves this reach's water by, off its height and place, as the calendar has it)
@@ -273,7 +277,7 @@
     // nothing is known of today (the overview, 2026-12-30: a river below a dam was blue as at its usual flow while its gauge was silent):
     // 1 below a dam without a reading: the dam sets the water, its usual says nothing of today; 2 the last reading, which no newer one
     // followed, showed the river high. No number, no colour, no place in the list (alone: what it would be at its usual flow)
-    const unk = alone ? 0 : held && src === "usual" ? 1 : by && L.S.kept && (hi < 0.92 || rise > 0.15 && pc > 60) ? 2 : 0;
+    const unk = alone ? 0 : held && src === "usual" ? 1 : by && L.S.kept && (hw < 0.92 || rise > 0.15 && pc > 60) ? 2 : 0;
     // how sure: the flow's ratio 8 days in 10, the water's warmest (deg F below and above; par.sure, par.heat.sure)
     const Fq = Tw * 9 / 5 + 32, wk = N.z <= -0.674 ? 0 : N.z >= 0.674 ? 2 : 1, hs = kind && !held && ot == null ? X.P.heat.sure[kind + "_" + from] : null;
     // the flow in cfs, shown and never scored: the usual x the ratio, and 8 days in 10 the real one lies in cfr (by limestone, size,
@@ -284,7 +288,7 @@
     // (the springs measured above it give at least this much on every day they were visited: least)
     const cfr = cfs != null ? fq[wk].map(q => Math.max(least, q * cfs)) : null, ucfr = ucfs != null && !site && fq ? fq[1].map(q => Math.max(least, q * ucfs)) : null;
     const sure = {flow: kind && src === "near" ? X.P.sure[damp || kind !== "spring" ? kind : "ordinary"][wk].map(q => q * 10 ** r) : null, t: hs ? hs[Fq < 58 ? 0 : 1] : null};
-    return {i, k, unk, kind, damp, from, u, sure, rating: v, day, h, z, pc, r, ratio: 10 ** r, big: 10 ** (r + lyr), rise, src, site, mine, N, w, j, held, tw, brook, T: Tw, usT, tsrc, sT, sQ, low, hi, sL, sun: sf, cfs, ucfs, cfr, ucfr,
+    return {i, k, unk, kind, damp, from, u, sure, rating: v, day, h, z, pc, r, ratio: 10 ** r, big: 10 ** (r + lyr), rise, src, site, mine, N, w, j, held, tw, brook, T: Tw, usT, tsrc, sT, sQ, low, hi, hw, sL, sun: sf, cfs, ucfs, cfr, ucfr,
             ntu, sC, ice, sI, ox, sO, sB, dry, yr, sq};
   }
   // the season's flow over the year's typical day, and the ice, as the calendar blends its gauges
@@ -469,7 +473,11 @@
   // ---- words ----
   const degf = c => Math.round(c * 9 / 5 + 32) + " °F", CLS = [[75, "best", "q4"], [55, "good", "q3"], [35, "fair", "q2"], [15, "poor", "q1"], [-1, "bad", "q0"]];
   // high water never reads "good" or "best": the word stops at "fair", the number stays
-  const wade = R => R.hi < 0.92 || (R.rise > 0.15 && R.pc > 60);
+  const wade = R => R.hw < 0.92 || (R.rise > 0.15 && R.pc > 60);
+  // ... high as it always is at this time of year (snowmelt), not high for the date: the same warning, and it says so
+  const asEver = R => R.ratio <= 1.3 && R.rise <= 0.08, ever = R => asEver(R) ? `, as usual for ${part(R.day)}` : "";
+  // high for the date by the river's gauge, or rising: only then a dash instead of a score
+  const highNow = R => wade(R) && (K().lin(X.P.high, R.ratio) < 0.92 || R.rise > 0.15);
   // a spring answer that one temperature station gives, or two that disagree: the same day if springs fed it only in part, or fully.
   // On a day of high water that one label can decide the rating, and hide that the creek is dangerous
   const whatIf = R => X.rs && X.rs[R.i] && X.rs[R.i][5] && !R.mine && (R.kind === "spring" || R.kind === "partly") ? rate(R.i, R.k, R.kind === "spring" ? "partly" : "spring") : null;
@@ -605,10 +613,10 @@
   // glance: before today's numbers are on the card, so no line may point at them
   function waterWarn(R, p, glance) {
     const big = bigAt(R.i, halfOf(R.day), p, R), V = riverOf(R), vk = !V ? -1 : wade(V.R) ? big ? 2 : wadeRisk(V.R) : wadeMore(V.R) && !big ? 1 : -1;
-    if (vk >= 0) return [1, `${!wade(V.R) ? "More water than usual" : V.R.hi < 0.6 ? "Very high water" : "High water"}${V.R.rise > 0.08 ? ", and rising," : ""} at the gauge on this ${water(p)}, ${away(V.mi)}: ${["look before you wade", "wade only with care, and keep children out", "wading is dangerous"][vk]}.`];
+    if (vk >= 0) return [1, `${!wade(V.R) ? "More water than usual" : V.R.hw < 0.6 ? "Very high water" : "High water"}${V.R.rise > 0.08 ? ", and rising," : wade(V.R) && ever(V.R) ? ever(V.R) + "," : ""} at the gauge on this ${water(p)}, ${away(V.mi)}: ${["look before you wade", "wade only with care, and keep children out", "wading is dangerous"][vk]}.`];
     if (!V && wade(R)) { const k = big ? 2 : wadeRisk(R), up = R.rise > 0.08;
       if (!big && tiny(R, p)) return [1, `${R.hi < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""} for this brook${up ? ", and rising" : ""}: likely cloudy and hard to fish. Stay out of fast water.`];
-      return [1, `${R.hi < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""}${k ? up ? " and rising" : "" : ` for this creek${up ? ", and rising" : ""}`}${["", ": wade only with care, and keep children out", ": wading is dangerous"][k]}.`]; }
+      return [1, `${R.hw < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""}${ever(R)}${k ? up ? " and rising" : "" : ` for this creek${up ? ", and rising" : ""}`}${["", ": wade only with care, and keep children out", ": wading is dangerous"][k]}.`]; }
     if (big) { const more = R.src !== "usual" && R.ratio >= 1.1 && rank(R) > 60; return [more ? 1 : 0, bigWords(big, more, p)]; }
     if (mayBeHigh(R)) return [1, `The water may be ${glance ? "high today" : "much higher than this"}: that springs feed this creek rests on ${X.rs[R.i][0] > 1 ? "two stations that disagree" : "one station"}. Look before you wade.`];
     const m = wadeMore(R);
@@ -647,7 +655,7 @@
     return o;
   }
   function why(R) {
-    const parts = [[R.sT, R.T < 7 ? "cold water" : R.T < 10 ? "cool water" : "warm water"], [R.low, "low water"], [R.hi, R.hi < 0.6 ? "blown out" : "high water"], [R.sL, R.T >= 12 ? (R.sun > 0.7 ? "bright sun" : "sun on the water") : R.sun > 0.35 ? "little sun reaches it" : "cloudy"], [R.sI, "ice"], [R.sC, "muddy water"],
+    const parts = [[R.sT, R.T < 7 ? "cold water" : R.T < 10 ? "cool water" : "warm water"], [R.ratio < 0.95 ? R.low : 1, "low water"], [R.hi, R.hi < 0.6 ? "blown out" : "high water"], [R.sL, R.T >= 12 ? (R.sun > 0.7 ? "bright sun" : "sun on the water") : R.sun > 0.35 ? "little sun reaches it" : "cloudy"], [R.sI, "ice"], [R.sC, "muddy water"],
       [R.sO, "low oxygen"], [R.sB, "few insects about"], [R.dry, "it runs dry some summers"]].filter(a => a[0] < 0.9).sort((a, b) => a[0] - b[0]);
     return parts.slice(0, 2).map(a => a[1]);
   }
@@ -730,7 +738,7 @@
     if (!R) return `<div class="td-load">No rating here: this creek has no temperature estimate.</div>`;
     const [, lab, q] = cls(R), w = why(R), g = X.g[X.gi.get(R.site)], rows = [];
     // (the river's gauge says it is high: no number, the word says it)
-    const V = riverOf(R), gone = silent(R), high = V && !R.unk && wade(V.R) ? V.R.hi < 0.6 ? "very high" : "high" : "";
+    const V = riverOf(R), gone = silent(R), high = V && !R.unk && highNow(V.R) ? V.R.hi < 0.6 ? "very high" : "high" : "";
     const est = R.unk ? (V && V.warn ? `<span class="cdm">That gauge only warns: on this ${water(p)} two gauges can read far apart on the same day.</span>` : "") : R.src === "near" ? (gone ? `<span class="cdm">The gauge on this creek ${gone}.</span> ` : "") + flowFrom(R) : R.src === "here" ? `<span class="cdm">${esc(g ? gaugeName(g.s) : "")}, ${asof ? "daily mean" : clock(R.mine.t)}</span>`
       : R.src === "river" ? `<span class="cdm">${esc(gaugeName(V.s))}, ${asof ? "daily mean" : clock(V.R.mine.t)}. ${high ? "" : "Today's score goes by it."}</span>`
       : `<span class="cdm">${V && V.warn ? "That gauge only warns: on this " + water(p) + " two gauges can read far apart on the same day. " : ""}${high ? "" : "Scored as if usual for the date."}</span>`;

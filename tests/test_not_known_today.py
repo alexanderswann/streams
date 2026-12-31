@@ -14,7 +14,7 @@ t, h, m = page("map_today.js"), page("map3d.html"), page("map_list.js")
 assert t.count('const DAM = "No live reading: the dam sets this water, we don\'t know how much there is today.";') == 1
 # the card: a dash and no score, neither as a badge nor in words; no share of the usual by a doubtful spring; no days ahead
 card = cut(t, "  function html(p, id, stocked) {", "  // ---- the day's gauges before anything is tapped")
-assert '${high || unk ? "–" :' in card and '${unk ? "not known" :' in card and "${unk ? unk : plain ?" in card and "high = V && !R.unk && wade(V.R)" in card
+assert '${high || unk ? "–" :' in card and '${unk ? "not known" :' in card and "${unk ? unk : plain ?" in card and "high = V && !R.unk && highNow(V.R)" in card
 assert card.index("${unk ? unk :") < card.index("At its usual flow it would be".replace("At", "at")) and "A && !R.unk &&" in t
 assert "Every creek reads as usual" not in t and "its flow is about usual" not in t
 
@@ -22,7 +22,7 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     run = lambda js: json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
     # the sum: what is not known (rate()'s own line)
     line = re.search(r"const unk = (.*?);\n", t).group(1)
-    got = run("""const f = (alone, held, src, by, kept, hi, rise, pc) => { const L = {S: {kept}}; return %s; };
+    got = run("""const f = (alone, held, src, by, kept, hw, rise, pc) => { const L = {S: {kept}}; return %s; };
       JSON.stringify([f(0, 1, "usual", null, 0, 1, 0, 50), f(0, 0, "usual", null, 0, 1, 0, 50), f(0, 1, "river", {}, 0, 0.5, 0, 90), f(0, 1, "river", {}, 1, 0.5, 0, 90), f(0, 1, "river", {}, 1, 1, 0, 50),
         f(0, 0, "here", {}, 1, 1, 0.2, 70), f(0, 0, "near", null, 1, 0.5, 0, 90), f(1, 1, "usual", null, 0, 1, 0, 50)])""" % line)
     assert got == [1, 0, 0, 2, 0, 2, 0, 0], got
