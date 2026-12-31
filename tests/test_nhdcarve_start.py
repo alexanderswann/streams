@@ -12,7 +12,10 @@ belong to the creek whose water it is. On made-up ground, no downloads:
      of its way lies in a bed but half of NHD's stretch does too, and where the water ran on beside the line, in no
      bed, before it left in one (its way counts from the line's bed, not from where it is 200 ft off);
   6. a creek that leaves its line, comes back and leaves it again within 1,000 ft: the first cut brings the water on
-     to the second place, and stays there for the next.
+     to the second place, and stays there for the next;
+  7. a line that lost its water: the cut that turned the water is undone, not one that lies nearer or beside it (the
+     Meadow River, West Virginia); it goes back in where that didn't bring the water back; every cut that is dropped
+     leaves an event.
 Run:
     .venv/bin/python tests/test_nhdcarve_start.py"""
 import os, sys
@@ -143,4 +146,51 @@ dep = ch.departures(fd, acc)
 assert len(dep) == 1 and dep[0][4], "the water comes back to the line once"
 on, _ = carried(ch, z6, low, 0.3)
 assert on > 0.95, f"the second departure is cut as well: {on:.2f} of the line has the water"
+
+# 7. a river down column 40 is turned east along row 60 by a cut there (1), and on south down column 80, over another
+#    cut (2) that lies nearer to the river's dry bed: it is the first one's doing, as is the water column 80 gained
+river, dry = line((1, 40), (N - 2, 40)), line((61, MID), (N - 2, MID))
+ch = channels([("river", "Test River", river, 1.0, []), ("creek", "Test Creek", dry, 1.0, [])])
+south = np.full((N, N), 4, np.uint8)
+south[:60, :40], south[:60, 41:] = 1, 16                             # (the ground above row 60 drains to the river)
+turned = south.copy(); turned[60, 40:MID] = 1
+a0, a1 = nc._accumulate(south, nc.DR, nc.DC), nc._accumulate(turned, nc.DR, nc.DC)
+R, ids = ch._line_samples()[1], ch._line_samples()[3]
+row = np.array([R[ch._line_samples()[0] == p].min() for p in range(len(ids))])
+lay = {(60, c): {1: 90.0} for c in range(45, 60)} | {(r, c): {2: 80.0} for r in range(90, 100) for c in (50, MID)}
+harmed, helped = (ids == 0) & (row > 60), ids == 1
+assert harmed.any() and helped.any()
+assert ch.whose(harmed, south, a0, a1, turned, lay) == {1: np.flatnonzero(harmed).tolist()}
+assert ch.whose(helped, turned, a1, a0, turned, lay) == {1: np.flatnonzero(helped).tolist()}
+assert set(ch.whose(harmed, south, a0, a1, turned, {(150, 5): {2: 80.0}})) == {None}, "no cut on the water's way"
+
+#    the whole run: a cut that took a line's water is undone, a neighbour that took none stays; it goes back in where
+#    the water stays away without it
+other = line((1, 30), (N - 2, 30))
+for why, beside, back in (("the water stays away without the cut", (1.0, 0.0, 0.0), True),
+                          ("the water comes back without the cut", (1.0, 0.0, 1.0), False)):
+    ch = channels([("creek", "Test Creek", creek, 1.0, []), ("other", "Other Creek", other, 5.0, [])])
+    ids, seen, cut_ids = ch._line_samples()[3], [], set()
+
+    def carry(acc, real=ch.carry):
+        v = real(acc)
+        v[ids == 1] = 5.0 * beside[min(len(seen), 2)]
+        seen.append(v)
+        return v
+
+    def whose(sel, fd, acc, other_, now, owner):
+        cut_ids.update(k for o in owner.values() for k in o)
+        return {min(cut_ids): np.flatnonzero(sel & (ids == (1 if fd is not now else 0))).tolist()}
+    ch.carry, ch.whose = carry, whose
+    on, zc = carried(ch, valley, low, 0.3)
+    kinds = [e["kind"] for e in ch.events]
+    assert len(cut_ids) > 1 and kinds.count("no harm") == 1 and kinds.count("put back") == int(back), (why, kinds)
+    assert (valley - zc > 1e-6).any(), (why, "the neighbour's cut stays")
+
+# ... and one whose departure is still there after the round is undone, with the reason
+ch = channels([("creek", "Test Creek", creek, 1.0, [])])
+first = ch.departures(*nc.route(condition(valley)))
+ch.departures = lambda fd, acc: first
+on, zc = carried(ch, valley, low, 0.3)
+assert [e["kind"] for e in ch.events] == ["still leaves"] and not (valley - zc > 1e-6).any(), ch.events
 print("test_nhdcarve_start: ok")

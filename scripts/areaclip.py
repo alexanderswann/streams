@@ -25,12 +25,13 @@ Delaware on the New Jersey side of the line. Drops and water-temperature sites s
 river's water past the line lie the tidal river's sites and New Jersey creeks' mouths, no part of the map.
 An area whose config entry gives its outline as a polygon file (any GDAL format; config.py's `outline`) stops at that
 outline the same way: the boxes are rectangles laid over it, the hydrology runs on the whole boxes, and the map keeps
-what lies inside it (by a line's middle point, a lake's or drainage's part inside). Lexington's map is everything within
+what lies inside it (by a line's middle point, a lake's or drainage's part inside; a creek whose middle lies past it is
+drawn as far as the outline: reaches_in, 05_score.py). Lexington's map is everything within
 a two-hour drive of the town (2026-11-30: data/outlines/lexington_va_2h.geojson, drive_outline.py); where it also
 has clip_state, the map keeps what is inside both. Only a state line has a river kept whole (line(), river()): the
 outline's edge crosses rivers, as a box's edge does.
 State outlines: US Census TIGER/Line 2024 (public domain), downloaded once to data/raw/_national."""
-import os, functools, numpy as np, requests, geopandas as gpd, shapely
+import os, functools, numpy as np, requests, geopandas as gpd, shapely, shapely.ops
 from config import A, AREA, AREAS, CRS, NATIONAL, REGIONS, ROOT
 
 URL = "https://www2.census.gov/geo/tiger/TIGER2024/STATE/tl_2024_us_state.zip"
@@ -174,6 +175,26 @@ def inside(geoms, crs=CRS):
             wet &= np.asarray(shapely.intersects(own, middle(g)), bool)
         keep[np.flatnonzero(ln)[wet & (shapely.length(g) > 0)]] = True
     return keep
+
+
+def reaches_in(geoms, min_m, crs=CRS):
+    """For each line that inside() leaves out though min_m or more of it lies within the area's own outline: its longest
+    stretch in there, in its own direction; None for every other line, and for an area without an outline of its own (at a state line the
+    middle point decides alone: the mouths of the creeks across the Delaware are no part of the map)."""
+    geoms = np.asarray(geoms, dtype=object)
+    out = np.full(len(geoms), None, dtype=object)
+    if own_outline(crs) is None or not len(geoms):
+        return out
+    o = outline(crs)
+    for i in np.flatnonzero(~inside(geoms, crs) & np.asarray(shapely.intersects(o, geoms), bool)):
+        g = geoms[i]
+        for p in shapely.get_parts(shapely.line_merge(shapely.intersection(g, o))):
+            if p.geom_type == "LineString" and p.length >= max(min_m, out[i].length if out[i] is not None else 0):
+                out[i] = p
+        if out[i] is not None:
+            a, b = sorted(g.project(shapely.Point(out[i].coords[k])) for k in (0, -1))
+            out[i] = shapely.ops.substring(g, a, b)
+    return out
 
 
 RIVER_NEAR_M = 25    # a point this near the river's water is in the river (a falls placed on the bank, NHD's outline)
