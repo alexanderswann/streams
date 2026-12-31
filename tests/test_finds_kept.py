@@ -170,4 +170,9 @@ for some, near_, want in ((True, 200, [finds.NOT_DRAWN]), (False, 200, []), (Tru
     t, h = card(s, ev)
     l = finds.left_out(s, ev, h, t.trout_ev.to_dict(), fish.iloc[:0], T.names_trout, T.why_no_find, waternames.side_stream, T.lake_name)
     assert l.why.tolist() == want and pd.isna(t.trout_ev["un"]) == bool(want), (some, near_, l)
+# (one of a survey's points past the drawn stretch, the others on it: nothing is left out)
+pt = lambda x: rec("South Fork Horseshoe Creek", x, 600, 2000, kind="IDFG survey", label="IDFG survey 2000: brook trout") | dict(somewhere=True)
+ev = recs(pt(2200), pt(2010))
+t, h = card(s, ev)
+assert not len(finds.left_out(s, ev, h, t.trout_ev.to_dict(), fish.iloc[:0], T.names_trout, T.why_no_find, waternames.side_stream, T.lake_name)) and set(h.e) == {1}, h
 print("test_finds_kept: ok")

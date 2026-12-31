@@ -169,6 +169,7 @@ def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name)
         return n
     t = ev[ev.trout & ~ev.kind.str.contains("stocking") & ev.geometry.notna()]
     by = hits.groupby("e").sid.agg(list) if len(hits) else pd.Series(dtype=object)
+    drawn = {(w, l) for w, l in zip(t.water[t.index.isin(by.index)], t.label[t.index.isin(by.index)])}
     for (i, r), n in zip(t.iterrows(), near(t)):
         if n < 0 and i not in by.index:
             continue
@@ -176,9 +177,13 @@ def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name)
         said = [cards.get(k) for k in on]
         if any(isinstance(c, str) and (str(r.label) in c or r.kind == "iNaturalist" and "iNaturalist" in c) for c in said):
             continue
+        # (a survey that gives no place stands at several points of its creek: those on a stretch the map draws speak for it)
+        some = i not in by.index and getattr(r, "somewhere", False) == 1
+        if some and (r.water, r.label) in drawn:
+            continue
         reason = ("a lake's" if r.lake else "the card names newer records" if any(isinstance(c, str) for c in said)
                   else "a creek's own tributary that the map does not draw" if side_stream(r.water) is not None
-                  else NOT_DRAWN if i not in by.index and getattr(r, "somewhere", False) == 1
+                  else NOT_DRAWN if some
                   else "a sighting more than 500 ft from the creek" if r.kind in ("iNaturalist", "fish seen (document)") else NO_REASON)
         out.append((r.kind, r.water, r.year, r.label, r.geometry, n, reason))
     f = fish[[names_trout(x) for x in fish.species]] if len(fish) else fish
