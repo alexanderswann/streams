@@ -114,7 +114,9 @@ window.creekRows = (function () {
       return ["maybe", w, fit(w, [b.replace(/[.,]$/, "")].concat(own ? more.filter(x => !/^landowner permit/i.test(x[0])) : more))];
     }
     if (now.length && d === "yes") d = "maybe";
-    // a permit goes before the advice, but where the word goes on in it ("Partly public land (about 30%); ask on the rest") or is a stop
+    // a permit or a rule goes before the advice (and before how much of the land is public: that stands behind the row), but where the word goes
+    // on in it ("Listed as public, but private banks") or is a stop
+    if (more.length && t.startsWith("(")) { b = "Partly public land."; t = "Ask on the rest"; }
     return [d, b, fit(b, d === "no" || !b.endsWith(".") ? [t, ...more] : [...more, t])];
   }
 

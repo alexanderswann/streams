@@ -83,6 +83,7 @@ A row nobody has named here goes to the section "More details".
 | Similar | map_specs.js | button |
 | Directions | map_shell.js goHtml | under the buttons |
 | the closed place where the way in starts | map_places.js startLine | under the buttons |
+| no creek profile here | map3d.html | under the buttons |
 | What you are likely to find | map_kinds.js | section: What you are likely to find |
 | the stream type | map_facts.js | section: Water |
 | Fish history | map_facts.js | section: Fish history |
