@@ -68,6 +68,20 @@ for name, r in dict(dam=reach(flow_from="dam", low_cfs=np.nan, low_cfs_dry=np.na
                     none=reach(water_rule="no estimate", dry_cfs=np.nan, low_cfs=np.nan)).items():
     said = page["flow_row"](r)
     assert M.flow(r) == M.NONE and not said.startswith(("measured", "estimated")), (name, said)
+# an old gauge that found its creek dry is told of beside an estimate, and measures nothing of it (handflow.once_dry())
+old = types.SimpleNamespace(kind="gauge", y0=1917, y1=1961, summers=(1954, 1960))
+for away, low, how in itertools.product((0.0, 0.8), (22.2, 0.02), (None, "map", "like")):
+    note = handflow.once_dry(old, away, False, low)
+    r = reach(low_note=note, low_from=how, low_cfs=low)
+    said = page["flow_row"](r)
+    assert M.flow(r) == M.GUESS and said.startswith("estimated from ") and note in said and said.count("low flow about") == 1, said
+    assert said.index(note) < 330, "the gauge's words come late in the row: " + said
+    assert M.may_be_less(note) == (low > 1) == ("far smaller than this estimate" in said), said
+r = reach(low_note=handflow.once_dry(old, 0.0, True, 22.2), gauge_name="BIG R NR TOWN CA", gauge_share=0.1, gauge_years="1954–1960")
+assert "kept flowing 10% of summers in 1954–1960; the low flow told here is the flow model's" in page["flow_row"](r), page["flow_row"](r)
+r = reach(low_note=handflow.once_dry(old, 0.0, True, 22.2) + "; " + handflow.words(p("hand", days=1)), low_from="map")
+assert M.flow(r) == M.HERE and page["flow_row"](r).startswith("measured here · "), page["flow_row"](r)
+assert M.label(M.GUESS, M.GUESS, True) == "summer flow estimated, may be far less · temp. estimated" and M.label(M.NONE, M.GUESS, True) == M.label(M.NONE, M.GUESS)
 print("flow, every kind of measurement, on the stretch and off it: OK")
 
 # ---- the summer water temperature

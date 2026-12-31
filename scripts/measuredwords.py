@@ -5,7 +5,8 @@ The rule, the same for all three:
   measured here            somebody gauged it, read it or caught fish on this stretch; what, by whom and when follow
   measured on this creek   ... elsewhere on the same creek; where the place is known, how far follows
   estimated from ...       nobody did near the stretch, in the records the map holds: what the figure is worked out from
-A stretch with a measurement of its own never reads "estimated", and one without never reads "measured here". A sighting, a
+A stretch with a measurement of its own never reads "estimated", and one without never reads "measured here". (An old gauge
+that found its creek dry is no measurement of the figure beside it: handflow.once_dry(). That card reads "estimated".) A sighting, a
 stocking list or a state's list of trout waters is no measurement of the fish. The words are the first part of their row
 (the rows' parts stand between " · "); label() says the same in two or three words beside the card's folded sections.
 
@@ -16,6 +17,8 @@ import numpy as np, pandas as pd
 
 HERE, CREEK, GUESS, NONE = "measured here", "measured on this creek", "estimated", ""
 AWAY = re.compile(r"\d mi (?:up|down) this creek")          # handflow.words(): the place it tells of is off the stretch
+ONCE_DRY = re.compile(r"^a gauge (?:here|[\d.]+ mi (?:up|down) this creek) measured almost no water in late summer, \d{4}(?: to \d{4})?"
+                      r"(; today's creek may be far smaller than this estimate)?(?:; )?")         # handflow.once_dry()
 GAUGED = ("gauge", "hand", "short", "state", "stat")        # handflow.py's low_from: the figure goes by a place measured
 
 
@@ -30,11 +33,22 @@ def _year(r, c):
 
 
 # ---- the flow ----
+def _measured_note(r):
+    """handflow.py's words for what was measured, without those on an old gauge that found the creek dry."""
+    return ONCE_DRY.sub("", _text(r, "low_note"))
+
+
+def may_be_less(note):
+    """Whether a card's flow note says that the creek may be far smaller than the estimate."""
+    m = ONCE_DRY.match(note) if isinstance(note, str) else None
+    return bool(m and m[1])
+
+
 def flow(r):
     """HERE, CREEK, GUESS, or NONE where the card gives no flow figure."""
     if _text(r, "water_class") == "reservoir" or _text(r, "flow_from") == "dam":
         return NONE
-    note = _text(r, "low_note")
+    note = _measured_note(r)
     if note:                                                # handflow.py: what was found on this stretch, or up or down the creek
         return CREEK if AWAY.search(note) else HERE
     if _text(r, "flow_from") == "gauge" or _text(r, "gauge_name") and pd.notna(getattr(r, "gauge_share", None)):
@@ -47,7 +61,7 @@ def flow(r):
 def told(r):
     """Whether the row's own words tell of the measurement flow() goes by: a gauge of the creek is told of only where its
     record gave the figure or the class."""
-    return bool(_text(r, "low_note") or _text(r, "flow_from") == "gauge" or _text(r, "water_rule") == "gauge"
+    return bool(_measured_note(r) or _text(r, "flow_from") == "gauge" or _text(r, "water_rule") == "gauge"
                 or getattr(r, "water_by_gauge", None) == True)
 
 
@@ -288,11 +302,13 @@ def fish_missed(r):
 
 
 # ---- the few words beside the card's folded sections ----
-def label(flow_known, temp_known):
+def label(flow_known, temp_known, less=False):
     """The Water section's: "summer flow measured · temp. estimated". (Summer: today's flow, over it on the card, may be
-    an estimate on a creek whose summer low was measured.)"""
+    an estimate on a creek whose summer low was measured.) less: may_be_less(), told before the section is opened."""
     say = {HERE: "measured", CREEK: "measured", GUESS: "estimated"}
     a, b = say.get(flow_known), say.get(temp_known)
+    if a and less:
+        a += ", may be far less"
     if a and a == b:
         return f"summer flow and temperature {a}"
     return " · ".join(x for x in (f"summer flow {a}" if a else "", (f"temp. {b}" if a else f"summer temperature {b}") if b else "") if x)

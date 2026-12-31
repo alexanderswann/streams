@@ -594,3 +594,30 @@ r.loc[r.index[:18], "creek"] = "MIDDLE FORK TULE RIVER"
 z = low(r, place(r, 20, 5, name="NF TULE R A SPRINGVILLE CA", alone=True, y1=1960, on="PACIFIC CREEK")).low.to_numpy()
 assert np.allclose(z[:18], 100) and np.allclose(z[18:24], 5, rtol=0.15), z.round(1)
 print("a gauge at a dam or a spring stays on its own creek: OK")
+
+# ---- an ended gauge that found its creek dry sets no figure: the estimate stands, and the card says what the gauge found (the user: never
+# show a wet creek as dry; Indian Creek near Alpine, dry in the seven summers 1954 to 1960, the model 22 cfs)
+def with_old(cfs, first, last, name="CREEK 35 NEAR TOWN"):
+    e_, days_ = tempfile.mkdtemp(), pd.date_range(f"{first}-01-01", f"{last}-12-31")
+    for n in os.listdir(d):
+        shutil.copy(f"{d}/{n}", e_)
+    pd.concat([old7, pd.DataFrame({"site_no": "01000042", "date": days_.strftime("%Y-%m-%d"), "cfs": np.where(days_.month.isin([7, 8, 9, 10]), cfs, 3.0)})]
+              ).to_csv(f"{e_}/gauges_daily.csv.gz", index=False)
+    pd.concat([gpd.read_file(f"{d}/gauge_sites.gpkg"), extra7.iloc[1:2].assign(begin_date=f"{first}-01-01", end_date=f"{last}-12-31", station_nm=name)]).to_file(f"{e_}/gauge_sites.gpkg")
+    z, said = cards(s, e_)
+    return z.set_index("sid"), said
+for first, last in ((1990, 2002), (1990, 1992)):                # (seven summers and more, and a record of three: "short")
+    z9, said9 = with_old(0.0, first, last)
+    c9_, w9 = z9.loc["a:c35"], f"a gauge here measured almost no water in late summer, {first} to {last}"
+    assert np.isclose(c9_.low_cfs, z_.low_cfs["a:c35"], atol=.011) and c9_.low_cfs > H.DRY, ("a gauge of long ago shows a wet creek dry", c9_.low_cfs, z_.low_cfs["a:c35"])
+    assert c9_.low_note == f"{w9}; today's creek may be far smaller than this estimate", c9_.low_note
+    assert c9_.low_from not in measuredwords.GAUGED and measuredwords.flow(c9_) == measuredwords.GUESS and measuredwords.may_be_less(c9_.low_note)
+    assert np.allclose(z9.low_cfs, z_.low_cfs, rtol=0, atol=.011) and "ended before 2011: 1, told of beside the estimate on" in said9, said9
+assert with_old(0.0, 2004, 2016)[0].low_cfs["a:c35"] == H.LEAST, "a dry gauge with summers since 2011 speaks as any other"
+z9 = with_old(0.06, 1990, 2002)[0].loc["a:c35"]
+assert z9.low_from == "gauge" and z9.low_cfs < 0.1 and z9.low_note.startswith("the USGS gauge here"), "an old gauge over 0.05 cfs counts as it did"
+p9 = types.SimpleNamespace(kind="gauge", summers=(1954, 1960), y0=1917, y1=1961)
+assert H.once_dry(p9, 1.24, False, 22.0) == ("a gauge 1.2 mi up this creek measured almost no water in late summer, 1954 to 1960; today's creek may be "
+                                             "far smaller than this estimate")
+assert H.once_dry(p9, low=0.02) == "a gauge here measured almost no water in late summer, 1954 to 1960", "an estimate as small says no more"
+print("an ended gauge that found its creek dry leaves the estimate, and the card tells of it: OK")

@@ -1,6 +1,6 @@
 """The late-summer flow on the cards doesn't jump from one stretch of a creek to the next with nothing real between
 (audit/scripts/flow_steps.py; Pacific Creek on the Jackson map read 52, 161 and 52 cfs, 2026-12-30)."""
-import os, sys
+import json, os, sys
 import numpy as np, pandas as pd
 from shapely.geometry import LineString
 
@@ -37,3 +37,17 @@ assert table((15.9, {}), (6.6, at))[0].kind.tolist() == ["at a gauge"], "a gauge
 off = dict(at, low_note=at["low_note"].replace("here", "0.4 mi up this creek"))
 assert table((6.6, at), (15.9, off))[0].kind.tolist() == ["unexplained"] and table((15.9, {}), (6.6, off))[0].kind.tolist() == ["unexplained"]
 print("a step at a gauge that holds one way only is told, one further along is not excused: OK")
+
+# a step settled by name counts no more; another creek, another place or a steeper step there does
+pit = [dict(name="Pacific Creek", lat=43.9, lon=-110.5, cfs=[52, 161], why="no line above")]
+d = table((52, g), (161, {}))[0]
+why, left = F.named(d, pit)
+assert why.tolist() == ["no line above"] and not left
+for other in (dict(name="Pilgrim Creek"), dict(lat=43.91), dict(cfs=[80, 161])):
+    why, left = F.named(d, [dict(pit[0], **other)])
+    assert why.tolist() == [None] and len(left) == 1, other
+two, _ = F.named(pd.concat([d, d], ignore_index=True), pit)
+assert two.tolist().count(None) == 1, "one name stands for two steps"
+known = json.load(open(F.KNOWN))
+assert all(set(v) <= {"most", "places"} and all(p["why"] and len(p["cfs"]) == 2 for p in v.get("places", [])) for v in known.values())
+print("a step settled by name, with its reason, hides no other: OK")
