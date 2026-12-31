@@ -1,6 +1,6 @@
 """StreamCat for the maps' own gauges and hand-measured places that EPA's gauge list doesn't have"""
 import net,sys,pandas as pd,glob,time; sys.argv=["x"]; exec(open("code/a2_streamcat.py").read().split("def ids")[0]); FM="/Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/"
-have=set(pd.concat([pd.read_pickle(f)[["comid"]] for f in glob.glob("raw/sc/gauges_*.pkl")]).comid); I=set()
+have=set(pd.concat([pd.read_pickle(f)[["comid"]] for f in glob.glob("raw/sc/gauges_0*.pkl")]).comid); I=set()
 for f in ("F.csv","hand.csv"): I|=set(pd.read_csv(FM+f,low_memory=False).comid.dropna().astype(int))
 I=sorted(I-have); print(len(I)); 
 for k in range(0,len(I),250):
