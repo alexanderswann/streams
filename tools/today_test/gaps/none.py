@@ -3,10 +3,9 @@ and ordinary creeks' miles with an estimate, before and after. In the page's own
 import sys; sys.path.insert(0,"bin"); from page import *
 site,m,tag=sys.argv[1:4]
 JS="""()=>{const T=troutToday,C=T.core,X=C.X,F=__MI,out=[],K=JSON.parse(JSON.stringify(C.L.S)),live=Object.keys(K.flow).filter(s=>X.gi.has(s));
- const lo=new Map((X.D.lo||[]).flatMap(([d,h,q])=>q.map(i=>[i,1])));
  const run=(name,S)=>{C.digest(S);const o={name,dam:0,bad:0,badn:0,unk1:0,unk2:0,nat:0,near:0,here:0,usual:0,natunk:0};
   for(let i=0;i<X.n;i++){const R=C.rate(i);if(!R)continue;const mi=F[i],held=R.held;if(held){o.dam+=mi;if(R.src==='usual'){const s=T.scored(50,i),h=__cards&&i%__cards===0?C.html({n:'X Creek',fs:50,a:5,x:-79,y:38},i,0):'';
-      if(R.unk!==1||s!==-1)o.bad+=mi;if(h&&(/\\d%/.test(h)||/if usual/.test(h)))o.badn++;}
+      if(R.unk!==1||s!==-1)o.bad+=mi;if(h&&(/\\d%<\\/i>|would be|= <b>\\d|score \\d|if usual/.test(h)))o.badn++;}
      }else{o.nat+=mi;o[R.src]=(o[R.src]||0)+mi;if(R.unk)o.natunk+=mi}
    if(R.unk)o['unk'+R.unk]+=mi}
   return o};
