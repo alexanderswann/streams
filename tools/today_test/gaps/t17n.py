@@ -1,0 +1,9 @@
+import sys, numpy as np, pandas as pd, geopandas as gpd; sys.path.insert(0,"bin"); from t17a import *
+T=[]
+for m in "central_vt jackson lexington_va central_pa feather_yuba la n_georgia ne_ct or_cascades s_sierra se_pa shasta_lassen smokies w_nc".split():
+    F=f"/Users/mac/Fishing/data/raw/{m}/_shared/flow"; v=net(m); s=gpd.read_file(f"{F}/gauge_sites.gpkg").drop_duplicates("site_no").to_crs(5070); s["km2"]=pd.to_numeric(s.drain_area_va,errors="coerce")*2.589988
+    j=gpd.sjoin(gpd.GeoDataFrame(s[["site_no","station_nm","km2"]],geometry=s.buffer(600),crs=5070),gpd.GeoDataFrame({"tot":v.totdasqkm,"days":v.days,"share":v.share},geometry=v.geometry,crs=5070)); j["o"]=np.abs(np.log(j.tot.clip(lower=.05)/j.km2.clip(lower=.05))); j=j[j.o<.5].sort_values("o").drop_duplicates("site_no").set_index("site_no")
+    q=pd.read_csv(f"{F}/gauges_daily.csv.gz",dtype={"site_no":str}); n=q[q.date>="1991-01-01"].groupby("site_no").size(); l=q[q.date>="2024-10-01"].groupby("site_no").size(); j["n"]=n.reindex(j.index).fillna(0); j["live"]=l.reindex(j.index).fillna(0)>200; j["map"]=m; T.append(j[j.n>=1500])
+t=pd.concat(T); t["sq"]=t.km2*.386102; t["cls"]=pd.cut(t.days,[-1,3,10,30,90,1e9],labels=["under 3","3-10","10-30","30-90","over 90"]); t["size"]=pd.cut(t.sq,[0,5,25,95,1e9],labels=["under 5","5-25","25-95","over 95"]); t.drop(columns="geometry").to_csv("out/t17_gauges.csv")
+print("gauges with 1,500 days since 1991"); print(t.pivot_table(index="size",columns="cls",values="n",aggfunc="size",observed=True).to_string()); print("live ones only"); print(t[t.live].pivot_table(index="size",columns="cls",values="n",aggfunc="size",observed=True).to_string())
+x=t[(t.sq<95)&(t.days>=10)&(t.days<30)]; print(x.sort_values("sq")[["map","station_nm","sq","days","share","n","live"]].round(2).to_string(index=False))

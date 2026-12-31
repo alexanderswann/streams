@@ -45,5 +45,5 @@ if shutil.which("osascript"):
     assert o["dam"]["rows"] == "own,a,b,c", o["dam"]
     assert o["reg"]["rows"] == "a,b,c" and "stood high" in o["reg"]["warn"], o["reg"]                              # a gauge that never speaks for others (Little Back Creek, VA) warns on its own creek
     assert o["past"]["own"], o["past"]                                                                            # a past day's have no age
-assert js.count("X.P.old * 3600e3") == 4 and "(R.held ? fresh_(s) : R.mine)" in js                                 # what is asked and kept: 36 hours, as before; the card then names the silent gauge
+assert js.count("X.P.old * 3600e3") == 5 and "(R.held ? fresh_(s) : R.mine)" in js                                 # what is asked (of the Corps too) and kept: 36 hours, as before; the card then names the silent gauge
 print("old reading on creeks: ok")

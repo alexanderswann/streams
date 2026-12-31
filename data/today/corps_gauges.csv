@@ -1,0 +1,33 @@
+site,office,series,days,within5
+01607500,NAB,Brandywine.Flow-Unreg.Inst.15Minutes.0.Best-NAB,60,100
+01625000,NAB,Grottoes.Flow-Unreg.Inst.15Minutes.0.Best-NAB,60,100
+01626850,NAB,Dooms.Flow-Unreg.Inst.15Minutes.0.Best-NAB,60,98
+01628500,NAB,Lynnwood.Flow-Unreg.Inst.15Minutes.0.Best-NAB,60,97
+01632000,NAB,Cootes Store.Flow-Unreg.Inst.15Minutes.0.Best-NAB,56,100
+01632082,NAB,Broadway.Flow-Unreg.Inst.15Minutes.0.Best-NAB,60,95
+01632900,NAB,New Market.Flow-Unreg.Inst.15Minutes.0.Best-NAB,60,100
+01662800,NAO,Battle Run.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,98
+01666500,NAO,Robinson River.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+01667500,NAO,Culpeper.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,57,100
+02011470,NAO,Sunrise.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+02011500,NAO,MtGrove.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+02011800,NAO,Gathright DS.Flow.Inst.15Minutes.0.Rev-DCP,60,100
+02013000,NAO,Dunlap Creek.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+02015700,NAO,Williamsville.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+02016000,NAO,Clifton Forge.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+02018000,NAO,Parr.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+02018500,NAO,Catawba.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+02019500,NAO,Buchanan.Flow.Inst.15Minutes.0.Rev-DCP,60,98
+02024752,NAO,Big Island.Flow.Inst.15Minutes.0.Rev-DCP,60,100
+02024915,NAO,Pedlar River.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,97
+02027000,NAO,Lovingston.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+02027500,NAO,Piney River.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,95
+02030000,NAO,Briery Run.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+02030500,NAO,Slate River.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+02031000,NAO,Mechums River.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,97
+02034000,NAO,Palmyra.Flow-Unreg.Inst.15Minutes.0.Rev-DCP,60,100
+02059500,SAW,ROA Huddleston.Flow.Ave.15Minutes.15Minutes.USGS-raw,55,95
+03173000,LRH,Bane.Flow.Inst.15Minutes.0.OBS,60,100
+03175500,LRH,Narrows.Flow.Inst.15Minutes.0.OBS,60,100
+03177120,LRH,Willowton.Flow.Inst.15Minutes.0.OBS,60,100
+03184000,LRH,Hilldale.Flow.Inst.15Minutes.0.OBS,51,100

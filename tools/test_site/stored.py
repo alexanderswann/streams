@@ -74,6 +74,13 @@ def answer(url, now=None):
         P = X["points"]
         return [{"latitude": float(y), "longitude": float(x), "daily": {"time": D, **{v: [P[i % len(P)].get(v, [20] * X["n"])[n % X["n"]] for n in range(len(D))] for v in V}}}
                 for i, (y, x) in enumerate(zip(T, one("longitude").split(",")))]
+    if host == "cwms-data.usace.army.mil" and u.path.endswith("/timeseries/recent"):          # (map_today.js corps(): the same gauges in the Corps' form)
+        with open(os.path.join(os.path.dirname(FILE), "..", "..", "data", "today", "corps_gauges.csv"), encoding="utf-8") as f:
+            of = {r[2]: r[0] for r in (x.rstrip("\n").split(",") for x in f)}
+        if not one("office"):
+            return None                                          # (the service itself gave no answer to such a request, 2026-12-31)
+        return [{"id": n, "dqu": {"cwms-ts-id": n, "unit-id": "cfs", "date-time": int((now - 1800) * 1000), "value": K["gauges"][of[n]]["q"], "quality-code": 3}}
+                for n in one("ts-ids", "").split(",") if n in of and (K["gauges"].get(of[n]) or {}).get("q") is not None]
     if host == "cwms-data.usace.army.mil" and u.path.endswith("/timeseries"):
         return {"values": [[int((now - 3600 * n) * 1000), K["cwms"], 0] for n in (3, 2, 1)]}
     if host == "api.water.noaa.gov" and "/gauges/" in u.path:

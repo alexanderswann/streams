@@ -36,6 +36,11 @@ ALPHA = "".join(chr(c) for c in range(35, 126) if c != 92)          # 90 charact
 PC = [5, 10, 25, 50, 75, 90, 95]
 FIRST_YEAR, MIN_DAYS, WIN = 1991, 3000, 15
 DAM_DAYS = 30                  # upstream storage (NID normal storage) over the mean flow, in days
+# ... and with 10 to 30 days on a drainage under 95 sq mi, where more than half of it lies behind dams that hold 3 days of their own creek or
+# more. Hidden gauges of the 14 maps (tools/today_test/gaps/t16b.py, t17r.py): with 3-10 or 30-90 days the gauges near were off by 1.05 times as
+# much as at an ordinary creek where up to half lies behind dams (73 gauges), 1.26 times where more does (36); under 95 sq mi 1.12 and 1.44,
+# and they missed 10 and 16 of 100 days of high water. Rivers over 95 sq mi with 10-30 days are as good as ordinary ones (41 gauges, 0.89)
+SOME_DAYS, SOME_SQ, SOME_SHARE, HOLDS = 10, 95, 0.5, 3
 CELL = 0.04                    # deg: about 2.5 miles; the blends change over 60
 SPRING_RUN = 4                 # cfs a square mile and more over the year: a spring's run, not what the land gives (big_water())
 RUN_SQ = 1                     # ... on a drainage under so many sq mi: a creek of 20 that carries as much has its snow's melt or a valley's ground water, and is big water
@@ -70,7 +75,8 @@ LAKE_ACRES, STORE = 20, 0.317             # a dam without a stated storage (held
 
 
 def held_back(flow, dams, lakes=None):
-    """(NHDPlus V2 lines with DAM_DAYS or more of their mean flow held behind dams upstream, all lines): each dam's normal
+    """(NHDPlus V2 lines with DAM_DAYS or more of their mean flow held behind dams upstream, or SOME_DAYS where most of a creek's drainage
+    lies behind them, all lines): each dam's normal
     storage put on the biggest line within 250 m (else the nearest within 1 km) and summed down the main path. A dam whose storage
     the list gives as 0 or not at all (139 of 935 on three maps, 32 of Vermont's 56, Waterbury Dam among them) and that makes a lake of
     LAKE_ACRES or more counts as a store of a size nobody states: at least DAM_DAYS of its river right below it, or height x lake x
@@ -104,14 +110,19 @@ def held_back(flow, dams, lakes=None):
             print(f"dams without a stated storage: {int((~(all_.st > 0)).sum())} of {len(all_)}, {len(e)} of them stores of a size nobody states")
     acc, said = (v.comid.map(o).fillna(0.0).to_numpy(float).copy() for o in (own, stated))
     at = {h: i for i, h in enumerate(v.hydroseq)}
+    km2, day, behind = v.totdasqkm.to_numpy(float), v.qe_ma.clip(lower=0.05).to_numpy(float) * 1.983471, np.zeros(len(v))      # behind: km2 behind dams
+    holds = acc / day >= HOLDS
     for i in np.argsort(-v.hydroseq.values):
+        behind[i] = km2[i] if holds[i] else min(behind[i], km2[i])
         k = at.get(v.dnhydroseq.values[i])
         if k is not None:
             acc[k] += acc[i]
             said[k] += said[i]
+            behind[k] += behind[i]
     v["days"] = acc / (v.qe_ma.clip(lower=0.05) * 1.983471)          # acre-feet over acre-feet a day
     v["said"] = said / (v.qe_ma.clip(lower=0.05) * 1.983471)         # ... by the storage the list states alone
-    return v[v.days >= DAM_DAYS], v
+    v["share"] = behind / np.maximum(km2, 0.01)
+    return v[(v.days >= DAM_DAYS) | (v.days >= SOME_DAYS) & (v.share > SOME_SHARE) & (km2 * 0.386102 < SOME_SQ)], v
 
 
 def temps(sites, get):
@@ -704,6 +715,7 @@ def write(map_out, shared, temp_file, out=None):
         data["off"] = TF["off"]             # deg F, and under a square mile; without it Lexington's 3 and 4
     if TF.get("heat"):                      # ... and where it missed water of 68 and more: from which estimate on the card says so
         data["heat"] = TF["heat"]
+    data["cw"] = corps_gauges(temp_file, [g[0] for g in G])
     data.update(flows(*flow_files(temp_file), sid, n0))
     data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
                 rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G, arm) if sid is not None else [])
@@ -794,6 +806,24 @@ def flow_files(temp_file):
     return f"{b}_flow.csv.gz.b64", f"{b}_flow.json"
 
 
+def corps_gauges(temp_file, sites):
+    """{o: office, s: {USGS gauge: the series of the same gauge at that office of the US Army Corps of Engineers}} for a map's gauges: what the page may ask for when USGS
+    doesn't answer (map_today.js corps()). data/today/corps_gauges.csv lists by USGS number those whose daily means were within 5 % of
+    USGS's on 95 of 100 days (Oct 2 to Nov 30, 2026: tools/today_test/gaps/corps2.py), of the Corps' offices whose gauges were also checked at the
+    same quarter hour (12 gauges, 72 moments of Dec 29 to 31, at most 1.2 % off: corps3.py). The Northwest office's (Wyoming's four) aren't checked yet.
+    One office a map, the one with most of its gauges: the page makes one request, and one that names no office had no answer in 40 seconds, the
+    same with the office named had all 20 gauges in 0.6 (Dec 31, 2026: corps4.py)."""
+    p = os.path.join(os.path.dirname(temp_file), "corps_gauges.csv")
+    if not os.path.exists(p):
+        return {}
+    c = pd.read_csv(p, dtype=str)
+    c = c[c.site.isin(sites)]
+    if c.empty:
+        return {}
+    o = c.office.value_counts().sort_index(kind="stable").idxmax()
+    return dict(o=o, s=dict(c[c.office == o][["site", "series"]].values))
+
+
 def more_files(temp_file):
     return spring_files(temp_file) + flow_files(temp_file)
 
@@ -802,7 +832,7 @@ def refresh(map_out, shared, temp_file):
     """write(), unless today_data.js is newer than all it reads (seconds saved on a page-only change)."""
     path = f"{map_out}/today_data.js"
     src = [f"{map_out}/map3d_data.js", temp_file, os.path.abspath(__file__), f"{shared}/flow/gauges_daily.csv.gz"]
-    src += [p for p in more_files(temp_file) if os.path.exists(p)]
+    src += [p for p in (*more_files(temp_file), os.path.join(os.path.dirname(temp_file), "corps_gauges.csv")) if os.path.exists(p)]
     if os.path.exists(path) and all(os.path.exists(p) and os.path.getmtime(p) <= os.path.getmtime(path) for p in src):
         return path
     return write(map_out, shared, temp_file)
