@@ -57,6 +57,10 @@ def test_marks():
         put(f"{t}/aa/today_data.js.gz", weblib.gz_bytes(b"other"))
         assert len(wrong()) == 1 and "today_data.js.gz" in wrong()[0], wrong()
         put(f"{t}/aa/today_data.js.gz", z)
+        put(f"{t}/aa/new_data.js", "1"); assert len(wrong()) == 1 and "new_data.js isn't one" in wrong()[0], wrong(); os.remove(f"{t}/aa/new_data.js")
+        put(f"{t}/aa/stream_map.html", PAGE % "1")
+        assert wrong() == [] and len([x for x in site_files.problems(t, strict=True) if "no marks" in x]) == 1
+        put(f"{t}/aa/stream_map.html", page)
         # a map packed before, its page without marks: left as it is
         put(f"{t}/bb/stream_map.html", PAGE % "0"); put(f"{t}/bb/index.js.gz", weblib.gz_bytes(b"1"))
         with contextlib.redirect_stdout(io.StringIO()):
@@ -136,6 +140,18 @@ def test_browser():
             assert js("localStorage.getItem('loads')") == "1", "and not again"
             assert not [x for x in ran() if "today" in x], ran()
             visit("0"); assert js(tap) == "ran", "a page without marks loads its files as before"
+            # words being written are never lost: with a field in use, not empty, or changed in a closed panel it is left to a tap
+            for field, held in (('<textarea>brook trout by the bridge</textarea>', 1), ('<input value="Bridge pool">', 1), ('<input type="date" value="2026-12-31">', 1),
+                                ('<div hidden><input id="x" value="old"></div>', 1), ('<input id="f">', 1), ('<div hidden><input value="old"></div>', 0), ('<input><input type="checkbox" checked>', 0)):
+                visit("1"); js("localStorage.clear(); sessionStorage.clear()")
+                js(f"document.body.insertAdjacentHTML('beforeend', {json.dumps(field)}); if (window.x) x.value = 'new'; if (window.f) f.focus(); 1")
+                Site.root[0] = f"{t}/s2"
+                assert js(tap) in ("not run", None), field
+                if held:
+                    c.read(1.5)
+                    assert js("PAGE") == "1" and js("!!document.querySelector('[role=alert] button')") and "Finish what you are doing" in js("document.querySelector('[role=alert]').textContent"), field
+                    js("document.querySelector('[role=alert] button').click()")
+                assert until("window.UP && PAGE === '2'"), field
         finally:
             c.close(); srv.shutdown()
 

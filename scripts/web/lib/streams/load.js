@@ -74,29 +74,37 @@
   // The site has another build of this map than the page. Once per page and ten minutes it loads itself again (the page asked
   // of the site itself first, so that the reload doesn't get the browser's copy); where that didn't help, it says so and
   // leaves it to a tap: never a loop
+  // Never over words somebody is writing (a saved place's note, the fishing log, the letter to an owner, the search): with a field
+  // in use, one not empty in sight, or one changed in a closed panel, or a distance being measured, it leaves the reload to a tap
+  const TEXT = "textarea, [contenteditable]:not([contenteditable=false]), input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=file])";
+  const writing = () => !!(window.mapTools && mapTools.measuring && mapTools.measuring()) || [...document.querySelectorAll(TEXT)].some(e => {
+    const v = (e.value === undefined ? e.textContent : e.value).trim(), seen = e.getClientRects().length > 0;
+    return seen && (e === document.activeElement || !!v) || !!v && e.defaultValue !== undefined && v !== e.defaultValue.trim();
+  });
   let told = false;
   function changed(u) {
     if (told) return;
     told = true;
     const key = "streams-updated/" + folder(u), id = JSON.stringify(MARKS[folder(u)] || {});
-    let again = true;
+    let again = true, held = writing();
     try {
       const was = JSON.parse(sessionStorage.getItem(key) || "null");
       again = !!was && was.id === id && Date.now() - was.t < 600e3;
-      if (!again) sessionStorage.setItem(key, JSON.stringify({id, t: Date.now()}));
+      if (!again && !held) sessionStorage.setItem(key, JSON.stringify({id, t: Date.now()}));
     } catch (e) { again = true; }                    // (nowhere to remember it: no reload by itself)
-    const d = say(again ? "This map is being updated right now. Try again in a minute."
+    const d = say(held ? "This map was updated. Finish what you are doing, then load it again: until then new cards can miss today's water." : again ? "This map is being updated right now. Try again in a minute."
       : navigator.onLine === false ? "No connection. Loading your saved copy of this map…" : "This map was updated. Loading the new one…");
-    if (again) {
+    const fresh = () => Promise.race([fetch(location.href.split("#")[0], {cache: "reload"}).then(r => r.text()).catch(() => {}), sleep(6000)]);
+    const button = () => {
       const b = document.createElement("button");
       b.textContent = "Load it again";
       b.style.cssText = "margin-left:8px;font:inherit;font-weight:600;padding:6px 10px;border-radius:8px;border:1px solid #f0c36d;background:#fff";
-      b.onclick = () => location.reload();
+      b.onclick = () => { b.disabled = true; fresh().then(() => location.reload()); };
       d.appendChild(b);
-      return;
-    }
-    Promise.race([fetch(location.href.split("#")[0], {cache: "reload"}).then(r => r.text()).catch(() => {}), sleep(6000)])
-      .then(() => sleep(400)).then(() => location.reload());
+    };
+    if (held || again) return button();
+    // (somebody can have begun to write while the page was on its way)
+    fresh().then(() => sleep(400)).then(() => { if (writing()) { d.textContent = "This map was updated. Finish what you are doing, then load it again."; button(); } else location.reload(); });
   }
 
   // a classic script from src: true once it ran (an error inside it is reported as any script's), false if it didn't load

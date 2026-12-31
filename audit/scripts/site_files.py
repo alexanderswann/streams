@@ -38,7 +38,8 @@ def text(path):
         return f.read().decode("utf-8")
 
 
-def problems(site):
+def problems(site, strict=False):
+    """strict: a page without marks is one too (the live site keeps maps from before 2026-12-31 as they are)"""
     there = lambda p, link=False: os.path.exists(p) or not link and os.path.exists(p + ".gz")
     areas = sorted(k for k in os.listdir(site) if os.path.isfile(f"{site}/{k}/stream_map.html"))
     if not areas:
@@ -67,8 +68,15 @@ def problems(site):
             if f.endswith(".html"):
                 for n, link in names(f"{site}/{a}/{f}"):
                     ask(f"{a}/{f}", n, [a], link)
-                tag = weblib.MARKS.search(text(f"{site}/{a}/{f}") or "")
-                for n, m in (json.loads(tag.group(0).split(">", 1)[1].rsplit("</script>", 1)[0]) if tag else {}).items():
+                page = text(f"{site}/{a}/{f}") or ""
+                tag = weblib.MARKS.search(page)
+                if not tag and strict and weblib.LOADER in page:
+                    out.append(f"{a}/{f} says its files are any build's: it has no marks")
+                named = json.loads(tag.group(0).split(">", 1)[1].rsplit("</script>", 1)[0]) if tag else {}
+                for n in sorted(os.listdir(f"{site}/{a}")) if tag else []:
+                    if n.endswith((".gz", ".pmtiles", "_core.js", "_data.js")) and n not in named:
+                        out.append(f"{a}/{f} says its files are {len(named)}, and {n} isn't one of them")
+                for n, m in named.items():
                     p = f"{site}/{a}/{n}"
                     if p not in made:
                         made[p] = weblib.mark(p) if os.path.isfile(p) else None
@@ -99,7 +107,7 @@ if __name__ == "__main__":
     if len(sys.argv) not in (2, 3) or sys.argv[2:] not in ([], ["marks"]):
         raise SystemExit("usage: site_files.py <site folder> [marks]")
     if sys.argv[2:]:
-        bad = [b for b in problems(sys.argv[1]) if " says its " in b]
+        bad = [b for b in problems(sys.argv[1], strict=True) if " says its " in b]
         print("\n".join(f"WRONG: {b}" for b in bad) or "site_files: every page's marks are those of its files")
         sys.exit(1 if bad else 0)
     bad = problems(sys.argv[1])
