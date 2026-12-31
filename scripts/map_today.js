@@ -312,11 +312,10 @@
   // today_data.js, once: the look at the gauges and the tap on "How is it today?" may both want it
   let coming = null;
   const numbers = () => window.TODAY ? Promise.resolve() : coming || (coming = StreamsLoad.script("today_data.js").finally(() => { coming = null; }));
-  async function json(url, wait) {
-    const c = new AbortController(), t = setTimeout(() => c.abort(), wait || 20000);
-    try { const r = await fetch(url, {signal: c.signal, credentials: "omit"}); if (!r.ok) throw new Error("answered " + r.status); return await r.json(); }
-    finally { clearTimeout(t); }
-  }
+  // (map_gauges.js keeps away from a service that turned us away, for this file's requests too)
+  const json = (url, wait) => gaugeLive.getJSON(url, null, wait || 20000, "default");
+  // the words where the gauges gave nothing just now, and when they are asked again
+  const noLive = () => "No live reading just now" + (gaugeLive.rest() ? `: the gauges' service is busy. Asked again after ${clock(Date.now() + gaugeLive.rest())}.` : ".");
   const chunks = (xs, n) => { const o = []; for (let i = 0; i < xs.length; i += n) o.push(xs.slice(i, i + n)); return o; };
   // the daily values of the days a..b: flow's means, water's highs -> {site: {day: v}}
   async function daily(sites, code, stat, a, b) {
@@ -368,6 +367,8 @@
     if (busy) return busy;
     // (a try that brought no gauges, or only kept ones, may be made again after two minutes; by itself never sooner than par.again)
     if (L && !force && L.S.day === day0() && Date.now() - tried < (flows(L.S) && !L.S.kept ? X.P.again : 2) * 60e3) return Promise.resolve(L);
+    // (nor does a tap on "Update" ask again within 5 minutes of a whole answer: the gauges report every 15 to 60)
+    if (L && force && !L.S.kept && !L.S.err.length && L.S.day === day0() && Date.now() - tried < 5 * 60e3) return Promise.resolve(L);
     return busy = (async () => {
       await numbers();
       unpack();
@@ -530,7 +531,7 @@
     if (V) return `Below a dam: the dam sets its water, and it can rise without warning. ${R.src === "river" ? "That gauge" : `The gauge on this ${water(who)}, ${away(V.mi)},`} reads <b>${V.R.mine.cfs >= 10 ? Math.round(V.R.mine.cfs).toLocaleString("en-US") : V.R.mine.cfs.toFixed(1)} cfs</b>, ` +
       (vq >= 1.5 ? `about ${times(vq)} its usual for ${part(R.day)}.` : vq >= 1.05 || vq < 0.95 ? `about ${Math.round(vq * 20) * 5}% of its usual for ${part(R.day)}.` : `its usual for ${part(R.day)}.`);
     if (R.src === "usual") return R.held ? "Below a dam: the dam sets its water, it can rise without warning, and no gauge on this creek says how much there is today." :
-      (L.rows.length ? "No live gauge near enough to say." : "The gauges' readings didn't come.") + (R.ucfs != null && !(R.ucfr && wideR(R.ucfr)) ? ` The usual for ${part(R.day)} is about ${flo(R.ucfs)} cfs${R.site ? "" : " (estimated)"}.` : "");
+      (L.rows.length ? "No live gauge near enough to say." : asof ? "The gauges' readings didn't come." : noLive()) + (R.ucfs != null && !(R.ucfr && wideR(R.ucfr)) ? ` The usual for ${part(R.day)} is about ${flo(R.ucfs)} cfs${R.site ? "" : " (estimated)"}.` : "");
     const D_ = R.damp && !R.mine, p = rank(R), lab = R.hi < 0.6 ? "Blown out" : R.hi < 0.92 ? "High" : p < 10 ? "Very low" : p < 25 ? "Low" : p < 40 ? "A little low" : p <= 60 ? "About its usual" : p <= 75 ? "A little above usual" : "Nicely above usual";
     const dp = Math.round(100 * (R.ratio ** X.P.depth - 1)), tr = R.rise > 0.08 ? ", rising" : R.rise < -0.06 ? ", falling" : "", q = R.ratio;
     const n = q >= 1.5 ? `about ${times(q)} the usual for ${part(R.day)}` : q >= 1.05 || q < 0.95 ? `about ${Math.round(q * 20) * 5}% of the usual for ${part(R.day)}` : `the usual for ${part(R.day)}`;
@@ -770,7 +771,7 @@
       if (full && o.band && o.band.parentNode === box.parentNode && o.band.compareDocumentPosition(box) & 4) o.band.before(box);        // today's before the season's
     }
     else {
-      box.className = "td-ask"; box.innerHTML = `<button type="button">How is it today? ›</button>`;
+      box.className = "td-ask"; box.innerHTML = `<button type="button">How is it today? ›</button>` + (missed && !glanceOf() && !asof && navigator.onLine !== false ? `<div class="td-none">${noLive()}</div>` : "");
       box.querySelector("button").onclick = async () => { o.want = 1; state = "busy"; fill(box); try { await load(); } catch (e) { /* html() says so */ } state = ""; fill(box); grew(); };
     }
     const head = full ? ["", red] : headBox(o.id, o.p);
@@ -794,7 +795,7 @@
   // (shut: the map has creeks on land closed to the public, which get no color of today's)
   function key(shut) {
     if (state === "busy") return "Getting today's water and weather…";
-    if (state === "failed" || !L) return `Today's numbers couldn't be loaded. <a href="#" class="td-again">Try again</a>`;
+    if (state === "failed" || !L) return `${asof ? "Today's numbers couldn't be loaded." : noLive()} <a href="#" class="td-again">Try again</a>`;
     const S = L.S, n = L.rows.length, m = L.wrows.length;
     const got = [n ? `${n} stream gauges` : "", m ? `${m} water thermometers` : "", S.wx ? "the weather" : ""].filter(Boolean);
     return (got.length ? `The score × how each creek fishes ${asof ? "that day" : "today"}: its flow against its own usual for the date, its water temperature, sun and mud. From ${got.join(", ")}${asof ? "" : ", " + clock(S.t)}.` +
@@ -817,7 +818,7 @@
   if (typeof document !== "undefined" && !document.getElementById("td-style")) {
     const st = document.createElement("style");
     st.id = "td-style";
-    st.textContent = ".td-ask button{font:inherit;font-size:13px;width:100%;text-align:left;border:1px solid #c9ced6;border-radius:8px;background:#fff;color:#1864ab;font-weight:600;padding:9px 11px;margin:6px 0 2px;cursor:pointer}" +
+    st.textContent = ".td-none{margin:5px 2px 0;font-size:12.5px;color:#6b7280}.td-ask button{font:inherit;font-size:13px;width:100%;text-align:left;border:1px solid #c9ced6;border-radius:8px;background:#fff;color:#1864ab;font-weight:600;padding:9px 11px;margin:6px 0 2px;cursor:pointer}" +
       ".td-box{line-height:1.4}.td-h{display:flex;gap:10px;align-items:center}.td-h>i{flex:none;width:42px;height:38px;border-radius:9px;color:#fff;font:700 15px/38px system-ui,-apple-system,sans-serif;text-align:center}" +
       ".td-h>i.q0{color:#123}.td-h>i.qn{background:#868e96}.td-t{border-collapse:collapse;margin:6px 0 2px;width:100%}.td-t td{padding:4px 0;vertical-align:top;border-top:1px solid #e3e7ec;white-space:normal}.td-t td:first-child{color:#6b7280;width:62px;padding-right:8px}" +
       ".td-src{display:inline-block;font-size:11px;border-radius:9px;padding:0 7px;line-height:17px;margin-top:2px}.td-src.m{background:#d3f9d8;color:#1b5e2a}.td-src.e{background:#fff3bf;color:#6b4e00}.td-src.u{background:#e9ecef;color:#495057}" +

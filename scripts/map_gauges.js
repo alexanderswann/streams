@@ -127,11 +127,32 @@
   }
 
   // ---- asking USGS ----
-  async function getJSON(url, headers) {
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  // A service that turns us away is left alone (the overview, 2026-12-30: USGS had turned a whole connection away, and every tap asked it again).
+  // Every live request of the page, today's numbers too (map_today.js), goes through getJSON. "Busy" (429): nothing more goes to that service for
+  // 10 minutes, then 20, 40 and at most 60, unless it names a time of its own; a fault of its own (500 and up): 2, 4, 8 ... at most 30. One good
+  // answer ends it. The phone keeps the wait (localStorage), so a reload or another map doesn't ask sooner. No signal is no refusal: no wait.
+  const KEY_B = "streams.livewait.v1", HOUR = 3600e3;
+  let waits = null;                // service -> [no request before (ms), how many times in a row, the answer's number]
+  const kept = () => waits || (waits = load(KEY_B) || {});
+  const host = url => url.split("/")[2];
+  const rest = url => { const w = kept()[host(url)], left = w ? w[0] - Date.now() : 0; return left > 0 && left <= HOUR ? left : 0; };
+  function heard(url, status, after) {
+    const h = host(url), w = kept()[h];
+    if (status < 400) { if (w && !rest(url)) { delete waits[h]; store(KEY_B, waits); } return; }
+    if (status !== 429 && status < 500 || rest(url)) return;            // (several requests go out together: one refusal, one wait)
+    const n = w && Date.now() - w[0] < HOUR ? w[1] + 1 : 1, own = Number(after) * 1000;
+    const wait = own > 0 ? Math.min(own, HOUR) : Math.min(...(status === 429 ? [10 * 2 ** (n - 1), 60] : [2 ** n, 30])) * 60e3;
+    waits[h] = [Date.now() + wait, n, status];
+    store(KEY_B, waits);
+  }
+  async function getJSON(url, headers, wait, cache) {
+    const no = (status, why) => Object.assign(new Error(why), {status});
+    if (rest(url)) throw no(kept()[host(url)][2], "left alone for " + Math.ceil(rest(url) / 60e3) + " min more");
+    const c = new AbortController(), t = setTimeout(() => c.abort(), wait || 15000);
     try {
-      const r = await fetch(url, {signal: c.signal, cache: "no-store", credentials: "omit", headers: headers || {}});
-      if (!r.ok) { const e = new Error("answered " + r.status); e.status = r.status; throw e; }
+      const r = await fetch(url, {signal: c.signal, cache: cache || "no-store", credentials: "omit", headers: headers || {}});
+      heard(url, r.status, r.headers && r.headers.get("retry-after"));
+      if (!r.ok) throw no(r.status, "answered " + r.status);
       return await r.json();
     } finally { clearTimeout(t); }
   }
@@ -247,14 +268,13 @@
   const online = () => navigator.onLine !== false && !(window.StreamsOffline && StreamsOffline.net && !StreamsOffline.net());
   const loading = new Map();     // site -> the request under way
   const tried = {};              // site -> the last try's outcome: "ok", "offline", "busy" (429), "refused" (other 4xx), "failed"
-  let pause = 0;                 // after a "too many requests" (429): no request before this time
   async function refresh(sites, force) {
     const r = readings(), now = Date.now(), day = md(new Date());
     sites = [...new Set(sites.map(String))].filter(liveOk);
     const waits = sites.filter(s => loading.has(s)).map(s => loading.get(s));
     const need = sites.filter(s => !loading.has(s) && (force || !r[s] || !(now - (r[s].f || 0) <= FRESH)));
     if (need.length && !online()) need.forEach(s => { tried[s] = "offline"; });
-    else if (need.length && now < pause) need.forEach(s => { tried[s] = "busy"; });
+    else if (need.length && rest(API) && need.every(s => who(s) === "USGS")) need.forEach(s => { tried[s] = kept()[host(API)][2] === 429 ? "busy" : "failed"; });
     else if (need.length) {
       const job = (async () => {
         const us = need.filter(s => who(s) === "USGS"), op = need.filter(s => who(s) !== "USGS");
@@ -278,7 +298,6 @@
       try { await job; }
       catch (e) {
         let why = e && e.status === 429 ? "busy" : e && e.status >= 400 && e.status < 500 ? "refused" : e && e.status ? "failed" : "net";
-        if (why === "busy") pause = Date.now() + 10 * 60e3;     // (USGS's anonymous allowance is per hour)
         if (why === "net") why = window.StreamsOffline && StreamsOffline.check ? ((await StreamsOffline.check().catch(() => false)) ? "failed" : "offline")
                                                                                : navigator.onLine === false ? "offline" : "failed";
         need.forEach(s => { tried[s] = why; });
@@ -325,7 +344,7 @@
   function source(s, c) {
     const r = readings()[s], why = online() ? tried[s] : "offline";
     const W = who(s);
-    const pre = loading.has(s) ? "" : why === "offline" ? "No connection. " : why === "busy" ? `${W} is busy (too many requests). `
+    const pre = loading.has(s) ? "" : why === "offline" ? "No connection. " : why === "busy" ? `No live reading just now: ${W} is busy (too many requests)${rest(API) && W === "USGS" ? ". Asked again after " + when(Date.now() + rest(API)) : ""}. `
       : why === "refused" ? `${W} refused the request. ` : why === "failed" ? `${W} didn't answer. `
       : why === "ok" && r && r.none ? `${W} sent no current reading. ` : "";
     const kind = !c ? "" : c.src === "map" ? "In the map's data" : pre ? "Last seen on this phone" : `${W} reading`;
@@ -572,5 +591,5 @@
     document.head.appendChild(st);
   }
 
-  window.gaugeLive = {fill, mount, open, refresh, latest, cur, readings, favs, _rel: rel};      // (latest: map_today.js)
+  window.gaugeLive = {fill, mount, open, refresh, latest, cur, readings, favs, getJSON, rest: () => rest(API), _rel: rel};      // (latest: map_today.js)
 })();
