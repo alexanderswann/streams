@@ -1,7 +1,7 @@
 """which of the maps' live gauges the Corps' open service also has: by place (400 m), then by its catalogue of flow series"""
 import json, re, subprocess, time, math
 UA="stream-map-research/0.1 (automated reader; academic)"; B="https://cwms-data.usace.army.mil/cwms-data"
-loc=json.load(open("/Users/mac/Fishing/local/work.noindex/sources197/tmp-water/cwms/loc.json")); R={"lexington_va":"test4-lexington_va","jackson":"test3-jackson","central_vt":"test3-central_vt"}
+loc=json.load(open("/Users/mac/Fishing/local/work.noindex/sources197/tmp-water/cwms/loc.json")); R={"lexington_va":"test5-lexington_va","jackson":"test5-jackson","central_vt":"test5-central_vt"}
 C={}; K={}
 for m,r in R.items():
     T=open(f"/Users/mac/Fishing/local/{r}/output/{m}/today_data.js").read(); T=json.JSONDecoder().raw_decode(T,T.index("{"))[0]
