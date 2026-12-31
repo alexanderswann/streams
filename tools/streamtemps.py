@@ -10,7 +10,7 @@ Sources (all of them where none is named), for the streams of every map of confi
              below Gathright Dam: USGS daily means to 2003, the Corps' readings since 2011). A location's "long name" is the USGS name
     epscor   the Vermont EPSCoR Streams Project's visits (epscor.w3.uvm.edu; VT-7b90b337): single readings, with the hour
     globe    GLOBE's school readings at streams (api.globe.gov; US-2a67f935)
-Not among them: Monitor My Watershed (US-0eb29b38), which refused the eighth of its files (429, 2026-12-30).
+Not among them: Monitor My Watershed (US-0eb29b38), which refused the fifth file asked of it (429, 2026-12-30).
 A logger's month is the mean of its daily means in July or August, from days with DAY_SHARE of the usual readings; a day whose readings are
 all one number is a stuck thermometer's. One row a logger and month, or a reading. No person's name is in what is kept."""
 import csv, gzip, io, json, os, re, statistics, sys, time
