@@ -40,15 +40,32 @@ above it).
 The surface is then conditioned and routed again. A cut whose departure is still there (on the same line, within
 STILL cells) is undone and not tried again, so only cuts that bring the water back stay. One that has brought the water
 MOVED_M or more further down the line stays while there are rounds left, and the next cut starts where the water leaves
-now (Judd Brook, northeastern Connecticut). Up to ROUNDS rounds cut, and one more checks the last. Then no harm: a cut
-changes how flats and filled ground nearby resolve, and so where other water goes (a fan's creek taken 5.6 km above the
-cut that took it, the Sheep Creek fan on the LA map; a braided valley floor's river sent down another arm). Each NHD
-line HR gives a drainage is weighed, before any cut and after the last, in pieces of HARM_PIECE samples (500 m): a piece
-carries its water where the routing puts HARM_SHARE of it within a cell of it along HARM_SHARE of its length. Its water
-is HR's drainage, but no more than the most any piece of its line carries in either routing (water from outside the box
-never reaches it; an HR line runs between confluences). A piece that carried and no longer does is harmed, one that now
-does is helped (weight: its length times its water); a cut with more harm than help among the pieces within HARM_R of
-its cells is undone, and the box conditioned again (the routing as it was there). Left as they are:
+now (Judd Brook, northeastern Connecticut). Up to ROUNDS rounds cut, and one more checks the last.
+Then no harm: a cut lets other water go another way as well (a creek's cut across a flat takes the river beside it; a
+fan's creek was taken 5.6 km above the cut that took it, the Sheep Creek fan on the LA map; a braided valley floor's
+river sent down another arm). Each NHD line HR gives a drainage is weighed, before any cut and after the last, in pieces
+of HARM_PIECE samples (500 m): a piece carries its water where the routing puts HARM_SHARE of it on the piece (within
+NEAR, as everywhere here) along HARM_SHARE of its length. Its water is HR's drainage, but no more than the most any piece
+of its line carries in either routing (water from outside the box never reaches it; an HR line runs between
+confluences). A piece that carried and no longer does is harmed, one that now does is helped (weight: its length times
+its water). Both are charged to the cut that turned the water (whose): up the piece's water to the cell where the two
+routings part, and from there down the routing with the cuts to the first cell a cut lowers. A cut charged with more harm
+than help is undone and the box conditioned again; where that brought back no more than it took away, the cut goes back
+in. (Until 2026-12-31 every cut within 2 km of a harmed piece answered for it, and one cell beside the line counted as
+lost. The Meadow River, West Virginia, clipping two of its bends undid two cuts of its own and those of two creeks near
+it; of the 26 cuts undone so in three boxes 25 had done no harm, and 11.4 mi of line lost their water again for 4.3 mi.)
+What became of a departure, by nhd_cuts_events.csv (one without a row there was cut, and the cut kept, or was left for
+one of the reasons at the end of this text, or for HR's figure):
+  - "in a bed already", "leaves the box", "fill limit": no cut was made (in_bed, stretch);
+  - "still leaves": cut, but the water left at the same place in the next round (round: which), so undone;
+  - "taken by another stream": undone, a bigger stream ran into it (CAP_X);
+  - "no harm": undone, it took more water off NHD's lines (harm) than it brought back (help);
+  - "put back": laid again, as undoing it brought back no more (harm) than it took away (help);
+  - "lost, no cut on its way": not a cut but a piece of line that lost its water though no cut lies on the water's way.
+A line can lose its water to another line without a fault: HR gives both branches of a split the same water, and the
+routing has one. In Teton Valley, Wyoming/Idaho, Dick Creek's 2.3 mi and Darby Creek's 3 mi are such a pair; of 18.9 mi
+that ran dry on the WY map between two versions, 14.5 were (32 mi of the other branches got water).
+Left as they are:
   - a line whose water the terrain sends down another arm of NHD's own split (a braided river, a side channel: the
     D8 path runs at least half its way along lines of a split NHD makes within SPLIT_KM upstream);
   - a line that ends or goes underground (a pipeline or conduit next): the surface path is where the water goes; but a pipe

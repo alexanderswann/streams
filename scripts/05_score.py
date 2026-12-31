@@ -467,7 +467,7 @@ def name_keeps(geoms, km2, lines, big_geoms, big_km2):
 #     drawn at random lie in a bed on the lidar;
 #   - a river's centre line (55800) says nothing here, nor does a point that lies nearest a ditch, and a link along a
 #     river (along_river, the vote's own test) isn't kept.
-# On the VT, VA and WY maps it adds 81 links, 58 mi, of 0.15 to 0.39 sq mi each (2026-12-31).
+# On the VT, VA and WY maps it adds 81 links, 58 mi, of 0.12 to 0.38 sq mi each (2026-12-31).
 def along_river(g, km2, big_geoms, big_km2, near):
     """Whether the link g (km2) runs along a stream of SIDE_RIVER_KM2 or more, SIDE_RATIO times its own, among `near`
     (numbers in big_geoms): SIDE_ON_RIVER of its length within 150 m."""
