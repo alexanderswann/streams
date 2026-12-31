@@ -75,9 +75,11 @@
   // of the site itself first, so that the reload doesn't get the browser's copy); where that didn't help, it says so and
   // leaves it to a tap: never a loop
   // Never over words somebody is writing (a saved place's note, the fishing log, the letter to an owner, the search): with a field
-  // in use, one not empty in sight, or one changed in a closed panel, or a distance being measured, it leaves the reload to a tap
+  // in use, one not empty in sight, or one changed in a closed panel, with a distance being measured, or where a part of the page
+  // says it holds something unfinished (StreamsLoad.hold(name, () => true): map_triplog.js), it leaves the reload to a tap
+  const holds = {};
   const TEXT = "textarea, [contenteditable]:not([contenteditable=false]), input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=file])";
-  const writing = () => !!(window.mapTools && mapTools.measuring && mapTools.measuring()) || [...document.querySelectorAll(TEXT)].some(e => {
+  const writing = () => !!(window.mapTools && mapTools.measuring && mapTools.measuring()) || Object.values(holds).some(f => { try { return f(); } catch (e) { return false; } }) || [...document.querySelectorAll(TEXT)].some(e => {
     const v = (e.value === undefined ? e.textContent : e.value).trim(), seen = e.getClientRects().length > 0;
     return seen && (e === document.activeElement || !!v) || !!v && e.defaultValue !== undefined && v !== e.defaultValue.trim();
   });
@@ -218,6 +220,6 @@
     await pending[u];
   }));
   StreamsLoad.times = times;
-  Object.assign(StreamsLoad, {marks, markOf, marked, digest, changed});
+  Object.assign(StreamsLoad, {marks, markOf, marked, digest, changed, writing, hold: (name, f) => { holds[name] = f; }});
   window.StreamsLoad = StreamsLoad;
 })();

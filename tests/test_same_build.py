@@ -141,6 +141,8 @@ def test_browser():
             assert not [x for x in ran() if "today" in x], ran()
             visit("0"); assert js(tap) == "ran", "a page without marks loads its files as before"
             # words being written are never lost: with a field in use, not empty, or changed in a closed panel it is left to a tap
+            visit("1"); js("localStorage.clear(); sessionStorage.clear(); StreamsLoad.hold('log', () => true); 1"); Site.root[0] = f"{t}/s2"
+            assert js(tap) in ("not run", None); c.read(1.5); assert js("PAGE") == "1" and js("!!document.querySelector('[role=alert] button')"), "a trip begun in a closed panel"
             for field, held in (('<textarea>brook trout by the bridge</textarea>', 1), ('<input value="Bridge pool">', 1), ('<input type="date" value="2026-12-31">', 1),
                                 ('<div hidden><input id="x" value="old"></div>', 1), ('<input id="f">', 1), ('<div hidden><input value="old"></div>', 0), ('<input><input type="checkbox" checked>', 0)):
                 visit("1"); js("localStorage.clear(); sessionStorage.clear()")
