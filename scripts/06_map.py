@@ -444,6 +444,9 @@ s_ll = cardflow.on_cards(s_ll, _gsite, MAP_OUT, has("tnc_flows"))
 # the words for the place measured on the stretch. The class and the score go on reading dry_cfs
 import handflow
 s_ll = handflow.on_cards(s_ll, f"{SHARED}/flow")
+# ... but not below a canal that brings water in under the place measured: there no figure, and why (canalwater.py)
+import canalwater
+s_ll = canalwater.on_cards(s_ll, SHARED, *s_ll.attrs.pop("measured_at", ([], [-1] * len(s_ll))))
 import measuredwords      # whether a card's flow, water temperature and fish were measured on the creek or estimated, in one set of words
 _sp_end = shapely.get_point(gpd.GeoSeries(s_ll.geometry.values, crs=4326).to_crs(EPSG).values, -1)
 _sp_xy = [pd.to_numeric(s_ll[c_], errors="coerce").to_numpy(float) if c_ in s_ll else np.full(len(s_ll), np.nan)
@@ -747,7 +750,7 @@ FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", 
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90", "green_sur", "green_dry",
          "model_class", "water_floor", "borrowed_via", "water_by_gauge", "water_rule"]       # (the last two: scoring.py)
 CARDF = ["low_cfs", "low_cfs_dry", "flow_from", "flow_dam", "flow_years_at", "mean_from",    # cardflow.py: as the cards show it
-         "low_from", "low_note"]                                                              # handflow.py
+         "low_from", "low_note", "canal_note"]                                                # handflow.py, canalwater.py
 kp_ll = handflow.on_drops(cardflow.on_drops(kp_ll, s_ll), s_ll)
 for c_ in CONTEXT + FLOWC:   # older context files may lack a column
     if c_ not in s_ll:
@@ -1057,8 +1060,8 @@ def dam_words(name):
 
 
 def card_flow(r):
-    """summer_flow() where cardflow.py has better than the model's figure: a gauge's measured flow, a dam's with no figure,
-    or the whole drainage's estimate below lakes with no dam. The class, why a rule of scoring.py's set it, the flow and
+    """summer_flow() where cardflow.py has better than the model's figure: a gauge's measured flow, a dam's or a canal's
+    (canalwater.py) with no figure, or the whole drainage's estimate below lakes with no dam. The class, why a rule of scoring.py's set it, the flow and
     NHD's class. The model's own figure isn't there: it counts only the ground below the dam or lake."""
     c = r.water_class if isinstance(r.water_class, str) and r.water_class != "no data" else ""
     rule = r.water_rule if isinstance(r.water_rule, str) else ""
@@ -1099,6 +1102,8 @@ def card_flow(r):
         far = isinstance(r.gauge_name, str) or (div and pd.notna(r.div_share))      # a gauge, but past another dam
         flow = (f"{dam_words(r.flow_dam)}; {'the gauge on this creek does not measure' if far else 'no gauge measures'} this "
                 f"stretch, so no flow figure is given") + (f" · {below}" if below else "")
+    elif r.flow_from == "canal":
+        flow = r.canal_note
     else:
         flow = (f"low flow about {figs} ({LBL['flow']}, for its whole watershed" if figs else
                 f"no flow estimate (the {LBL['flow']} has no line for its whole watershed")
@@ -1855,7 +1860,7 @@ props = pd.DataFrame({
     # the specs line's mean annual flow (cfs, as the popups round a flow) and lower end (m); written only where known
     "q": [None if np.isnan(v) else int(v) if v >= 10 else float(v)
           for v in streamspecs.round_cfs(pd.to_numeric(s_show.q_ann_cfs, errors="coerce").to_numpy(float))],
-    "qs": [{"gauge": "g", "dam": "d"}.get(v) for v in s_show.mean_from],     # q measured by a gauge, or none: a dam sets it
+    "qs": [{"gauge": "g", "dam": "d", "canal": "c"}.get(v) for v in s_show.mean_from],     # q measured by a gauge, or none: a dam sets it, a canal adds to it
     "le": [nz(v) for v in s_show.elev_low_m],
     "acc": [approach(r, r.th_left) for r in s_show.itertuples()],
     # land closed to entry (closedwaters.py, above): its sentence's place in LBL["shut"], and the parking outside it
@@ -1961,7 +1966,8 @@ if len(_miss):
 # "now" shows that gauge's latest reading (map_gauges.js). _gsite: read with the cards' flows, above
 _glive = set() if ctx("gauges") is None else {str(s_) for s_ in ctx("gauges").site if not str(s_).startswith("CDEC")}
 # (CDEC answers no other web site: its stations keep the build's reading; USGS, USACE CWMS and NWS gauges are read live)
-props["g"] = [g_ if isinstance(g_, str) and g_ in _glive else None for g_ in map(_gsite.get, s_show.sid.values)]
+# (none below a canal that brings water in under the gauge)
+props["g"] = [g_ if isinstance(g_, str) and g_ in _glive and f_ != "canal" else None for g_, f_ in zip(map(_gsite.get, s_show.sid.values), s_show.flow_from)]
 print(f"reaches with a live gauge on their creek: {props.g.notna().sum():,} ({len({g_ for g_ in props.g if g_}):,} gauges)")
 # the popup's "Fish barrier downstream" line (11g_barriers.py: the first barrier or dam below the reach in the agencies' and the
 # states' inventories, how far down; none, where our creeks end before one); no line where the step has not run

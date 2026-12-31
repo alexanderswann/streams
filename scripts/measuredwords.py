@@ -46,7 +46,7 @@ def may_be_less(note):
 
 def flow(r):
     """HERE, CREEK, GUESS, or NONE where the card gives no flow figure."""
-    if _text(r, "water_class") == "reservoir" or _text(r, "flow_from") == "dam":
+    if _text(r, "water_class") == "reservoir" or _text(r, "flow_from") in ("dam", "canal"):       # (canalwater.py)
         return NONE
     note = _measured_note(r)
     if note:                                                # handflow.py: what was found on this stretch, or up or down the creek

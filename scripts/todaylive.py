@@ -28,7 +28,7 @@ back DAM_DAYS or more of its mean flow never takes a neighbour's reading, and su
 A creek that springs feed swings less than its neighbours: their news is let through in part only (PAR["spring"]), the last
 weeks' least, the long wet or dry spell's most (RESULTS-3: each river hidden, 9.1 marks off against 11.9).
 """
-import base64, glob, gzip, io, json, math, os, re, datetime as dt
+import base64, gzip, io, json, math, os, re, datetime as dt
 import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -269,89 +269,6 @@ def side_arms(path, sid):
     return np.flatnonzero((z.w == "s").reindex(sid).fillna(False).values.astype(bool)).tolist() if "w" in z else []
 
 
-def led_in(shared, feats, lines, glist):
-    """{stretch: the canal's usual flow by half-month (cfs, nan: no record), or None}: where a canal brings water in below the gauge that
-    speaks for the stretch, and on down the creek to the next gauge, a lake or 1.5 times the gauge's drainage. There the gauge says too
-    little: a canal from the Snake adds 80 to 180 cfs from July to October to West Fork Granite Creek, half a mile below a gauge that read
-    6 to 34 from late July on (Jackson, 2026-12-31: "measured here", and no word of danger). The canals: NHD's (336), by where they end.
-    The canal's flow: the nearest USGS record along it, for the wading words only."""
-    import geopandas as gpd, pyogrio, shapely
-    files = sorted(glob.glob(f"{os.path.dirname(shared)}/*/nhd_flowlines.gpkg"))
-    mine = {}
-    for i, p in enumerate(feats):
-        if p.get("g") in glist:
-            mine.setdefault(p["g"], []).append(i)
-    if not files:
-        print("NOTE: no nhd_flowlines.gpkg beside the map's data: canals that bring water in below a gauge aren't looked for")
-    if not files or not mine:
-        return {}
-    C = []
-    for f in files:
-        num = pyogrio.read_info(f)["dtypes"][list(pyogrio.read_info(f)["fields"]).index("ftype")] != "object"
-        C.append(gpd.read_file(f, columns=["ftype"], where="ftype = 336" if num else "ftype in ('336', 'CanalDitch')").to_crs(5070))
-    C = [q for g in pd.concat(C).geometry.drop_duplicates() for q in (g.geoms if g.geom_type.startswith("Multi") else [g])]
-    top = {tuple(np.round(q.coords[0][:2])) for q in C}
-    mouth = [q for q in C if tuple(np.round(q.coords[-1][:2])) not in top]
-    if not mouth:
-        return {}
-    flat = lambda xy: gpd.GeoSeries(gpd.points_from_xy(*np.array(xy).T), crs=4326).to_crs(5070).values
-    line = lambda i: shapely.LineString([(q.x, q.y) for q in flat([c[:2] for c in lines[i]])])
-    ends, key, start, out = shapely.STRtree([shapely.Point(q.coords[-1]) for q in mouth]), lambda c: (round(c[0], 5), round(c[1], 5)), {}, {}
-    for i, c in enumerate(lines):
-        q = start.get(key(c[0]))
-        if q is None or feats[i]["a"] > feats[q]["a"]:
-            start[key(c[0])] = i
-    for g, ids in mine.items():
-        at = flat([[glist[g][3], glist[g][2]]])[0]
-        L = {i: line(i) for i in ids}
-        i = min(L, key=lambda q: L[q].distance(at))                     # the gauge's own stretch, then down the creek
-        if L[i].distance(at) > 300:
-            continue
-        a0, from_, seen, canal = feats[i]["a"], L[i].project(at), set(), None
-        while i is not None and i not in seen:
-            seen.add(i)
-            if canal is None and i in L:
-                hit = [k for k in ends.query(L[i].buffer(40), predicate="intersects") if L[i].project(ends.geometries[k]) > from_ + 50]
-                canal = [mouth[k] for k in hit] or None
-            elif canal is None or feats[i]["a"] > 1.5 * a0 or "lake" in str(feats[i].get("fl") or "") or feats[i].get("g") not in (None, g):
-                break
-            if canal is not None:
-                out[i] = canal_flow(shared, C, canal)
-            i, from_ = start.get(key(lines[i][-1])), -51
-    return out
-
-
-def canal_flow(shared, C, canals):
-    """the usual flow of the canals that end at a creek, by half-month: of each the USGS record nearest its mouth along it (or the canal
-    that feeds it), the median of the days on record, 15 at least. None where one has no record."""
-    import geopandas as gpd
-    path, U = f"{shared}/flow/hand_sites.csv", np.zeros(24)
-    if not os.path.exists(path):
-        return None
-    st = pd.read_csv(path, dtype={"site_no": str})
-    st = st[[os.path.exists(f"{shared}/flow/daily_{s}.csv") for s in st.site_no]]
-    xy = gpd.GeoSeries(gpd.points_from_xy(st.lon, st.lat), crs=4326).to_crs(5070).values
-    for c in canals:
-        run, best = c, None
-        for _ in range(6):                                              # up the canal, line by line
-            d = [run.distance(q) for q in xy]
-            near = [k for k in np.argsort(d) if d[k] <= 60]
-            if near:
-                best = max(near, key=lambda k: run.project(xy[k]))
-                break
-            up = [q for q in C if q.coords[-1][:2] == run.coords[0][:2]]
-            if not up:
-                break
-            run = up[0]
-        if best is None:
-            return None
-        v = pd.read_csv(f"{shared}/flow/daily_{st.site_no.iat[best]}.csv").dropna()
-        t = pd.to_datetime(v.date)
-        q = v.cfs.groupby(((t.dt.month - 1) * 2 + (t.dt.day > 15)).values).agg(["median", "size"])
-        U += q["median"].where(q["size"] >= 15).reindex(range(24)).values
-    return U
-
-
 def dam_gaps(feats, lines, dam, natural):
     """the reaches, up to three in a row, between two of one river that are below a dam (each 0.8 times the next one's drainage or more),
     without a natural gauge of their own: below it too (tools/today_test/flow_model/damgap.py does the same for the flow)"""
@@ -546,7 +463,7 @@ def big_water(path, about, sid, n0, km2, own, G, held, led={}, over=None):
       4     a side channel, or a lake's second outlet, of a river of that size (r)
       5     below a diversion, no gauge
       6     an estimate just under the line (NEAR of it and more)
-      7     below a canal that brings water in, no gauge (led_in()); big water, 0, in the half-months in which the canal's record and
+      7     below a canal that brings water in, no gauge (canalwater.py); big water, 0, in the half-months in which the canal's record and
             the creek's own flow together are over the line
     [] without the flow files.
     The usual flow: the reach's own gauge's, else the estimate; below a dam, where there is none, that of a gauge on the same
@@ -603,9 +520,9 @@ def big_water(path, about, sid, n0, km2, own, G, held, led={}, over=None):
     for i, v in led.items():
         if dry[i]:
             code[i] = 7
-            if v is not None and known[i]:
+            if "cfs" in v and known[i]:
                 with np.errstate(invalid="ignore"):
-                    big[i] |= use[i] + v >= line[i]
+                    big[i] |= use[i] + v["cfs"] >= line[i]
     groups, bits = {}, lambda row: int(sum(1 << h for h in np.flatnonzero(row)))
     for i in np.flatnonzero(big.any(1)):
         groups.setdefault((bits(big[i]), int(sure[i])), []).append(int(i))
@@ -687,7 +604,7 @@ def springs(path, curves, feats, map_out, G, sid):
 def write(map_out, shared, temp_file, out=None):
     """today_data.js into out (default map_out). None, and no file, where the map can't have it (no calendar, no gauges
     with a history, no whole data file)."""
-    import geopandas as gpd, stocked, troutcal as tc
+    import canalwater, geopandas as gpd, shapely, stocked, troutcal as tc
     out = out or map_out
     path, flow = f"{out}/today_data.js", f"{shared}/flow"
     need = [f"{map_out}/map3d_data.js", f"{flow}/gauges_daily.csv.gz", f"{flow}/nhdplus_v2.gpkg", temp_file]
@@ -812,7 +729,10 @@ def write(map_out, shared, temp_file, out=None):
                 cell=[round(lat0, 4), round(lon0, 4), round(cell, 4), nx], own=own, par=dict(PAR, out=stocked.OUT_OF_SEASON), cols={k: "".join(v) for k, v in cols.items()})
     for i in side_arms(flow_files(temp_file)[0], sid) if sid is not None else []:
         own.pop(i, None)                    # (data["own"] too: the river's gauge says nothing of its side arm)
-    led = led_in(shared, feats, lines, glist)
+    # (a gauge on this map, on the nearest stretch of about its drainage: canalwater.py)
+    near = gpd.sjoin_nearest(pt.assign(km2=st.km2[live].values), gpd.GeoDataFrame({"i": range(n0)}, geometry=[shapely.LineString([c[:2] for c in q]) for q in lines[:n0]], crs=4326).to_crs(5070), max_distance=canalwater.AT_M)
+    near = near[np.abs(np.log(near.km2 / km2_[near.i])) < math.log(1.5)].drop_duplicates("s")
+    led = canalwater.led_in(shared, lines, km2_, np.arange(len(feats)) >= n0, [(int(i), glist[s][3], glist[s][2]) for s, i in zip(near.s, near.i)])
     for i in led:                           # (nor a gauge of the creek below a canal's mouth)
         own.pop(i, None)
     if TF.get("off"):                       # how far off its water temperature is by hand readings (tools/today_test/hand_temps.py),

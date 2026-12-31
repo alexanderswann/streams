@@ -1645,6 +1645,9 @@ def on_cards(s, flow_dir):
             if "mean_from" in s:
                 s.loc[on, "mean_from"] = "gauge"
     s = mean_told(s)
+    # where the creeks were measured, for canalwater.py: a canal that ends below such a place brings water it never saw
+    ll = gpd.GeoSeries(q.geometry.values, crs=CRS).to_crs(4326)
+    s.attrs["measured_at"] = [(int(i), float(g.x), float(g.y)) for i, g in zip(q.row, ll)], f["at"].astype(int).tolist()
     mi = (s.to_crs(5070).length / 1609.344)
     n_st = q.site[q.kind.eq("state")].nunique()
     print(f"cards' low flows: {q.site.nunique() - n_st:,} places USGS measured on the drawn creeks ({q.site[q.kind.eq('hand')].nunique():,} by hand, "

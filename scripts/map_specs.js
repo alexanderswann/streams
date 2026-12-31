@@ -61,7 +61,7 @@ window.streamSpecs = (function () {
       const g = p.qs === "g";                                // a gauge's mean; the velocity stays an estimate
       out.push((g ? "" : "about ") + `${cfs(+p.q)}${NB}cfs mean` + (g ? " (measured)" : "") +
                (v === null ? "" : (flat ? ", under " : g ? ", about " : ", ") + fps(v)));
-    } else out.push(has(p.q) ? `under 0.01${NB}cfs mean` : p.qs === "d" ? "flow set by a dam upstream" : "no flow estimate");     // (06_map.py rounds to 0.01)
+    } else out.push(has(p.q) ? `under 0.01${NB}cfs mean` : p.qs === "d" ? "flow set by a dam upstream" : p.qs === "c" ? "a canal adds water, no flow figure" : "no flow estimate");     // (06_map.py rounds to 0.01)
     if (has(p.gr)) out.push(flat ? `slope too flat to measure (under about ${FLAT}%)` : `slope ${(+p.gr).toFixed(1)}%`);
     if (has(p.o)) out.push(`order ${p.o}`);
     if (has(p.a)) out.push(sqmi(+p.a));
