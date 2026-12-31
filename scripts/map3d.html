@@ -73,6 +73,7 @@
   /* a group of entries with one switch for them all: on, off, or mixed ("2 of 8") */
   .grp > label.li { font-weight: 600; }
   .grp .gn { margin-left: auto; padding-left: 6px; color: #7a828c; font-weight: 400; font-size: 11px; white-space: nowrap; }
+  .grp .gl { padding: 3px 0 5px; color: #495057; font-size: 12px; line-height: 1.35; }
   .grp .gm { margin-left: 6px; padding-left: 7px; border-left: 2px solid #e9ecef; }
   .row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
   .row input[type=range] { flex: 1; }
@@ -501,9 +502,10 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     // Esri's place and road names, under the streams. Where the map has its own town names (D.towns, below) they start
     // where those end (zoom 10.6 to 11: Esri names small hamlets the Census has not) and are darker: farther out they are a few pale names the streams run over
     map.addLayer({id: "labels-ref", type: "raster", source: "labels",
-      paint: {"raster-opacity": (D.towns || []).length ? ["interpolate", ["linear"], ["zoom"], 10.6, 0, 11, 1, ...(window.streetsMaplibre ? [14, 1, 14.5, 0] : [])] : 0.55}});
+      paint: {"raster-opacity": (D.towns || []).length ? ["interpolate", ["linear"], ["zoom"], 10.6, 0, 11, 1, ...(window.streetsMaplibre ? [13.98, 1, 14, 0] : [])] : 0.55}});
     labelInk();
-    // our own streets, their names and road numbers where the map has them (map_streets.js); from zoom 14 Esri's street names would double them
+    // our own streets, their names and road numbers where the map has them (map_streets.js); from zoom 14 the towns' names are ours again too
+    // (towns-near), and Esri's end just there: each town once, never none
     streets = window.streetsMaplibre ? streetsMaplibre(map, D) : null;
     if (streets) streets.roads();
     const src = (id, data) => map.addSource(id, {type: "geojson", data});
@@ -648,16 +650,18 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       const rw3 = (add, hov = 0) => ["interpolate", ["linear"], ["zoom"], ...[[10, 1.2], [13, 2.8], [16, 5]].flatMap(([z, w]) =>
         [z, ["+", w + add, hov ? ["case", ["boolean", ["feature-state", "hover"], false], hov, 0] : 0]])];
       const roadHalf = z => (at([[10, 1.2], [13, 2.8], [16, 5]], z) + 2.2) / 2, roadOff = besideOffset(roadHalf);
+      // a private road stands fainter, with a gray edge, as the private trails do: which ones, as its card says it (map_places.js road())
+      const MINE = ["any", ["==", ["get", "pv"], 1], ["in", "private road", ["downcase", ["coalesce", ["get", "ln"], ""]]]];
       const roadClasses = new Set(D.tiles.classes.roads);
       Object.entries(ROAD).forEach(([c, [label, core, edge, dash, minz, on]]) => {
         if (!roadClasses.has(c)) return;          // a class the area has no road of isn't listed (as on the 2D map)
         const vis = on ? "visible" : "none";
         map.addLayer({id: "road-edge-" + c, type: "line", source: "roads", minzoom: minz, filter: ["==", ["get", "c"], c],
           layout: {visibility: vis, "line-cap": "round", "line-join": "round"},
-          paint: {"line-color": edge, "line-width": rw3(2.2, 3), "line-opacity": 0.9, "line-offset": roadOff}});
+          paint: {"line-color": ["case", MINE, "#868e96", edge], "line-width": rw3(2.2, 3), "line-opacity": ["case", MINE, 0.55, 0.9], "line-offset": roadOff}});
         map.addLayer({id: "road-core-" + c, type: "line", source: "roads", minzoom: minz, filter: ["==", ["get", "c"], c],
           layout: {visibility: vis, "line-join": "round"},
-          paint: {"line-color": core, "line-width": rw3(0), "line-offset": roadOff, ...(dash ? {"line-dasharray": dash} : {})}});
+          paint: {"line-color": core, "line-width": rw3(0), "line-opacity": ["case", MINE, 0.4, 1], "line-offset": roadOff, ...(dash ? {"line-dasharray": dash} : {})}});
         roadCoreIds.push("road-core-" + c);
         ["road-edge-", "road-core-"].forEach(e => beside.set(e + c, roadHalf));
         ov.splice(2, 0, ["road-" + c, "Roads: " + label, `<span class="rsym" style="background:${core};border-color:${edge}` +
@@ -1215,7 +1219,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     });
     const lbl = document.getElementById("lbl"), visible = (l, on) => { if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", on ? "visible" : "none"); };
     // (the two topo maps have roads and names of their own)
-    const streetsShow = () => { const r = document.querySelector("input[name=base]:checked"); if (streets) streets.ids.forEach(l => visible(l, lbl.checked && (!r || ["gray", "sat"].includes(r.value)))); };
+    const streetsShow = () => { const r = document.querySelector("input[name=base]:checked"); if (streets) streets.ids.forEach(l => visible(l, lbl.checked && (!r || ["gray", "sat"].includes(r.value)) && (l !== "streets-under" || !r || r.value === "gray"))); };
     lbl.onchange = () => { ["labels-ref", "towns", "towns-near"].forEach(l => visible(l, lbl.checked)); streetsShow(); };
     // the entries in the order of layer_order.js (06_map.py inlines it), the same on every map: each by its id, a drop
     // class by its name
@@ -1239,7 +1243,8 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       if (placed.has(g[0])) return "";
       placed.add(g[0]);
       return `<div class="grp"><label class="li"><input type="checkbox" data-g="${g[0]}"><span class="sym"></span>${g[1]}` +
-             `<span class="gn"></span></label><div class="gm">${ov.filter(x => g[2](x[0])).map(item).join("")}</div></div>`;
+             `<span class="gn"></span></label><div class="gm">${ov.filter(x => g[2](x[0])).map(item).join("")}` +
+             (g[0] === "roads" ? `<div class="gl">Fainter, with a gray edge: private by the state's road map. Few states have one, so others can be private too</div>` : "") + `</div></div>`;
     }).join("");
     // on by default: streams, drainage outlines and names, the PCT (each overlay's last entry); the rest start hidden
     ov.forEach(([, , , ids, on]) => ids.forEach(l => { if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", on ? "visible" : "none"); }));
