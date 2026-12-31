@@ -749,7 +749,7 @@
     // (a gauge that stands here says today's flow: then only what is said for want of one goes)
     const warn = warnings(R, p), quiet_ = warn.wade ? "" : R.mine && quietAt(R.i, halfOf(R.day)) === 3 ? careLine(R.i, R, p) : quietBox(R.i, p, halfOf(R.day), V) || careLine(R.i, R, p), quiet = quiet_ || (R.unk && !warn.wade ? `<div class="td-quiet">We can't say whether the water is high: look before you wade.</div>` : ""), small = R.src === "near" && R.sq < 5;
     // (no reading: no number at all; an ordinary creek keeps its usual score, and the card says whose it is)
-    const unk = R.unk === 1 ? DAM : R.unk ? `No new reading: at ${clock(L.S.t)} this ${water(p)} was high, and we don't know how much water there is now.` : "", plain = !unk && R.src === "usual";
+    const unk = R.unk === 1 ? DAM : R.unk ? `No new reading: at ${clock((R.mine || V.R.mine).t)} this ${water(p)} was high, and we don't know how much water there is now.` : "", plain = !unk && R.src === "usual";
     const noRead = plain ? bare() || `No ${asof ? "" : "live "}reading near enough${asof ? "" : " right now"}.` : "";
     return `<div class="td-h"><i class="${high || unk ? "qn" : q}">${high || unk ? "–" : Math.round(R.rating) + "%"}</i><div><b>${plain ? `Usual for ${part(R.day)}` : asof ? new Date(asof + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"}) : "Today"}: ${unk ? "not known" : high ? `${high} water by the gauge on this ${water(p)}` : lab + (mayBeHot(R) && R.rating >= 35 ? ", if it isn't too warm" : "")}</b>` +
       `${w.length && !high && !unk ? " · " + esc(w.join(", ")) : ""}<div class="cdm">${unk ? unk : plain ? `${noRead} ${usualFor(1)} ${sumWords(p, R, stocked).replace(/ today$/, "")}` : high ? (U => `Not scored for today: at its usual flow it would be ${CLS.find(c => U.rating >= c[0])[1]}, ${Math.round(U.rating)}%.`)(rate(id, 0, null, true)) : sumWords(p, R, stocked)}</div></div></div>` +
@@ -860,10 +860,10 @@
   // (-1: nothing is known of today there)
   const expr = (score, now, k) => { if (!X) return -1; const m = L && L.byDrain && L.byDrain.length ? ["match", ["get", "d"], ...L.byDrain.flat(), 1] : 1;
     return ["min", 100, ["case", ["==", ["feature-state", "td"], -1], -1, ["!=", ["feature-state", "td"], null], k === "s" ? ["*", now, ["number", ["feature-state", "tr"], 1]] : ["*", score, ["number", ["feature-state", "td"], 0]], small(), -1, ["*", now, m]]]; };
-  // the zoomed-out lines of the water below dams: they have no number of their own, so they are known by their drainage and their 24
-  // half-months (todaylive.small_lines); all of them until today's numbers are on the map
-  const small = () => { const K = X && X.D.lo ? X.D.lo.filter(([, , q]) => !L || !L.none || q.some(i => L.none.has(i))).map(([d, hm]) => d + "|" + hm) : [];
-    return ["in", ["concat", ["coalesce", ["get", "d"], ""], "|", ["coalesce", ["get", "hm"], ""]], ["literal", K.length ? K : ["-"]]]; };
+  // the zoomed-out lines of the water below dams: they have no number of their own, so they are known by all they carry
+  // (todaylive.small_lines); all of them until today's numbers are on the map
+  const small = () => { const D = X && X.D.lo, K = D ? D.v.filter(([, q]) => !L || !L.none || q.some(i => L.none.has(i))).map(v => v[0]) : [];
+    return K.length ? ["in", ["concat", ...D.k.flatMap((k, n) => [n ? "|" : "", ["to-string", ["get", k]]])], ["literal", K]] : false; };
   // ... as true or false, for the look of "not known today" (map3d.html)
   const none = () => !X ? true : ["any", ["==", ["feature-state", "td"], -1], ["all", ["==", ["feature-state", "td"], null], small()]];
 

@@ -40,10 +40,11 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     ex = cut(t, "  // (-1: nothing is known of today there)", "  // a reach's score today for the creek list")
     got = run("""let X = null, L = null;
       """ + ex + """
-      const o = [expr("s", "n"), none()]; X = {D: {d: ["A"], lo: [["A", "xy", [3, 4]], ["B", "zz", [9]]]}}; o.push(expr("s", "n"), JSON.stringify(small()));
+      const o = [expr("s", "n"), none()]; X = {D: {lo: {k: ["o", "d"], v: [["2|A", [3, 4]], ["1|B", [9]]]}}}; o.push(expr("s", "n"), JSON.stringify(small()));
       L = {none: new Set([9])}; o.push(JSON.stringify(small())); L = {none: new Set()}; o.push(JSON.stringify(small())); JSON.stringify(o)""")
     assert got[0] == -1 and got[1] is True and got[2][2][1] == ["==", ["feature-state", "td"], -1] and got[2][2][2] == -1 and got[2][2][-2] == -1, got
-    assert '["A|xy","B|zz"]' in got[3] and '["B|zz"]' in got[4] and "A|xy" not in got[4] and '["-"]' in got[5], got
+    assert '["2|A","1|B"]' in got[3] and '["1|B"]' in got[4] and "2|A" not in got[4] and got[5] == "false", got
+    assert '["concat","",["to-string",["get","o"]],"|",["to-string",["get","d"]]]' in got[3], got
     # the list: no place for a stretch that is not known; the creek's next stretch stands for it, if it has one; the others are counted
     got = run("""const F = [{fs: 90}, {fs: 60}, {fs: 80}, {fs: 50}].map(p => ({properties: p})), LEAST = 15, window = {troutToday: {on: () => true, scored: (s, i) => i === 0 || i === 2 ? -1 : s / 2}},
       troutToday = window.troutToday, ground = () => 0, inside = () => true; let live, blank, sort = "best";
@@ -67,11 +68,12 @@ except SystemExit:
     print("not known today: ok (the zoomed-out lines not checked: no settings of the area here)"); sys.exit(0)
 keep, troutcal.calendar = troutcal.calendar, lambda p, cal: [{"score": p["cal"]}] * 24
 try:
-    F = [dict(d="A", fs=80, a=2, cal=50), dict(d="A", fs=81, a=2, cal=50), dict(d="B", fs=80, a=9000, cal=50), dict(d="B", fs=30, a=1, cal=100), dict(d="C", fs=80, a=1, cal=50)]
+    F = [dict(d="A", o=2, fs=80, a=2, cal=50), dict(d="A", o=2, fs=81, a=2, cal=50), dict(d="B", fs=80, a=9000, cal=50), dict(d="B", fs=30, a=1, cal=100), dict(d="C", fs=80, a=1, cal=50)]
     got = todaylive.small_lines(F, 4, {}, [1, 1, 1, 0, 1])       # (the third has its own line at every zoom; the fourth no dam; the fifth lies in a lake)
 finally:
     troutcal.calendar = keep
-ch = lambda fs, c: tiles.lo_props({"hm": tiles.ALPHA[int(math.floor(fs * c / 100 + 0.5))] * 24})["hm"]
-assert got == [["A", ch(80, 50), [0, 1]]] and ch(80, 50) == ch(81, 50), got
+ch, n = tiles.lo_props({"fs": 80, "hm": tiles.ALPHA[40] * 24}), len(got["k"])
+want = "|".join({"d": "A", "o": "2", "fs": str(ch["fs"]), "hm": ch["hm"]}.get(k, "") for k in got["k"])
+assert got["v"] == [[want, [0, 1]]] and set(got["k"]) == set(tiles.LO_KEYS) - {"cd"}, got
 assert 'tp["hm"] = "".join(ALPHA[max(0, min(100, int(math.floor((p.get("fs") or 0) * h["score"] / 100 + 0.5))))] for h in c)' in page("tiles.py")
 print("not known today: ok")

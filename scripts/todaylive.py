@@ -253,19 +253,26 @@ def river_gauges(path, about, sid, held, own, G):
 
 
 def small_lines(feats, n0, cal, held):
-    """the zoomed-out lines (tiles.py streams-lo, under zoom 10) of the creeks below dams: [[the drainage, the line's 24 half-months, the
-    reaches' numbers]]. Such a line has no number of its own, so the page can't give it today's look by it: it knows it by these two, which
-    is what the lines are merged by (with the order and the score's step). A creek of the same drainage with the same 24 characters gets the
-    look too, under zoom 10 only: on the safe side. The characters as tiles.py makes them (tests/test_not_known_today.py)."""
-    import tiles, troutcal
-    by = {}
+    """the zoomed-out lines (tiles.py streams-lo, under zoom 10) of the creeks below dams: {k: the fields, v: [[their values, one text,
+    the reaches' numbers]]}. Such a line has no number of its own, so the page can't give it today's look by it: it knows it by all the
+    line carries (LO_KEYS), which is what alike lines are merged by. An ordinary creek of the same drainage, order, scores and 24
+    half-months is the same line there, and gets the look too, under zoom 10 only: on the safe side. The values as tiles.py makes
+    them (tests/test_not_known_today.py)."""
+    import stocked, tiles, troutcal
+    keys, by = [k for k in tiles.LO_KEYS if k != "cd"], {}
     for i in np.flatnonzero(np.asarray(held, bool)[:n0]):
         p = feats[i]
         c = troutcal.calendar(p, cal) if tiles.stream_minzoom(p) > 5 else None
-        if c:
-            hm = "".join(tiles.ALPHA[max(0, min(100, int(math.floor((p.get("fs") or 0) * h["score"] / 100 + 0.5))))] for h in c)
-            by.setdefault((p.get("d") or "", tiles.lo_props({"hm": hm})["hm"]), []).append(int(i))
-    return [[d, hm, q] for (d, hm), q in sorted(by.items())]
+        if not c:
+            continue
+        q = {k: p[k] for k in keys if p.get(k) is not None and p[k] != ""}
+        q["hm"] = "".join(tiles.ALPHA[max(0, min(100, int(math.floor((p.get("fs") or 0) * h["score"] / 100 + 0.5))))] for h in c)
+        hv = stocked.when_values(p.get("ss"), p.get("sx"), c)
+        if hv:
+            q["hs"] = "".join(tiles.ALPHA[max(0, min(100, v))] for v in hv)
+        q = tiles.lo_props(q)
+        by.setdefault("|".join(str(q.get(k, "")) for k in keys), []).append(int(i))
+    return {"k": keys, "v": [[k, q] for k, q in sorted(by.items())]}
 
 
 def big_water(path, about, sid, n0, km2, own, G, held):
