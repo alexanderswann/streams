@@ -13,14 +13,15 @@
   const two = n => String(n).padStart(2, "0");
   // the day, "2026-12-30" (window.PLACES_DAY: a test's)
   const today = () => { if (window.PLACES_DAY) return window.PLACES_DAY; const d = new Date(); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
-  // null once it is over; else {r, now}: in force today, or only at another time of the year
+  // null once it is over; else {r, now, to}: in force today (to: the last day of it, "05-01", where it comes and goes by the year), or only at
+  // another time of the year
   function state(r) {
     if (!r) return null;
     const t = today(), md = t.slice(5);
     if (r.z && t > r.z) return r.e ? {r: Object.assign({}, r, {t: r.e}), now: false} : null;      // (e: what is left to say of a day that was only planned)
     if (!r.y) return {r, now: true};
     // y: a first and a last day for each stretch of the year it holds
-    for (let i = 0; i < r.y.length; i += 2) { const a = r.y[i], b = r.y[i + 1]; if (a <= b ? md >= a && md <= b : md >= a || md <= b) return {r, now: true}; }
+    for (let i = 0; i < r.y.length; i += 2) { const a = r.y[i], b = r.y[i + 1]; if (a <= b ? md >= a && md <= b : md >= a || md <= b) return {r, now: true, to: b}; }
     return {r, now: false};
   }
   // a rule as its card says it: the sentence, and under it whose word it is and when it was read (map3d.html .shut)

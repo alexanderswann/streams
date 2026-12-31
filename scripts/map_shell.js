@@ -898,7 +898,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // the four answers
     const rows = make("div", "sq-rows"), q = {}, sk0 = window.streamFilter ? streamFilter.score() : "";
     const wild = window.troutKinds && p.tk ? troutKinds : null, permits = !noWay && window.placeSay && placeSay.permitsOf ? placeSay.permitsOf(p, O.D) : [];
-    const day = l => (window.placeSay && placeSay[l] ? placeSay[l](p, O.D) : []).map(x => ({t: x.r.t, k: x.r.k, now: x.now}));
+    const day = l => (window.placeSay && placeSay[l] ? placeSay[l](p, O.D) : []).map(x => ({t: x.r.t, k: x.r.k, now: x.now, to: x.to}));
     const far = start => R.far({acc: p.acc, shut, away: noWay, ways: day("ways"), start, walk: !!walk});
     const add = (k, a) => rows.appendChild(q[k] = R.row(k, a));
     add("trout", wild && wild.answer(p, sk0) || (facts ? R.proof(facts, wild ? wild.likely(p) : "", cs => !!wild && wild.allWild(p, cs)) : ["unknown", "Not known", "on this map yet"]));

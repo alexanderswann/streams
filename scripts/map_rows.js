@@ -8,20 +8,28 @@
 // Never "no" where nothing is on record; "you may fish here" is never said: what we know is whose land it is.
 window.creekRows = (function () {
   "use strict";
-  const FULL = 62;            // letters that two lines of a row hold on a phone, beside "Can I fish it?" (looked at in the browser)
+  const FULL = 60;            // letters that two lines of a row hold on a phone, beside "Can I fish it?" (looked at in the browser)
   const up = s => s.replace(/^./, m => m.toUpperCase()), low = s => /^[A-Z][a-z']*(?=[ ,;:]|$)(?! [A-Z])/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;      // ("National Forest Permit" stays)
   const mins = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
 
-  // a sentence's beginning that says a whole thing in at most n letters: to its full stop, else to a comma or a colon; "" where none does.
+  // a sentence's beginning that says a whole thing in at most n letters: to its full stop, else to a comma; "" where none does.
   // What it leaves out is never an exception to it: that is said
   function gist(t, n) {
     t = String(t || "").replace(/\s*\([^)]*\)/g, "").replace(/^(?:⚠\s*)+/, "").trim();
     const s = (/^(.+?[.!?])(?=\s+[A-Z“"]|$)/.exec(t) || [0, t])[1].replace(/\.$/, "");
     if (s.length <= n) return s;
-    const cut = [...s.matchAll(/[,;:] /g)].map(m => m.index).filter(i => i > 8 && i <= n).pop();
+    const cut = [...s.matchAll(/[,;] /g)].map(m => m.index).filter(i => i > 8 && i <= n).pop();
     if (!cut) return "";
     const left = /\b(?:except|unless|but)\b/.test(s.slice(cut)) ? "; with exceptions" : "";
     return s.slice(0, cut).length + left.length <= n + 6 ? s.slice(0, cut) + left : "";
+  }
+
+  // a rule that comes and goes by the year, said for today: "Winter range: closed to everyone from Dec 1 to May 1" -> [its words without
+  // the dates, "May 1"], the end from its own dates (to: "05-01") or from its words
+  const MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  function dated(x) {
+    const to = /^(\d\d)-(\d\d)$/.exec(x.to || ""), said = /\buntil ([A-Z][a-z]{2} \d+)/.exec(x.t);
+    return [x.t.replace(/ from [A-Z][a-z]{2} \d+ to [A-Z][a-z]{2} \d+/, ""), to ? `${MON[+to[1] - 1]} ${+to[2]}` : said ? said[1] : ""];
   }
 
   // a permit, pass or fee by its name, from the agency's own sentence (data/access_rules.csv). [what the sentence holds, its short name]
@@ -83,20 +91,27 @@ window.creekRows = (function () {
     for (const [re, a] of LAND) { const m = re.exec(line); if (m) return a.map(x => x.replace("$1", m[1] || "")); }
     return ["unknown", "Not known.", "Check before you walk in"];
   }
+  const ruleName = x => { const [t, to] = dated(x), end = to ? ` until ${to}` : "", g = gist(t, 44); return [g ? g + end : `a rule holds here${end}`, `a rule holds here${end}`, "a rule holds here"]; };
   // o: {shut: the sentence of land closed to entry, orders: [{t, k, now}] the closed areas and rules it lies in, fr: a fishing closure or permit,
   //     line: landWords()'s first, permits: [[words, whose, ...]], name: the creek's, flags: its notes}
   function fish(o) {
-    const now = (o.orders || []).filter(x => x.now), stop = o.shut || (now.find(x => x.k === "in") || {}).t;
-    if (stop) { const g = gist(stop.replace(/^Listed as closed to the public: /, ""), FULL - 8); return ["no", "Closed.", g ? up(g) : "Nobody may go in"]; }
+    const now = (o.orders || []).filter(x => x.now), stop = o.shut ? {t: o.shut} : now.find(x => x.k === "in");
+    if (stop) {
+      const [t, to] = dated(stop), w = to ? `Closed until ${to}.` : "Closed.", n = FULL - w.length - 1;
+      // (what it is without "closed to everyone", which the word says; its exceptions are said)
+      const g = to ? t.split(":")[0].slice(0, 30) + (/\b(?:except|unless)\b/.test(t) ? "; with exceptions" : "") : gist(t.replace(/^Listed as closed to the public: /, ""), n);
+      return ["no", w, g && g.length <= n ? up(g) : "Nobody may go in"];
+    }
     let [d, b, t] = land(o.line);
-    const more = now.map(x => /\b(?:permit|pass) is needed|\bneeds? (?:an?|the) .*\b(?:permit|pass)\b/i.test(x.t) ? permitName(x.t) : gist(x.t, 52) || "Read the rule here")
+    const more = now.map(x => /\b(?:permit|pass) is needed|\bneeds? (?:an?|the) .*\b(?:permit|pass)\b/i.test(x.t) ? permitName(x.t) : ruleName(x))
       .concat((o.permits || []).map(x => { const n = permitName(x[0]); return o.name && x[0].includes(o.name) && !gist(x[0], 999).includes(o.name) ? n.map(y => y + ", not on all of it") : n; }))
       .filter((x, i, a) => a.findIndex(y => String(y) === String(x)) === i);
-    if (d === "yes" && /⚠ No Public Access/.test(o.flags || "")) { d = "maybe"; more.unshift("but on a list as closed to the public"); }
+    if (d === "yes" && /⚠ No Public Access/.test(o.flags || "")) { d = "maybe"; b = "Public land,"; t = "but on a list as closed to the public"; }
     if (o.fr) {
-      const g = gist(o.fr, 34), shut = /\bclosed\b|\bno fishing\b/i.test(o.fr);
+      const g = o.fr.length <= 34 || /^[^:]{8,34}:/.test(o.fr) ? o.fr.split(":")[0] : "", shut = /\bclosed\b|\bno fishing\b/i.test(o.fr);
       if (shut) return ["no", "Closed to fishing.", "Read the rule and its dates"];
-      return ["maybe", (g || (/permit/i.test(o.fr) ? "Permit needed" : "A rule of its own")) + ".", fit(g || "Permit needed.", [b.replace(/\.$/, "")].concat(more))];
+      const w = (g || (/permit/i.test(o.fr) ? "Permit needed" : "A rule of its own")) + ".", own = /permit/i.test(o.fr);
+      return ["maybe", w, fit(w, [b.replace(/[.,]$/, "")].concat(own ? more.filter(x => !/^landowner permit/i.test(x[0])) : more))];
     }
     if (now.length && d === "yes") d = "maybe";
     // a permit goes before the advice, but where the word goes on in it ("Partly public land (about 30%); ask on the rest") or is a stop
@@ -114,7 +129,7 @@ window.creekRows = (function () {
     const d = o.score >= 55 ? "yes" : o.score >= 35 ? "maybe" : "no", w = m[1] === "best" ? "Best time" : up(m[1]);
     if (o.high && d !== "no") return ["unknown", `Usually ${m[1]},`, "but the water is high today"];
     const h = (HOURS.find(x => x[0].test(o.tod || "")) || [])[1] || "";
-    return [d, w + ".", fit(w + ".", [m[2], h])];
+    return [d, w + ".", fit(w + ".", [m[2], h && [h, h.replace(" into the ", " to ")]])];
   }
 
   // ---- How far? ----
@@ -128,7 +143,12 @@ window.creekRows = (function () {
     const legs = [...acc.matchAll(/\b(walk the bike|bike|hike|walk|paddle)\s+(\d+)\s*min/g)].filter(l => +l[2] > 0), one = legs.length === 1 && legs[0][1] !== "walk the bike" ? legs[0] : null;
     const then = one ? `then a ${mins(+one[2])} ${one[1] === "bike" ? "bike ride" : one[1]}` : legs.length > 2 ? `then ${mins(legs.reduce((a, l) => a + +l[2], 0))} by bike and on foot` : legs.map(l => `${l[1]} ${mins(+l[2])}`).join(", ");
     const tail = acc.split(" · ").slice(1), now = (o.ways || []).filter(x => x.now).map(x => x.t);
-    if (now.some(t => /^On the way by car: .*is closed|is open to cars .* only/.test(t))) return ["no", "Road closed now.", [`Else ${drive}`, then].filter(Boolean).join(", ")];
+    const road = (o.ways || []).find(x => x.now && /^On the way by car: .*is closed|is open to cars .* only/.test(x.t));
+    if (road) {
+      const to = dated(road)[1], w = `Road closed ${to ? "until " + to : "now"}.`, go = one ? `${mins(+one[2])} ${one[1] === "bike" ? "bike ride" : one[1]}` : then.replace(/^then /, "");
+      const then_ = to ? "Then" : "Otherwise";
+      return ["no", w, best(w, [[`${then_} ${drive}`, go].filter(Boolean).join(", "), `${then_} ${drive}; more`])];
+    }
     // what to check, the weightiest first
     const len = t => (/([\d.,]+ (?:mi|ft)) of the/.exec(t) || [])[1], priv = tail.find(t => /\bprivate\b/.test(t) && len(t));
     const check = [o.start ? ["its start is closed", "start closed"] : "", now.some(t => /through a closed area/.test(t)) ? ["part of it crosses a closed area", "closed area"] : now.length ? [gist(now[0], 40) || "read what is closed on the way", "read what is closed"] : "",
