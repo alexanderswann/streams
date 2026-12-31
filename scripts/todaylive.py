@@ -722,6 +722,8 @@ def write(map_out, shared, temp_file, out=None):
         data["heat"] = TF["heat"]
     data["cw"] = corps_gauges(temp_file, [g[0] for g in G])
     data.update(flows(*flow_files(temp_file), sid, n0))
+    if data.get("fl"):
+        data["sq"] = true_sizes([p["a"] or 0 for p in feats], data["fl"])
     data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
                 rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G, arm) if sid is not None else [])
     data["arm"] = [i for i, j in sorted(arm.items()) if fl[j] & 4]
@@ -810,6 +812,16 @@ def spring_files(temp_file):
 def flow_files(temp_file):
     b = temp_file[:-len(".json")]
     return f"{b}_flow.csv.gz.b64", f"{b}_flow.json"
+
+
+def true_sizes(km2, fl):
+    """{stretch: sq mi} where the page's size, held in steps of a fifth (cols a), falls in another size class of the flow table than its own: at 4.73 sq
+    mi held as 5.09 the wading words went by the smaller margin of the creeks over 5 (2026-12-31: 129 stretches of Vermont, 47 miles)."""
+    edges = sorted({*fl["sq_mi"], *(fl.get("wade") or {}).get("sq_mi", [])})
+    sq = np.maximum(np.asarray(km2, float), 0.01) * 0.386102
+    held = 10 ** (np.clip(np.round((np.log10(sq / 0.386102) + 2) / 0.08), 0, 89) * 0.08 - 2) * 0.386102
+    k = np.flatnonzero(np.searchsorted(edges, sq, "right") != np.searchsorted(edges, held, "right"))
+    return {int(i): float(f"{sq[i]:.6g}") for i in k}
 
 
 def held_days(rp, km2, dam, held):

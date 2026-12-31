@@ -300,7 +300,7 @@
     const Fq = Tw * 9 / 5 + 32, wk = N.z <= -0.674 ? 0 : N.z >= 0.674 ? 2 : 1, hs = kind && !held && ot == null ? X.P.heat.sure[kind + "_" + from] : null;
     // the flow in cfs, shown and never scored: the usual x the ratio, and 8 days in 10 the real one lies in cfr (by limestone, size,
     // season and the neighbours' water; each river hidden)
-    const sq = 10 ** (X.la[i] * 0.08 - 2) * 0.386102, ucfs = usualCfs(i, x), least = ucfs != null && !site && X.qf && X.qf[i] || 0, fq = X.ql && X.ql[i] ? X.fl.range[X.qk[i]][X.fl.sq_mi.filter(v => sq >= v).length][h >= 12 && h < 20 ? 1 : 0] : null;
+    const sq = (X.D.sq || {})[i] || 10 ** (X.la[i] * 0.08 - 2) * 0.386102, ucfs = usualCfs(i, x), least = ucfs != null && !site && X.qf && X.qf[i] || 0, fq = X.ql && X.ql[i] ? X.fl.range[X.qk[i]][X.fl.sq_mi.filter(v => sq >= v).length][h >= 12 && h < 20 ? 1 : 0] : null;
     // (no figure without a tested range: a creek whose own gauge is iced over, on a map without the flow files, has only its gauge's usual)
     const cfs = ucfs != null && fq && src === "near" ? Math.max(least, ucfs * 10 ** r) : null;
     // (the springs measured above it give at least this much on every day they were visited: least)
