@@ -283,9 +283,7 @@ def nhd_says(geoms, km2, lines, big_geoms, big_km2, state=None):
             if isinstance(nm[n_], str):
                 ok[n_] = not any(bn[k] == nm[n_] and big_km2[k] >= SIDE_RATIO * km2[n_] for k in near)
             else:
-                river = [k for k in near if big_km2[k] >= max(SIDE_RIVER_KM2, SIDE_RATIO * km2[n_])]
-                ok[n_] = not (river and g.intersection(shapely.union_all(shapely.buffer(big_geoms[river], 150))).length
-                              >= SIDE_ON_RIVER * g.length)
+                ok[n_] = not along_river(g, km2[n_], big_geoms, big_km2, near)
     return ok
 # The floor reads NHD's natural channels only. Its canals and ditches (FType 336), pipelines (428) and underground
 # conduits (420) are built, and so is a line named after one, as the paths and connectors NHD lays along an aqueduct
@@ -311,17 +309,20 @@ def channel_word(names):
         w = [x for x in n.replace("-", " ").split() if x.lower() != "the"]
         return bool(w) and (w[-1].lower() in CHANNEL_WORDS or w[0].lower() in {"zanja", "acequia"})
     return names.map(is_ch).astype(bool)
+BUILT_FCODE = 9933600        # not an NHD code: marks the built channels among the floor's lines (nhd_keeps sets them apart)
 def floor_lines(nl, state=False):
     """The NHD lines `nl` (gnis_name, ftype, flow, geometry, in metres) the floor reads: no built channel, nor a line
-    named after one."""
+    named after one. state: for the floor's votes, with the states' perennial lines and the built channels, marked
+    (STATE_FCODE, BUILT_FCODE)."""
     built = nl.ftype.isin(BUILT_FTYPES)
     length = nl.geometry.length
     share = length.where(nl.ftype.eq(460), 0.0).groupby(nl.gnis_name).sum() / length.groupby(nl.gnis_name).sum()
     built_name = {n for n in set(nl.gnis_name[built].dropna()) if share.get(n, 0.0) < BUILT_STREAM_SHARE}
-    nl = nl[~built & ~nl.gnis_name.isin(built_name) & ~channel_word(nl.gnis_name)]
-    nl = nl[["gnis_name", "flow", "fcode", "geometry"]]
-    if state and len(_STATE_PER):          # the floor's votes only; the class and name reads keep NHD's lines alone
-        nl = pd.concat([nl, _STATE_PER], ignore_index=True)
+    built |= nl.gnis_name.isin(built_name) | channel_word(nl.gnis_name)
+    b_ = nl.loc[built, ["geometry"]].assign(gnis_name=None, flow="built", fcode=BUILT_FCODE)
+    nl = nl.loc[~built, ["gnis_name", "flow", "fcode", "geometry"]]
+    if state:                              # the floor's votes only; the class and name reads keep NHD's lines alone
+        nl = pd.concat([nl, b_] + ([_STATE_PER] if len(_STATE_PER) else []), ignore_index=True)
     return gpd.GeoDataFrame(nl, geometry="geometry", crs=CRS).reset_index(drop=True)
 # A link running out of a lake starts along NHD's artificial path through it (FCode 55800, which reads as the area's
 # class: perennial outside LA). Where the routing splits the link inside the lake, that stretch is a link of its own,
@@ -451,13 +452,43 @@ def name_keeps(geoms, km2, lines, big_geoms, big_km2):
                     bs[k] = name_by_share(np.array([big_geoms[k]], dtype=object), lines, 0.0, 0.0, SIDE_NEAR_M)[0]
             ok[n_] = not any(bn[k] == nm[n_] or bs[k] == nm[n_] for k in big)
     return ok
+# The vote reads the class at 3 vertices, and on a creek NHD maps year-round along part of its length they fall on one
+# side or the other of the change by a few metres of line: a 0.58 km2 creek by Moyers, West Virginia, had 2 of the 3 on
+# NHD's year-round line in one routing and 1 in the next, whose link ends 50 ft sooner, and its 0.9 mi left the map with
+# the same water in them (2026-12-31). So a link the vote doesn't keep reads its class along its length too, as its name:
+# kept where the NHD line nearest its points (every 25 m, within NAME_NEAR_M, less the last NAME_END_M) is one NHD maps as a
+# year-round stream (FCode 46006) at NAME_SHARE of them or more. A river's centre line (55800) says nothing here: it has
+# the river's class, and would keep the arms and bank links beside it; nor does a point that lies nearest a ditch; nor a
+# link along a river (along_river, the vote's own test) or beside a line already kept, whose class it would be reading.
+def along_river(g, km2, big_geoms, big_km2, near):
+    """Whether the link g (km2) runs along a stream of SIDE_RIVER_KM2 or more, SIDE_RATIO times its own, among `near`
+    (numbers in big_geoms): SIDE_ON_RIVER of its length within 150 m."""
+    river = [k for k in near if big_km2[k] >= max(SIDE_RIVER_KM2, SIDE_RATIO * km2)]
+    return bool(river) and (g.intersection(shapely.union_all(shapely.buffer(big_geoms[river], 150))).length
+                            >= SIDE_ON_RIVER * g.length)
+def year_round(geoms, lines, built):
+    """For each line, whether NHD maps NAME_SHARE of it or more as a year-round stream (above). built: the lines NHD maps
+    as ditches, canals and pipes (BUILT_FCODE)."""
+    out = np.zeros(len(geoms), bool)
+    every = pd.concat([lines[["fcode", "geometry"]], built[["fcode", "geometry"]]], ignore_index=True)
+    if not len(every):
+        return out
+    tree, yes = shapely.STRtree(every.geometry.values), every.fcode.eq(46006).to_numpy()
+    for i, g in enumerate(geoms):
+        if g.length - NAME_END_M < NAME_MIN_M:
+            continue
+        pts = shapely.line_interpolate_point(g, np.arange(0.0, g.length - NAME_END_M + 1e-6, 25.0))
+        pi, li = tree.query_nearest(pts, max_distance=NAME_NEAR_M, all_matches=False)
+        out[i] = yes[li].sum() >= NAME_SHARE * len(pts)
+    return out
 def nhd_keeps(geoms, km2, lines, big_geoms, big_km2, lakes):
     """nhd_says, and for a link it doesn't keep that starts in a lake, the same vote on its first stretch along an
-    artificial path through the lake and on its creek below the lake; then, for one still not kept, a name read along
-    its length (name_keeps) where no kept line runs beside it. lakes: (the lakes layer's outlines, which of them NHD
-    maps as intermittent)."""
+    artificial path through the lake and on its creek below the lake; then, for one still not kept, its class read along
+    its length (year_round) where it runs along no river, and its name (name_keeps), each where no kept line runs beside
+    it. lakes: (the lakes layer's outlines, which of them NHD maps as intermittent)."""
     state = lines[lines.fcode.eq(statehydro.STATE_FCODE)]      # the states' perennial lines (statehydro.floor_rows)
-    lines = lines[~lines.fcode.eq(statehydro.STATE_FCODE)].reset_index(drop=True)
+    built = lines[lines.fcode.eq(BUILT_FCODE)]
+    lines = lines[~lines.fcode.isin([statehydro.STATE_FCODE, BUILT_FCODE])].reset_index(drop=True)
     ok = nhd_says(geoms, km2, lines, big_geoms, big_km2, state)
     outl, dry = lakes
     for part in (pond_stretches(geoms, lines[lines.fcode.eq(55800)], outl[~dry], lines), creek_parts(geoms, outl)):
@@ -465,6 +496,15 @@ def nhd_keeps(geoms, km2, lines, big_geoms, big_km2, lakes):
         if len(j):
             ok[j] = nhd_says(np.array([part[i] for i in j], dtype=object), np.asarray(km2)[j], lines, big_geoms,
                              big_km2, state)
+    j = np.flatnonzero(~ok)          # a year-round class read along the link
+    j = j[year_round(np.asarray(geoms, dtype=object)[j], lines, built)]
+    if len(j) and len(big_geoms):
+        bt = shapely.STRtree(big_geoms)
+        j = j[[not along_river(geoms[i], km2[i], big_geoms, big_km2, bt.query(geoms[i], predicate="dwithin", distance=SIDE_NEAR_M))
+               for i in j]]
+    if len(j):
+        drawn = np.array(list(big_geoms) + [geoms[i] for i in np.flatnonzero(ok)], dtype=object)
+        ok[j] = ~beside(np.asarray(geoms, dtype=object)[j], drawn)
     j = np.flatnonzero(~ok)          # a name read along the link
     if len(j):
         j = j[name_keeps(np.asarray(geoms, dtype=object)[j], np.asarray(km2)[j], lines, big_geoms, big_km2)]
@@ -484,7 +524,12 @@ _floor_lakes = ((np.array([], dtype=object), np.array([], dtype=bool)) if _ll is
 # joins: Beaver Brook below Beaver Brook Pond as a 10.6 km2 creek, fish 76); now as reaches with their own values.
 full0 = pd.Series(sample(area, own_end).round(2), index=s.index) + carried + _edge
 through_ = sample(held, own_end) + carried
-base = (sea < 0.5) & areaclip.inside(s.geometry.values)
+# A creek that runs over the map's own outline is judged whole, by the water at its link's end, and drawn as far as the
+# outline: by its middle point alone it came and went whole with a few metres of routing (2.1 mi by Farmville, Virginia,
+# in a creek of 1 sq mi, once its link ended half a mile sooner than before and its middle lay past the line; 2026-12-31).
+# A link whose middle lies inside runs on past the outline as before.
+_to_edge = areaclip.reaches_in(s.geometry.values, NAME_MIN_M)
+base = (sea < 0.5) & (areaclip.inside(s.geometry.values) | np.array([g is not None for g in _to_edge], bool))
 _f, _g = full0.to_numpy(float), s.geometry.values
 _lowc = s.low_channel.to_numpy(bool)       # 03b's lines laid along NHD's named or year-round lines (below)
 small = ((full0 < MAP_MIN_KM2) & (full0 >= STREAM_KM2) & base).to_numpy() & ~_lowc
@@ -815,6 +860,10 @@ if sides:
           f"1 km2: {len(meet_)}" + (f" ({', '.join(meet_)})" if meet_ else "")
           + f"; creek reaches run on through a junction only a second outlet's line makes: {len(gone_)} "
           f"({gone_km:.2f} km of creek above them joined to the link below)")
+_part = np.array([g is not None for g in _to_edge], bool) & keep.to_numpy(bool)     # (above: drawn as far as the outline)
+print(f"links whose middle lies past the map's outline, drawn as far as the outline: {int(_part.sum())}, "
+      f"{sum(g.length for g, k in zip(_to_edge, _part) if k) / 1000:.1f} km")
+s["geometry"] = [p if k else g for g, p, k in zip(s.geometry.values, _to_edge, _part)]
 s = s[keep].copy()
 # A link is cut where it crosses a lake's shore. pysheds draws one line per link between confluences, so a link that
 # runs from a creek into a lake, or out of one, is part creek and part lake water. 05b_flow.py reads a reach as lying

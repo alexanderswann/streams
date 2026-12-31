@@ -58,7 +58,7 @@ import ast
 import numpy as np
 _src = open(os.path.join(os.path.dirname(__file__), "..", "scripts", "05_score.py")).read()
 _tree = ast.parse(_src)
-_want = {"vertices3", "vote", "nhd_says"}
+_want = {"vertices3", "vote", "nhd_says", "along_river"}
 _ns = dict(np=np, pd=__import__("pandas"), gpd=gpd, shapely=shapely, CRS=32617, vert=lambda g, f: shapely.line_interpolate_point(g, f, normalized=True), SIDE_RATIO=10.0, SIDE_RIVER_KM2=50.0,
            SIDE_NEAR_M=250.0, SIDE_ON_RIVER=0.6)
 for _n in _tree.body:
