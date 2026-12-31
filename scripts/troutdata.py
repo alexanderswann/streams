@@ -6722,6 +6722,12 @@ def _named_lakes():
     return _NAMED_LAKES
 
 
+def _out_of_lakes(line):
+    """A creek's line without what lies in a named lake: a point there stands on no creek of the map."""
+    lk = _named_lakes()
+    return shapely.difference(line, shapely.union_all(lk.geometry.values[lk.sindex.query(line, predicate="intersects")])) if len(lk) else line
+
+
 _LAKE_NAMES = None
 
 
@@ -6913,7 +6919,9 @@ def _place_by_name(rows, known=None):
         line = g[g.kind == "line"]
         line = line[line.length > 0]
         if len(line):
-            big = line.loc[line.length.idxmax()].geometry
+            dry = line.geometry.map(_out_of_lakes)          # (the Smith River's longest line is its bed under Philpott Lake: 0.8 mi from any drawn creek)
+            dry = dry if dry.length.max() > 0 else line.geometry
+            big = dry.loc[dry.length.idxmax()]
             big = max((x for x in big.geoms if x.length), key=lambda x: x.length) if hasattr(big, "geoms") else big
             pts[key] = big.interpolate(0.5, normalized=True)
             if said or (len(states) == 1 and _one_in_state(w, states[0])):
@@ -7548,10 +7556,8 @@ def _on_creeks_points(line, short=False, named=True):
     """The points that stand for a creek known by its name (its line): one where it is short, else as many as reach all of it by its
     name; along a creek the map has no name for, one for each of its reaches. None in a lake the creek runs through, where the map draws no
     creek (the Lamoille's in Arrowhead Mountain Lake), unless it is all lake."""
-    lk = _named_lakes()
-    if len(lk):
-        dry = shapely.difference(line, shapely.union_all(lk.geometry.values[lk.sindex.query(line, predicate="intersects")]))
-        line = dry if dry.length > 0 else line
+    dry = _out_of_lakes(line)
+    line = dry if dry.length > 0 else line
     if not named:
         at = _along(line, NO_NAME_EVERY_M)
     elif short:
