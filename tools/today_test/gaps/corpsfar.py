@@ -1,0 +1,6 @@
+"""what the card says on a creek too far from any reading of the Corps' while USGS is silent: the box, and the card's head with Today off. corpsfar.py <site> <map>"""
+import sys; sys.path.insert(0,"bin"); from page import *; import random
+st,m=sys.argv[1:3]; t=open(f"root_{m}/output/{m}/map3d_data.js").read(); F=json.JSONDecoder().raw_decode(t,t.index("{"))[0]["streams"]["features"]; P=[{k:f["properties"].get(k) for k in ("n","a","q","dr","dq","fl")} for f in F]
+with page(st,m,"busy",today=True) as g:
+    r=g.evaluate("""P=>{const C=troutToday.core,X=C.X,o={},ex={};const tx=h=>{const d=document.createElement('div');d.innerHTML=h;return d.innerText||d.textContent};const J=[];for(let i=0;i<X.n;i++){const R=C.rate(i);if(R&&R.src==='usual'&&!R.unk&&P[i]&&!R.held)J.push(i)}
+      const said=/look before you wade|can't say|wading|too deep|too fast/i;let a=0,b=0;const step=Math.max(1,Math.floor(J.length/400));const E=[];let n=0;for(let k=0;k<J.length;k+=step){n++;const i=J[k],h=C.headBox(i,P[i])[0],x=C.html(P[i],i,false);const b1=tx(h),b2=tx(x);if(said.test(b1))a++;if(/can't say whether the water is high/i.test(b2))b++;if(E.length<2)E.push([P[i].n,b1,b2.slice(0,700)])}return {creeks:J.length,looked:n,head_says_it:a,box_says_it:b,E}}""",P); print(json.dumps(r,indent=1)[:2600])

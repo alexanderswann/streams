@@ -77,6 +77,8 @@ def answer(url, now=None):
     if host == "cwms-data.usace.army.mil" and u.path.endswith("/timeseries/recent"):          # (map_today.js corps(): the same gauges in the Corps' form)
         with open(os.path.join(os.path.dirname(FILE), "..", "..", "data", "today", "corps_gauges.csv"), encoding="utf-8") as f:
             of = {r[2]: r[0] for r in (x.rstrip("\n").split(",") for x in f)}
+        if not one("office"):
+            return None                                          # (the service itself gave no answer to such a request, 2026-12-31)
         return [{"id": n, "dqu": {"cwms-ts-id": n, "unit-id": "cfs", "date-time": int((now - 1800) * 1000), "value": K["gauges"][of[n]]["q"], "quality-code": 3}}
                 for n in one("ts-ids", "").split(",") if n in of and (K["gauges"].get(of[n]) or {}).get("q") is not None]
     if host == "cwms-data.usace.army.mil" and u.path.endswith("/timeseries"):

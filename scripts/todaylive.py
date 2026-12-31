@@ -807,15 +807,21 @@ def flow_files(temp_file):
 
 
 def corps_gauges(temp_file, sites):
-    """{USGS gauge: the series of the same gauge at the US Army Corps of Engineers} for a map's gauges: what the page may ask for when USGS
+    """{o: office, s: {USGS gauge: the series of the same gauge at that office of the US Army Corps of Engineers}} for a map's gauges: what the page may ask for when USGS
     doesn't answer (map_today.js corps()). data/today/corps_gauges.csv lists by USGS number those whose daily means were within 5 % of
     USGS's on 95 of 100 days (Oct 2 to Nov 30, 2026: tools/today_test/gaps/corps2.py), of the Corps' offices whose gauges were also checked at the
-    same quarter hour (12 gauges, 72 moments of Dec 29 to 31, at most 1.2 % off: corps3.py). The Northwest office's (Wyoming's four) aren't checked yet."""
+    same quarter hour (12 gauges, 72 moments of Dec 29 to 31, at most 1.2 % off: corps3.py). The Northwest office's (Wyoming's four) aren't checked yet.
+    One office a map, the one with most of its gauges: the page makes one request, and one that names no office had no answer in 40 seconds, the
+    same with the office named had all 20 gauges in 0.6 (Dec 31, 2026: corps4.py)."""
     p = os.path.join(os.path.dirname(temp_file), "corps_gauges.csv")
     if not os.path.exists(p):
         return {}
-    c = pd.read_csv(p, dtype=str).set_index("site").series
-    return {s: c[s] for s in sites if s in c.index}
+    c = pd.read_csv(p, dtype=str)
+    c = c[c.site.isin(sites)]
+    if c.empty:
+        return {}
+    o = c.office.value_counts().sort_index(kind="stable").idxmax()
+    return dict(o=o, s=dict(c[c.office == o][["site", "series"]].values))
 
 
 def more_files(temp_file):

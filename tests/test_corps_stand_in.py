@@ -13,7 +13,10 @@ assert all(re.fullmatch(r"\d{8,15}", r["site"]) and float(r["within5"]) >= 95 an
 assert {"02011470", "02011500", "02011800", "02019500", "02024752", "02034000"} <= {r["site"] for r in L} and not {"02013100", "13011000"} & {r["site"] for r in L}
 assert {r["office"] for r in L} == {"NAO", "NAB", "LRH", "SAW"}, "an office none of whose gauges was checked at the same quarter hour"
 got = t.corps_gauges(f"{R}/data/today/lexington_va.json", ["02011800", "02013100", "09999999"])
-assert got == {"02011800": "Gathright DS.Flow.Inst.15Minutes.0.Rev-DCP"}, got
+assert got == {"o": "NAO", "s": {"02011800": "Gathright DS.Flow.Inst.15Minutes.0.Rev-DCP"}}, got
+# one office a map, the one with most of its gauges
+got = t.corps_gauges(f"{R}/data/today/lexington_va.json", [r["site"] for r in L])
+assert got["o"] == "NAO" and set(got["s"]) == {r["site"] for r in L if r["office"] == "NAO"} and len(got["s"]) == 20, got
 assert t.corps_gauges("/nowhere/x.json", ["02011800"]) == {}
 # asked for only where USGS's own request came to nothing, and never for a past day
 assert "const cw = asof || lat ? {} : await corps();" in js and js.count("CORPS + ") == 1 and js.count("corpsAsk()") == 2 and js.count("await corps()") == 2
@@ -24,7 +27,7 @@ if shutil.which("osascript"):
       let ice = 0, asof = null, store = {}, asked = [], answer = null, T = 1e12, L = {S: {}};
       const localStorage = {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}, iceAt = (c, i) => i === 0 && ice;
       Date.now = () => T;
-      const X = {P: {again: 30, old: 36}, D: {cw: {a: "A.Flow", b: "B.Flow", c: "C.Flow"}, cell: [0, 0, 1, 10]}, gi: new Map([["a", 0], ["b", 1], ["c", 2]]), g: [{y: 0, x: 0, a: 1}, {y: 0, x: 1, a: 1}, {y: 0, x: 2, a: 1}]};
+      const X = {P: {again: 30, old: 36}, D: {cw: {o: "NAO", s: {a: "A.Flow", b: "B.Flow", c: "C.Flow"}}, cell: [0, 0, 1, 10]}, gi: new Map([["a", 0], ["b", 1], ["c", 2]]), g: [{y: 0, x: 0, a: 1}, {y: 0, x: 1, a: 1}, {y: 0, x: 2, a: 1}]};
       class URLSearchParams { constructor(o) { this.o = o; } toString() { return JSON.stringify(this.o); } }
       const json = u => { asked.push(u); if (answer instanceof Error) throw answer; return answer; };
       const q = (id, value, h, code, unit) => ({id, dqu: {"date-time": T - h * 36e5, value, "unit-id": unit || "cfs", "quality-code": code || 0}});
@@ -40,7 +43,7 @@ if shutil.which("osascript"):
       JSON.stringify(o)"""
     o = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", code], capture_output=True, text=True, timeout=60, check=True).stdout)
     assert o["first"] == "a:2630", o["first"]                                          # not one 40 hours old, one marked missing, or one never asked for
-    assert o["url"].startswith("https://cwms-data.usace.army.mil/cwms-data/timeseries/recent?") and "A.Flow,B.Flow,C.Flow" in o["url"]
+    assert o["url"].startswith("https://cwms-data.usace.army.mil/cwms-data/timeseries/recent?") and "A.Flow,B.Flow,C.Flow" in o["url"] and '"office":"NAO"' in o["url"]
     assert o["again"] == o["reload"] == "a:2630" and o["n"] == 1 and o["later"] == 2, o     # one request in half an hour, whatever is tapped or reloaded
     assert o["busy"] == "" and o["nbusy"] == 1 and o["nbusy2"] == 2, o                       # "busy": one wait, on a reload and on another map too
     assert o["n403"] == 1 and o["n403b"] == 2, o                                        # turned away: a day
@@ -56,6 +59,7 @@ if shutil.which("osascript"):
 load = cut("      // no answer, or none from the gauges: the last whole one this phone had", "      digest(S || NONE());")
 assert "flows(S) && !S.corps ? null" in load and "else if (flows(S) && !S.corps) localStorage" in load and "by && L.S.kept && !by.corps" in js
 # the checks' stored answers know the request
-a = stored.answer(f"https://cwms-data.usace.army.mil/cwms-data/timeseries/recent?ts-ids={L[0]['series'].replace(' ', '%20')},Gathright%20DS.Flow.Inst.15Minutes.0.Rev-DCP&unit-system=EN", time.time())
+a = stored.answer(f"https://cwms-data.usace.army.mil/cwms-data/timeseries/recent?office=NAO&ts-ids=Gathright%20DS.Flow.Inst.15Minutes.0.Rev-DCP&unit-system=EN", time.time())
 assert [q["dqu"]["value"] for q in a if q["id"].startswith("Gathright")] == [2630.0], a
+assert stored.answer("https://cwms-data.usace.army.mil/cwms-data/timeseries/recent?ts-ids=Gathright%20DS.Flow.Inst.15Minutes.0.Rev-DCP", time.time()) is None      # no office: no answer
 print("the Corps' stand-in: ok")

@@ -345,6 +345,8 @@
   const json = (url, wait) => gaugeLive.getJSON(url, null, wait || 20000, "default");
   const noLive = () => gaugeLive.noLive().trim();
   // no reading is no good news: the card says so where the warning of high water would stand (the overview, 2026-12-30)
+  // (gauges answer, but none near enough to say anything here: then no warning isn't a good sign, and the card says so)
+  const far = R => !asof && R.src === "usual" && !R.unk && L.rows.length > 0;
   const unseen = () => `<div class="td-quiet td-none">${noLive()} We can't say whether the water is high: look before you wade.</div>`;
   const chunks = (xs, n) => { const o = []; for (let i = 0; i < xs.length; i += n) o.push(xs.slice(i, i + n)); return o; };
   // the daily values of the days a..b: flow's means, water's highs -> {site: {day: v}}
@@ -359,8 +361,9 @@
   }
   // the US Army Corps of Engineers in USGS's place (the overview, 2026-12-30): it publishes many of the same gauges' flow (Gathright Dam's among
   // them) and answers any web site. Only when USGS sends nothing; only gauges that read as USGS does (todaylive.corps_gauges); one request for
-  // all of them; and whatever comes of it, an answer, "busy" or an error, no other for par.again minutes (a day where it turns us away), whatever is
-  // tapped, reloaded or opened beside it. -> {gauge: [cfs, ms]}
+  // all of them, to the office with most of a map's gauges (it must be named: without it nothing came in 40 seconds, Dec 31); and whatever comes
+  // of it, an answer, "busy" or an error, no other for par.again minutes (a day where it turns us away), whatever is tapped, reloaded or opened
+  // beside it. -> {gauge: [cfs, ms]}
   // (the glance and the box of today's numbers may both want it at once: they wait for the same answer)
   let corpsBusy = null;
   const corps = () => corpsBusy || (corpsBusy = corpsAsk().finally(() => { corpsBusy = null; }));
@@ -370,7 +373,7 @@
   const mayIce = g => { const [y0, x0, st, nx] = X.D.cell; return iceAt(cal(), Math.floor((g.y - y0) / st) * nx + Math.floor((g.x - x0) / st), Math.round((g.a + 2) / 0.08), halfOf(day0())) >= 0.2; };
   let corpsHeld = null, corpsWait = 0;
   async function corpsAsk() {
-    const C = X.D.cw || {}, ids = Object.keys(C).filter(s => !mayIce(X.g[X.gi.get(s)])), now = Date.now();
+    const W = X.D.cw || {}, C = W.s || {}, ids = Object.keys(C).filter(s => !mayIce(X.g[X.gi.get(s)])), now = Date.now();
     if (asof || !ids.length) return {};
     try { corpsHeld = JSON.parse(localStorage.getItem(CKEY()) || "null") || corpsHeld; } catch (e) { /* private */ }
     if (corpsHeld && now >= corpsHeld.t && now < corpsHeld.next) return corpsHeld.flow;
@@ -381,7 +384,7 @@
     const keep = (flow, min) => { corpsHeld = {t: now, next: now + min * 60e3, flow}; try { localStorage.setItem(CKEY(), JSON.stringify(corpsHeld)); } catch (e) { /* full, or private */ } return flow; };
     hold(X.P.again);                      // (said before it is asked: another tab or map doesn't ask too)
     try {
-      const js = await json(CORPS + "?" + new URLSearchParams({"ts-ids": ids.map(s => C[s]).join(","), "unit-system": "EN"})), of = new Map(ids.map(s => [C[s], s])), flow = {};
+      const js = await json(CORPS + "?" + new URLSearchParams({office: W.o, "ts-ids": ids.map(s => C[s]).join(","), "unit-system": "EN"})), of = new Map(ids.map(s => [C[s], s])), flow = {};
       // (its quality code: bit 2 missing, bit 4 rejected)
       js.forEach(({id, dqu: q}) => { const s = of.get(id), t = q && q["date-time"]; if (s && q["unit-id"] === "cfs" && q.value != null && q.value >= 0 && !((q["quality-code"] || 0) & 20) && t <= now + 36e5 && now - t <= X.P.old * 3600e3) flow[s] = [q.value, t]; });
       hold(0);
@@ -674,7 +677,7 @@
     if (V) return `Below a dam: the dam sets its water, and it can rise without warning. ${R.src === "river" ? "That gauge" : `The gauge on this ${water(who)}, ${away(V.mi)},`} reads <b>${V.R.mine.cfs >= 10 ? Math.round(V.R.mine.cfs).toLocaleString("en-US") : V.R.mine.cfs.toFixed(1)} cfs</b>, ` +
       (vq >= 1.5 ? `about ${times(vq)} its usual for ${part(R.day)}.` : vq >= 1.05 || vq < 0.95 ? `about ${Math.round(vq * 20) * 5}% of its usual for ${part(R.day)}.` : `its usual for ${part(R.day)}.`);
     if (R.src === "usual") return R.held ? `Below a dam: the dam sets its water, it can rise without warning, and ${silent(R) ? `the gauge on this ${water(who)} ${silent(R)}` : "no gauge on this creek says how much there is today"}.` :
-      (L.rows.length ? "No live gauge near enough to say." : asof ? "The gauges' readings didn't come." : noLive() + " We can't say whether the water is high.") + (R.ucfs != null && !(R.ucfr && alone({...R, cfr: null})) ? ` The usual for ${part(R.day)} is about ${flo(R.ucfs)} cfs${R.site ? "" : " (estimated)"}.` : "") + (onClay(R) ? ` ${CLAY}` : "");
+      (L.rows.length ? (asof ? "No gauge near enough to say." : "No live gauge near enough to say whether the water is high.") : asof ? "The gauges' readings didn't come." : noLive() + " We can't say whether the water is high.") + (R.ucfs != null && !(R.ucfr && alone({...R, cfr: null})) ? ` The usual for ${part(R.day)} is about ${flo(R.ucfs)} cfs${R.site ? "" : " (estimated)"}.` : "") + (onClay(R) ? ` ${CLAY}` : "");
     const D_ = R.damp && !R.mine, p = rank(R), lab = R.hi < 0.6 ? "Blown out" : R.hi < 0.92 ? "High" : p < 10 ? "Very low" : p < 25 ? "Low" : p < 40 ? "A little low" : p <= 60 ? "About its usual" : p <= 75 ? "A little above usual" : "Nicely above usual";
     const dp = Math.round(100 * (R.ratio ** X.P.depth - 1)), tr = R.rise > 0.08 ? ", rising" : R.rise < -0.06 ? ", falling" : "", q = R.ratio;
     const n = q >= 1.5 ? `about ${times(q)} the usual for ${part(R.day)}` : q >= 1.05 || q < 0.95 ? `about ${Math.round(q * 20) * 5}% of the usual for ${part(R.day)}` : `the usual for ${part(R.day)}`;
@@ -859,7 +862,7 @@
     else if (R.w && R.src !== "usual") rows.push(["Next", days().map(([k, n]) => { const F = rate(id, k), rn = falls(F.w.r[F.j], F.w.sn[F.j], ""), c = cls(F); if (F.w.r[F.j] == null) return "";
       return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)}%)${rn ? ` · ${rn}` : ""}${maybeHigh(F) ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
     // (a gauge that stands here says today's flow: then only what is said for want of one goes)
-    const warn = warnings(R, p), quiet_ = warn.wade ? "" : R.mine && quietAt(R.i, halfOf(R.day)) === 3 ? careLine(R.i, R, p) : quietBox(R.i, p, halfOf(R.day), V) || careLine(R.i, R, p), quiet = quiet_ || (R.unk && !warn.wade ? `<div class="td-quiet">We can't say whether the water is high: look before you wade.</div>` : ""), small = R.src === "near" && R.sq < 5;
+    const warn = warnings(R, p), quiet_ = warn.wade ? "" : R.mine && quietAt(R.i, halfOf(R.day)) === 3 ? careLine(R.i, R, p) : quietBox(R.i, p, halfOf(R.day), V) || careLine(R.i, R, p), quiet = quiet_ || ((R.unk || far(R)) && !warn.wade ? `<div class="td-quiet">We can't say whether the water is high: look before you wade.</div>` : ""), small = R.src === "near" && R.sq < 5;
     // (no reading: no number at all; an ordinary creek keeps its usual score, and the card says whose it is)
     const unk = R.unk === 1 ? DAM : R.unk ? `No new reading: at ${when((R.mine || V.R.mine).t)} this ${water(p)} was high, and we don't know how much water there is now.` : "", plain = !unk && R.src === "usual";
     const noRead = plain ? bare() || `No ${asof ? "" : "live "}reading near enough${asof ? "" : " right now"}.` : "";
@@ -915,8 +918,8 @@
   function headBox(id, p) {
     const l = glanceOf(), h0 = halfOf(day0()), clay = X && X.cl.has(+id) && h0 >= 12 && h0 < 20 ? `<div class="td-quiet">${CLAY}</div>` : "";
     if (l) try {
-      const r = withL(l, () => { const R = rate(id); if (!R) return null; const w = waterWarn(R, p, true), h = halfOf(R.day);
-        return w ? [`<div class="td-warn">${esc(w[1])}${l.S.corps ? `<div class="cdm">Gauges read by the Army Corps of Engineers, provisional.</div>` : ""}</div>`, w[0]] : [(R.mine && quietAt(id, h) === 3 ? "" : quietBox(id, p, h, riverOf(R))) || careLine(id, R, p) || clay, 0]; });
+      const r = withL(l, () => { const R = rate(id); if (!R) return null; const w = waterWarn(R, p, true), h = halfOf(R.day), no = far(R) && !(w && w[0] === 1) ? `<div class="td-quiet td-none">No live gauge near enough: we can't say whether the water is high. Look before you wade.</div>` : "";
+        return w ? [`<div class="td-warn">${esc(w[1])}${l.S.corps ? `<div class="cdm">Gauges read by the Army Corps of Engineers, provisional.</div>` : ""}</div>${no}`, w[0]] : [((R.mine && quietAt(id, h) === 3 ? "" : quietBox(id, p, h, riverOf(R))) || careLine(id, R, p) || clay) + no, 0]; });
       if (r) return r;
     } catch (e) { console.error("Today: " + e.message); }
     return [(bigBox(id, p) || careLine(id, null, p) || clay) + (!l && !asof && (missed || navigator.onLine === false) ? unseen() : ""), 0];
