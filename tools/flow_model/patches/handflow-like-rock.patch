@@ -1,0 +1,24 @@
+--- a/scripts/handflow.py	2026-12-31 09:46:05
++++ b/scripts/handflow.py	2026-12-31 09:46:05
+@@ -960,7 +960,12 @@
+ # One Gaussian process a map. Off the gauged lines a trend (a constant, the model's own low flow per sq mi, drainage, the
+ # share of limestone, and places near by), and along one river line what its own gauges and measured places say. Variances
+ # in ln2, fitted once on all maps' hidden places and the same for every map (2026-12-29)
+-HP = dict(const=.5, yld=.15, area=.05, lime=.5, near=.3, near_mi=15.0, near_ln=1.5, line=.30, line_ln=1.5, own=.05, visit=.30)
++HP = dict(const=.5, yld=.15, area=.05, lime=.5, near=.3, near_mi=15.0, near_ln=1.5, line=.30, line_ln=1.5, own=.05, visit=.30, rock=.3)
++# (rock, 2026-12-31: a place teaches a creek the less, the further their shares of limestone lie apart, exp(-difference / rock): neighbours
++# on other rock pulled spring creeks down and their neighbours up. With whole rivers hidden, on the 7 maps with a trend, 1,112
++# places on 657 rivers: mean miss, ln held at 1.5, 0.576 -> 0.567, better in 100 of 100 redraws of the rivers; 2-20 % limestone
++# 0.680 -> 0.647, 20-40 % 0.538 -> 0.527; Vermont 0.647 -> 0.615, Virginia 0.619 -> 0.612, Pennsylvania 0.482 -> 0.451, Jackson the
++# same, the Smokies 0.418 -> 0.426. Widths of 0.1 to 0.5 do the same: tools/flow_model/steps/h4_rock.py)
+ MOST = np.log(5.0)          # no figure moves by more than this, but where the stretch itself was measured
+ # (Tried 2026-12-29 for Jackson's low foothill creeks, which the trend takes too far down, and not built: the reach's elevation in
+ # the trend, or one river basin, each side of the Tetons its own. 572 places on 7 maps, rivers hidden: rms 0.921 as it is, 0.920 with
+@@ -984,6 +989,7 @@
+     k = (h["const"] + h["yld"] * np.outer(ya, yb) + h["area"] * np.outer(clip(ln_ka, "ln_ka"), clip(ln_kb, "ln_ka"))
+          + h["lime"] * np.outer(a.carb.to_numpy(float), b.carb.to_numpy(float))
+          + h["near"] * np.exp(-d / h["near_mi"]) * np.exp(-np.abs(ln_ka[:, None] - ln_kb) / h["near_ln"]))
++    k = k * np.exp(-np.abs(a.carb.to_numpy(float)[:, None] - b.carb.to_numpy(float)) / h["rock"])
+     return k * np.outer(1 - a.keep.to_numpy(float), 1 - b.keep.to_numpy(float))
+ 
+ 
