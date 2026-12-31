@@ -12,7 +12,7 @@ for n in (None, "", "Wapiti Shelter", "Skyline Lodge & Tent Area", "Curtis 1", "
     assert p(n) is None, n
 assert p("Wapiti", "CAMPING AREA", "WAPITI A.T. SHELTER") is None
 s = [x for x in A.SOURCES if x["key"] == "USFS places"]
-assert len(s) == 1 and s[0]["source"] == "USFS" and s[0]["rough"] and "USFS" in A.rough() and "TRAILHEAD" not in s[0]["where"]
+assert len(s) == 1 and s[0]["source"] == "USFS" and A.rough()["USFS"] == 100 and "TRAILHEAD" not in s[0]["where"]
 assert s[0]["kind"](dict(public_site_name="Big Rock Campground")) == "parking" and s[0]["kind"](dict(public_site_name="Wapiti Shelter")) is None
 assert s[0]["status"](dict(seasonal_operational_status="CLOSED FOR SEASON")) == "closed for season" and s[0]["status"](dict(seasonal_operational_status="OPEN")) is None
 fee = dict(fee_charged="Y", fee_description="$14 a night", seasonal_operational_status="OPEN")

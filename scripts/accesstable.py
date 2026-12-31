@@ -54,9 +54,10 @@ def _closed(v):
 
 
 def S(key, state, url, kind, name, fields="*", where="1=1", atype=None, parking=None, water=None, link=None,
-      status=None, note=None, source=None, coded=(), rough=False):
+      status=None, note=None, source=None, coded=(), rough=None):
     """`coded`: fields the layer answers with the codes of its domain; read() puts the domain's words in before the functions see them.
-    `rough`: some of its lots are marked in the middle of their park: 02e_access.py keeps those by a road only (rough())."""
+    `rough`: some of its lots are no lots, but the middle of a park or a place up a trail: 02e_access.py keeps those within so many metres of a road
+    cars may take (rough())."""
     return dict(key=key, state=state, url=url, kind=kind, name=name, fields=fields, where=where, atype=atype,
                 parking=parking, water=water, link=link, status=status, note=note, source=source or key, coded=coded, rough=rough)
 
@@ -227,7 +228,7 @@ SOURCES = [
     # forest creek (Big Rock and Bishop Knob on the Cranberry; 2026-12-30). Not the huts and trail shelters, reached on foot, nor the
     # dispersed camp spots it only numbers
     S("USFS places", "US", f"{EDW}/EDW_RecInfraRecreationSites_02/MapServer/0", lambda r: "parking" if _fs_place(r) else None,
-      lambda r: _fs_place(r), source="USFS", rough=True,
+      lambda r: _fs_place(r), source="USFS", rough=100,
       fields="site_name,public_site_name,site_type,seasonal_operational_status,op_status_reason,usda_portal_url",
       where="site_type IN ('CAMPGROUND','GROUP CAMPGROUND','CAMPING AREA','HORSE CAMP','PICNIC SITE','GROUP PICNIC SITE','DAY USE AREA','SWIMMING SITE') "
             "AND development_status='EXISTING'",
@@ -426,7 +427,7 @@ SOURCES = [
     S("Vermont towns", "VT", f"{_VTM}/6", "access", lambda r: _first(r.get("Water_Access_Title")), fields="Water_Access_Title,Town_Name,Free_Access",
       where="Free_Access='Yes' OR (Municipal='Yes' AND Free_Access IS NULL)", atype=lambda r: _vt_town(r.get("Water_Access_Title"))),
     S("Vermont towns", "VT", f"{_VTM}/8", "parking", lambda r: _first(r.get("Trailhead_Title")), fields="Trailhead_Title,Town_Name,Free_Access",
-      where="Free_Access='Yes'", rough=True),
+      where="Free_Access='Yes'", rough=200),
     # ---- Washington ----
     S("WA DNR", "WA", "https://gis.dnr.wa.gov/site2/rest/services/Recreation/DNR_Recreation_Sites/MapServer/0",
       _wa_dnr, lambda r: _first(r.get("NAME")), fields="NAME,SITE_TYPE,SITE_STATUS,WEBSITE",
@@ -483,8 +484,9 @@ SOURCES = [
 
 
 def rough():
-    """The sources whose lots are kept only where a road passes: Hunger Mountain's "trailhead" lies 1,856 ft up its trail, McKenzie Park's in a field."""
-    return {s["source"] for s in SOURCES if s["rough"]}
+    """{source: metres}: the sources whose lots are kept only that near a road cars may take: Hunger Mountain's "trailhead" lies 1,856 ft up its trail,
+    McKenzie Park's in a field; the picnic area at the Falls of Lana 512 ft above the road, up the trail."""
+    return {s["source"]: float(s["rough"]) for s in SOURCES if s["rough"]}
 
 
 def state_sources():
