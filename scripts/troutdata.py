@@ -7549,7 +7549,7 @@ def _on_creeks(rows):
             continue
         said = f"{r['who']} {r['how']}" + ("" if str(r["year"]) in r["how"] else f" {r['year']}")
         g = gpd.GeoDataFrame(dict(water=r["water"], year=r["year"]), index=range(len(at)), geometry=at, crs=CRS)
-        fish.append(g.assign(kind=(r["kind"] or f"{r['who']} survey") if short else ON_CREEK, species=r["species"], full=False, label=said))
+        fish.append(g.assign(kind=(r["kind"] or f"{r['who']} survey") if short else ON_CREEK, species=r["species"], full=False, label=f"{r['who']} survey {r['year']}"))       # (who alone: measuredwords.py says it)
         # (its salmon and whitefish are the species line's, as any survey's: the latest year of each)
         sea = {x for x in r["species"].split(", ") if set(troutspecies.named(x)) & troutspecies.SHOWN and not names_trout(x)} - told.setdefault((r["who"], str(r["stream"]), "sea"), set())
         if sea and r["named"]:

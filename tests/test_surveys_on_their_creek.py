@@ -86,8 +86,10 @@ assert one("Bear Creek", long_) == []
 
 # salmon and whitefish go to the species line, the latest year of each, on a long creek too
 T._sal_ev.clear()
+T._fish.clear()
 assert T._on_creeks([T._creek_row("b", long_, "Bear Creek", y, sp, "USFWS", "redd survey") for y, sp in ((2021, ["atlantic salmon"]), (2024, ["atlantic salmon"]), (2019, ["mountain whitefish", "white sucker"]))]) == []
 got = pd.concat(T._sal_ev).drop_duplicates("label")
+assert set(T._fish[-1].label) == {"USFWS survey 2024", "USFWS survey 2021", "USFWS survey 2019"}         # (the card says who: "(USFWS)", never the method and its year)
 assert list(got.label) == ["USFWS redd survey 2024: atlantic salmon", "USFWS redd survey 2019: mountain whitefish"] and set(got.kind) == {T.ON_CREEK} and not got.lake.any(), got.label.tolist()
 T._sal_ev.clear()
 
