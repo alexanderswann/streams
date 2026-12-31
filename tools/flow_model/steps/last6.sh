@@ -6,6 +6,7 @@
 # For a rehearsal: BEFORE=<folder with table/ and page/> TAG=<name>
 cd /Users/mac/Fishing/local/work.noindex/flow-model || exit 1; setopt null_glob; export OMP_NUM_THREADS=1; m=$1; B=$2; TAG=${TAG:-sixth}; R=${BEFORE:-raw/before6/$m}; O=out/six/$TAG/$m; V="nice /Users/mac/Fishing/.venv/bin/python -W ignore"; N="/Users/mac/Library/Application Support/Claude/side-session-notes/local_e3cdfffb-0b65-41f5-9ffa-1ded44d9d362/flow-model/maps/$TAG"
 for f in $B/stream_reaches_ranked.csv $B/streams_drawn.gpkg $R/table/${m}_flow.json $R/page/stream_map.html $R/page/streams_drawn.gpkg; do [ -f $f ] || { echo "STOP: missing $f"; exit 1; }; done
+HIDE=$(python3 prod/closed.py hide $m) || { echo "STOP: the list of closed gauges can't be read"; exit 1; }
 rm -rf $O; mkdir -p $O/built $O/table $O/before
 for f in stream_reaches_ranked.csv streams_drawn.gpkg today_data.js; do cp -c $B/$f $O/built/ 2>/dev/null || cp -c $R/page/$f $O/built/ || exit 1; done; chmod -R u+w $O      # (today_data.js of the new build may be made after this: the gauges' own middles are the ones before)
 for d in $B/*/flow_streams.csv; do r=${d:h:t}; mkdir -p $O/built/$r; cp -c $d $O/built/$r/; done
@@ -16,13 +17,14 @@ K=raw/keep; if [ $m = jackson ]; then      # nothing of the new model has shown 
 else BT=$O/built
   if [ "${LOW:-card}" = own ]; then BT=$O/built2; cp -cR $O/built $BT; chmod -R u+w $BT; ${=V} code/middle6.py $m $BT - || { echo "STOP: not translated"; exit 1; }
   elif [ "${LOW:-card}" = middle ]; then      # (the overview decides: LOW=card, as planned, or LOW=middle, middle6.py)
-    BT=$O/built2; cp -cR $O/built $BT; chmod -R u+w $BT; mkdir -p $O/alone; cp $O/before/${m}_flow.* $O/alone/; ${=V} prod6/train.py $m --built $BT --out $O/alone --before $O/before --below raw/before6/dams.csv --keep raw/keep --prism raw/prism.npz > $O/train0.txt 2>&1 || { tail -5 $O/train0.txt; echo "STOP: not filled"; exit 1; }
+    BT=$O/built2; cp -cR $O/built $BT; chmod -R u+w $BT; mkdir -p $O/alone; cp $O/before/${m}_flow.* $O/alone/; ${=V} prod6/train.py $m ${=HIDE} --built $BT --out $O/alone --before $O/before --below raw/before6/dams.csv --keep raw/keep --prism raw/prism.npz > $O/train0.txt 2>&1 || { tail -5 $O/train0.txt; echo "STOP: not filled"; exit 1; }
     ${=V} code/middle6.py $m $BT raw/keep/filled_$m.npz || { echo "STOP: no middle"; exit 1; }
   fi
-  ${=V} prod6/train.py $m --built $BT --out $O/table --before $O/before --cards --below raw/before6/dams.csv --keep raw/keep --prism raw/prism.npz > $O/train.txt 2>&1 || { tail -5 $O/train.txt; echo "STOP: not filled"; exit 1; }; tail -4 $O/train.txt; fi
+  ${=V} prod6/train.py $m ${=HIDE} --built $BT --out $O/table --before $O/before --cards --below raw/before6/dams.csv --keep raw/keep --prism raw/prism.npz > $O/train.txt 2>&1 || { tail -5 $O/train.txt; echo "STOP: not filled"; exit 1; }; tail -4 $O/train.txt; fi
 ${=V} prod6/words.py $m --page $R/page --old $R/page --built $O/built --out $O/table --keep $K --gauges /Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/F.csv --theirs theirs --scripts theirs/scripts --work out/words || { echo "STOP: the earlier warnings aren't kept"; exit 1; }
 [ $m = jackson ] || ${=V} code/known6.py $m $O/table || exit 1
 ${=V} theirs/fitcheck.py $m $O/built $O/table || [ "${LOW:-card}" != card ] || { echo "STOP: table and map don't fit"; exit 1; }
 OLDBUILD=$R/page ${=V} code/m41_page_words.py $m theirs/scripts $O/built $O/table | head -9; ${=V} code/m42_milder.py $m $O/built $O/before $O/table $([ $m = jackson ] && echo plain)
+python3 prod/closed.py check $m $O/table || exit 1      # (one list of the gauges kept closed for a test: prod/closed.py)
 mkdir -p "$N"; cp $O/table/${m}_flow.* "$N/"; OLDBUILD=$R/page ${=V} code/x8_lost.py $m theirs/scripts $O/built $O/table $([ $m = jackson ] || echo $O/before) > "$N/lost-warnings-$m.txt" || { echo "STOP: the lost warnings have no list"; exit 1; }; head -1 "$N/lost-warnings-$m.txt"
 [ $m = jackson ] || ${=V} code/m14_parity.py "$N" $O/table $m || { echo "STOP: no worked examples"; exit 1; }; (cd "$N" && shasum -a 256 ${m}_flow.* parity_$m.json(N) | tee SHA256-$m.txt)      # (the page's own table has no news of its own in it: no worked days)

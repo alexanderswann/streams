@@ -2,6 +2,8 @@
 
 PASS-LINE-2.md itself is unchanged (it is frozen by its checksum). None of the 16 is opened. Everything below was found by site numbers, file dates and counts of days; no flow of theirs was read for it.
 
+The list to go by is closed.csv (closed.py): with the other measuring places on the same rivers it is 20 sites, 17 of them gauges; 16 have a late-summer low.
+
 ## The live-score session's weather test
 It had 3 of the 16 among its gauges, read their 2026 flows from the map's own daily file, and fitted Jackson's day-to-day fall partly on them (told by the overview; that session deletes the results and computes again).
 - By the dates in that file they can only be **13011500 Pacific Creek at Moran, 13014500 Gros Ventre River at Kelly, 13019500 Hoback River near Jackson**: the only ones of the 16 with days in 2026. Worked out here, not told.

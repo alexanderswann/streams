@@ -2,6 +2,7 @@
 import sys,os,warnings; warnings.filterwarnings("ignore"); sys.path[:0]=[(os.environ.get("HF","hf")+"/scripts")]; import numpy as np,pandas as pd,os
 os.environ.setdefault("AREA","lexington_va"); import handflow as H
 N="/Users/mac/Library/Application Support/Claude/side-session-notes/local_e3cdfffb-0b65-41f5-9ffa-1ded44d9d362/flow-model"; z=dict(np.load("out/p.npz")); S=z["site"].astype(str); pos={(a,b):i for i,(a,b) in enumerate(zip(z["map"].astype(str),S))}; op=set(S[z["closed0"]&~z["closed"]]); shut=(set(pd.concat([pd.read_csv(f"{N}/{f}",dtype=str) for f in ("closed_rivers.csv","closed_rivers_2.csv")]).site)-op)|set(S[z["closed"]])
+import importlib.util as _u; _s=_u.spec_from_file_location("closed","prod/closed.py"); closed=_u.module_from_spec(_s); _s.loader.exec_module(closed); shut|=closed.still()      # the one list
 KS=[]
 for t in ("","s11","s12"):
     K=np.full((len(S),24),np.nan)
