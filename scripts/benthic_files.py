@@ -280,6 +280,17 @@ def shen(f):
             yield *xy[site], day, [(*t, False) for t in sorted(taxa, key=str)] + [(*t, True) for t in sorted(pupae.get(a, ()), key=str)], True
 
 
+# The Salmonfly Project's counts on the Upper Snake (September 12-26, 2023) and the Teton (September 20-29): six samples a site of ten kinds anglers
+# know, typed from table 1 of its two reports with the sites' positions (data/insect_site_samples.csv, a row a site: the kinds found; the day is the
+# middle of the round). Only what was found is said: a kind they didn't look for isn't missing. The Teton's Big Eddy has Bates Bridge's position in the
+# report and is left out -------------------------------------------------------------------------------------------------
+@dataset("sfp", "the Salmonfly Project", "WY-09b5bf31", "WY ID", {})
+def sfp(f):
+    t = pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "insect_site_samples.csv"))
+    for r in t.itertuples():
+        yield r.lon, r.lat, _day(r.day), [(*(x or None for x in v.split(":")), False) for v in r.found.split()], False
+
+
 # Great Smoky Mountains NP 2023 vital-signs samples (DataStore 2302772): sample code = station + year, no day ----------
 @dataset("grsm", "Great Smoky Mountains National Park macroinvertebrate monitoring 2023", "US-9d0c108d", "NC TN",
          {"grsm.xlsx": NPS + "700545"})

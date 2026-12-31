@@ -1559,6 +1559,10 @@ SOURCES = [
       "42 creeks where brook trout were restored or strengthened since 1980: year, length, barrier, the trout taken out.",
       "Words on the creek's popup, and brook trout for the species filter; no score reads it.", ["src:tn_trout"], NONE_STATED,
       hosts=("services3.arcgis.com/PWXNAH2YKmZY7lBq",)),
+    S("sfp", "trout", "Upper Snake and Teton River monitoring reports, 2023", "The Salmonfly Project", "https://salmonflyproject.org/reports/",
+      "Which of ten kinds of stream insects were found at 15 sites on the Snake and the Teton in September 2023.",
+      "Which flies live in the river (the calendar's hatches).", ["st:WY", "st:ID"], NONE_STATED, None, "The Salmonfly Project, Upper Snake and Teton River monitoring reports (2023)",
+      hosts=("salmonflyproject.org",)),
     S("shen_fish", "trout", "Shenandoah National Park fisheries monitoring", "National Park Service, Shenandoah National Park",
       "https://irma.nps.gov/DataStore/Reference/Profile/2317445",
       "The park's electrofishing visits since 1982 at about 250 stream sites: every species found, brook trout measured "
