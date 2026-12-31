@@ -7,6 +7,7 @@ have=op&g&np.isfinite(T).all(1); wy=np.clip(np.nan_to_num(z["years"])/10,.3,1); 
 R=np.unique(r[own]); f=dict(zip(np.random.default_rng(3).permutation(R),np.arange(len(R))%10)); fold=np.array([f.get(x,-1) for x in r]); ZH=np.array([0]*12+[.7,.8,1,1,1,1,.9,.8]+[0]*4)
 H=np.arange(24); hx=(H-.5)/2; a0=np.floor(hx).astype(int); fr=hx-a0; up=lambda P:P[:,a0%12]*(1-fr)+P[:,(a0+1)%12]*fr
 oc=[i for i,c in enumerate(on) if c[:2] not in("nf","qa") and "bfi" not in c and "runoff" not in c]; SETS={"X":na(X),"XL":na(np.c_[X,L]),"O":na(O["O"][:,oc]),"XLO":na(np.c_[X,L,O["O"][:,[i for i in oc if not on[i].startswith("sc_") and on[i] not in("la","lat","lon")]]])}
+lnl=list(z["lnames"]); PLACE=["elev_m","gradient_pct","strahler","canopy_pct"]; SETS["XP"]=na(np.c_[X,L[:,[lnl.index(x) for x in PLACE]]])      # what every map has of its stretches: height, slope, order, shade (t11_drop.py: our rock, springs and basin heights add nothing on top)
 def grp(tr,k,s): fr_={x:i%k for i,x in enumerate(np.random.default_rng(s).permutation(np.unique(r[tr])))}; return np.array([fr_[x] for x in r[tr]])
 def E1(A,Y,w,B,n=200,**k):      # the middle of the places the forest holds alike (forest.py; t10_median.py: a mean of logs is dragged down by the few creeks that sink)
     from forest import Alike; p=Alike(n,k.get("leaf",2),k.get("mf",.4)).fit(A,Y,w).share(B); return p[:,0] if Y.ndim==1 else p
@@ -31,7 +32,7 @@ def boost(A,Y,w,B,n=200):
     if Y.ndim==1: return one(Y)
     mu=Y.mean(0); u,s,V=np.linalg.svd(Y-mu,full_matrices=False); V=V[:4]; S=(Y-mu)@V.T; return np.c_[[one(S[:,j]) for j in range(4)]].T@V+mu
 MAPS=["central_vt","jackson","lexington_va"]
-JOBS={"old_t":lambda k:local(k,SETS["O"],nb=False),"xl_t":lambda k:local(k,SETS["XL"],nb=False),"xl_g":lambda k:local(k,SETS["XL"],nb="g"),"x_g":lambda k:local(k,SETS["X"],nb="g"),"xl_g2":lambda k:local(k,SETS["XL"],nb="g",sill=.02,mi=15),"x_t":lambda k:local(k,SETS["X"],nb=False),"xlo_t":lambda k:local(k,SETS["XLO"],nb=False),"boost_t":lambda k:local(k,SETS["XLO"],grow=boost,nb=False),"old":lambda k:local(k,SETS["O"]),"xl":lambda k:local(k,SETS["XL"]),"xlo":lambda k:local(k,SETS["XLO"]),"x":lambda k:local(k,SETS["X"]),"boost":lambda k:local(k,SETS["XLO"],grow=boost),**{"around_"+m:(lambda k,m=m:around(k,m=m)) for m in MAPS},**{"aroundt_"+m:(lambda k,m=m:around(k,m=m,nb=False)) for m in MAPS}}
+JOBS={"old_t":lambda k:local(k,SETS["O"],nb=False),"xl_t":lambda k:local(k,SETS["XL"],nb=False),"p_g":lambda k:local(k,SETS["XP"],nb="g"),"p_t":lambda k:local(k,SETS["XP"],nb=False),"xl_g":lambda k:local(k,SETS["XL"],nb="g"),"x_g":lambda k:local(k,SETS["X"],nb="g"),"xl_g2":lambda k:local(k,SETS["XL"],nb="g",sill=.02,mi=15),"x_t":lambda k:local(k,SETS["X"],nb=False),"xlo_t":lambda k:local(k,SETS["XLO"],nb=False),"boost_t":lambda k:local(k,SETS["XLO"],grow=boost,nb=False),"old":lambda k:local(k,SETS["O"]),"xl":lambda k:local(k,SETS["XL"]),"xlo":lambda k:local(k,SETS["XLO"]),"x":lambda k:local(k,SETS["X"]),"boost":lambda k:local(k,SETS["XLO"],grow=boost),**{"around_"+m:(lambda k,m=m:around(k,m=m)) for m in MAPS},**{"aroundt_"+m:(lambda k,m=m:around(k,m=m,nb=False)) for m in MAPS}}
 def load(names):
     P={t:np.load(f"out/h1_{t}.npz")["P"] for t in names if t not in("around","around_t")}
     if "around_t" in names: P["around_t"]=np.nanmean([np.load(f"out/h1_aroundt_{m}.npz")["P"] for m in MAPS],0)

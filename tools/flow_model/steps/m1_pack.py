@@ -1,0 +1,4 @@
+"""p.npz -> the shipped table prod/places.npz (only what flowlearn.py reads)"""
+import sys; sys.path.insert(0,"code"); sys.argv=["x"]; from common import *
+z=dict(np.load("out/p.npz")); ln=list(z["lnames"]); u=np.unique(z["river"],return_inverse=True)[1]
+np.savez_compressed("prod/places.npz",site=z["site"].astype("U15" if max(map(len,z["site"]))<=15 else z["site"].dtype),name=z["name"].astype("U40"),km2=z["km2"].astype("f4"),lat=z["lat"].astype("f4"),lon=z["lon"].astype("f4"),river=u.astype("i4"),years=z["years"].astype("f4"),visits=z["n"].astype("f4"),old=z["old"].astype("i1"),gauge=z["gauge"],sure=z["sure"],closed=z["closed"],x=z["X"].astype("f4"),names=z["names"],four=z["L"][:,[ln.index(c) for c in("elev_m","gradient_pct","strahler","canopy_pct")]].astype("f4"),y12=z["Y12"].astype("f4"),t24=z["T24"].astype("f4"),low=z["low"].astype("f4"),map=z["map"]); print(os.path.getsize("prod/places.npz")/1e6,"MB")

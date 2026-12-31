@@ -1,0 +1,2 @@
+import sys; sys.path.insert(0,"code"); sys.argv=["x"]; from h1 import *
+P=load(["p_g","p_t","around_t","around","x_g"]); show({"three":final(),"p_g + around":(P["p_g"]+P["around_t"])/2,"2 p_g + around":(2*P["p_g"]+P["around_t"])/3,"p_g x_g around":(P["p_g"]+P["x_g"]+P["around_t"])/3,"p_g":P["p_g"],"p_t + around":(P["p_t"]+P["around_t"])/2},["three","p_g + around","2 p_g + around","p_g x_g around","p_g","p_t + around"])
