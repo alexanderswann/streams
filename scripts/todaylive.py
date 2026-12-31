@@ -28,7 +28,7 @@ back DAM_DAYS or more of its mean flow never takes a neighbour's reading, and su
 A creek that springs feed swings less than its neighbours: their news is let through in part only (PAR["spring"]), the last
 weeks' least, the long wet or dry spell's most (RESULTS-3: each river hidden, 9.1 marks off against 11.9).
 """
-import base64, gzip, io, json, math, os, datetime as dt
+import base64, gzip, io, json, math, os, re, datetime as dt
 import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -250,7 +250,42 @@ def side_arms(path, sid):
     return np.flatnonzero((z.w == "s").reindex(sid).fillna(False).values.astype(bool)).tolist() if "w" in z else []
 
 
-def river_gauges(path, about, sid, held, own, G):
+ARM = (re.compile(r"^a side channel of .*?, which drains ([\d,.]+) sq mi beside it"),
+       re.compile(r"^a second outlet of [^·]*?; it is scored on the size[^·]*?\(([\d,.]+) sq mi\)"))       # 06_map.side_text
+
+
+def river_arms(feats, lines):
+    """({arm: its river's stretch}, {the others: the river their card names}), as numbers of the page. A side channel takes its river's
+    water where its upper end lies within 100 m of the river (the stretch of the drainage its card names, within 3 %) or at the lower
+    end of such an arm; of the 437 side channels of three maps 275 do, the rest begin elsewhere, mostly creeks of their own on the
+    river's flat. They and a lake's second outlets come back apart, with the river nearest within a mile. Only a dam's river matters
+    here: its arms go by the river's gauge, and what may be one is not known today; neither ever has a number from creeks near. On an
+    ordinary river an arm keeps its own: by the river's size its score moved by 1 to 2 points that nobody can check (no gauge stands
+    on an arm), and wading warnings went (tools/today_test/gaps/arms24.py)."""
+    import shapely
+    size, km2, k = {}, np.array([p["a"] or 0 for p in feats]), np.cos(np.radians(np.median([p["y"] for p in feats]))) * 111320
+    for i, p in enumerate(feats):
+        for kind, a in enumerate(ARM):
+            m = a.search(str(p.get("dq") or ""))
+            if m:
+                size[i] = (kind, float(m.group(1).replace(",", "")) * 2.589988)
+    ends, arm, other, river = {i: np.array([lines[i][0][:2], lines[i][-1][:2]]) * [k, 110950] for i in size}, {}, {}, {}
+    for i, (kind, s) in size.items():
+        j = [int(q) for q in np.flatnonzero(np.abs(km2 / s - 1) <= 0.03) if int(q) not in size]
+        d = [shapely.LineString(np.array([c[:2] for c in lines[q]]) * [k, 110950]).distance(shapely.Point(ends[i][0])) for q in j]
+        if d and min(d) <= 1609:
+            river[i] = j[int(np.argmin(d))]
+            if kind == 0 and min(d) <= 100:
+                arm[i] = river[i]
+    more = True
+    while more:
+        more = {i: next(arm[q] for q in arm if np.hypot(*(ends[q][1] - ends[i][0])) <= 10) for i in size if size[i][0] == 0 and i not in arm
+                and any(np.hypot(*(ends[q][1] - ends[i][0])) <= 10 for q in arm)}
+        arm.update(more)
+    return arm, {i: j for i, j in river.items() if i not in arm}
+
+
+def river_gauges(path, about, sid, held, own, G, arm={}):
     """below a dam, on a stretch without a gauge of its own: the live gauge on the same river (the flow file's g, m), for the
     warning, the card's flow row and the sum (the overview, 2026-12-29: a gauge on the river is a measurement, not an estimate):
     [[the gauge, the reaches' numbers as in big_water(), one digit of base 36 for each: the miles of river to it, 1: it warns only]].
@@ -267,6 +302,12 @@ def river_gauges(path, about, sid, held, own, G):
     for i in np.flatnonzero(np.asarray(held, bool) & z.m.notna().values & (z.m <= 35).fillna(False).values):
         if z.g.iat[i] in live and int(i) not in own:
             by.setdefault(z.g.iat[i], []).append((int(i), z.m.iat[i]))
+    of = {i: (g, m) for g, q in by.items() for i, m in q}                 # a side arm of such a river goes by the river's gauge
+    for i, j in arm.items():
+        g, m = (own[j], 0) if j in own and own[j] in live else of.get(j, (None, 0))
+        if held[i] and g and i not in own and i not in of:
+            by.setdefault(g, []).append((i, m))
+    by = {g: sorted(q) for g, q in by.items()}
     warn = set((json.load(open(about)).get("river") or {}).get("warn", [])) if os.path.exists(about) else set()
     print(f"below dams, a live gauge on the same river: {sum(map(len, by.values())):,} reaches, {len(by)} gauges")
     return [[g, ",".join(b36(i - j) for (i, _), j in zip(q, [0] + [i for i, _ in q])), "".join(b36(m) for _, m in q), int(g in warn)] for g, q in sorted(by.items())]
@@ -453,6 +494,7 @@ def write(map_out, shared, temp_file, out=None):
     glist = {str(g[0]): g for g in (D.get("lbl") or {}).get("gauge_list") or []}
     feats = [f["properties"] for f in D["streams"]["features"] + ((D.get("streams_lake") or {}).get("features") or [])]
     n0 = len(D["streams"]["features"])
+    arm, other = river_arms(feats, [f["geometry"]["coordinates"] for f in D["streams"]["features"] + ((D.get("streams_lake") or {}).get("features") or [])])
     del D
     if not cal:
         return None
@@ -506,6 +548,9 @@ def write(map_out, shared, temp_file, out=None):
         cp[i] = min(max((num(t[3]) or 0) / 100, 0), 1)
         fl[i] = 1 * ("b" in t[8:]) + 2 * tw + 4 * (i in dam or tw)
         hz[i] = [code[ch] for ch in cz[:len(az)]]
+    for i, j in [*arm.items(), *other.items()]:         # a dammed river's arms, and what may be one: never a number from creeks near
+        fl[i] |= fl[j] & 4
+    print(f"side arms that take their river's water: {len(arm)}, {sum(bool(fl[j] & 4) for j in arm.values())} of them a dammed river's; other arms and outlets with a dammed river near: {sum(bool(fl[j] & 4) for j in other.values())}")
     # the sun on the water at DECL (troutcal.sun_day's share of the day, all reaches of a tenth of a degree at once)
     la10 = np.floor(y * 10 + 0.5) / 10
     e5 = np.zeros((n, len(DECL)))
@@ -539,7 +584,8 @@ def write(map_out, shared, temp_file, out=None):
         data["heat"] = TF["heat"]
     data.update(flows(*flow_files(temp_file), sid, n0))
     data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
-                rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G) if sid is not None else [])
+                rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G, arm) if sid is not None else [])
+    data["arm"] = [i for i, j in sorted(arm.items()) if fl[j] & 4]
     data["lo"] = small_lines(feats, n0, cal, (fl & 4) > 0)
     more = springs(*spring_files(temp_file), feats, map_out, G, sid)
     if more:

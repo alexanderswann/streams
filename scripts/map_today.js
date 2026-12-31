@@ -50,6 +50,7 @@
          own: new Map(Object.entries(D.own).map(([i, s]) => [+i, s])), g: D.g.map(([s, y, x, a, reg, yr, q]) => ({s, y, x, a, reg, yr, q})),
          w: D.w.map(([s, y, x, reg, u]) => ({s, y, x, reg, u}))};
     X.gi = new Map(X.g.map((g, i) => [g.s, i]));
+    X.arm = new Set(D.arm || []);        // the side arms of dammed rivers: the river's gauge stands beside them (todaylive.river_arms)
     X.rv = new Map(); (D.rv || []).forEach(([s, q, m, w]) => { let v = 0; q.split(",").forEach((d, n) => X.rv.set(v += parseInt(d, 36), [s, parseInt(m[n], 36), w || 0])); });
     if (D.sp) {                      // what we hold on springs (todaylive.springs)
       const c = one(D.cv);
@@ -742,7 +743,7 @@
     const est = R.unk ? (V && V.warn ? `<span class="cdm">That gauge only warns: on this ${water(p)} two gauges can read far apart on the same day.</span>` : "") : R.src === "near" ? (gone ? `<span class="cdm">The gauge on this creek ${gone}.</span> ` : "") + flowFrom(R) : R.src === "here" ? `<span class="cdm">${esc(g ? gaugeName(g.s) : "")}, ${asof ? "daily mean" : clock(R.mine.t)}</span>`
       : R.src === "river" ? `<span class="cdm">${esc(gaugeName(V.s))}, ${asof ? "daily mean" : clock(V.R.mine.t)}. ${high ? "" : "Today's score goes by it."}</span>`
       : `<span class="cdm">${V && V.warn ? "That gauge only warns: on this " + water(p) + " two gauges can read far apart on the same day. " : ""}${high ? "" : "Scored as if usual for the date."}</span>`;
-    rows.push(["Flow", `<div>${R.src === "here" ? onCreek(p, g) : R.src === "river" ? chip("river", `Measured on this ${water(p)}, ${away(V.mi)}`) : chip(R.src === "near" ? "near" : "none")}</div>${flowWords(R, p)}<div>${est}</div>`]);
+    rows.push(["Flow", `<div>${R.src === "here" ? onCreek(p, g) : R.src === "river" ? chip("river", `Measured on ${X.arm.has(R.i) ? "the river beside it" : "this " + water(p)}, ${away(V.mi)}`) : chip(R.src === "near" ? "near" : "none")}</div>${flowWords(R, p)}<div>${est}</div>`]);
     const wq = X.w.find(q => q.s === R.site), wc = R.tsrc === "here" ? onCreek(p, wq) : R.tw && R.tsrc === "usual" ? chip("usual", "Estimated: held cool by the dam") : chip(R.tsrc, R.tsrc !== "near" ? "" : R.from === "own" ? "Estimated from this creek's past readings" : "Estimated from other thermometers");
     const wn = waterFrom(R) || (R.tsrc === "here" ? `<span class="cdm">Yesterday's high there, moved by the air's change.</span>` : R.tsrc === "near" || R.tsrc === "air" ? `<span class="cdm">About ${(X.D.off || [3, 4])[R.sq < 1 ? 1 : 0]} °F off on average.</span>` : "");
     rows.push(["Water", `<div>${wc}</div>${R.tw && R.tsrc === "usual" ? `About <b>${degf(R.T)}</b>.` : waterWords(R)}${wn ? `<div>${wn}</div>` : ""}`]);
