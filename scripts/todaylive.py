@@ -241,7 +241,7 @@ def flows(path, about, sid, n0):
     if len(clay):
         print(f"  no figure on {len(clay):,} on clay land, not measured themselves")
     return dict(dict(cl=",".join(np.base_repr(int(v - w), 36).lower() for v, w in zip(clay, [0, *clay]))) if len(clay) else {}, ql="".join(E2(v) for v in lev), qf=least, qs="".join(E(v) for v in z.s.fillna(0)), qk="".join(E(v) for v in z.k.fillna(0)),
-                fl=dict(shapes=j["shapes"], range=j["range"], sq_mi=j["sq_mi"], **{k: j[k] for k in ("alone", "untested") if j.get(k)}))
+                fl=dict(shapes=j["shapes"], range=j["range"], sq_mi=j["sq_mi"], **{k: j[k] for k in ("alone", "untested", "wade") if j.get(k)}), **({"qc": "".join(E(v) for v in z.c.fillna(0))} if "c" in z and j.get("wade") else {}))
 
 
 def side_arms(path, sid):
@@ -725,7 +725,10 @@ def write(map_out, shared, temp_file, out=None):
 # ---- the numbers of the sum (map_today.js rate()). Where each comes from: tools/today_test/README.md
 PAR = dict(
     gp=[60.0, 6.0, 0.08, 4.0],   # the blend of nearby gauges: miles, decades of drainage, noise, mean (hide-one test)
-    reach=60, old=36, again=30,  # miles to the third gauge at most; a reading's age, hours; minutes between updates
+    reach=60, old=36, again=30,  # miles to the third gauge at most; the oldest reading kept, hours; minutes between updates
+    oldq=12,                     # ... the hours a creek's flow counts. On days the creeks rise by a quarter or more a reading 12 hours old is 11 marks
+                                 # off in Virginia and 14 in Vermont, one 36 hours old 26 and 25, the gauges near 10 and 13; of the high water
+                                 # a 36 hours old one misses 43 and 62 in 100, the gauges near 7 (103 gauges; tools/today_test/gaps/oldread.py)
     olddam=6,                    # ... its age below a dam: Gathright went from 200 to 2,657 cfs within a day (2026-12-29). In 42 builds
                                  # none of 26 such gauges' 130 readings was over 2 hours behind (tools/today_test/gaps/late.py)
     # flow. low: its ratio to the creek's own usual for the date -> 0..1. The user's rule (below its usual really bad,
