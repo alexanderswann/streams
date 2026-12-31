@@ -379,6 +379,8 @@ publish() {      # 5.-6. check the site in $DOCS and push it (the Mac)
   done
   say "   served after $(( $(date +%s) - t0 )) s; page-load check on the test site:"
   $PY $S/pagecheck.py ${pages/#/$URL} | sed 's/^/   /'
+  # (every check above has the live services' answers from stored.py: this one look asks them for real)
+  $PY $S/live_look.py ${URL}${${=MAPS}[1]}/stream_map.html $H/live-look.json 2>&1 | sed 's/^/   /'
   say ""
   say "TEST SITE: $URL"
   $PY - $st $URL <<'EOF'

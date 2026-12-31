@@ -4,10 +4,14 @@ For each page and size: uncaught exceptions, console.error / console.assert call
 own error log: 404s, blocked requests) of the page's own site. Failed loads of other hosts (basemap tiles, USGS live
 flows) are listed apart and don't fail it: they are the network's, not the page's. Only map tiles of another host that
 fail in a second load too do. Exit 1 when a page has an error.
+The live services (USGS's gauges, the weather) are never asked: stored.py answers in the browser, and a request it has no answer for is an error.
 Chrome is driven over --remote-debugging-pipe (DevTools protocol, JSON messages ending in NUL on fds 3 and 4), so no
 package is needed; WebGL through SwiftShader. Each run has a fresh profile: nothing of the user's Chrome is read."""
-import json, os, re, shutil, subprocess, sys, tempfile, time
+import base64, glob, json, os, re, shutil, subprocess, sys, tempfile, time
 from urllib.parse import urlparse
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stored  # noqa: E402
 
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 SIZES = [tuple(int(v) for v in s.split("x")) for s in os.environ.get("SIZES", "375x812 1440x860").split()]
@@ -38,8 +42,32 @@ def judge(load, again=20):
     return ok, errs, other
 
 
+def tidy(where=None, day=86400):
+    """Remove the profiles that runs which were killed left behind (five in a day, 1 GB): this check's own, a day old or more, and open in no
+    browser (Chrome's lock names its process). Returns what it removed."""
+    gone = []
+    for d in glob.glob(os.path.join(where or tempfile.gettempdir(), "pagecheck????????")):
+        lock = os.path.join(d, "SingletonLock")
+        if os.path.islink(d) or not os.path.isdir(d) or os.stat(d).st_uid != os.getuid():
+            continue
+        if time.time() - max(os.lstat(p).st_mtime for p in [d, *glob.glob(d + "/*"), *([lock] if os.path.islink(lock) else [])]) < day:
+            continue
+        try:
+            os.kill(int(os.readlink(lock).rsplit("-", 1)[1]), 0)         # (still running: it is somebody's)
+        except (ProcessLookupError, FileNotFoundError, ValueError, IndexError):
+            shutil.rmtree(d, ignore_errors=True)
+            gone.append(d)
+        except OSError:
+            pass
+    return gone
+
+
 class Chrome:
-    def __init__(self):
+    """live: the live services are asked for real (live_look.py alone); else stored.py answers them. given, unknown: the addresses it had an
+    answer for, and those it had none for"""
+    def __init__(self, live=False):
+        self.live, self.given, self.unknown, self.away = live, [], [], set()
+        tidy()
         self.prof = tempfile.mkdtemp(prefix="pagecheck")
         to_c, self.w = os.pipe()           # we write commands, Chrome reads fd 3
         self.r, from_c = os.pipe()         # Chrome writes fd 4, we read
@@ -48,13 +76,33 @@ class Chrome:
             os.dup2(to_c, 3); os.dup2(from_c, 4)
         self.p = subprocess.Popen([CHROME, "--headless=new", "--remote-debugging-pipe", "--use-angle=swiftshader",
                                    "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
-                                   f"--user-data-dir={self.prof}", "about:blank"],
+                                   f"--user-data-dir={self.prof}", *([] if live else [stored.ARG]), "about:blank"],
                                   preexec_fn=fds, pass_fds=tuple({3, 4, to_c, from_c}), stdout=subprocess.DEVNULL,
                                   stderr=subprocess.DEVNULL)
         os.close(to_c); os.close(from_c)
         self.n, self.buf, self.events = 0, b"", []
 
+    def quiet(self, session):
+        """This tab's requests to the live services come to paused(), not to the network."""
+        if not self.live:
+            self.call("Fetch.enable", {"patterns": [{"urlPattern": p} for p in stored.PATTERNS]}, session)
+
+    def paused(self, e):
+        """Answer a held request: from what is stored, as a dead line where the tab's connection is off, and not at all where nothing is stored."""
+        s, p = e.get("sessionId"), e["params"]
+        url, held = p["request"]["url"], {"requestId": p["requestId"]}
+        if s in self.away:
+            return self.send("Fetch.failRequest", {**held, "errorReason": "InternetDisconnected"}, s)
+        got = stored.answer(url)
+        (self.unknown if got is None else self.given).append(url)
+        if got is None:
+            return self.send("Fetch.failRequest", {**held, "errorReason": "BlockedByClient"}, s)
+        return self.send("Fetch.fulfillRequest", {**held, "responseCode": 200, "responseHeaders": [{"name": k, "value": v} for k, v in stored.HEAD.items()],
+                                                  "body": base64.b64encode(json.dumps(got).encode()).decode()}, s)
+
     def send(self, method, params=None, session=None):
+        if method == "Network.emulateNetworkConditions":        # (an answer from here would reach a tab whose connection is off)
+            (self.away.add if params["offline"] else self.away.discard)(session)
         self.n += 1
         m = {"id": self.n, "method": method, "params": params or {}}
         if session:
@@ -79,6 +127,8 @@ class Chrome:
                 m = json.loads(raw)
                 if "id" in m:
                     out[m["id"]] = m.get("result", m.get("error"))
+                elif m.get("method") == "Fetch.requestPaused":
+                    self.paused(m)
                 else:
                     self.events.append(m)
         return out
@@ -106,11 +156,12 @@ def check(c, url, w, h):
     s = c.call("Target.attachToTarget", {"targetId": t, "flatten": True})["sessionId"]
     for m in ("Runtime.enable", "Log.enable", "Page.enable", "Network.enable"):
         c.call(m, session=s)
+    c.quiet(s)
     c.call("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 2 if w < 768 else 1,
                                                  "mobile": w < 768}, session=s)
     if w < 768:
         c.call("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5}, session=s)
-    c.events = []
+    c.events, c.unknown = [], []
     c.call("Page.navigate", {"url": url}, session=s)
     end, loaded = time.time() + 120, None
     while time.time() < end and loaded is None:
@@ -118,7 +169,7 @@ def check(c, url, w, h):
         loaded = next((e for e in c.events if e.get("sessionId") == s and e["method"] == "Page.loadEventFired"), None)
     c.read(WAIT)
     own = urlparse(url).netloc
-    errs, other, lost = [], [], set()
+    errs, other, lost = [f"asks a live service, and stored.py has no answer for it: {u[:200]}" for u in c.unknown], [], set()
     reqs = {}
     for e in c.events:
         if e.get("sessionId") != s:
@@ -166,6 +217,7 @@ def main():
                     print(f"        {x}")
                 for x in other[:3]:
                     print(f"        (other host) {x}")
+        print(f"live services: asked 0 times; {len(c.given)} request(s) answered from what is stored")
     finally:
         c.close()
     sys.exit(1 if bad else 0)

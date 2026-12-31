@@ -54,6 +54,7 @@ class Page(pagecheck.Chrome):
         self.s = self.call("Target.attachToTarget", {"targetId": t, "flatten": True})["sessionId"]
         for m in ("Runtime.enable", "Page.enable", "Network.enable"):
             self.do(m)
+        self.quiet(self.s)
         self.do("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 1, "mobile": w < 768})
 
     def do(self, method, params=None):
@@ -391,6 +392,8 @@ def main():
                 if two:
                     beside(c, say)
             finally:
+                print(f"      live services: asked 0 times; {len(c.given)} request(s) answered from what is stored")
+                say("every request to a live service had a stored answer" + "".join(f": not {u[:160]}" for u in c.unknown[:2]), not c.unknown)
                 c.close()
     finally:
         srv.kill()
