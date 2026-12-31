@@ -305,8 +305,10 @@ def nothing_there(r, maps, places, names, outl):
     if not maps:
         return ""
     p = places.get(r.get("id"))
-    if p:
+    if p and not (set(on_maps(p["on"])) & set(maps) and all(on_maps(p["on"]).get(m) == "box" for m in set(maps) & set(on_maps(p["on"])))):
         return f"0 on {', '.join(sorted(maps))} ({p['by']})" if not p["on"] and set(maps) <= set(p["none"].split()) else ""
+    # (counted in the box round the map only: central Vermont's reaches over Lake Champlain into New York, where it draws nothing. The
+    # row's own words, a count on the map itself, then say more; 2026-12-30)
     for rx in ZERO:
         m = rx.search(r.get("evidence", ""))
         if m and set(maps) <= set(re.split(r"[ ,]+", m[1].strip())):

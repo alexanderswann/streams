@@ -34,7 +34,7 @@ def names(fn, node):
 written = [(f.name, ast.literal_eval(k["state"]), n) for f in tree.body if isinstance(f, ast.FunctionDef) for c in ast.walk(f)
            if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "dict" and (k := {x.arg: x.value for x in c.keywords}).keys() >= {"state", "source", "water", "where"}
            and "geometry" not in k and isinstance(k["state"], ast.Constant) for n in names(f.name, k["source"])]
-written += [(f"_WEST[{s}]", s, x[1]) for w in (T._WEST, T._WEST_MORE) for s, v in w.items() for x in v]
+written += [(f"_WEST[{s}]", s, x[1]) for w in (T._WEST, T._WEST_MORE, T._WARM_PLANS) for s, v in w.items() for x in v]
 assert len(written) > 90, len(written)
 bad = sorted({w for w in written if w[1] in MAPS and L.rule(w[1], w[2])[1] == L.UNKNOWN})
 assert not bad, f"stocking lists kept with no rule that reads or explains them (stocklists.RULES): {bad}"

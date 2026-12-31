@@ -48,6 +48,8 @@ NAMED_M = 1500        # a survey or stocking site farther than its kind's ANCHOR
 ANCHOR_M = {"iNaturalist": 150, "iNaturalist (GBIF)": 150, "GBIF record": 150,   # how near a record's point must lie
             "GBIF record (coarse)": 1200}             # to its reach (a point rounded to 0.01 degree, MARIS's: 0.75 mi)
 NEAR_ONLY = {"GBIF record (coarse)"}    # records whose place says the water only roughly: reported nearby, never here
+ON_CREEK = "agency survey, place on the creek not given"        # (troutdata.ON_CREEK) its points stand for the creek, no place of the survey's:
+CREEK_M = 5000          # reported nearby on the creek's reaches this near one (troutdata.CATCH_NEAR_M), never here, never miles up or down
 SQUARE = "GBIF record (square)"         # a record that stands for the 0.01-degree square around its point (gbiffish.CUT_OFF)
 SQUARE_KM2 = 2.0        # (0.8 sq mi) a nameless line smaller than this is no creek of its own in a square
 # Whose a square is (square_creek). Measured on the agencies' exactly placed stream surveys of ten maps, their coordinates cut
@@ -253,6 +255,8 @@ def describe(e, square=None):
     "MARIS (state agency surveys) 2004, Dead Run, within about half a mile", or those it may be on, "..., on Dead Run
     or Ott Fork, within about half a mile"."""
     lab = getattr(e, "label", None)
+    if e.kind == ON_CREEK and isinstance(lab, str) and lab:         # "IDFG survey 2025, somewhere on this creek"
+        return re.sub(r":.*$", "", lab) + ", somewhere on this creek"
     if str(e.kind).startswith("GBIF record") and isinstance(lab, str) and lab:     # its dataset and year
         lab = re.sub(r"^iNaturalist\D*?(\d{4})\b[^:]*", r"iNaturalist sighting \1", lab)
         water = f", {e.water}" if isinstance(getattr(e, "water", None), str) and e.water else ""
@@ -284,7 +288,7 @@ def tiers(reaches, records, dams=None, falls=None, net=None):
       here   "brook 2018, brown 2024, snc 2019": the species (and kinds) recorded on the reach, latest year each
       near   "N:12:d4,R:40:u2,N:7:n1": a species' code (troutspecies.CODE), the record it comes from (an index into the
              list returned), "u"/"d" and the miles along the water to that record's reach; the nearest record per
-             species. "o" for a species `here` too, whose only record there is on this creek within about half a mile
+             species. "n": nearby, how far unsaid (a survey of the creek that gives no place on it: ON_CREEK). "o" for a species `here` too, whose only record there is on this creek within about half a mile
              (a SQUARE one whose square holds one creek): the words that go with it
     and the list of records' descriptions (describe)."""
     import troutspecies
@@ -294,8 +298,12 @@ def tiers(reaches, records, dams=None, falls=None, net=None):
     sq = _in_squares(rec, reaches, down)
     rec["anchor"] = anchors(rec, reaches, down, sq)
     here, near, desc, walks, on = {}, {}, [], {}, {}
+    # a survey that names its creek and no place on it: last, where no record with a place tells of the species, the newest one's
+    far = [(i, e) for i, e in enumerate(rec.itertuples()) if e.kind == ON_CREEK and pd.notna(e.anchor) and e.spp]
+    name_ = reaches["name"].fillna("").map(_key).to_numpy() if far else None
+    row = {sid: n for n, sid in enumerate(reaches.sid)} if far else {}
     for i, e in enumerate(rec.itertuples()):
-        if e.anchor is None or not (e.spp or e.kinds):
+        if e.anchor is None or not (e.spp or e.kinds) or e.kind == ON_CREEK:
             continue
         y = int(e.year) if pd.notna(e.year) else 0
         creek = sq[i][0] if i in sq else []
@@ -325,6 +333,20 @@ def tiers(reaches, records, dams=None, falls=None, net=None):
                 for x in e.spp:
                     if (x in HEADWATER_SPP) == hw and (x not in n or km < n[x][1]):
                         n[x] = (j, km, way)
+    told = {}
+    for i, e in sorted(far, key=lambda x: -(x[1].year if pd.notna(x[1].year) else 0)):
+        its = {e.anchor}
+        if name_[row[e.anchor]]:
+            q = reaches.sindex.query(e.geometry, predicate="dwithin", distance=CREEK_M)
+            its |= {reaches.sid.iat[n] for n in q if name_[n] == name_[row[e.anchor]]}
+        w = describe(e)
+        if w not in told:
+            told[w] = len(desc)
+            desc.append(w)
+        for sid in its:
+            n = near.setdefault(sid, {})
+            for x in e.spp:
+                n.setdefault(x, (told[w], 0.0, "nearby"))
     for k, v in on.items():             # on the creek, to about half a mile: here too, where no record names the reach itself
         for x, (y, j) in v.items():
             if x in here.get(k, {}):

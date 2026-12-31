@@ -15,3 +15,7 @@ receiving fingerling trout (https://dwr.virginia.gov/wp-content/uploads/media/Vi
 2026-12-29). The plan has no table of waters: its page 9 is a map of points, and its other fingerling waters are on a map alone.
 DWR's reaches layer names more of them in its notes ("Fingerlings stocked once a year in spring"). Read by troutdata._va: a
 special regulation alone does not say a reach is stocked.
+
+warmwater_stocking_2023.csv: Virginia DWR's 2023 Warmwater Stocking Summary (dwr.virginia.gov/wp-content/uploads/media/2023-Warmwater-Stocking-Summary.pdf),
+a scan with no text in it, read by eye on 2026-12-30: 260 stockings, none of them trout. Check: its walleye add up to the total it prints (2,075,274).
+Left out: fish given to a university and surplus fish. A date printed as a range or cut off at the edge is its last day.

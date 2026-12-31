@@ -153,7 +153,7 @@ def surveyed(s, fe):
     """Per reach of s (sid, name; metric) what the stored fish records of its creek within 3 miles say (fe: 11_context.py's
     fish_evidence, every species of every agency's survey, in s's CRS), a dict or None: found (a survey with trout: the latest), fed (with
     stocked trout alone), none (one that took every fish and had no trout, within a mile), other (records that name other fish), each
-    (year, who, miles), and list (who: records of trout that give no year). trout_survey has only the surveys that are trout records: until
+    (year, who, miles), list (who: records of trout that give no year), and creek (_on_creek: a survey that says which creek and not where). trout_survey has only the surveys that are trout records: until
     2026-12-29 Virginia DWR's were none, and 6,438 stretches of the Lexington map said "no fish survey of this creek near here"
     beside them (Mossy Creek: brown trout in 1994, 2014 and 2025). Which kinds are surveys: troutdata.why_no_find(), the maps' own list;
     a sighting, a museum's fish, a map of fish waters and a report that names no place are none. A lake's are the lake's."""
@@ -162,6 +162,7 @@ def surveyed(s, fe):
     if fe is None or not len(fe) or not len(s):
         return out
     fe = fe[fe.geometry.notna() & ~fe.geometry.is_empty & ~fe.water.map(troutdata.lake_name).astype(bool)]
+    _on_creek(s, fe[fe.kind.eq(troutdata.ON_CREEK) & fe.species.map(lambda x: troutdata.names_trout(x) and not troutdata._catch(x)[1]).astype(bool)], out)
     no = {k: troutdata.why_no_find(k) for k in fe.kind.unique()}
     catch = {k for k in no if surveyfiles.record_is(re.sub(r" survey record$", "", k).replace(" ", "_"))["is"] == "catch"}
     sp = fe.species.fillna("").astype(str).str.replace(r"\s*\([^)]*(?:\)|$)", "", regex=True)
@@ -190,6 +191,20 @@ def surveyed(s, fe):
     return out
 
 
+def _on_creek(s, fe, out):
+    """Into out (surveyed's): the latest survey with trout that names the reach's creek and no place on it (troutdata.ON_CREEK; fe: those
+    records, points along the creek): creek (year, who)."""
+    import finds
+    if not len(fe):
+        return
+    r, e, _ = finds.near_creek(s, fe)
+    who = fe.label.str.replace(r" survey \d{4}.*$", "", regex=True).to_numpy(object)
+    year = pd.to_numeric(fe.year, errors="coerce").to_numpy(float)
+    for i, k in zip(r, e):
+        if np.isfinite(year[k]) and year[k] > ((out[i] or {}).get("creek") or (0,))[0]:
+            out[i] = {**(out[i] or {}), "creek": (int(year[k]), who[k])}
+
+
 def _at(near):
     """" (VA DWR, 1.2 miles away)": who made a survey and where; near: its (year, who, miles)."""
     off = "on this stretch" if near[2] < .06 else f"{near[2]:.1f} mi away"
@@ -210,10 +225,16 @@ def fish(r):
         found, at = near["found"][0], _at(near["found"])
     if near.get("none") and near["none"][0] > (none or 0):
         none, at_none = near["none"][0], _at(near["none"])
+    # (a later survey of the creek that gives no place on it is told beside them, and never in their stead)
+    later = near.get("creek") if near.get("creek", (0,))[0] > max(found or 0, none or 0) else None
+    too = f"; one of {later[0]} found them on this creek, the place not given ({later[1]})" if later else ""
     if found and found >= (none or 0):
-        return CREEK, f"a survey found trout in {found}{at}", f"measured, found {found}"
+        return CREEK, f"a survey found trout in {found}{at}{too}", f"measured, found {later[0] if later else found}"
     if none:
-        return CREEK, f"a survey found no trout in {none}{at_none}" + (f", an earlier one found them in {found}{at}" if found else ""), f"measured, none found {none}"
+        return (CREEK, f"a survey found no trout in {none}{at_none}" + (f", an earlier one found them in {found}{at}" if found else "")
+                + too.replace("found them", "found trout"), f"measured, none found {none}")
+    if later:
+        return CREEK, f"a survey found trout on this creek in {later[0]}, the place not given ({later[1]})", f"measured, found {later[0]}"
     fed = {int(y): "" for y in FED.findall(_text(r, "trout_ev"))}
     if near.get("fed") and near["fed"][0] > max(fed, default=0):
         fed = {near["fed"][0]: _at(near["fed"])}
