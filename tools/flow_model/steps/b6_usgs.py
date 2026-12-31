@@ -15,6 +15,10 @@ if not HELD:      # MACH (Zenodo 18686475, CC BY 4.0): USGS's daily means 1980 t
 for f in sorted(glob.glob("/Users/mac/Fishing/data/raw/*/_shared/flow/short_daily.csv.gz")):
     q=pd.read_csv(f,dtype={"site_no":str}); q=q[q.site_no.isin(want)]; q["date"]=pd.to_datetime(q.date,errors="coerce"); q["cfs"]=pd.to_numeric(q.cfs,errors="coerce")
     for s,v in q.dropna(subset=["date","cfs"]).groupby("site_no"): add(s,v,"short")
+DAY=set(np.load("/Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/day.npz")["site"].astype(str))      # records we hold whole but whose days that table lacks (gauges a name had kept out: b1)
+for f in sorted(glob.glob("/Users/mac/Fishing/data/raw/*/_shared/flow/daily_*.csv")):
+    s=os.path.basename(f)[6:-4]
+    if s in g.index and s not in DAY and s not in S: add(s,pd.read_csv(f,parse_dates=["date"]),"held")
 np.savez_compressed("out/new_half.npz",site=np.array(S,"U15"),half=np.array(H),month=np.array(M),Y0=Y0,src=np.array(O)); np.savez_compressed("out/new_days.npz",site=np.array(S,"U15"),q=np.array(D).T,day0=str(d0))
 o=np.load("/Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/day.npz"); q=np.full((ND,o["q"].shape[1]),np.nan,"f4"); q[:len(o["q"])]=o["q"]; n=np.array(D).T; new=np.array([s not in set(o["site"]) for s in S]); np.savez("out/days.npz",site=np.r_[o["site"].astype("U20"),np.array(S,"U20")[new]],q=np.c_[q,n[:,new]] if new.any() else q,last=np.r_[[np.flatnonzero(np.isfinite(q[:,i])).max(initial=-1) for i in range(q.shape[1])],[np.flatnonzero(np.isfinite(n[:,i])).max(initial=-1) for i in np.flatnonzero(new)]])
 print(pd.Series(O).value_counts().to_dict(),"| natural by the table",sum(s in g.index for s in S),"| days since 2010 of",len(o["site"])+int(new.sum()),"gauges; still without a daily record",len(want-set(S)))

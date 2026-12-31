@@ -1,0 +1,5 @@
+import numpy as np
+P=np.load("prod/places.npz"); O=np.load("out/v6/places.npz"); print("places",len(O["site"]),"->",len(P["site"]),"full year",np.isfinite(O["t24"]).all(1).sum(),"->",np.isfinite(P["t24"]).all(1).sum(),"live",O["live"].sum(),"->",P["live"].sum(),"closed",O["closed"].sum(),"->",P["closed"].sum())
+for s in ("13016305","13023000","13029500","13030000","13030500","13032000","13046995","02014500"):
+    i=np.flatnonzero((P["site"]==s)&P["gauge"]); i=i[0] if len(i) else None; print(s,None if i is None else (str(P["name"][i])[:40],"full",bool(np.isfinite(P["t24"][i]).all()),"live",bool(P["live"][i]),"closed",bool(P["closed"][i]),"map",str(P["map"][i])))
+ix={s:i for i,s in enumerate(P["site"])}; k=[(ix[s],i) for i,s in enumerate(O["site"]) if s in ix]; a,b=np.array(k).T; e=abs(P["t24"][a]-O["t24"][b]); print("common places whose usual flow moved more than 5 %:",int((np.nanmax(np.where(np.isfinite(e),e,0),1)>.05).sum()),"of",len(a),"| closed marks changed",int((P["closed"][a]!=O["closed"][b]).sum()))

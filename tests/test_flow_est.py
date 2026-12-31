@@ -109,6 +109,15 @@ def test_not_known_is_none(tmp_path):
     assert f.at("m:s1", "2026-08-14", {})["usual"] > 0
 
 
+def test_one_open_gauge_is_enough_for_the_share(tmp_path):
+    f = made(tmp_path)
+    one = dict(list(LIVE.items())[:1])
+    v = f.at("m:s1", "2026-01-14", {k: 40.0 for k in one})
+    assert v["share"] > 1 and v["share_low"] < v["share"] < v["share_high"] and "1 live gauge," in v["why"]
+    w = f.at("m:s1", "2026-01-14", {k: 40.0 for k in LIVE})
+    assert v["high"] / v["low"] >= w["high"] / w["low"]
+
+
 def test_the_cards_low_stands():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "flow_model"))
     import train

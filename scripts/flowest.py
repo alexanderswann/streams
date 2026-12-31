@@ -5,7 +5,7 @@
     -> {"cfs": 3.1, "low": 1.9, "high": 5.2, "how": "estimated", "why": "...", "figure": True,
         "usual": 4.0, "share": 0.78, "share_low": 0.55, "share_high": 1.12, "rise": None}
 share: today's flow over the creek's own usual for the date, much surer than the cfs (its usual need not be known); None where
-nobody can tell: below a dam, or no live gauges near. rise: what the share was multiplied by since yesterday (`before`).
+nobody can tell: below a dam, or no live gauge within 60 miles. rise: what the share was multiplied by since yesterday (`before`).
 
 The usual flow of the stretch for the date (learned from the country's gauges: tools/flow_model) x the news of the live
 gauges around: how far each stands from its own usual, blended by distance, by drainage and by how alike the two basins are
@@ -20,7 +20,7 @@ No package beyond numpy and pandas."""
 import base64, datetime as dt, gzip, io, json, os
 import numpy as np, pandas as pd
 
-WHY = dict(d="below a dam that holds back the river", v="below a diversion", s="a side arm of a bigger river", l="a lake")
+WHY = dict(d="below a dam that holds back the river", c="on clay, where the usual flow isn't known", v="below a diversion", s="a side arm of a bigger river", l="a lake")
 
 
 def place(day):
@@ -68,7 +68,7 @@ class Flow:
             p, x = self.j["like"], place(day)
             k = [i for i, s in enumerate(self.site) if live.get(s) is not None and np.isfinite(live[s]) and live[s] >= 0]
             r = np.array([np.log(max(live[self.site[i]], .01)) - between(self.usual_g[i], x) for i in k])
-            w = np.linalg.solve(self.like(self.g[k], self.g[k]) + p["mean"] + p["noise"] * np.eye(len(k)), r) if len(k) >= 3 else None
+            w = np.linalg.solve(self.like(self.g[k], self.g[k]) + p["mean"] + p["noise"] * np.eye(len(k)), r) if len(k) else None
             self._held = {key: (np.array(k, int), r, w)}
         return self._held[key]
 
@@ -92,15 +92,17 @@ class Flow:
             return dict(none, cfs=v, low=v, high=v, how="measured", why=f"USGS gauge {self.site[i]} on this stretch", figure=True, usual=u, share=q, share_low=q, share_high=q)
         if z is None:
             return dict(none, how="none", why="not a stretch of this map")
-        if z.x == 1 or not np.isfinite(z.l):
+        if z.x == 1 or not np.isfinite(z.l):       # clay too: its share held on 67 of 100 days only at Vermont's gauges (steps/t28)
             return dict(none, how="none", why=WHY.get(z.get("w"), "no estimate here"))
         x = place(day)
         usual = z.l / 100 + between(np.array(self.j["shapes"][int(z.s)], float), x) / 100
         k, r, w = self.news(day, live)
         me = np.array([[z.y, z.o, z.a / 100, z.t / 10, z.p / 100, z.get("v", 0)]], float)
         near = np.sort(miles(me[0, 0], me[0, 1], self.g[k, 0], self.g[k, 1])) if len(k) else np.array([])
-        told = w is not None and near[2] <= self.j["like"]["reach"]
-        n = float(((self.like(me, self.g[k]) + self.j["like"]["mean"]) @ w)[0]) if told else 0.
+        reach = self.j["like"]["reach"]
+        told = len(near) >= 3 and near[2] <= reach
+        few = not told and len(near) > 0 and near[0] <= reach      # one or two (ice): enough for the share, with the widest range (steps/t26, t27)
+        n = float(((self.like(me, self.g[k]) + self.j["like"]["mean"]) @ w)[0]) if told or few else 0.
         sq = np.exp(z.a / 100) / 2.589988
         size = int(np.searchsorted(self.j["sq_mi"], sq, "right"))
         season = 1 if 12 <= int(np.floor(x + .5)) % 24 < 20 else 0
@@ -112,10 +114,10 @@ class Flow:
         t = self.j.get("test") or {}             # the creeks under 15 sq mi stand their own test
         good = lambda q: (q or {}).get("gauges", 0) >= 8 and ((q or {}).get("within50") or 0) >= 60
         figure = bool(good(t) and (sq >= 15 or good(t.get("small"))))
-        why = f"from {len(k)} live gauges, the nearest {near[0]:.0f} mi" if told else "the usual flow for the date: no live gauges near"
+        why = f"from {len(k)} live gauge{'s' * (len(k) > 1)}, the nearest {near[0]:.0f} mi" if told or few else "the usual flow for the date: no live gauges near"
         part, t = dict(usual=float(np.exp(usual))), self.j.get("share")
-        if told and t:
-            a, b = t["range"][int(np.searchsorted(t["sq_mi"], sq, "right"))][season][0 if n < t["water"][0] else 2 if n > t["water"][1] else 1][int(np.searchsorted(t["third"], near[2], "right"))]
+        if (told or few) and t:
+            a, b = t["range"][int(np.searchsorted(t["sq_mi"], sq, "right"))][season][0 if n < t["water"][0] else 2 if n > t["water"][1] else 1][int(np.searchsorted(t["third"], near[2], "right")) if told else -1]
             q = float(np.exp(n))
             part.update(share=q, share_low=q * a, share_high=q * b)
         return {**none, **dict(cfs=v, low=lo, high=hi, how="estimated", why=why, figure=figure), **part}

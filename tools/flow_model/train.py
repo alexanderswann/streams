@@ -83,7 +83,16 @@ def shapes(Q):
     return mid, at, c
 
 
-def gauges(P, s, area, box, out):
+def below(file, area, s):
+    """the stretches somebody else knows to lie below a dam (columns map, lat, lon, sq_mi, and what: "page: below ..."), found by
+    place and size: a list made on another build numbers them otherwise"""
+    d = pd.read_csv(file)
+    d = d[(d["map"] == area) & d.what.astype(str).str.startswith("page: below")]
+    at = S.standing(s, s.line.values, d.lat.values, d.lon.values, d.sq_mi.values.clip(.05) * 2.59, np.full(len(d), ""))
+    return s.sid.isin(set(at) - {""}).values
+
+
+def gauges(P, s, area, box, out, dam):
     """the gauges that still report within 150 miles, with what the news is weighed by and their own usual flow"""
     w_, s_, e_, n_ = box
     near = np.hypot(*(P.xy - FL.plane(np.clip(P.lat, s_, n_), np.clip(P.lon, w_, e_))).T) <= FL.REACH
@@ -94,12 +103,13 @@ def gauges(P, s, area, box, out):
     mine = pd.Series(np.arange(len(s)), index=s.sid)
     on = {i: mine[P.sid[i]] for i in k if P.map[i] == area and P.sid[i] in mine.index}
     number = {r: n + 1 for n, r in enumerate(sorted({P.river[i] for i in k}))}
-    river = S.rivers(s.down.values, s.km2.values, list(on.values()), [number[P.river[i]] for i in on])
+    k = np.array([i for i in k if i not in on or not dam[on[i]]], int)      # a gauge below a dam tells what the dam lets out
+    river = S.rivers(s.down.values, s.km2.values, [on[i] for i in on if i in set(k)], [number[P.river[i]] for i in on if i in set(k)])
     return river, {str(P.site[i]): [round(float(P.lat[i]), 4), round(float(P.lon[i]), 4), round(float(P.size[i]), 3), round(float(warm[i]), 2), round(float(rain[i]), 3),
                              P.sid[i] if i in on else "", np.round(100 * (P.t24[i] + P.size[i])).astype(int).tolist(), number[P.river[i]]] for i in k}
 
 
-def write(folder, area, s, X, Q, spread, no, G, river, R, test=None, about="tools/flow_model"):
+def write(folder, area, s, X, Q, spread, no, dam, G, river, R, test=None, about="tools/flow_model"):
     mid, at, c = shapes(Q)
     f, old = f"{folder}/{area}_flow.csv.gz.b64", None
     if os.path.exists(f):
@@ -113,6 +123,7 @@ def write(folder, area, s, X, Q, spread, no, G, river, R, test=None, about="tool
         for k in KEEP:
             if k in old:
                 d[k] = old[k].values
+    d["w"] = np.where(dam, "d", d.w.values if "w" in d else None)      # why no figure: d below a dam (s a side arm, c clay: the page's own steps)
     b = base64.b64encode(gzip.compress(d.to_csv(index=False).encode(), 9, mtime=1)).decode()
     os.makedirs(folder, exist_ok=True)
     open(f, "w").write("\n".join(b[i:i + 100] for i in range(0, len(b), 100)) + "\n")
@@ -134,6 +145,7 @@ def main():
     a.add_argument("area"), a.add_argument("--built", required=True), a.add_argument("--out", required=True)
     a.add_argument("--keep", required=True), a.add_argument("--prism", required=True), a.add_argument("--range", default=f"{HERE}/range.json")
     a.add_argument("--before", default="", help="a folder with the map's table before this model: where the hidden rivers show the new usual flow worse (tests.json: usual = half, before), it counts half or stands (none: the new one all the same)")
+    a.add_argument("--below", default="", help="a list of stretches below dams (map, lat, lon, sq_mi, what) to mark beside the map's own")
     a.add_argument("--cards", action="store_true", help="set on the low flow the map's cards show (until the map is built with this model's)")
     a.add_argument("--places", default=f"{HERE}/places.npz"), a.add_argument("--hide", default="")
     o, t0 = a.parse_args(), time.time()
@@ -169,13 +181,20 @@ def main():
         print(f"the usual flow the map had before counts {share:.0%} on {int(k.sum()):,} stretches")
     if o.cards:
         print(f"set on the cards' low flow: {on_cards(Q, s.low_cfs.values.astype(float), fixed):,} stretches")
-    river, G = gauges(P, s, o.area, box, out)
-    R = json.load(open(o.range))
+    dam = no.copy()
     f = f"{o.out}/{o.area}_flow.csv.gz.b64"
     if os.path.exists(f):                    # where the page's own steps say why a stretch has no figure, that stands
         old = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f).read())))).drop_duplicates("sid").set_index("sid").reindex(s.sid)
-        no = (old.x == 1).values if "x" in old else no
-    d = write(o.out, o.area, s, X, Q, spread, no, G, river, R, test)
+        if "x" in old:
+            no = (old.x == 1).values
+            dam = no & (old.w == "d").values if "w" in old else no
+    if o.below:
+        more = below(o.below, o.area, s)
+        print(f"below a dam by the list given: {int((more & ~no).sum())} stretches more")
+        no, dam = no | more, dam | more
+    river, G = gauges(P, s, o.area, box, out, dam)
+    R = json.load(open(o.range))
+    d = write(o.out, o.area, s, X, Q, spread, no, dam, G, river, R, test)
     np.savez_compressed(f"{o.keep}/filled_{o.area}.npz", sid=s.sid.values.astype(str), Q=Q.astype("f4"), spread=spread, fixed=fixed, km2=s.km2.values)
     print(f"{len(G)} live gauges; no figure on {int(d.x.sum()):,} stretches; {os.path.getsize(f) / 1e6:.2f} MB ({time.time() - t0:.0f} s)")
 
