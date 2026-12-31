@@ -118,6 +118,11 @@ assert not len(new) and "does not stock" in lst.why[0], lst
 vt = dict(state="VT", source="Vermont's stocking search", water="Long Brook", where="", place="Easttown", date=f"{Y}-05-01", species="BKT", number="100")
 new, lst, st = run([], [vt])
 assert abs(lst.geometry[0].length - 10.2 * KM) < 500 and new.geometry.within(box(59 * KM, 0, 71 * KM, 40 * KM)).all(), lst
+# (Vermont's search gives a stocking as planned and as released: the fish are those released, a plan's only where nothing was)
+_vs = lambda w, n, how, d=f"{Y}-05-01": dict(vt, water=w, number=n, status=how, date=d)
+_n = __import__("stocklists").rows(pd.DataFrame([_vs("Long Brook", "865", "actual"), _vs("Long Brook", "900", "planned"), _vs("Long Brook", "900", "planned", f"{Y}-06-08"), _vs("Wolf Creek", "400", "planned")]),
+                                   pd.DataFrame(), TODAY)[0].groupby("water").number.sum()
+assert _n.to_dict() == {"Long Brook": 865, "Wolf Creek": 400}, _n
 # a stated stretch no map draws, in a whole county: not the whole creek
 new, lst, st = run([dict(state="VA", source="Virginia DWR's pre-announced trout stockings", water="Canada Creek", where="Canada Creek – Upper Gorge (Union Co.)", year=Y, date=f"{Y}-03-01", species="trout")])
 assert not len(new) and "stretch" in lst.why[0], lst
