@@ -50,6 +50,11 @@ assert set(where(rows(("Line River", "CA", "Oak", 2003), ("Line River", "NV", ""
 assert where(rows(("Mill Creek", "CA", "", 2003)))[1]["Mill Creek", "", 2003].startswith("the name is 2")
 # the place itself lies in the row's county, on a creek that runs through two
 assert where(rows(("Long Creek", "CA", "Pine", 2003), ("Long Creek", "CA", "Oak", 2003)))[0] == {("Long Creek", "Pine", 2003): 6000, ("Long Creek", "Oak", 2003): 14500}
+# a creek's place is never in a lake it runs through, however long its line is there (the Smith River's stood in Philpott Lake, 0.8 mi from any drawn creek)
+T._NAMES[T._wname("Smith River")] = gpd.GeoDataFrame(dict(gnis_name="Smith River", kind="line"), index=range(2), geometry=[line(1000, 2000, 4000), line(2000, 9000, 4000)], crs=T.CRS)
+T._NAMED_LAKES = gpd.GeoDataFrame(geometry=[line(2000, 9000, 4000).buffer(300)], crs=T.CRS)
+assert where(rows(("Smith River", "CA", "Pine", 2003)))[0] == {("Smith River", "Pine", 2003): 1350}
+T._NAMED_LAKES = gpd.GeoDataFrame(geometry=[], crs=T.CRS)
 
 # a county the census file no longer has (Connecticut's, planning regions there since 2022) is its towns, by the USGS names file
 with tempfile.TemporaryDirectory() as d:
@@ -96,7 +101,7 @@ t = pd.DataFrame([base | dict(water="Bear Creek", county=c, year=y) for c, y in 
 t = t.assign(**{c: pd.to_numeric(t[c].replace("", None), errors="coerce") for c in fishdocs.NUMBERS})
 fishdocs.read = lambda: t
 def got():
-    f = pd.concat([x[x.kind.eq("report table (placed by water name)")] for x in T._fish] or [pd.DataFrame(dict(kind=[]))])
+    f = pd.concat([x[x.kind.isin(["report table (placed by water name)", "CDFW survey"])] for x in T._fish] or [pd.DataFrame(dict(kind=[]))])
     return {(w, y): round(p.x - X) for w, y, p in zip(f.water, f.year, f.geometry)} if len(f) else {}
 T._fish.clear()
 off = []

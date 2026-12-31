@@ -11,14 +11,15 @@ lines(bounds): the listed units in a box: geometry (EPSG:4326), state, unit (the
 (what it is listed for, joined with ","), group (the unit is several creeks: see GROUP).
 
 Codes: temp, do (low oxygen), acid (pH too low), high (pH too high), ph (a pH out of its limits, not said which way), a
-metal's own name or metals, silt. Mercury is left out: it is listed for eating the fish, from the air, nearly everywhere.
+metal's own name or metals, silt, life (the insects or fish found are poorer than the state's standard and the cause isn't known: Virginia's
+and West Virginia's benthic listings, 2,039 lines on lexington_va; 2026-12-30). Mercury is left out: it is listed for eating the fish, from the air, nearly everywhere.
 """
 import json, re
 import numpy as np, pandas as pd, geopandas as gpd
 
 EPA = "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/ATTAINS_Assessment/FeatureServer/1"
 EPA_CAUSES = {"temperature": "temp", "oxygen_depletion": "do", "ph_acidity_caustic_conditions": "ph",
-              "metals_other_than_mercury": "metals", "sediment": "silt"}
+              "metals_other_than_mercury": "metals", "sediment": "silt", "cause_unknown_impaired_biota": "life"}
 METALS = ("aluminum", "arsenic", "cadmium", "chromium", "copper", "iron", "lead", "manganese", "nickel", "selenium",
           "silver", "zinc")
 _OR = "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/IR_2026_SF/FeatureServer"
@@ -87,6 +88,8 @@ def codes(cause, source=""):
             out.add("metals")
         if re.search(r"silt|sedimentation|\bsediments?\b", t):
             out.add("silt")
+    if re.search(r"impaired biota|\bbenth(?:ic|os)\b|macroinvertebrate|\bbiological\b|\bbioassessment|\bfish community\b", t):
+        out.add("life")
     return out
 
 
@@ -125,9 +128,9 @@ def _page(url, where, fields, bounds=None, geometry=True, order="OBJECTID", size
         off += len(got)
 
 
-def _read(name, fetch, what):
+def _read(name, fetch, what, also=()):
     import netfetch
-    return netfetch.fresh_copy(name, 30) or netfetch.last_good(name, fetch, what)
+    return netfetch.fresh_copy(name, 30) or netfetch.last_good(name, fetch, what, also=also)
 
 
 def epa(bounds, but=()):
@@ -135,9 +138,10 @@ def epa(bounds, but=()):
     import netfetch
     skip = f" AND state NOT IN ({','.join(repr(s) for s in sorted(but))})" if but else ""
     fields = ["state", "assessmentunitidentifier", "assessmentunitname", *EPA_CAUSES]
-    feats = _read(f"attains-causes-{netfetch.key(*[round(b, 4) for b in bounds], *sorted(but))}",
+    old = f"attains-causes-{netfetch.key(*[round(b, 4) for b in bounds], *sorted(but))}"          # (a copy of fewer causes serves only where EPA doesn't answer)
+    feats = _read(f"attains-causes-{netfetch.key(*[round(b, 4) for b in bounds], *sorted(but), *EPA_CAUSES)}",
                   lambda: _page(EPA, "(" + " OR ".join(f"{c}='Cause'" for c in EPA_CAUSES) + ")" + skip, fields, bounds),
-                  "ATTAINS impaired waters")
+                  "ATTAINS impaired waters", also=(old,))
     return [dict(state=p["state"], unit=str(p["assessmentunitidentifier"]), name=str(p["assessmentunitname"] or ""), group=None,
                  codes={k for c, k in EPA_CAUSES.items() if p.get(c) == "Cause"}, geometry=f["geometry"])
             for f in feats for p in [f["properties"]] if f.get("geometry")]

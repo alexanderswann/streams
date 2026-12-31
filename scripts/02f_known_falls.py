@@ -359,11 +359,13 @@ _nh_all = agencyfalls2.nhd_rows({h for R in REGIONS.values() for h in R["hu4"]},
 pd.DataFrame([r_ for r_ in _nh_all if r_["src"] == "NHD rapids"]).drop(columns=["alt", "note", "url", "precise", "rank", "nrank"], errors="ignore").to_csv(f"{SHARED}/nhd_hr_rapids.csv", index=False)
 _nh = [r_ for r_ in _nh_all if r_["src"] != "NHD rapids" or r_["name"]]
 _g, _gn = agencyfalls2.ga_rows((W, S, E, N), _ag_states, kind_from_name, cached, SHARED)
-_ag2_n.update({"WWD": len(_w), "USGS falls V2.0": len(_u), "GA waterfalls list": len(_g), "NHD HR rapids and falls lines": len(_nh)})
-for r_ in _ag2 + _w + _u + _g + _nh:
+_b, _bn = agencyfalls2.wv_rows((W, S, E, N), _ag_states, kind_from_name, cached, SHARED, others=[r_ for r_ in rows + _ag2 + _w + _u + _nh if r_["name"]])
+_r, _rn = agencyfalls2.rapids_rows((W, S, E, N), cached, SHARED)
+_ag2_n.update({"RiverBrain": len(_r), "WV waterfalls book": len(_b), "WWD": len(_w), "USGS falls V2.0": len(_u), "GA waterfalls list": len(_g), "NHD HR rapids and falls lines": len(_nh)})
+for r_ in _ag2 + _w + _u + _g + _b + _r + _nh:
     add(**r_)
     SRC_LABEL.setdefault(r_["src"], agencyfalls2.SRC_LABELS[r_["src"]])
-print(f"more inventories: {_ag2_n}; " + "; ".join(_ag2_notes + _wn + _un + _gn))
+print(f"more inventories: {_ag2_n}; " + "; ".join(_ag2_notes + _wn + _un + _gn + _bn + _rn))
 
 os.makedirs(GNIS_DIR, exist_ok=True)
 def gnis_file(name, url):

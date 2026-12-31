@@ -153,7 +153,12 @@ _read = attach_barriers(chemistry.attach(channels.attach(soils.attach(bedrock.at
 # (the depth in the score goes by the low flow the cards show, handflow.py's; cardflow.py's figures below dams come later)
 import handflow
 _read["low_cfs"] = pd.to_numeric(_read.dry_cfs, errors="coerce") if "dry_cfs" in _read else np.nan
-_read["low_cfs"] = pd.to_numeric(handflow.on_cards(_read, f"{SHARED}/flow").low_cfs, errors="coerce")
+# (with the yearly mean, as the cards' own call below has it: without it a creek fed from beyond its watershed taught the others, and on
+# Jackson the score read the model's plain flow on 3,170 mi where the cards show it corrected, 2026-12-30)
+import streamspecs
+_read["low_cfs"] = pd.to_numeric(handflow.on_cards(_read.assign(q_ann_cfs=streamspecs.mean_flow(
+    _read["comid"].to_numpy() if "comid" in _read else np.full(len(_read), np.nan), _read.area_full_km2.fillna(_read.area_km2).to_numpy(float),
+    streamspecs.nhdplus_flows(f"{SHARED}/flow"))), f"{SHARED}/flow").low_cfs, errors="coerce")
 s_ll = score(_read, left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
 # what was read at a reach may not be lost under a column of the score's own (scoring.attach(): the fishing closures were)
 _lost = written_over(_read, s_ll)

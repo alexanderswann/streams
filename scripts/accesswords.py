@@ -7,6 +7,8 @@ its own work, 06_map.py reads the file (accesssites.py) and joins it to the poin
            words. A code is decoded there (Washington's "CT", Oregon forestry's 1): an ArcGIS service answers GeoJSON with codes, not words
   pages    PAGES: an agency's page of closures with a table, read on each build (North Carolina's boating and fishing areas). It outranks the
            agency's own layer, which went on saying OPEN for all of them
+  parks    the National Park Service's alerts (closuresources.closed_places()): the trailheads, launches and lots an alert says are closed, for the
+           points of that name in the park whichever list they are from (two of Shenandoah's stood open through a closure, 2026-12-30)
   table    data/access_rules.csv: the pages in prose, read by hand, a row a place, in the columns of data/falls_rules.csv: kind, words, source,
            url, read, and ask_days after which audit/scripts/falls_rules.py lists it to be asked again. `until`: the day it ends by itself
 
@@ -148,7 +150,8 @@ def shut_words(text):
 
 def usfs_site(r):
     st, why = (r.get("seasonal_operational_status") or "").upper(), WHY.get((r.get("op_status_reason") or "").strip().upper())
-    out = words(own="agency", fee=fee_words(r.get("fee_charged"), r.get("fee_description")), season=season(r.get("season_description")) or season(r.get("open_season")) or season(r.get("operational_hours")),
+    camp = "CAMP" in (r.get("site_type") or "").upper()          # (its fee is for the night)
+    out = words(own="agency", fee=None if camp else fee_words(r.get("fee_charged"), r.get("fee_description")), season=season(r.get("season_description")) or season(r.get("open_season")) or season(r.get("operational_hours")),
                 hours=hours(r.get("operational_hours")))
     if re.search(r"(?i)no longer exists|should be deleted", r.get("operational_hours") or ""):
         return {**out, "k": "in", "t": "No longer there: the Forest Service's own list says so."}
@@ -288,7 +291,7 @@ def layer(src, states, url, name, fn, fields="*", where="1=1"):
 EDW = "https://apps.fs.usda.gov/arcx/rest/services/EDW"
 layer("USFS", "US", f"{EDW}/EDW_RecInfraRecreationSites_02/MapServer/0", ("public_site_name", "site_name"), usfs_site,
       "site_name,public_site_name,site_type,seasonal_operational_status,op_status_reason,open_season,season_description,operational_hours,fee_charged,fee_description,restrictions",
-      "development_status='EXISTING' AND site_type IN ('TRAILHEAD','FISHING SITE','BOATING SITE')")
+      "development_status='EXISTING' AND site_type IN ('TRAILHEAD','FISHING SITE','BOATING SITE','CAMPGROUND','GROUP CAMPGROUND','CAMPING AREA','HORSE CAMP','PICNIC SITE','GROUP PICNIC SITE','DAY USE AREA','SWIMMING SITE')")
 layer("USFS", "US", f"{EDW}/EDW_RecreationOpportunities_01/MapServer/0", ("recareaname",), usfs_page, "recareaname,recareaurl,openstatus,open_season_start,open_season_end,operational_hours,feedescription",
       "markeractivity IN ('Trailhead','Boating - Motorized','Boating - Non-Motorized','Lake and Pond Fishing','River and Stream Fishing')")
 layer("Oregon State Marine Board", "OR", "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Boating_Access_Sites_OA/FeatureServer/0", ("name",), osmb,
@@ -485,6 +488,11 @@ def save(path, states, bb):
             netfetch.note(f"access words: {url} not read ({netfetch.reason(e)})")
             continue
         closed += [dict(src=src, name=n, county=c, w={**w, "u": url, "d": day}) for n, c, w in ncwrc_page(rows)]
+    try:          # the parks' alerts: a trailhead, a launch, a lot named there as closed, whoever's list has the point (accesssites.join(): inside the park)
+        import closuresources
+        closed += [dict(src="NPS", park=x["park"], name=x["name"], county=None, w=words(k="in", t=x["t"], u=x["u"], d=today, z=x["z"])) for x in closuresources.closed_places(bb, datetime.datetime.now())]
+    except Exception as e:
+        netfetch.note(f"access words: the parks' alerts not read ({netfetch.reason(e)})")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".tmp", "w", encoding="utf-8") as f:
         json.dump(dict(read=today, sites=sites, closed=closed), f, ensure_ascii=False, separators=(",", ":"))

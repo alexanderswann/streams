@@ -1,0 +1,28 @@
+name,basin,west,south,east,north,season,limits
+Lemon Fair River,3,,,,,all year,whole river
+Otter Creek,3,,,,43.663,none,above the Proctor wastewater outfall it is cold water
+Otter Creek,3,,43.663,,44.044,all year,Proctor wastewater outfall to Beldens Dam
+Otter Creek,3,,44.071,,,all year,Huntington Falls Dam to Lake Champlain
+Dead Creek,3,,,,44.165,all year,"all waters west of Route 22A and south of Vergennes"
+East Creek,2,,,-73.300,,all year,"all waters west of Route 22A"
+Poultney River,2,-73.45,43.55,-73.28,43.64,all year,Carvers Falls to Lake Champlain
+Bartlett Brook,5,-73.25,44.38,-73.17,44.45,all year,South Burlington
+Englesby Brook,5,,,,,all year,Burlington
+Engelsby Brook,5,,,,,all year,Burlington (as the maps spell it)
+Holmes Creek,5,,,,,all year,Charlotte
+Indian Brook,5,,,-73.166,,all year,Routes 2 and 7 to Lake Champlain
+Jewett Brook,5,,44.80,,,all year,St. Albans Town
+Kimball Brook,5,,,,,all year,Ferrisburgh
+La Platte River,5,-73.235,44.325,-73.105,44.372,June to September,Patrick Brook in Hinesburg to the Spear Street extension bridge in Charlotte
+Malletts Creek,5,,,-73.165,,all year,Routes 2 and 7 to Lake Champlain
+McCabe's Brook,5,,,,,all year,Shelburne
+Munroe Brook,5,,,,,all year,Shelburne
+Pond Brook,5,-73.22,44.52,-73.10,44.60,all year,Colchester
+Potash Brook,5,-73.25,44.42,-73.13,44.47,all year,South Burlington
+Rugg Brook,5,-73.20,44.70,-73.05,44.82,all year,Georgia
+Stevens Brook,5,-73.20,44.78,-73.05,44.87,all year,St. Albans
+Trout Brook,5,-73.21,44.60,-73.05,44.68,all year,Milton
+Rock River,5,,44.95,,,all year,Canadian boundary to Lake Champlain
+Missisquoi River,6,-73.13,44.88,-72.81,44.95,all year,Enosburg Falls wastewater outfall to the Swanton Dam
+Lamoille River,7,,,-73.170,,June to September,Peterson Dam in Milton to Lake Champlain
+Winooski River,8,,,-73.115,,June to September,Green Mountain Power No. 19 (Essex and Williston) to Lake Champlain

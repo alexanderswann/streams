@@ -793,7 +793,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if ("i" in q) return {t: `Trout seen here${q.i ? " in " + q.i : ""}; no survey yet`};
     // a species record that isn't in the trout records, else the nearest record along the same water
     if (own) return {t: `${up(join(own[0]))} recorded here in ${own[1]}; ${less || "no survey yet"}`};
-    if (near) return {t: `${less ? up(less) : "No survey here yet"}; ${join(near[0])} found ${near[1]} mi ${near[2] === "u" ? "upstream" : "downstream"}`};
+    if (near) return {t: `${less ? up(less) : "No survey here yet"}; ${join(near[0])} found ${near[1]} mi ${near[2] === "u" ? "downstream" : "upstream"}`};
     return {t: less ? up(less) : "No survey here yet (many creeks have none)"};
   }
   // the walk in to public water, where some of it leaves the land on record as open (creekfacts.py wi, off trails and roads; "": nothing to say)
@@ -925,7 +925,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     behind.far.push(...pp.querySelectorAll(":scope > .shut.way"));
     const warn = ["Heat", "Fire", "Notes"].map(l => rowOf(tbl, l)).filter(Boolean);
     // of the water's quality (chemistry.py card()) what is wrong with it; the reading alone is no warning: it's in "Water"
-    const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x));
+    const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x) && !/: poor stream life$/.test(x));          // (poor in insects and nothing else: said in "Water", no warning about trout)
     // each where it is asked: the heat by the season, the fire and the water by the trout, whose land and what kind by "Can I fish it?"
     const tell = (k, xs) => { if (xs.length) behind[k].push(make("div", "sh-warn", xs.map(x => `<div>${esc(x)}</div>`).join(""))); };
     const channel = x => /fish score ×/.test(x), quiet = xs => xs.filter(x => !HURT.test(x));

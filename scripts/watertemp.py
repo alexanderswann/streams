@@ -1648,7 +1648,7 @@ def _own_test(d, read, own, wn):
 def measured_on(s, km2):
     """The thermometer standing on each reach of s (a GeoDataFrame; km2: the reaches' drainage), one row a reach: c (C, for
     the summers the map means) and MEASURED's other columns; NaN where none stands. A site stands on the
-    reach nearest to it within OWN_M whose drainage fits its own; of two on one reach, the better known, a newer one first.
+    reach nearest to it within OWN_M whose drainage fits its own (within siteplace.FAR_M where its name and printed drainage say so); of two on one reach, the better known, a newer one first.
     With SUMMERS off, LOGGERS': c in a normal summer, and `read`, as it was measured, for the card's words."""
     import shapely
     cols = ["c", "rel", "use", "n", "summers", "y0", "y1", "by", "logger", "mark", "logger_km", "logger_by", "logger_miss", "logger_rel"] + ([] if ON else ["read"])
@@ -1663,7 +1663,8 @@ def measured_on(s, km2):
     m = m.sort_values(["now_", "use", "rel", "n"], ascending=False)
     g = s.geometry.values
     tree, at = shapely.STRtree(g), gpd.points_from_xy(m.lon, m.lat, crs=4326).to_crs(s.crs)
-    near = OWN_M * 1.5 / (1.0 if s.crs.is_projected else 111000 * np.cos(np.radians(m.lat.max())))
+    import siteplace
+    near = siteplace.FAR_M * 1.5 / (1.0 if s.crs.is_projected else 111000 * np.cos(np.radians(m.lat.max())))
     km2 = np.asarray(km2, float)
     pick, seen = [], set()
     for q, (_, r) in zip(at, m.iterrows()):
@@ -1681,7 +1682,9 @@ def measured_on(s, km2):
             off = abs(np.log(max(km2[j], 0.1) / max(r.da_km2, 0.1))) if np.isfinite(r.da_km2) and np.isfinite(km2[j]) else 0.0
             if name is not None and isinstance(r.water, str) and isinstance(name[j], str) and name[j] and name[j] != r.water:
                 continue
-            if far <= OWN_M and off < OWN_SIZE and (best is None or (round(off, 1), far) < best[0]):
+            # (siteplace.farther(): its creek by name and printed drainage, its map point off the line)
+            sure = off <= np.log(siteplace.SAME) and name is not None and isinstance(r.water, str) and name[j] == r.water and pd.notna(r.get("printed"))
+            if far <= (siteplace.FAR_M if sure else OWN_M) and off < OWN_SIZE and (best is None or (round(off, 1), far) < best[0]):
                 best = (round(off, 1), far), j
         if best and best[1] not in seen:
             seen.add(best[1])

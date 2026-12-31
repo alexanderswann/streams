@@ -481,6 +481,7 @@ RULES = [
     ("WV", r"weekly stocking post", "WVDNR's posts run the week's waters together and are kept cut short: the same stockings are on its daily list since January 2025, " + PLACED + "_wv"),
     ("WV", r"daily stocking list \(per water\)", PLACED + "_wv"),
     ("WV", r"hatcheries", HATCHERY),
+    ("WV", r"warmwater plan", FISH),
     ("WV", r"regulations", TEXT),
     ("TN", r"^City of .*'s trout stocking$", with_line, False),
     ("TN", r"trout stocking schedule|trout stocking report", tn_report, False),

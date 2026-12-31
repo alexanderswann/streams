@@ -54,9 +54,31 @@ def _closed(v):
 
 
 def S(key, state, url, kind, name, fields="*", where="1=1", atype=None, parking=None, water=None, link=None,
-      status=None, note=None, source=None):
+      status=None, note=None, source=None, coded=(), rough=None):
+    """`coded`: fields the layer answers with the codes of its domain; read() puts the domain's words in before the functions see them.
+    `rough`: some of its lots are no lots, but the middle of a park or a place up a trail: 02e_access.py keeps those within so many metres of a road
+    cars may take (rough())."""
     return dict(key=key, state=state, url=url, kind=kind, name=name, fields=fields, where=where, atype=atype,
-                parking=parking, water=water, link=link, status=status, note=note, source=source or key)
+                parking=parking, water=water, link=link, status=status, note=note, source=source or key, coded=coded, rough=rough)
+
+
+def domain(url, field):
+    """{code (a string): its words} of a layer's field, from the layer's own description."""
+    import netfetch
+
+    def ask():
+        r = netfetch.request("GET", url, params=dict(f="json"), headers={"User-Agent": "stream-map-research/0.1 (automated reader; academic)"}, timeout=60)
+        r.raise_for_status()
+        d = {f["name"]: f.get("domain") or {} for f in r.json()["fields"]}
+        return {str(c["code"]): c["name"] for c in d[field]["codedValues"]}
+    return netfetch.last_good(re.sub(r"\W+", "_", f"domain_{url.split('/services/')[-1]}_{field}").lower(), ask, f"the words of {field} ({url.split('/services/')[-1]})")
+
+
+def decoded(v, words):
+    """A code's words ("792.0" as a table with gaps has it is code 792); a value the domain doesn't know is None, never a bare number."""
+    v = _s(v)
+    v = v and re.sub(r"(?<=\d)\.0$", "", v)
+    return words.get(v) or (None if v is None or re.fullmatch(r"[\d.]+", v) else v)
 
 
 NPS_POI = "https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_POIs/FeatureServer/0"
@@ -105,6 +127,17 @@ def _oprd_kind(r):
         "parking" if re.search(r"Day Use|Viewpoint|Wayside", t) else None
 
 
+ON_FOOT = re.compile(r"(?i)\b(?:shelter|lean-?to|lodge|cabin|hut|yurt|lookout|tent (?:area|site|platform)s?|tentsites?|back ?country|hike-?in|walk-?in|boat-?in|wilderness)\b")
+SPOT = re.compile(r"(?i)\bdispersed\b|\d[a-z]?$")
+
+
+def _fs_place(r):
+    """The public name of a Forest Service campground, picnic or day-use site one drives to, or None (a shelter on a trail; one camp spot of
+    many along a road: "Curtis 1", "Pacific Creek Dispersed Camping Area")."""
+    n = _first(r.get("public_site_name"))
+    return None if not n or SPOT.search(n) or ON_FOOT.search(f"{n} {_s(r.get('site_name')) or ''}") else n
+
+
 def _tn_park(r):
     t = _s(r.get("Asset_Type")) or ""
     return "trailhead" if t == "Trailhead" else "access" if re.search(r"Paddl|Boat Ramp|Boat Launch|Fishing", t) else \
@@ -147,9 +180,30 @@ def _wv_atype(r):
             else "fishing pier" if _y(r.get("Pier")) else "walk-in access")
 
 
-def _vt_vrc(r):
-    t = " ".join(_s(r.get(f)) or "" for f in ("Primary_Us", "Secondary", "Tertiary_U"))
-    return "access" if re.search(r"(?i)fishing|swimming|paddl", t) else None
+_VTM = "https://services1.arcgis.com/YiULsZbgRKmBtdZN/arcgis/rest/services/Vermont_Municipal_Recreation_Resources_Database_2025_WFL1/FeatureServer"
+
+
+def _vt_town(name):
+    """What a town's place at the water is, by its name (its layer says "Water Access" of each)."""
+    n = str(name or "").lower()
+    return "fishing pier" if "pier" in n and "boat" not in n else "hand launch" if "canoe" in n else "boat ramp" if re.search(r"\bboat (launch|access|ramp)", n) else "walk-in access"
+
+
+def _vt_lot(r):
+    """Vermont Fish & Wildlife's lots: a Streambank Management Area is riverbank the state bought for anglers, so its lot is an access site; the
+    lots of its Wildlife Management Areas are parking."""
+    return "access" if re.search(r"(?i)\bstreambank\b", _s(r.get("ANRUnit")) or "") else "parking" if _s(r.get("ANRUnit")) else None
+
+
+def _vt_lot_name(r):
+    """"Lamoille River Streambank Management Area", "Dead Creek WMA parking (Stone Bridge)": the unit's name, with the lot's own where that says more."""
+    u, n = _s(r.get("ANRUnit")) or "", _first(r.get("Name")) or ""
+    if re.search(r"(?i)\bstreambank\b", u):
+        return re.sub(r"(?i)\s*\bstreambank\b.*", "", u) + " Streambank Management Area"
+    n = re.sub(r"(?i)\b(?:suggested )?parking(?: lot| area)?\b|\bWMA\b", " ", n).strip(" -")
+    core = re.sub(r"(?i)\b(?:WMA|access)\b", " ", u).strip()
+    n = re.sub(rf"(?i){re.escape(core)}", " ", n).strip(" -")
+    return (u if re.search(r"(?i)\baccess$", u) else f"{u} parking") + (f" ({re.sub(' +', ' ', n)})" if n else "")
 
 
 SOURCES = [
@@ -168,6 +222,16 @@ SOURCES = [
       lambda r: _first(r.get("public_site_name"), r.get("site_name")),
       fields="site_name,public_site_name,seasonal_operational_status,op_status_reason,usda_portal_url",
       where="site_type='TRAILHEAD' AND development_status='EXISTING'",
+      status=lambda r: _closed(r.get("seasonal_operational_status")), note=lambda r: _s(r.get("op_status_reason")),
+      link=lambda r: _s(r.get("usda_portal_url"))),
+    # its campgrounds, picnic grounds and day-use areas: public ground with a road and a place for the car, many of them the only one on a
+    # forest creek (Big Rock and Bishop Knob on the Cranberry; 2026-12-30). Not the huts and trail shelters, reached on foot, nor the
+    # dispersed camp spots it only numbers
+    S("USFS places", "US", f"{EDW}/EDW_RecInfraRecreationSites_02/MapServer/0", lambda r: "parking" if _fs_place(r) else None,
+      lambda r: _fs_place(r), source="USFS", rough=100,
+      fields="site_name,public_site_name,site_type,seasonal_operational_status,op_status_reason,usda_portal_url",
+      where="site_type IN ('CAMPGROUND','GROUP CAMPGROUND','CAMPING AREA','HORSE CAMP','PICNIC SITE','GROUP PICNIC SITE','DAY USE AREA','SWIMMING SITE') "
+            "AND development_status='EXISTING'",
       status=lambda r: _closed(r.get("seasonal_operational_status")), note=lambda r: _s(r.get("op_status_reason")),
       link=lambda r: _s(r.get("usda_portal_url"))),
     S("FLTFI", "US", "https://services3.arcgis.com/9Ij3DUv1U3250Rno/arcgis/rest/services/Current_FLTFI_Parking_Areas/FeatureServer/0",
@@ -342,15 +406,28 @@ SOURCES = [
       "trailhead", lambda r: _first(r.get("Name")) or _s(r.get("Park_Name")), fields="Name,Park_Name,Uses"),
     # ---- Vermont ----
     S("Vermont ANR", "VT", "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFPR_WM_NOCACHE/MapServer/23",
-      "parking", lambda r: _first(r.get("Name"), r.get("ANRUnit")), fields="Name,ANRUnit,Access,Condition",
+      "parking", lambda r: _first(r.get("Name"), r.get("ANRUnit")), fields="Name,ANRUnit,Access,Condition", coded=("ANRUnit",),
       status=lambda r: _s(r.get("Access")).lower() if _s(r.get("Access")) in ("Seasonal", "Winter") else
       ("closed" if _s(r.get("Condition")) == "Impassable" else None)),
     S("Vermont ANR", "VT", "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/53",
       "access", lambda r: _first(r.get("FacilityName")), fields="FacilityName,Town", atype="walk-in access",
       note=lambda r: "Family-friendly fishing site"),
-    S("Vermont River Conservancy", "VT", "https://services6.arcgis.com/euMyfvImpzojNGVz/arcgis/rest/services/VRC_Webmap_Data/FeatureServer/0",
-      _vt_vrc, lambda r: _first(r.get("Project_Na")), fields="Project_Na,River,Primary_Us,Secondary,Tertiary_U,url",
-      atype="walk-in access", water=lambda r: _t(r.get("River")), link=lambda r: _s(r.get("url"))),
+    # (54: the fishing places of Chittenden County's shores and rivers, Burlington's among them; 3: the lots of the wildlife and streambank
+    # management areas. Its Notes hold the staff's remarks: never asked for)
+    S("Vermont F&W", "VT", "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/54",
+      "access", lambda r: _first(r.get("FacilityName")), fields="FacilityName,Town", atype="walk-in access"),
+    S("Vermont F&W", "VT", "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/3",
+      _vt_lot, _vt_lot_name, fields="Name,ANRUnit,Access", coded=("ANRUnit",), atype="walk-in access", parking=True,
+      water=lambda r: re.sub(r"(?i)\s*streambank.*", "", _s(r.get("ANRUnit"))) if _vt_lot(r) == "access" else None,
+      status=lambda r: _s(r.get("Access")).lower() if _s(r.get("Access")) in ("Seasonal", "Winter") else None),
+    # (the Vermont River Conservancy's sites: vrcsites.py, its own list)
+    # the towns' own places by the water and at their trails, listed by the University of Vermont in 2025: of 29 at the water 20 are the agencies'
+    # (half within 119 ft of theirs), 9 nobody else has (Freemans Launch on the White River, Sycamore Park on the New Haven). "Free_Access" No: a
+    # place for a town's residents or members, or with a fee: left out
+    S("Vermont towns", "VT", f"{_VTM}/6", "access", lambda r: _first(r.get("Water_Access_Title")), fields="Water_Access_Title,Town_Name,Free_Access",
+      where="Free_Access='Yes' OR (Municipal='Yes' AND Free_Access IS NULL)", atype=lambda r: _vt_town(r.get("Water_Access_Title"))),
+    S("Vermont towns", "VT", f"{_VTM}/8", "parking", lambda r: _first(r.get("Trailhead_Title")), fields="Trailhead_Title,Town_Name,Free_Access",
+      where="Free_Access='Yes'", rough=200),
     # ---- Washington ----
     S("WA DNR", "WA", "https://gis.dnr.wa.gov/site2/rest/services/Recreation/DNR_Recreation_Sites/MapServer/0",
       _wa_dnr, lambda r: _first(r.get("NAME")), fields="NAME,SITE_TYPE,SITE_STATUS,WEBSITE",
@@ -406,6 +483,17 @@ SOURCES = [
 ]
 
 
+def rough():
+    """{source: metres}: the sources whose lots are kept only that near a road cars may take: Hunger Mountain's "trailhead" lies 1,856 ft up its trail,
+    McKenzie Park's in a field; the picnic area at the Falls of Lana 512 ft above the road, up the trail."""
+    return {s["source"]: float(s["rough"]) for s in SOURCES if s["rough"]}
+
+
+def state_sources():
+    """The sources that are a state's own (not the federal inventories, whose lots are also those of lodges, shops and visitor centers)."""
+    return {s["source"] for s in SOURCES if s["state"] != "US"} - {s["source"] for s in SOURCES if s["state"] == "US"}
+
+
 def read(states, bounds_ll, kinds=("access", "trailhead", "parking")):
     """The points of SOURCES for `states` and the federal ones, in the lon/lat box, EPSG:4326: name, kind, atype,
     water, source, url, parking, status, note."""
@@ -419,6 +507,13 @@ def read(states, bounds_ll, kinds=("access", "trailhead", "parking")):
             continue
         g = g.reset_index(drop=True)
         g["geometry"] = g.geometry.representative_point()
+        for c in s["coded"]:
+            try:
+                w = domain(s["url"], c)
+            except Exception as ex:          # no words: the field is left empty, so that no code stands as a name
+                print(f"  official points: {s['source']}: the words of {c} were not read ({str(ex)[:80]})")
+                w = {}
+            g[c] = [decoded(v, w) for v in g[c]]
         recs = g.drop(columns="geometry").to_dict("records")
         val = lambda f, r, d=None: (f(r) if callable(f) else f) if f is not None else d
         kind = [val(s["kind"], r) for r in recs]

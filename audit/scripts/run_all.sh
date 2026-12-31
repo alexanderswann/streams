@@ -25,7 +25,7 @@ mkdir -p $AUDIT_TABLES
 failed=()
 rm -f $AUDIT_TABLES/run_all_status.json
 for s in provenance_steps streams_vs_nhd area_vs_reference flow_vs_gauges low_vs_mean drawn_jumps popup_checks fish_score_audit falls_lakes_checks \
-         watertemp_vs_sites stocking_recall fish_recall extra_tables completeness parcel_coverage golden_check lidar_currency area_settings report_tables; do
+         watertemp_vs_sites stocking_recall fish_recall park_fish extra_tables completeness parcel_coverage golden_check lidar_currency area_settings report_tables; do
   echo "== $s $(date +%H:%M:%S)"
   if [[ $s == report_tables ]]; then $PY audit/scripts/$s.py $label > /dev/null 2>&1 || { echo "FAILED $s"; failed+=$s; }; continue; fi
   if [[ $s == provenance_steps ]]; then args=(); else args=(${=AUDIT_AREAS}); fi
@@ -74,6 +74,10 @@ grep "NOT JUDGED" $AUDIT_TABLES/roads_say.log
 echo "== label_glyphs $(date +%H:%M:%S)"
 $PY audit/scripts/label_glyphs.py ${=AUDIT_AREAS} > $AUDIT_TABLES/label_glyphs.log 2>&1 || { echo "FAILED label_glyphs (see $AUDIT_TABLES/label_glyphs.log)"; failed+=label_glyphs; }
 grep "NOT JUDGED" $AUDIT_TABLES/label_glyphs.log
+# flow_steps.py: the cards' late-summer flow doesn't jump by more than 2 times from one stretch of a creek to the next with the same drainage and
+# nothing real between: no inflow, dam, diversion or two measurements (Pacific Creek: 52, 161, 52 cfs; 2026-12-30)
+echo "== flow_steps $(date +%H:%M:%S)"
+$PY audit/scripts/flow_steps.py ${=AUDIT_AREAS} > $AUDIT_TABLES/flow_steps.log 2>&1 || { echo "FAILED flow_steps (see $AUDIT_TABLES/flow_steps.log)"; failed+=flow_steps; }
 echo "== native_trout $(date +%H:%M:%S)"
 $PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # closed_fishing.py: the waters a state closes to fishing (data/closed_fishing.geojson), "tracked, not shown yet" per map; no failure until the

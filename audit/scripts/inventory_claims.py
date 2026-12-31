@@ -131,10 +131,10 @@ def built(tree, given):
         if isinstance(n, (ast.Tuple, ast.List, ast.Set)):
             return n.elts
         if isinstance(n, ast.Dict):
-            return n.keys
+            return [k for k in n.keys if k is not None]      # ({**other}: no key)
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "items":
             d = env.get(n.func.value.id) if isinstance(n.func.value, ast.Name) else n.func.value
-            return [ast.Tuple([k, v]) for k, v in zip(d.keys, d.values)] if isinstance(d, ast.Dict) else []
+            return [ast.Tuple([k, v]) for k, v in zip(d.keys, d.values) if k is not None] if isinstance(d, ast.Dict) else []      # ({**other}: no key)
         return []
 
     def bind(target, node, env):
