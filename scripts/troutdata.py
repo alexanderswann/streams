@@ -1868,6 +1868,7 @@ def _on_section(g, names, picked):
 def _va():
     import stocklists
     _west("VA")
+    _warm_plans("VA")
     ev, wa = [], []
     o = _try("va_fwis_fish", VAFWIS, where="TaxaGrp = 'Fish' AND (Obscure = 0 OR Obscure IS NULL)",
              fields="ObsID,COMMON_NAME,ObsDate,Waterbody,DB_Description,Exclude")
@@ -2023,7 +2024,6 @@ def _wv_more():
     """WVDNR's other records: the Gold Rush stocking PDF (waters by stocking week), its weekly 'stocks N waters during week of'
     news posts (WordPress API), the hatcheries layer (33), and the fishing regulations PDF's text (its stocked-stream code table;
     the PDF is AES-encrypted, so it needs the 'cryptography' package: noted and skipped without it)."""
-    _west_more("WV")           # (the warmwater plans: no trout in them)
     gold = _pdf_lines(WV_GOLD, "wv-gold-rush-2026-pdf", "WVDNR's Gold Rush 2026 stocking PDF", 30)
     week = ""
     for l in gold:
@@ -2074,6 +2074,7 @@ def _wv():
     stocking; January 2025 on; the water and its stretch in words, no counts or species): each day's water on the
     stocked section of its name (the one its words tell: _section_of), else, where its brackets name a county, on NHD's
     creek of its name there; a water that is on no section here and has no county is another part of the state's."""
+    _warm_plans("WV")
     _wv_more()          # WVDNR's Gold Rush PDF, weekly posts, hatcheries and regulations text: read by _settle
     wa = []
     # wild trout water (2026-12-03): WVDNR's trout distribution on NHDPlus reaches, the verified and high-likelihood
@@ -5950,12 +5951,7 @@ _WEST_MORE = {
            ("https://services.dwr.virginia.gov/arcgis/rest/services/Public/DGIFHatcheries/FeatureServer", "VDGIF hatcheries (public service)"),
            ("https://servicesdev.dwr.virginia.gov/arcgis/rest/services/Public/DGIF_WMA_Features/FeatureServer", "VA DWR WMA features (hatcheries, piers, lakes)"),
            ("https://services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters/FeatureServer", "VDGIF stocked trout reaches and points (public service)"),
-           ("https://servicesdev.dwr.virginia.gov/arcgis/rest/services/VAFWIS_2025/VAFWIS_Visitor/FeatureServer/1", "VAFWIS visitor service: stocked trout reaches"),
-           *((f"https://dwr.virginia.gov/wp-content/uploads/media/Virginia-{f}.pdf", f"VA DWR warmwater plan: {n}") for f, n in (
-               ("Walleye-Saugeye-Management-Plan-2022-2027", "walleye and saugeye 2022-2027"), ("Muskellunge-Management-Plan-2020-2025", "muskellunge 2020-2025"),
-               ("Channel-Catfish-Management-Plan", "channel catfish"), ("Striped-Bass-Management-Plan-Reservoirs", "striped bass in reservoirs")))],
-    "WV": [("https://wvdnr.gov/wp-content/uploads/2025/06/WVDNR_Esocid-Management-Plan.pdf", "WVDNR warmwater plan: muskellunge and pike"),
-           ("https://wvdnr.gov/wp-content/uploads/2025/06/WVDNR_Walleye-Management-Plan_Updated-2020.pdf", "WVDNR warmwater plan: walleye")],
+           ("https://servicesdev.dwr.virginia.gov/arcgis/rest/services/VAFWIS_2025/VAFWIS_Visitor/FeatureServer/1", "VAFWIS visitor service: stocked trout reaches")],
     "MA": [("https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Planning_Waterbody_Centroids/FeatureServer", "MassWildlife trout stocking planning: waterbody centroids")],
     "MD": [("https://dnr.geodata.md.gov/dnrdata/rest/services/Biota/FisheriesManagementAreas/FeatureServer", "MD DNR fisheries management areas (stocked locations, managed areas)"),
            ("https://dnr.maryland.gov/fisheries/pages/hatcheries/accomplishments.aspx", "MD DNR hatchery accomplishments page")],
@@ -5976,6 +5972,21 @@ _WEST_MORE = {
 }
 for _k, _v in _WEST_MORE.items():
     _WEST.setdefault(_k, []).extend(_v)
+# the states' plans for warmwater fish, no trout in them (2026-12-30): a reader of their own (_warm_plans), so that a plan nobody can fetch
+# takes no trout list with it (a build off the net had lost all of _WEST's Virginia)
+_WARM_PLANS = {
+    "VA": [*((f"https://dwr.virginia.gov/wp-content/uploads/media/Virginia-{f}.pdf", f"VA DWR warmwater plan: {n}") for f, n in (
+               ("Walleye-Saugeye-Management-Plan-2022-2027", "walleye and saugeye 2022-2027"), ("Muskellunge-Management-Plan-2020-2025", "muskellunge 2020-2025"),
+               ("Channel-Catfish-Management-Plan", "channel catfish"), ("Striped-Bass-Management-Plan-Reservoirs", "striped bass in reservoirs")))],
+    "WV": [("https://wvdnr.gov/wp-content/uploads/2025/06/WVDNR_Esocid-Management-Plan.pdf", "WVDNR warmwater plan: muskellunge and pike"),
+           ("https://wvdnr.gov/wp-content/uploads/2025/06/WVDNR_Walleye-Management-Plan_Updated-2020.pdf", "WVDNR warmwater plan: walleye")],
+}
+
+
+@_guarded
+def _warm_plans(state):
+    """The state's plans for warmwater fish (_WARM_PLANS): what they stock and where, kept for the check of the lists."""
+    _west_more(state, _WARM_PLANS)
 
 
 @_guarded
@@ -5985,11 +5996,11 @@ def _west(state):
     _west_events(state)
 
 
-def _west_more(state):
+def _west_more(state, of=_WEST):
     """Run the state's statewide sources of _WEST, each one isolated (a fault is noted and the others go on)."""
-    for n, (url, source) in enumerate(_WEST.get(state, [])):
+    for n, (url, source) in enumerate(of.get(state, [])):
         try:
-            _gen_auto(state, url, source, f"west-{state.lower()}-{n}-" + re.sub(r"\W+", "", url[-40:]).lower())
+            _gen_auto(state, url, source, f"{'west' if of is _WEST else 'warm'}-{state.lower()}-{n}-" + re.sub(r"\W+", "", url[-40:]).lower())
         except netfetch.NetworkDown:
             raise
         except Exception as e:                           # noqa: BLE001

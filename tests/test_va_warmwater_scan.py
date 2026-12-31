@@ -18,4 +18,16 @@ with contextlib.redirect_stdout(io.StringIO()):
 e = pd.DataFrame([x for x in T._events if x["source"] == "Virginia DWR's warmwater stocking summary"])
 assert len(e) == 260 and e.date.str.startswith("2023-").all() and "va-warmwater-2023" not in asked and "va-warmwater-2024" in asked
 assert e[e.water.eq("South River Augusta")][["date", "species", "number"]].values.tolist() == [["2023-06-29", "Smallmouth Bass", 4003]]
+# a plan for warmwater fish that nobody can fetch leaves out itself alone, never the state's trout lists (2026-12-30: off the net it had taken all of _west's)
+import netfetch
+def down(state, url, source, key):
+    if "warmwater plan" in source:
+        raise netfetch.HostDown("dwr.virginia.gov didn't answer")
+    T._plans.append(dict(state=state, source=source))
+T._gen_auto, T._west_events = down, lambda state: None
+for st in ("VA", "WV"):
+    T._plans.clear(), T._missing.clear()
+    with contextlib.redirect_stdout(io.StringIO()):
+        T._west(st), T._warm_plans(st)
+    assert [m["source"] for m in T._missing] == [f"warm_plans_{st.lower()}"] and len(T._plans) == len(T._WEST.get(st, [])), (T._missing, len(T._plans))
 print("test_va_warmwater_scan: ok")
