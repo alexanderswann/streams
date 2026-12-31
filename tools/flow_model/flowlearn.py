@@ -17,7 +17,7 @@ from forest import Alike
 REACH = 150.0                                  # miles around a map: farther ones make Jackson worse (T1, 2026-12-30)
 LATE = np.array([0] * 12 + [.7, .8, 1, 1, 1, 1, .9, .8] + [0] * 4)      # how much of the late-summer level each half-month takes
 SUMMER = slice(12, 20)                         # July to October
-SILL, NEAR, SIZE, WIDE, FAR, NOISE = .05, 15.0, 1.5, .02, 150.0, .06    # the gauges' leftover: ln2, miles, ln drainage
+SILL, NEAR, SIZE, NOISE = .05, 15.0, 1.0, .06    # the gauges' leftover: ln2, miles, ln drainage
 
 
 def plane(lat, lon):
@@ -34,12 +34,15 @@ def far(a, b):
     return np.hypot(a[:, None, 0] - b[None, :, 0], a[:, None, 1] - b[None, :, 1])
 
 
-def leftover(at, size, y, w, to, to_size):
-    """the gauges' leftover carried to their neighbours"""
-    cov = lambda d, s: SILL * np.exp(-d / NEAR - s / SIZE) + WIDE * np.exp(-d / FAR)
+def leftover(at, size, y, w, to, to_size, rock):
+    """the gauges' leftover carried to their neighbours, fading out with the limestone in the creek's basin (rock, 0 to 1): one
+    creek there lives on springs, the next one sinks, and what a gauge leaves over says nothing about its neighbour. On Virginia's
+    limestone, each river hidden, the late-summer low is off by 0.64 so, by 0.69 with the leftover in full (ln, 155 places;
+    steps/m44_lime.py). A leftover only between creeks of like rock was worse than either"""
+    cov = lambda d, s: SILL * np.exp(-d / NEAR - s / SIZE)
     k = cov(far(at, at), abs(size[:, None] - size[None])) + np.diag(NOISE / w)
     v = np.linalg.solve(k, y)
-    return np.concatenate([cov(far(to[a:a + 5000], at), abs(to_size[a:a + 5000, None] - size[None])) @ v for a in range(0, len(to), 5000)])
+    return np.concatenate([cov(far(to[a:a + 5000], at), abs(to_size[a:a + 5000, None] - size[None])) @ v for a in range(0, len(to), 5000)]) * (1 - np.clip(rock, 0, 1))[:, None]
 
 
 def parts(river, rows, k, seed=1):
@@ -67,13 +70,20 @@ class Places:
         s.w = np.where(s.gauge, years, np.clip(s.visits / 8, .15, .8) * np.where(s.old == 1, .7, 1) / np.array([many.get(x, 1) for x in s.river]))
         s.full = s.gauge & np.isfinite(s.t24).all(1)
         s.known = np.isfinite(s.low)
+        s.rock = limestone(s.names, s.x, getattr(s, "carb", None))
         s.month = s.gauge & np.isfinite(s.y12).all(1) & np.isfinite(s.x[:, list(s.names).index("elev")])
+
+
+def limestone(names, x, ours=None):
+    """the share of limestone in the basin, 0 to 1: by EPA's StreamCat or by our own bedrock layer, whichever sees more"""
+    a = np.nan_to_num(np.asarray(x)[:, list(names).index("carbresid")]) / 100
+    return np.clip(a if ours is None else np.maximum(a, np.nan_to_num(ours)), 0, 1)
 
 
 none = lambda a: np.nan_to_num(np.asarray(a, "f4"), nan=-99)
 
 
-def near(P, x, four, lat, lon, km2, out, shares=(.1, .9)):
+def near(P, x, four, lat, lon, km2, out, rock, shares=(.1, .9)):
     """by the places of our maps: ln cfs a km2 at the 24 half-months, and the shares of the like places' late-summer lows"""
     A, B = none(np.c_[P.x, P.four]), none(np.c_[x, four])
     tr = np.flatnonzero(P.known & ~out)
@@ -90,7 +100,7 @@ def near(P, x, four, lat, lon, km2, out, shares=(.1, .9)):
         u, v = pair(tr[~k], A[tr[k]])
         p[k], l[k] = u, v[:, 0]
     t = tr[f]
-    return level(a, b[:, 0]) + leftover(P.xy[t], P.size[t], P.t24[t] - level(p, l)[f], P.w[t], plane(lat, lon), np.log(np.asarray(km2, float))), b[:, 1:]
+    return level(a, b[:, 0]) + leftover(P.xy[t], P.size[t], P.t24[t] - level(p, l)[f], P.w[t], plane(lat, lon), np.log(np.asarray(km2, float)), np.asarray(rock, float)), b[:, 1:]
 
 
 def around(P, x, box, out):
@@ -111,11 +121,12 @@ def blend(a, b):
     return a if b is None else (2 * a + b) / 3
 
 
-def usual(P, x, four, lat, lon, km2, box, out):
+def usual(P, x, four, lat, lon, km2, box, out, rock=None):
     """ln cfs a km2 at the 24 half-months, and the 10 and 90 % shares of the like places' late-summer lows (ln), for any stretches.
     x: the national descriptions (columns P.names), four: height, slope, order, shade; box: w, s, e, n of the map;
-    out: the places not to learn from (True)"""
-    a, q = near(P, x, four, lat, lon, km2, out)
+    out: the places not to learn from (True); rock: the limestone share of the basin, 0 to 1 (else what the descriptions say)"""
+    rock = limestone(P.names, x) if rock is None else rock
+    a, q = near(P, x, four, lat, lon, km2, out, rock)
     return blend(a, around(P, x, box, out)), q
 
 

@@ -39,7 +39,7 @@ def own_gauges(P, s, area, out):
 def fill(P, s, X, four, box, out, area):
     """ln cfs of every stretch at the 24 half-months, how sure (the spread of its like places), and which were measured"""
     km = s.km2.values
-    y, q = FL.usual(P, X, four, s.lat, s.lon, km, box, out)
+    y, q = FL.usual(P, X, four, s.lat, s.lon, km, box, out, FL.limestone(P.names, X, s.carb_ws.values if "carb_ws" in s else None))
     i, j = own_gauges(P, s, area, out)
     fixed = np.zeros(len(s), bool)
     # a place measured by hand brings its late-summer level, the more visits the more of it; a gauge its own year
@@ -185,7 +185,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("area"), a.add_argument("--built", required=True), a.add_argument("--out", required=True)
     a.add_argument("--keep", required=True), a.add_argument("--prism", required=True), a.add_argument("--range", default=f"{HERE}/range.json")
-    a.add_argument("--before", default="", help="a folder with the map's table before this model: where the hidden rivers show the new usual flow worse (tests.json: usual = half, before), it counts half or stands (none: the new one all the same)")
+    a.add_argument("--before", default="", help="a folder with the map's table before this model: where the hidden rivers show the new usual flow worse (tests.json: usual = third, half, before), it counts a third or half or stands (none: the new one all the same)")
     a.add_argument("--below", default="", help="a list of stretches below dams (map, lat, lon, sq_mi, what) to mark beside the map's own")
     a.add_argument("--cards", action="store_true", help="set on the low flow the map's cards show (until the map is built with this model's)")
     a.add_argument("--places", default=f"{HERE}/places.npz"), a.add_argument("--hide", default="")
@@ -212,7 +212,7 @@ def main():
     no = (s.below_dam.notna() & (s.below_dam.astype(str) != "False")).values | s.below_div.notna().values if "below_dam" in s else np.zeros(len(s), bool)
     print(f"filled: {int(fixed.sum())} stretches with a gauge's own year, {int(moved.sum())} lifted by what flows in ({time.time() - t0:.0f} s)")
     test = (json.load(open(f"{HERE}/tests.json")) if os.path.exists(f"{HERE}/tests.json") else {}).get(o.area)
-    share = {"before": 1.0, "half": .5}.get((test or {}).get("usual"), 0)
+    share = {"before": 1.0, "half": .5, "third": 1 / 3}.get((test or {}).get("usual"), 0)
     if share and o.before != "none":
         if not o.before:
             raise SystemExit(f"{o.area}: the hidden rivers show that the usual flow before counts here: give its folder (--before)")

@@ -33,4 +33,4 @@ for k in range(len(SP)+1):
     for z in range(len(SQ)+1):
         still[-1].append([])
         for a in range(2): x=[1.]+[float(k==v) for v in range(1,len(SP)+1)]+[float(z==v) for v in range(1,len(SQ)+1)]+[float(a==1)]; s=np.exp(np.dot(x,b)); e=[round(min(float(np.exp(q[a][0]*s)),.95),2),round(min(max(float(np.exp(q[a][1]*s)),1.05),20),2)]; still[-1][-1].append([e]*3)
-json.dump(dict(share=json.load(open("out/ratio.json")),range=T,still=still,sq_mi=SQ,water=WT,spread=SP,inside=round(float(np.average(D.ins,weights=D.w)),2)),open("prod/range.json","w")); print(SP); print("July-October, usual water:",[[T[k][z][1][1] for z in range(4)] for k in range(len(SP)+1)])
+_was=json.load(open("prod/range.json")); json.dump(dict(wade=_was["wade"],share=json.load(open("out/ratio.json")),range=T,still=still,sq_mi=SQ,water=WT,spread=SP,inside=round(float(np.average(D.ins,weights=D.w)),2)),open("prod/range.json","w")); print(SP); print("July-October, usual water:",[[T[k][z][1][1] for z in range(4)] for k in range(len(SP)+1)])
