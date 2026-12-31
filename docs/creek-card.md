@@ -53,6 +53,7 @@ A row nobody has named here goes to the section "More details".
 | the score's badge | map_shell.js | head |
 | the creek's name | map3d.html | head |
 | its drainage and river | map3d.html | head |
+| what it flows into, where the line above doesn't say it | map_specs.js | head |
 | Ahead of so many creeks | map_score.js | head |
 | the likeliest kinds of trout | map_kinds.js | head |
 | the agency's name of the section | map_facts.js | head |

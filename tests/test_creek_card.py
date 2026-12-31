@@ -64,7 +64,7 @@ P = {"n": "Fern Run", "fs": 81, "ss": 40, "pf": "f2019B,x2021", "la": "h3", "wi"
      "flags": cell("Notes"), "x": -79.5, "y": 38.0, "th": [38.0, -79.5]}
 D = {"tiles": {"classes": {"drive": 1}}, "lbl": {"orders": [{"t": "ORDER holds here.", "k": "care", "s": "Fernland Forestry", "u": "https://example.org/o"}, {"t": "Fern Road, where the way in starts, is open to cars May 1 to Dec 15 only.", "k": "care", "s": "x", "y": ["12-16", "04-30"]}],
                                                "permits": [["A Fern Pass is needed", "Fernland Parks", "https://example.org/p", "2026-12-30"]], "closed_places": [[38.0, -79.5, "Fern Lot", 0, "a"]], "place_rules": [{"t": "Closed: STARTLINE.", "k": "in", "s": "x"}]}}
-body = f"""<div class="maplibregl-popup"><div class="maplibregl-popup-content"><button class="maplibregl-popup-close-button">×</button><div class="pp"><b>Fern Run</b><div class="dw">WHERE</div>@@<table>{tr}</table>
+body = f"""<div class="maplibregl-popup"><div class="maplibregl-popup-content"><button class="maplibregl-popup-close-button">×</button><div class="pp"><b>Fern Run</b><div class="dw">WHERE<div class="nw">INTOLINE</div></div>@@<table>{tr}</table>
 <a href="profiles.html#q=Fern">Open</a></div></div></div><pre id="out"></pre>
 <script>window.PLACES_DAY = "2026-12-30"; var D = {json.dumps(D)}, P = {json.dumps(P)};
 window.streamFilter = {{score: () => "", speciesName: c => ({{B: "brook trout"}})[c] || ""}};
@@ -83,7 +83,7 @@ window.troutToday = {{ready: () => true, on: () => false, card: () => {{ const b
    if (e.closest(".sh-hd")) return "head"; if (e.closest(".sh-acts")) return "button"; if (e.closest(".sh-way")) return "under the buttons"; if (at(e) < four) return "over the answers"; if (e.closest(".td-ask")) return "under the answers"; return "elsewhere"; }};
  const find = w => {{ const o = new Set(), k = document.createTreeWalker(card, NodeFilter.SHOW_TEXT); for (let n; n = k.nextNode();) if (n.data.includes(w)) o.add(place(n)); return [...o]; }};
  const got = {{}}; for (const k of {json.dumps(list(place))}) got[k] = find("MARK " + k + ".");
- const rest = {{}}; for (const w of {json.dumps(["81", "Fern Run", "WHERE", "Ahead of", "HIGHWATER", "Dam 3 mi", "debris-flow", "Trout proven here", "too acid", "fish score ×", "ORDER", "FRTEXT", "Partly public land (about 30%).", "Partly private land", "A Fern Pass is needed", "non-Forest-Service",
+ const rest = {{}}; for (const w of {json.dumps(["81", "Fern Run", "WHERE", "INTOLINE", "Ahead of", "HIGHWATER", "Dam 3 mi", "debris-flow", "Trout proven here", "too acid", "fish score ×", "ORDER", "FRTEXT", "Partly public land (about 30%).", "Partly private land", "A Fern Pass is needed", "non-Forest-Service",
                                               "catch limits", "Usual for Dec 16", "FLYLINE", "hike 14 min", "ROADS", "marked private", "Fern Road", "Check the walk in: off", "How is it today?", "Share", "Profile", "Similar", "Route", "Directions", "STARTLINE"])}) rest[w] = find(w);
  const rows = [...card.querySelectorAll(".sq")].map(d => [d.querySelector(".sq-q").textContent, d.querySelector(".sq-d").className, d.querySelector(".sq-a").textContent, d.open]);
  BOX.dispatchEvent(new CustomEvent("water-high", {{detail: true}}));
@@ -203,7 +203,7 @@ else:
     # (a section's title can go on: "Why it scores 81 for all trout", "Stocked water: 40")
     for k, w in place.items():
         assert any(p == w or w.startswith("section: ") and p.startswith(w) for p in g["got"][k]), f"{k}: the list says {w}, the card has it at {g['got'][k] or 'NO PLACE: it is lost'}"
-    want = {"81": "head", "Fern Run": "head", "WHERE": "head", "Ahead of": "head", "HIGHWATER": "over the answers", "Dam 3 mi": "over the answers", "debris-flow": "over the answers", "Trout proven here": "Trout?", "too acid": "Trout?", "fish score ×": "Trout?",
+    want = {"81": "head", "Fern Run": "head", "WHERE": "head", "INTOLINE": "head", "Ahead of": "head", "HIGHWATER": "over the answers", "Dam 3 mi": "over the answers", "debris-flow": "over the answers", "Trout proven here": "Trout?", "too acid": "Trout?", "fish score ×": "Trout?",
             "ORDER": "Can I fish it?", "FRTEXT": "Can I fish it?", "Partly public land (about 30%).": "Can I fish it?", "Partly private land": "Can I fish it?", "A Fern Pass is needed": "Can I fish it?", "non-Forest-Service": "Can I fish it?", "catch limits": "Can I fish it?",
             "Usual for Dec 16": "This season?", "FLYLINE": "This season?", "hike 14 min": "How far?", "ROADS": "How far?", "marked private": "How far?", "Fern Road": "How far?", "Check the walk in: off": "How far?", "How is it today?": "under the answers",
             "Share": "button", "Profile": "button", "Similar": "button", "Route": "button", "Directions": "under the buttons", "STARTLINE": "under the buttons"}
