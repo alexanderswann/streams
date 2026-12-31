@@ -103,6 +103,12 @@ count = rec("IDFG survey", "IDFG electrofishing 2025: cutthroat trout (90 a mile
 for kinds, left in (("cutthroat trout, brown trout", 1), ("rainbow trout, cutthroat trout", 0)):
     lst = rec(T.ON_CREEK, f"FTR survey 2025: {kinds}").assign(aimed=True, near=float(T.CATCH_NEAR_M))
     assert len(T.told_once([count, lst])[1]) == left, kinds
+    # (on a short creek too, where it is a find like any other: Moose Creek's cutthroat of 2005 beside five sites with brook trout alone)
+    assert len(T.told_once([count, lst.assign(kind="FTR survey")])[1]) == left, kinds
+# ... and another arm's count of that year tells nothing of it
+arm = rec("IDFG survey", "IDFG survey 2025: brook trout").assign(aimed=True, near=float(T.CATCH_NEAR_M))
+other = arm.set_geometry(arm.translate(2000)).drop(columns=["aimed", "near"])
+assert [len(T.told_once([other.assign(water=w), arm.assign(water="South Fork Bear Creek")])[1]) for w in ("North Fork Bear Creek", "South Fork Bear Creek")] == [1, 0]
 
 # no point of a creek stands in a lake it runs through, where the map draws no creek
 T._NAMED_LAKES = gpd.GeoDataFrame(geometry=[long_.interpolate(long_.length / 2).buffer(4000)], crs=T.CRS)

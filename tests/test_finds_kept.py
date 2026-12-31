@@ -148,4 +148,14 @@ def of(*f):
 assert of(sq("Back Creek", 2020)) == [], "the same creek and year, half a mile off: the same survey"
 assert of(sq("Back Ck", 2018)) == ["a newer find at its place is told"]
 assert of(sq("Back Creek", 2023), sq("Little Back Creek", 2020), sq("Back Creek", 2020, near=np.nan), sq("Back Creek", 2020, near=100.0)) == [finds.NO_REASON] * 4
+# ... one known by its creek alone (near: 3.1 mi), only where that record names every trout of it, and then listed as told by it
+assert of(sq("Back Creek", 2021, near=5000.0) | dict(species="rainbow trout, creek chub")) == [finds.TOLD_BY]
+assert of(sq("Back Creek", 2021, near=5000.0) | dict(species="rainbow trout, cutthroat trout")) == [finds.NO_REASON]
+
+# ... nor by another arm's of its creek ("North Fork Back Creek" and "South Fork Back Creek" are 0.9 alike)
+arm = lambda w, **k: gpd.GeoDataFrame([rec(w, 2500, 5, 2021, label="NCWRC survey 2021: brown trout")], geometry="geometry", crs=T.CRS)
+def told_of(w):
+    l = finds.left_out(s, arm(w), h.iloc[:0], {}, gpd.GeoDataFrame([sq("South Fork Back Creek", 2021, near=5000.0)], geometry="geometry", crs=T.CRS), T.names_trout, T.why_no_find, waternames.side_stream, T.lake_name)
+    return l[l.kind.eq("WGFD survey")].why.tolist()
+assert told_of("South Fork Back Creek") == [finds.TOLD_BY] and told_of("North Fork Back Creek") == [finds.NO_REASON]
 print("test_finds_kept: ok")

@@ -147,6 +147,7 @@ def adrift(s, h, ev, dna, km2):
 HERE_M = 300        # a record this near a drawn line is on that creek (record_hits' nearest reach)
 SITE_M = 100        # ... and this near another record, at its place
 NO_REASON = "no reason known"
+TOLD_BY = "another survey of its creek that year is told, with all its trout"
 
 
 def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name):
@@ -155,8 +156,8 @@ def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name)
     creek with cutthroat in 2015 said that a survey of 2005 found no trout). ev: the trout records; hits: record_hits' rows (sid, e)
     of every reach; cards: {sid: the card's records of trout}; fish: every stored sample (kind, water, year, species);
     names_trout(species), why(kind), side_stream(water), lake_name(water): troutdata's. A reason nobody gave is NO_REASON."""
-    import shapely
-    from waternames import same_water
+    import shapely, troutspecies
+    from waternames import one_creek
     out = []
     def near(g):
         """The index in s of the nearest drawn reach within HERE_M of each, -1 for none."""
@@ -189,15 +190,21 @@ def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name)
         a, b = k.sindex.query(f.geometry, predicate="dwithin", distance=far)
         if (far > SITE_M).any():
             here = shapely.distance(f.geometry.values[a], k.geometry.values[b]) <= SITE_M
-            here |= np.array([not h and same_water(w, v) for h, w, v in zip(here, f.water.to_numpy()[a], k.water.to_numpy()[b])], bool)
+            here |= np.array([not h and one_creek(w, v) for h, w, v in zip(here, f.water.to_numpy()[a], k.water.to_numpy()[b])], bool)
             a, b = a[here], b[here]
         same = k.year.to_numpy(float)[b] == f.year.to_numpy(float)[a]
         newer = k.year.to_numpy(float)[b] > f.year.to_numpy(float)[a]
-        told, later = set(a[same]), set(a[newer])
+        # (one known by its creek alone, near: NAMED_M: another survey there tells of it only where it names every trout of it, as
+        # troutdata._not_told_again has it; two such stood here with no reason, and a third was lost in earnest, 2026-12-31)
+        whole = far[a] >= NAMED_M
+        told, later, names = set(a[same & ~whole]), set(a[newer]), {}
+        for i, j in zip(a[same & whole], b[same & whole]):
+            names[i] = names.get(i, set()) | set(troutspecies.named(str(k.label.iat[j])))
+        kinds = lambda species: {n for x in str(species).split(", ") if names_trout(x) for n in troutspecies.named(x)}
         for k, (r, n) in enumerate(zip(f.itertuples(), near(f))):
             if k in told:
                 continue
-            reason = ("a newer find at its place is told" if k in later else "a lake's" if lake_name(r.water)
+            reason = (TOLD_BY if k in names and kinds(r.species) <= names[k] else "a newer find at its place is told" if k in later else "a lake's" if lake_name(r.water)
                       else why(r.kind) or ("its source gives no year" if pd.isna(r.year) else NO_REASON))
             out.append((r.kind, r.water, r.year, r.species, r.geometry, n, reason))
     o = pd.DataFrame(out, columns=["kind", "water", "year", "record", "geometry", "n", "why"])

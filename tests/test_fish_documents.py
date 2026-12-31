@@ -44,7 +44,7 @@ rows = table(
     dict(lat=north(7), species="any trout", found="no", year="2015"), dict(lat=north(7), year="2015"),
     dict(nowhere, water="Lost Creek", year="2001"), dict(nowhere, water="Lone Creek", year="2002"), dict(nowhere, water="Lone Creek", year="2002", species="brown trout"),
     dict(state="VT", water="Far Brook"), dict(lat=f"{at.y + 8:.4f}", water="Off Map Creek"))
-def place(rows_, known):
+def place(rows_, known, sites=None):
     assert set(zip(rows_.state, rows_.county, rows_.water)) == {("CA", "Ventura", "Lost Creek"), ("CA", "Ventura", "Lone Creek")} and "Far Brook" in set(known.water)
     ok = rows_.water.eq("Lone Creek")
     return (gpd.GeoDataFrame(rows_[ok].reset_index(drop=True), geometry=[T._area_u.representative_point()] * int(ok.sum()), crs=T.CRS),
@@ -294,4 +294,9 @@ assert u.source_id[fishdocs.told_once(u.reset_index(drop=True))].tolist() == ["A
 assert fishdocs.is_list("the state's account by stream (2008 report), no survey date or place given") and fishdocs.is_list("brook trout water on the national park's map from its surveys of 1973-77")
 assert not fishdocs.is_list("electrofishing for brook trout genetics samples, July 1992 to June 1993; no survey date or place given")
 assert fishdocs.short("Georgia Department of Natural Resources, Wildlife Resources Division") == "GA DNR" and fishdocs.short("United States Geological Survey") == "USGS"
+# a survey without a place says the state its document's own sites of that creek lie in (2026-12-31: the Friends of the Teton River's estimates "above the
+# Forest Service boundary" of six creeks stood on their Idaho miles, below the forest; every site of theirs is in Wyoming)
+sites = t[t.lat.notna()].groupby(["source_id", "water"]).state.agg(set)
+off = {(i, w, st) for i, w, st in zip(t.source_id[t.lat.isna()], t.water[t.lat.isna()], t.state[t.lat.isna()]) if st not in sites.get((i, w), {st})}
+assert off == {("new:ferc-20020903-2421", "Little Tennessee River", "TN"), ("new:tn-hiwassee-fishes-1971", "Big Creek", "TN")}, off     # (right: the tailwater of Calderwood is in Tennessee; Polk County's Big Creek is not Georgia's)
 print("test_fish_documents: ok")
