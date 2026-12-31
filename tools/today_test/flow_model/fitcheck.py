@@ -5,7 +5,8 @@ creek's. Stops (exit 1) unless the table holds every stretch of the map and none
 build: 20 (Central Vermont, 2026-12-30). Under ONE it says that cards may show two late-summer flows: fit.sh or tocard.py puts it right.
 And the table must say on how many stretches its trees had to do without the soil and climate figures they had learned with (the about file's
 figures: lexuse.py, claypack.py), at most LACK of them: 98 in 100 of Central Vermont's lacked them until 2026-12-30, its spring flows came out a
-third too low, and 332 stretches had no word on big water, without a word in any log."""
+third too low, and 332 stretches had no word on big water, without a word in any log.
+And it must carry the warnings on big water that stood online before and that no gauge has taken back (keep, keepq: keepwords.py)."""
 import base64, gzip, io, json, sys
 
 import numpy as np
@@ -27,6 +28,8 @@ def check(m, out, folder):
         return False, say + ". It doesn't say on how many stretches the soil figures were missing: make it again (fit.sh)"
     if fig["without"] > LACK * fig["stretches"]:
         return False, say + f". THE SOIL FIGURES WERE MISSING on {fig['without']} of {fig['stretches']} stretches: load them (scmap.py), then fit.sh"
+    if not {"keep", "keepq"} <= set(d.columns):
+        return False, say + ". It doesn't say which earlier warnings on big water stay: keepwords.py (fit.sh runs it)"
     low = np.exp((d.l.values[:, None] + shapes[d.s.values])[:, 12:20].min(1) / 100)
     card = r.low_cfs.reindex(d.index).values
     k = (card >= 0.03) & (d.f.values == 0) & (d.w.fillna("").values != "d" if "w" in d else True)
