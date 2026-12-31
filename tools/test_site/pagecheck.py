@@ -7,7 +7,7 @@ fail in a second load too do. Exit 1 when a page has an error.
 The live services (USGS's gauges, the weather) are never asked: stored.py answers in the browser, and a request it has no answer for is an error.
 Chrome is driven over --remote-debugging-pipe (DevTools protocol, JSON messages ending in NUL on fds 3 and 4), so no
 package is needed; WebGL through SwiftShader. Each run has a fresh profile: nothing of the user's Chrome is read."""
-import base64, json, os, re, shutil, subprocess, sys, tempfile, time
+import base64, glob, json, os, re, shutil, subprocess, sys, tempfile, time
 from urllib.parse import urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,11 +42,32 @@ def judge(load, again=20):
     return ok, errs, other
 
 
+def tidy(where=None, day=86400):
+    """Remove the profiles that runs which were killed left behind (five in a day, 1 GB): this check's own, a day old or more, and open in no
+    browser (Chrome's lock names its process). Returns what it removed."""
+    gone = []
+    for d in glob.glob(os.path.join(where or tempfile.gettempdir(), "pagecheck????????")):
+        lock = os.path.join(d, "SingletonLock")
+        if os.path.islink(d) or not os.path.isdir(d) or os.stat(d).st_uid != os.getuid():
+            continue
+        if time.time() - max(os.lstat(p).st_mtime for p in [d, *glob.glob(d + "/*"), *([lock] if os.path.islink(lock) else [])]) < day:
+            continue
+        try:
+            os.kill(int(os.readlink(lock).rsplit("-", 1)[1]), 0)         # (still running: it is somebody's)
+        except (ProcessLookupError, FileNotFoundError, ValueError, IndexError):
+            shutil.rmtree(d, ignore_errors=True)
+            gone.append(d)
+        except OSError:
+            pass
+    return gone
+
+
 class Chrome:
     """live: the live services are asked for real (live_look.py alone); else stored.py answers them. given, unknown: the addresses it had an
     answer for, and those it had none for"""
     def __init__(self, live=False):
         self.live, self.given, self.unknown, self.away = live, [], [], set()
+        tidy()
         self.prof = tempfile.mkdtemp(prefix="pagecheck")
         to_c, self.w = os.pipe()           # we write commands, Chrome reads fd 3
         self.r, from_c = os.pipe()         # Chrome writes fd 4, we read

@@ -129,21 +129,28 @@
   // ---- asking USGS ----
   // A service that turns us away is left alone (the overview, 2026-12-30: USGS had turned a whole connection away, and every tap asked it again).
   // Every live request of the page, today's numbers too (map_today.js), goes through getJSON. "Busy" (429): nothing more goes to that service for
-  // 10 minutes, then 20, 40 and at most 60, unless it names a time of its own; a fault of its own (500 and up): 2, 4, 8 ... at most 30. One good
-  // answer ends it. The phone keeps the wait (localStorage), so a reload or another map doesn't ask sooner. No signal is no refusal: no wait.
-  const KEY_B = "streams.livewait.v1", HOUR = 3600e3;
-  let waits = null;                // service -> [no request before (ms), how many times in a row, the answer's number]
-  const kept = () => waits || (waits = load(KEY_B) || {});
+  // 10 minutes, then 20, 40 and at most 60; a fault of its own (500 and up): 2, 4, 8 ... at most 30; longer where it names a longer time itself
+  // (Retry-After). One good answer ends it. The phone keeps the wait (localStorage), so a reload, another map or another tab doesn't ask sooner.
+  // No signal is no refusal: no wait.
+  const KEY_B = "streams.livewait.v1", MIN = 60e3, DAY = 864e5;
+  let waits = {};                  // service -> [no request before (ms), how many times in a row, the answer's number, since (ms)]
+  const kept = () => waits = load(KEY_B) || waits;
   const host = url => url.split("/")[2];
-  const rest = url => { const w = kept()[host(url)], left = w ? w[0] - Date.now() : 0; return left > 0 && left <= HOUR ? left : 0; };
+  // (a clock set back since then must not lock the page out)
+  const rest = url => { const w = kept()[host(url)], now = Date.now(); return w && now >= w[3] - MIN && w[0] - now <= DAY ? Math.max(0, w[0] - now) : 0; };
   function heard(url, status, after) {
-    const h = host(url), w = kept()[h];
+    const h = host(url), w = kept()[h], now = Date.now();
     if (status < 400) { if (w && !rest(url)) { delete waits[h]; store(KEY_B, waits); } return; }
     if (status !== 429 && status < 500 || rest(url)) return;            // (several requests go out together: one refusal, one wait)
-    const n = w && Date.now() - w[0] < HOUR ? w[1] + 1 : 1, own = Number(after) * 1000;
-    const wait = own > 0 ? Math.min(own, HOUR) : Math.min(...(status === 429 ? [10 * 2 ** (n - 1), 60] : [2 ** n, 30])) * 60e3;
-    waits[h] = [Date.now() + wait, n, status];
+    const n = w && now - w[0] < 60 * MIN && now >= w[0] ? w[1] + 1 : 1, own = !after ? 0 : isFinite(after) ? after * 1000 : Date.parse(after) - now || 0;
+    waits[h] = [now + Math.min(DAY, Math.max(own, (status === 429 ? Math.min(60, 10 * 2 ** (n - 1)) : Math.min(30, 2 ** n)) * MIN)), n, status, now];
     store(KEY_B, waits);
+  }
+  // the words where a live reading is missing: why, and when it is asked for again
+  function noLive(W, url) {
+    const left = rest(url || API), st = left ? kept()[host(url || API)][2] : 0;
+    const why = left ? `: ${W || "USGS"} ${st === 429 ? "is busy" : "doesn't answer"}` : navigator.onLine === false ? ": no connection" : "";
+    return `No live reading just now${why}. ` + (left ? `Asked again after ${when(Date.now() + left)}. ` : "");
   }
   async function getJSON(url, headers, wait, cache) {
     const no = (status, why) => Object.assign(new Error(why), {status});
@@ -344,7 +351,7 @@
   function source(s, c) {
     const r = readings()[s], why = online() ? tried[s] : "offline";
     const W = who(s);
-    const pre = loading.has(s) ? "" : why === "offline" ? "No connection. " : why === "busy" ? `No live reading just now: ${W} is busy (too many requests)${rest(API) && W === "USGS" ? ". Asked again after " + when(Date.now() + rest(API)) : ""}. `
+    const pre = loading.has(s) ? "" : why === "offline" ? "No connection. " : why === "busy" ? W === "USGS" ? noLive() : `No live reading just now: ${W} is busy. `
       : why === "refused" ? `${W} refused the request. ` : why === "failed" ? `${W} didn't answer. `
       : why === "ok" && r && r.none ? `${W} sent no current reading. ` : "";
     const kind = !c ? "" : c.src === "map" ? "In the map's data" : pre ? "Last seen on this phone" : `${W} reading`;
@@ -591,5 +598,5 @@
     document.head.appendChild(st);
   }
 
-  window.gaugeLive = {fill, mount, open, refresh, latest, cur, readings, favs, getJSON, rest: () => rest(API), _rel: rel};      // (latest: map_today.js)
+  window.gaugeLive = {fill, mount, open, refresh, latest, cur, readings, favs, getJSON, rest: () => rest(API), noLive, _rel: rel};      // (latest: map_today.js)
 })();
