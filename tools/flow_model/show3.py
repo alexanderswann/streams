@@ -1,0 +1,3 @@
+import sys; sys.path.insert(0,"code"); sys.argv=["x"]; from h1 import *
+def one(d): P={t:np.load(f"{d}h1_{t}.npz")["P"] for t in("xl","x")}; P["around"]=np.nanmean([np.load(f"{d}h1_around_{m}.npz")["P"] for m in MAPS],0); return (P["xl"]+P["x"]+P["around"])/3
+show({"since 1991":one("out/v2/"),"fading years":one("out/")},["since 1991","fading years"])
