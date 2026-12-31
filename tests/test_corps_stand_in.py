@@ -10,12 +10,15 @@ cut = lambda a, b: js[js.index(a):js.index(b, js.index(a))]
 # the list: by USGS number, so a new map's stretch numbers change nothing; only gauges that passed; the dam gauges among them
 L = list(csv.DictReader(open(f"{R}/data/today/corps_gauges.csv")))
 assert all(re.fullmatch(r"\d{8,15}", r["site"]) and float(r["within5"]) >= 95 and int(r["days"]) >= 20 and "," not in r["series"] for r in L), L
-assert {"02011470", "02011500", "02011800", "02019500", "02024752", "02034000", "13022500"} <= {r["site"] for r in L} and not {"02013100", "13011000"} & {r["site"] for r in L}
+assert {"02011470", "02011500", "02011800", "02019500", "02024752", "02034000"} <= {r["site"] for r in L} and not {"02013100", "13011000"} & {r["site"] for r in L}
+assert {r["office"] for r in L} == {"NAO", "NAB", "LRH", "SAW"}, "an office none of whose gauges was checked at the same quarter hour"
 got = t.corps_gauges(f"{R}/data/today/lexington_va.json", ["02011800", "02013100", "09999999"])
 assert got == {"02011800": "Gathright DS.Flow.Inst.15Minutes.0.Rev-DCP"}, got
 assert t.corps_gauges("/nowhere/x.json", ["02011800"]) == {}
 # asked for only where USGS's own request came to nothing, and never for a past day
-assert "const cw = asof || lat ? {} : await corps();" in js and js.count("await corps()") == 1 and js.count("CORPS + ") == 1
+assert "const cw = asof || lat ? {} : await corps();" in js and js.count("CORPS + ") == 1 and js.count("corpsAsk()") == 2 and js.count("await corps()") == 2
+look = cut("  function look() {", "  // what is said of the water at the card's head")
+assert "if (!flows(S)) { const cw = await corps();" in look and "if (!S.corps) try { localStorage.setItem(GKEY()" in look
 if shutil.which("osascript"):
     code = """let area = "x"; const LBLX = () => ({area}), cal = () => 0, halfOf = () => 0, day0 = () => "", console = {warn: () => 0};
       let ice = 0, asof = null, store = {}, asked = [], answer = null, T = 1e12, L = {S: {}};
@@ -25,8 +28,8 @@ if shutil.which("osascript"):
       class URLSearchParams { constructor(o) { this.o = o; } toString() { return JSON.stringify(this.o); } }
       const json = u => { asked.push(u); if (answer instanceof Error) throw answer; return answer; };
       const q = (id, value, h, code, unit) => ({id, dqu: {"date-time": T - h * 36e5, value, "unit-id": unit || "cfs", "quality-code": code || 0}});
-      """ + cut("  const CORPS = ", "  async function wxAsk(day) {").replace("async function corps", "function corps").replace("await json(", "json(") + cut("  const byCorps = ", "  const clock = t =>") + """
-      const o = {}, sum = f => Object.entries(f).map(([s, v]) => s + ":" + v[0]).join(), fresh = () => { store = {}; corpsHeld = null; corpsWait = 0; asked = []; };
+      """ + cut("  const CORPS = ", "  async function wxAsk(day) {").replace("async function corpsAsk", "function corpsAsk").replace("await json(", "json(") + cut("  const byCorps = ", "  const clock = t =>") + """
+      const corps = corpsAsk, o = {}, sum = f => Object.entries(f).map(([s, v]) => s + ":" + v[0]).join(), fresh = () => { store = {}; corpsHeld = null; corpsWait = 0; asked = []; };
       answer = [q("A.Flow", 2630, 1, 3), q("B.Flow", 100, 40), q("C.Flow", 50, 1, 5), q("other", 7, 1)];
       o.first = sum(corps()); o.url = asked[0]; T += 10 * 6e4; o.again = sum(corps()); corpsHeld = null; o.reload = sum(corps()); o.n = asked.length; T += 21 * 6e4; corps(); o.later = asked.length;
       fresh(); answer = Object.assign(new Error("answered 429"), {status: 429}); o.busy = sum(corps()); for (let i = 0; i < 20; i++) corps(); corpsHeld = null; corpsWait = 0; area = "y"; corps(); area = "x"; o.nbusy = asked.length; T += 31 * 6e4; corps(); o.nbusy2 = asked.length;

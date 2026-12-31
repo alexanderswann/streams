@@ -361,12 +361,15 @@
   // them) and answers any web site. Only when USGS sends nothing; only gauges that read as USGS does (todaylive.corps_gauges); one request for
   // all of them; and whatever comes of it, an answer, "busy" or an error, no other for par.again minutes (a day where it turns us away), whatever is
   // tapped, reloaded or opened beside it. -> {gauge: [cfs, ms]}
+  // (the glance and the box of today's numbers may both want it at once: they wait for the same answer)
+  let corpsBusy = null;
+  const corps = () => corpsBusy || (corpsBusy = corpsAsk().finally(() => { corpsBusy = null; }));
   const CORPS = "https://cwms-data.usace.army.mil/cwms-data/timeseries/recent", CKEY = () => "streams.corps.v1." + (LBLX().area || ""), CWAIT = "streams.corpswait.v1";
   // (under ice a gauge reads far too high. USGS says so with its number, the Corps doesn't: no gauge of theirs where creeks of its size near it
   // stand iced over in a fifth of the years at this time)
   const mayIce = g => { const [y0, x0, st, nx] = X.D.cell; return iceAt(cal(), Math.floor((g.y - y0) / st) * nx + Math.floor((g.x - x0) / st), Math.round((g.a + 2) / 0.08), halfOf(day0())) >= 0.2; };
   let corpsHeld = null, corpsWait = 0;
-  async function corps() {
+  async function corpsAsk() {
     const C = X.D.cw || {}, ids = Object.keys(C).filter(s => !mayIce(X.g[X.gi.get(s)])), now = Date.now();
     if (asof || !ids.length) return {};
     try { corpsHeld = JSON.parse(localStorage.getItem(CKEY()) || "null") || corpsHeld; } catch (e) { /* private */ }
@@ -889,14 +892,17 @@
         try { S = JSON.parse(localStorage.getItem(GKEY()) || "null"); } catch (e) { /* private */ }
         if (!S || !fresh({S})) {
           S = {day: day0(), t: Date.now(), flow: {}, temp: {}, now: {}, wx: null, err: []};
+          let no = null;
           await Promise.all(chunks(X.g.map(g => g.s), 150).map(async ids => {
             const js = await json(LATEST + "?" + new URLSearchParams({f: "json", skipGeometry: "true", limit: "1000", parameter_code: "00060",
               monitoring_location_id: ids.map(s => "USGS-" + s).join(","), properties: "monitoring_location_id,time,value,qualifier"}), GL.wait * 1000);
             (js.features || []).forEach(({properties: q}) => { const s = q.monitoring_location_id.slice(5), t = Date.parse(q.time), was = S.flow[s], ice = [].concat(q.qualifier || []).some(k => /ice/i.test(k));
               if (Date.now() - t <= X.P.old * 3600e3 && (q.value != null || ice) && !(was && was[1] >= t)) S.flow[s] = [q.value == null ? null : Number(q.value), t, ice ? 1 : 0, null]; });
-          }));
-          if (!flows(S)) throw new Error("no gauge answered");
-          try { localStorage.setItem(GKEY(), JSON.stringify(S)); } catch (e) { /* full, or private */ }
+          })).catch(e => { no = e; S = {...S, flow: {}}; });       // (part of an answer is none)
+          // (USGS sends nothing: the Corps' gauges, by the one request the box of today's numbers shares)
+          if (!flows(S)) { const cw = await corps(); for (const s in cw) S.flow[s] = [cw[s][0], cw[s][1], 0, null, S.corps = 1]; }
+          if (!flows(S)) throw no || new Error("no gauge answered");
+          if (!S.corps) try { localStorage.setItem(GKEY(), JSON.stringify(S)); } catch (e) { /* full, or private */ }
         }
         const was = L;
         try { PK = digest(S); } finally { L = was; }
@@ -910,7 +916,7 @@
     const l = glanceOf(), h0 = halfOf(day0()), clay = X && X.cl.has(+id) && h0 >= 12 && h0 < 20 ? `<div class="td-quiet">${CLAY}</div>` : "";
     if (l) try {
       const r = withL(l, () => { const R = rate(id); if (!R) return null; const w = waterWarn(R, p, true), h = halfOf(R.day);
-        return w ? [`<div class="td-warn">${esc(w[1])}</div>`, w[0]] : [(R.mine && quietAt(id, h) === 3 ? "" : quietBox(id, p, h, riverOf(R))) || careLine(id, R, p) || clay, 0]; });
+        return w ? [`<div class="td-warn">${esc(w[1])}${l.S.corps ? `<div class="cdm">Gauges read by the Army Corps of Engineers, provisional.</div>` : ""}</div>`, w[0]] : [(R.mine && quietAt(id, h) === 3 ? "" : quietBox(id, p, h, riverOf(R))) || careLine(id, R, p) || clay, 0]; });
       if (r) return r;
     } catch (e) { console.error("Today: " + e.message); }
     return [(bigBox(id, p) || careLine(id, null, p) || clay) + (!l && !asof && (missed || navigator.onLine === false) ? unseen() : ""), 0];
