@@ -346,7 +346,7 @@ for bb in boxes.values():
 # lot (in mountain terrain, near a trail, or named for a trail or the water), or a state agency's lot within LOT_WATER_M of the
 # water the map draws (a wildlife area's in flat country: Dead Creek's, Featherfin's; 2026-12-30); a trailhead anywhere
 LOT_WATER_M = 304.8          # 1,000 ft
-LOT_ROAD_M = 200             # a lot of a list that marks some parks in their middle, farther than this from any road, is no lot (accesstable.rough())
+LOT_ROAD_M = 200             # a lot of a list that marks some parks in their middle, farther than this from any road cars may take, is no lot (accesstable.rough())
 ot = accesstable.read(accesspoints.area_states(), accesspoints.area_bounds(), kinds=("trailhead", "parking")).to_crs(CRS)
 if len(ot):
     ot = ot[ot.within(shapely.union_all([shapely.box(*r["bbox"]) for r in REGIONS.values()])).values].reset_index(drop=True)
@@ -363,9 +363,9 @@ if len(ot):
         wet_ = ot.source[lot_].isin(accesstable.state_sources()).values & accesspoints.near_water(ot.geometry.values[lot_], LOT_WATER_M)
         ok_[lot_] = (rel_ >= MIN_RELIEF_M) | nt_ | named_ | wet_
         if (far_ := lot_ & ot.source.isin(accesstable.rough()).values).any():
-            ways_ = [gpd.read_file(f"{raw_dir(r)}/osm_roads.gpkg", columns=[]).to_crs(CRS).geometry.values for r in REGIONS if os.path.exists(f"{raw_dir(r)}/osm_roads.gpkg")]
-            if ways_:
-                far_[np.unique(shapely.STRtree(np.concatenate([*ways_, rd.geometry.values])).query(ot.geometry.values, predicate="dwithin", distance=LOT_ROAD_M)[0])] = False
+            ways_ = [gpd.read_file(f"{raw_dir(r)}/osm_roads.gpkg", columns=["highway"]).to_crs(CRS) for r in REGIONS if os.path.exists(f"{raw_dir(r)}/osm_roads.gpkg")]
+            if ways_:                # (a road cars may take: Silver Lake's campground lies on a forest road closed to them, 0.6 mi up)
+                far_[np.unique(shapely.STRtree(np.concatenate([*(w.geometry.values[w.highway.ne("track").values] for w in ways_), rd.geometry.values[rd.cls.ne("bike").values]])).query(ot.geometry.values, predicate="dwithin", distance=LOT_ROAD_M)[0])] = False
                 ok_ &= ~far_
     ot = ot[ok_]
     print("agencies' trailheads and parking (accesstable.py):", ot.kind.value_counts().to_dict(),

@@ -126,6 +126,17 @@ def _oprd_kind(r):
         "parking" if re.search(r"Day Use|Viewpoint|Wayside", t) else None
 
 
+ON_FOOT = re.compile(r"(?i)\b(?:shelter|lean-?to|lodge|cabin|hut|yurt|lookout|tent (?:area|site|platform)s?|tentsites?|back ?country|hike-?in|walk-?in|boat-?in|wilderness)\b")
+SPOT = re.compile(r"(?i)\bdispersed\b|\d[a-z]?$")
+
+
+def _fs_place(r):
+    """The public name of a Forest Service campground, picnic or day-use site one drives to, or None (a shelter on a trail; one camp spot of
+    many along a road: "Curtis 1", "Pacific Creek Dispersed Camping Area")."""
+    n = _first(r.get("public_site_name"))
+    return None if not n or SPOT.search(n) or ON_FOOT.search(f"{n} {_s(r.get('site_name')) or ''}") else n
+
+
 def _tn_park(r):
     t = _s(r.get("Asset_Type")) or ""
     return "trailhead" if t == "Trailhead" else "access" if re.search(r"Paddl|Boat Ramp|Boat Launch|Fishing", t) else \
@@ -210,6 +221,16 @@ SOURCES = [
       lambda r: _first(r.get("public_site_name"), r.get("site_name")),
       fields="site_name,public_site_name,seasonal_operational_status,op_status_reason,usda_portal_url",
       where="site_type='TRAILHEAD' AND development_status='EXISTING'",
+      status=lambda r: _closed(r.get("seasonal_operational_status")), note=lambda r: _s(r.get("op_status_reason")),
+      link=lambda r: _s(r.get("usda_portal_url"))),
+    # its campgrounds, picnic grounds and day-use areas: public ground with a road and a place for the car, many of them the only one on a
+    # forest creek (Big Rock and Bishop Knob on the Cranberry; 2026-12-30). Not the huts and trail shelters, reached on foot, nor the
+    # dispersed camp spots it only numbers
+    S("USFS places", "US", f"{EDW}/EDW_RecInfraRecreationSites_02/MapServer/0", lambda r: "parking" if _fs_place(r) else None,
+      lambda r: _fs_place(r), source="USFS", rough=True,
+      fields="site_name,public_site_name,site_type,seasonal_operational_status,op_status_reason,usda_portal_url",
+      where="site_type IN ('CAMPGROUND','GROUP CAMPGROUND','CAMPING AREA','HORSE CAMP','PICNIC SITE','GROUP PICNIC SITE','DAY USE AREA','SWIMMING SITE') "
+            "AND development_status='EXISTING'",
       status=lambda r: _closed(r.get("seasonal_operational_status")), note=lambda r: _s(r.get("op_status_reason")),
       link=lambda r: _s(r.get("usda_portal_url"))),
     S("FLTFI", "US", "https://services3.arcgis.com/9Ij3DUv1U3250Rno/arcgis/rest/services/Current_FLTFI_Parking_Areas/FeatureServer/0",

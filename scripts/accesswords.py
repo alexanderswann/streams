@@ -150,7 +150,8 @@ def shut_words(text):
 
 def usfs_site(r):
     st, why = (r.get("seasonal_operational_status") or "").upper(), WHY.get((r.get("op_status_reason") or "").strip().upper())
-    out = words(own="agency", fee=fee_words(r.get("fee_charged"), r.get("fee_description")), season=season(r.get("season_description")) or season(r.get("open_season")) or season(r.get("operational_hours")),
+    camp = "CAMP" in (r.get("site_type") or "").upper()          # (its fee is for the night)
+    out = words(own="agency", fee=None if camp else fee_words(r.get("fee_charged"), r.get("fee_description")), season=season(r.get("season_description")) or season(r.get("open_season")) or season(r.get("operational_hours")),
                 hours=hours(r.get("operational_hours")))
     if re.search(r"(?i)no longer exists|should be deleted", r.get("operational_hours") or ""):
         return {**out, "k": "in", "t": "No longer there: the Forest Service's own list says so."}
@@ -290,7 +291,7 @@ def layer(src, states, url, name, fn, fields="*", where="1=1"):
 EDW = "https://apps.fs.usda.gov/arcx/rest/services/EDW"
 layer("USFS", "US", f"{EDW}/EDW_RecInfraRecreationSites_02/MapServer/0", ("public_site_name", "site_name"), usfs_site,
       "site_name,public_site_name,site_type,seasonal_operational_status,op_status_reason,open_season,season_description,operational_hours,fee_charged,fee_description,restrictions",
-      "development_status='EXISTING' AND site_type IN ('TRAILHEAD','FISHING SITE','BOATING SITE')")
+      "development_status='EXISTING' AND site_type IN ('TRAILHEAD','FISHING SITE','BOATING SITE','CAMPGROUND','GROUP CAMPGROUND','CAMPING AREA','HORSE CAMP','PICNIC SITE','GROUP PICNIC SITE','DAY USE AREA','SWIMMING SITE')")
 layer("USFS", "US", f"{EDW}/EDW_RecreationOpportunities_01/MapServer/0", ("recareaname",), usfs_page, "recareaname,recareaurl,openstatus,open_season_start,open_season_end,operational_hours,feedescription",
       "markeractivity IN ('Trailhead','Boating - Motorized','Boating - Non-Motorized','Lake and Pond Fishing','River and Stream Fishing')")
 layer("Oregon State Marine Board", "OR", "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Boating_Access_Sites_OA/FeatureServer/0", ("name",), osmb,
