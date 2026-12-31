@@ -793,7 +793,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if ("i" in q) return {t: `Trout seen here${q.i ? " in " + q.i : ""}; no survey yet`};
     // a species record that isn't in the trout records, else the nearest record along the same water
     if (own) return {t: `${up(join(own[0]))} recorded here in ${own[1]}; ${less || "no survey yet"}`};
-    if (near) return {t: `${less ? up(less) : "No survey here yet"}; ${join(near[0])} found ${near[1]} mi ${near[2] === "u" ? "upstream" : "downstream"}`};
+    if (near) return {t: `${less ? up(less) : "No survey here yet"}; ${join(near[0])} found ${near[1]} mi ${near[2] === "u" ? "downstream" : "upstream"}`};
     return {t: less ? up(less) : "No survey here yet (many creeks have none)"};
   }
   // the walk in to public water, where some of it leaves the land on record as open (creekfacts.py wi, off trails and roads; "": nothing to say)

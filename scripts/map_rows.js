@@ -78,7 +78,7 @@ window.creekRows = (function () {
     if (none) return "i" in q ? say("maybe", "Not sure.", `${up(none)}; ${seen}`) : ["no", "None found", `in a ${q.x} survey`];
     if ("i" in q) return ["maybe", q.i ? `Seen here in ${q.i}.` : "Seen here.", "No survey yet"];
     if (own) return say("yes", "Recorded here.", fish(own[0]).flatMap(n => (less.length ? less : ["no survey yet"]).map(t => `${up(n)}, ${own[1]}; ${t}`)));
-    const at = near ? `found ${near[1]} mi ${near[2] === "u" ? "upstream" : "downstream"}` : "";
+    const at = near ? `found ${near[1]} mi ${near[2] === "u" ? "downstream" : "upstream"}` : "";
     if (less.length) return say("unknown", "Not known.", near ? less.flatMap(t => fish(near[0]).map(n => `${up(t)}; ${n} ${at}`)) : less.map(t => up(t) + "; no survey yet"), less.map(up));
     // (likely by its water and the creeks nearby, as "What you are likely to find" has it: not a find, and said so)
     if (likely) return say("maybe", "Likely.", near ? `${up(likely)}; ${at}` : `${up(likely)} by its water; no survey here`, `${up(likely)}; no survey here`);
