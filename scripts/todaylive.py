@@ -80,7 +80,7 @@ def held_back(flow, dams, lakes=None):
     import geopandas as gpd
     v = gpd.read_file(f"{flow}/nhdplus_v2.gpkg", columns=["comid", "hydroseq", "dnhydroseq", "totdasqkm", "qe_ma"]).to_crs(5070)
     v = v.drop_duplicates("comid").reset_index(drop=True)
-    own = pd.Series(dtype=float)
+    own = stated = pd.Series(dtype=float)
     if os.path.exists(dams):
         d = gpd.read_file(dams).to_crs(5070)
         d["st"] = pd.to_numeric(d.NORMAL_STORAGE, errors="coerce").fillna(0)
@@ -90,6 +90,7 @@ def held_back(flow, dams, lakes=None):
         j = j.sort_values("totdasqkm").groupby(level=0).tail(1)
         k = gpd.sjoin_nearest(d.loc[~d.index.isin(j.index), ["st", "geometry"]], v[["comid", "geometry"]], max_distance=1000)
         own = pd.concat([j[["st", "comid"]], k[["st", "comid"]]]).groupby("comid").st.sum()
+        stated = own
         if lakes and os.path.exists(lakes):
             e, w = all_[~(all_.st > 0)], gpd.read_file(lakes).to_crs(5070)
             w["acres_"] = w.area / 4046.86
@@ -101,13 +102,15 @@ def held_back(flow, dams, lakes=None):
             e["st"] = np.maximum(e.st, e.least)
             own = own.add(e.groupby("comid").st.sum(), fill_value=0)
             print(f"dams without a stated storage: {int((~(all_.st > 0)).sum())} of {len(all_)}, {len(e)} of them stores of a size nobody states")
-    acc = v.comid.map(own).fillna(0.0).to_numpy(float).copy()
+    acc, said = (v.comid.map(o).fillna(0.0).to_numpy(float).copy() for o in (own, stated))
     at = {h: i for i, h in enumerate(v.hydroseq)}
     for i in np.argsort(-v.hydroseq.values):
         k = at.get(v.dnhydroseq.values[i])
         if k is not None:
             acc[k] += acc[i]
+            said[k] += said[i]
     v["days"] = acc / (v.qe_ma.clip(lower=0.05) * 1.983471)          # acre-feet over acre-feet a day
+    v["said"] = said / (v.qe_ma.clip(lower=0.05) * 1.983471)         # ... by the storage the list states alone
     return v[v.days >= DAM_DAYS], v
 
 
@@ -577,11 +580,14 @@ def write(map_out, shared, temp_file, out=None):
     held, v2 = held_back(flow, f"{map_out}/context/nid_dams.gpkg", shared.replace("/raw/", "/derived/") + "/lakes.gpkg")
     pt = gpd.GeoDataFrame({"s": live}, geometry=gpd.points_from_xy([glist[g][3] for g in live], [glist[g][2] for g in live]), crs=4326).to_crs(5070)
 
-    def on_held(p, km2, m):         # the points on a held-back line of about their drainage
+    def on_held(p, km2, m, held=held):         # the points on a held-back line of about their drainage
         j = gpd.sjoin(gpd.GeoDataFrame({"km2": km2}, geometry=p.geometry.buffer(m).values, crs=5070), held[["totdasqkm", "geometry"]])
         return set(j.index[np.abs(np.log(j.totdasqkm.clip(lower=0.05) / j.km2.clip(lower=0.05))) < 0.5])
     reg = on_held(pt, st.km2[live].values, 600)
-    G = [[g, round(glist[g][2], 4), round(glist[g][3], 4), round(math.log10(st.km2[g]), 3), int(i in reg), round(U[g][0], 3),
+    # (2: only by a store whose size nobody states. Such a gauge says nothing of an ordinary creek's score, but goes on speaking for the
+    # warning of high water: without it Vermont lost 1,190 miles of red lines on 2026-12-30, 42 of 100 such lines rightly there)
+    sure = on_held(pt, st.km2[live].values, 600, held[held.said >= DAM_DAYS])
+    G = [[g, round(glist[g][2], 4), round(glist[g][3], 4), round(math.log10(st.km2[g]), 3), (1 if i in sure else 2) if i in reg else 0, round(U[g][0], 3),
           [int(round(100 * (x - U[g][0]))) for x in U[g][1].ravel()]] for i, g in enumerate(live) if g in U]
     TF = json.load(open(temp_file))
     T = TF["water"]
@@ -666,7 +672,7 @@ def write(map_out, shared, temp_file, out=None):
     with open(path, "w") as f:
         f.write(js)
     print(f"today_data.js: {len(js):,} bytes ({len(gzip.compress(js.encode(), 9)):,} packed); {len(G)} gauges with a history of "
-          f"their own ({sum(g[4] for g in G)} below dams), {len(W)} thermometers, {len(wx)} weather points; reaches {len(feats):,}: "
+          f"their own ({sum(g[4] > 0 for g in G)} below dams), {len(W)} thermometers, {len(wx)} weather points; reaches {len(feats):,}: "
           f"{len(own)} with a gauge on their creek, {len(dam)} below dams, {int((~ok).sum())} without a calendar")
     return path
 

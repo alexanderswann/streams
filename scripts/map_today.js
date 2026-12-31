@@ -122,7 +122,7 @@
   let L = null;
   function digest(S) {
     unpack();
-    const x = place(S.day), rows = [], own = new Map(), iced = [], sl = X.slow, n = sl ? (Date.parse(S.day) - Date.parse(sl[0])) / 864e5 : -1;
+    const x = place(S.day), rows = [], more = [], own = new Map(), iced = [], sl = X.slow, n = sl ? (Date.parse(S.day) - Date.parse(sl[0])) / 864e5 : -1;
     // each gauge's last month and last year, from the day they were worked out on to today: the days between count as halfway
     // from its standing then to today's (up to 60 days on it tests the same). A day before that has neither
     const roll = (g, r) => { if (!g.slow || n < 0) return [r, r]; const m = (g.slow[0] / 1000 + r) / 2, [a, b] = X.P.spring.half.map(h => 0.5 ** (n / h)); return [a * g.slow[1] / 1000 + (1 - a) * m, b * g.slow[2] / 1000 + (1 - b) * m]; };
@@ -135,7 +135,7 @@
       const s = stand(g, v[0], x), b = v[3] == null ? null : stand(g, v[3], place(plus(S.day, -1)));
       s.rise = b ? s.r - b.r : 0; s.cfs = v[0]; s.t = v[1];
       own.set(g.s, s);
-      if (!g.reg) rows.push({y: g.y, x: g.x, a: g.a, s: g.s, k: g.k, v: [s.z, s.r, s.rise, ...(sl ? roll(g, s.r) : [])]});
+      if (g.reg !== 1) (g.reg ? more : rows).push({y: g.y, x: g.x, a: g.a, s: g.s, k: g.k, v: [s.z, s.r, s.rise, ...(sl ? roll(g, s.r) : [])]});
     });
     const wrows = X.w.filter(w => !w.reg && S.temp[w.s] != null).map(w => ({w, d: S.temp[w.s] - K().at(w.u, place(plus(S.day, -1)))}));
     L = {S, x, h: halfOf(S.day), rows, own, iced, wrows, f: krige(rows), memo: new Map(), wmemo: new Map(), cells: new Map(), sizes: new Map(), slow: n >= 0};
@@ -143,6 +143,7 @@
     const W = S.wx;
     L.wx = !W ? null : W.p.map((p, i) => ({y: X.D.wx[i][0], x: X.D.wx[i][1], an: W.t.map((d, j) => p.a[j] == null ? null : p.a[j] - K().at(X.D.wx[i][2], place(d))), ...p}));
     L.d0 = W ? W.t.indexOf(S.day) : -1;
+    L.all = more.length ? {...L, rows: rows.concat(more), f: krige(rows.concat(more)), memo: new Map(), cells: new Map(), sizes: new Map(), all: null} : null;
     return L;
   }
   // the weather at a cell: the points by distance (20 miles)
@@ -477,6 +478,12 @@
   // ---- words ----
   const degf = c => Math.round(c * 9 / 5 + 32) + " °F", CLS = [[75, "best", "q4"], [55, "good", "q3"], [35, "fair", "q2"], [15, "poor", "q1"], [-1, "bad", "q0"]];
   // high water never reads "good" or "best": the word stops at "fair", the number stays
+  // (a gauge below a store of a size nobody states has no part in an ordinary creek's score, but its say in the warning: L.all)
+  const withDam = R => R.more !== undefined ? R.more : (R.more = L.all && R.src === "near" ? withL(L.all, () => rate(R.i, R.k)) : null);
+  const maybeHigh = R => wade(R) || (M => !!M && wade(M))(withDam(R));
+  // below a dam without a reading, while the creeks near run high (by a creek of its size there): no number, but a red line
+  const nearHigh = R => { if (!R.held || !R.unk || R.k) return false; const T = cal(), P = X.P, lin = K().lin, c = X.cell[R.i], a = X.la[R.i], N = near(c, a);
+    return N.live && (Math.min(lin(P.high, 10 ** N.r), lin(P.big, 10 ** (N.r + lrAt(T, c, a, place(R.day))))) < 0.92 || (N.rise > 0.15 && pct(N.z) > 60)); };
   const wade = R => R.hw < 0.92 || (R.rise > 0.15 && R.pc > 60);
   // ... high as it always is at this time of year (snowmelt), not high for the date: the same warning, and it says so
   const asEver = R => R.ratio <= 1.3 && R.rise <= 0.08, ever = R => asEver(R) ? `, as usual for ${part(R.day)}` : "";
@@ -486,7 +493,7 @@
   // On a day of high water that one label can decide the rating, and hide that the creek is dangerous
   const whatIf = R => X.rs && X.rs[R.i] && X.rs[R.i][5] && !R.mine && (R.kind === "spring" || R.kind === "partly") ? rate(R.i, R.k, R.kind === "spring" ? "partly" : "spring") : null;
   const mayBeHigh = R => { if (R.kind !== "spring" || wade(R)) return false; const A = whatIf(R); return !!A && wade(A); };
-  const cls = R => CLS.find((k, i) => R.rating >= k[0] && (i > 1 || !(wade(R) || mayBeHigh(R) || riverHigh(R))));
+  const cls = R => CLS.find((k, i) => R.rating >= k[0] && (i > 1 || !(maybeHigh(R) || mayBeHigh(R) || riverHigh(R))));
   // high water against the creek's size (todaylive.py PAR.wade), by the high end of what it may carry, with the rise going on for as
   // long again: 0 high for this creek, 1 to wade with care, 2 dangerous. Without a flow in cfs it isn't known, so the card warns
   const wadeRisk = R => { const q = R.mine ? R.mine.cfs : R.cfr ? R.cfr[1] : null, W = X.P.wade;
@@ -616,11 +623,16 @@
   // the water's own warning, one line, the strongest that holds: [1 today's water, 0 big water at its usual flow, the words]; null: none.
   // glance: before today's numbers are on the card, so no line may point at them
   function waterWarn(R, p, glance) {
+    const a = warnBy(R, p, glance), M = a && a[0] === 1 ? null : withDam(R), b = M && withL(L.all, () => warnBy(M, p, glance));
+    return b && b[0] === 1 ? b : a;
+  }
+  function warnBy(R, p, glance) {
     const big = bigAt(R.i, halfOf(R.day), p, R), V = riverOf(R), vk = !V ? -1 : wade(V.R) ? big ? 2 : wadeRisk(V.R) : wadeMore(V.R) && !big ? 1 : -1;
     if (vk >= 0) return [1, `${!wade(V.R) ? "More water than usual" : V.R.hw < 0.6 ? "Very high water" : "High water"}${V.R.rise > 0.08 ? ", and rising," : wade(V.R) && ever(V.R) ? ever(V.R) + "," : ""} at the gauge on this ${water(p)}, ${away(V.mi)}: ${["look before you wade", "wade only with care, and keep children out", "wading is dangerous"][vk]}.`];
     // (the river's nearer gauge is silent and the next one isn't high: on 2 to 20 of 100 stretch-days with a red line by the nearer one the
     // next one shows none, mostly at 1.05 to 1.35 times the usual)
     if (V && !big && silent(R)) return [0, `The gauge nearer by ${silent(R)}. The next one on this ${water(p)}, ${away(V.mi)}, isn't high, but here the water can differ, and the dam can raise it without warning. Look before you wade.`];
+    if (!V && nearHigh(R)) return [1, `${big ? bigWords(big, 0, p) + " And the" : "The"} creeks near here run high today, and we don't know how much water the dam lets down. Look before you wade.`];
     if (!V && wade(R)) { const k = big ? 2 : wadeRisk(R), up = R.rise > 0.08;
       if (!big && tiny(R, p)) return [1, `${R.hi < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""} for this brook${up ? ", and rising" : ""}: likely cloudy and hard to fish. Stay out of fast water.`];
       return [1, `${R.hw < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""}${ever(R)}${k ? up ? " and rising" : "" : ` for this creek${up ? ", and rising" : ""}`}${["", ": wade only with care, and keep children out", ": wading is dangerous"][k]}.`]; }
@@ -760,7 +772,7 @@
     // (the days ahead are worked out from the rain that is forecast: below a dam that says nothing)
     if (R.held && (R.src !== "usual" || R.unk) || R.unk) rows.push(["Next", `<span class="cdm">Not known${R.held ? ": the dam sets its water" : ""}.</span>`]);
     else if (R.w && R.src !== "usual") rows.push(["Next", days().map(([k, n]) => { const F = rate(id, k), rn = falls(F.w.r[F.j], F.w.sn[F.j], ""), c = cls(F); if (F.w.r[F.j] == null) return "";
-      return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)}%)${rn ? ` · ${rn}` : ""}${wade(F) ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
+      return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)}%)${rn ? ` · ${rn}` : ""}${maybeHigh(F) ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
     // (a gauge that stands here says today's flow: then only what is said for want of one goes)
     const warn = warnings(R, p), quiet_ = warn.wade ? "" : R.mine && quietAt(R.i, halfOf(R.day)) === 3 ? careLine(R.i, R, p) : quietBox(R.i, p, halfOf(R.day), V) || careLine(R.i, R, p), quiet = quiet_ || (R.unk && !warn.wade ? `<div class="td-quiet">We can't say whether the water is high: look before you wade.</div>` : ""), small = R.src === "near" && R.sq < 5;
     // (no reading: no number at all; an ordinary creek keeps its usual score, and the card says whose it is)
