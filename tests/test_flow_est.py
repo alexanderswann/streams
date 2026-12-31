@@ -155,6 +155,18 @@ def test_a_table_goes_to_a_new_build_by_place_never_by_number(tmp_path):
     assert m[3] == m[4] == -1              # a creek nobody had; the same place but another size
 
 
+def test_the_range_stays_with_the_usual_flow_it_was_told_for():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "flow_model"))
+    import train
+    R = dict(range=["new"] * 4, still=["a", "b", "c", "widest"], sq_mi=[5, 15, 100], inside=.8, water=[-.25, .25])
+    old = dict(range=["plain", "limestone"], sq_mi=[5, 25, 100], inside=.76)
+    a, t, yes = train.kept(R, old, dict(usual="before", wide=1.4))
+    assert yes and a["range"] == old["range"] and a["sq_mi"] == [5, 25, 100] and a["still"] == ["widest"] * 2 and t["wide"] == 1.0 and a["water"] == R["water"]
+    for usual in ("new", "half"):
+        a, t, yes = train.kept(R, old, dict(usual=usual, wide=1.4))
+        assert not yes and a is R and t["wide"] == 1.4
+
+
 def test_the_cards_low_stands():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "flow_model"))
     import train

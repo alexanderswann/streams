@@ -84,6 +84,15 @@ def wade(folder, area, s, built, R):
     return dict(sq_mi=j["sq_mi"], top=top), np.where(d.k.notna(), d.k.fillna(0), c).astype(int)
 
 
+def kept(R, j, test):
+    """a map that keeps its usual flow keeps the range told for it too: the new one was learned with the new usual flow, and on
+    Virginia's creeks under 25 sq mi it held 68 of 100 July-October days round the old one, the old range 85 (steps/t34_ranges.py).
+    Its classes are then the old ones: limestone or not. With no live gauge near: the widest of the new ones"""
+    if (test or {}).get("usual") != "before" or len(j["range"]) != 2:
+        return R, test, False
+    return dict(R, range=j["range"], sq_mi=j["sq_mi"], inside=j["inside"], still=[R["still"][-1]] * 2), dict(test, wide=1.0), True
+
+
 def on_cards(Q, low, keep):
     """the late-summer low the cards show stands (one low flow on a card): the same cfs added or taken all year, never under
     that low. low: cfs, nan where a card has none; keep: stretches with a gauge's own year"""
@@ -140,12 +149,12 @@ def alone(test):
     return {**({} if good else dict(alone=15)), **({k: v for k, v in [("untested", t.get("least"))] if v})}
 
 
-def write(folder, area, s, X, Q, spread, no, dam, G, river, R, wading, test=None, about="tools/flow_model"):
+def write(folder, area, s, X, Q, spread, no, dam, G, river, R, wading, test=None, classes=None, about="tools/flow_model"):
     mid, at, c = shapes(Q)
     f, old = f"{folder}/{area}_flow.csv.gz.b64", None
     if os.path.exists(f):
         old = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f).read()))), dtype={"g": str}).drop_duplicates("sid").set_index("sid").reindex(s.sid)
-    d = pd.DataFrame(dict(sid=s.sid, l=np.round(100 * mid).astype(int), s=at, k=np.searchsorted(R["spread"], spread, "right"), x=no.astype(int),
+    d = pd.DataFrame(dict(sid=s.sid, l=np.round(100 * mid).astype(int), s=at, k=np.searchsorted(R["spread"], spread, "right") if classes is None else classes, x=no.astype(int),
                           y=np.round(s.lat.astype(float), 3), o=np.round(s.lon.astype(float), 3), a=np.round(100 * np.log(s.km2)).astype(int),
                           t=np.round(10 * X.tmean9120.values), p=np.round(100 * X.precip9120.values)))
     d[["t", "p"]] = d[["t", "p"]].fillna(d[["t", "p"]].median()).astype(int)
@@ -227,7 +236,11 @@ def main():
         no, dam = no | more, dam | more
     river, G = gauges(P, s, o.area, box, out, dam)
     R = json.load(open(o.range))
-    d = write(o.out, o.area, s, X, Q, spread, no, dam, G, river, R, wade(o.before, o.area, s, o.built, R), test)
+    wading, old_range = wade(o.before, o.area, s, o.built, R), False
+    if share == 1 and o.before != "none":
+        R, test, old_range = kept(R, json.load(open(f"{o.before}/{o.area}_flow.json")), test)
+        print("the range told for the usual flow it keeps stays with it" if old_range else "the table before has the new range: that one stays")
+    d = write(o.out, o.area, s, X, Q, spread, no, dam, G, river, R, wading, test, wading[1] if old_range else None)
     np.savez_compressed(f"{o.keep}/filled_{o.area}.npz", sid=np.array([str(x) for x in s.sid]), Q=Q.astype("f4"), spread=spread, fixed=fixed, km2=s.km2.values)
     print(f"{len(G)} live gauges; no figure on {int(d.x.sum()):,} stretches; {os.path.getsize(f) / 1e6:.2f} MB ({time.time() - t0:.0f} s)")
 
