@@ -21,7 +21,7 @@ v = gpd.GeoDataFrame(dict(ln_ka=np.log([10.0, 100.0])), geometry=[LineString([(0
 P = [Point(500, 10)] * 3 + [Point(500, 500)]
 assert M.on_lines(P, np.log([11.0, 95.0, 1000.0, 10.0]), v).tolist() == [0, 1, -1, -1]
 # a field site stands on the reach of its own drainage; a class left open, or no such reach, is none
-s = gpd.GeoDataFrame(dict(area_full_km2=[10.0, 0.5], flow=["perennial", "seasonal"], name=["Lewis Creek", None], low_cfs=[1.0, 0.02]),
+s = gpd.GeoDataFrame(dict(area_full_km2=[10.0, 0.5], flow=["perennial", "seasonal"], name=["Lewis Creek", None]),
                      geometry=[LineString([(0, 0), (1000, 0)]), LineString([(0, 40), (1000, 40)])], crs=26918)
 at = gpd.GeoSeries([Point(500, 10), Point(500, 12), Point(500, 10)], crs=26918).to_crs(4326)
 x = pd.DataFrame(dict(src_id=["a", "b", "c"], raw_Determination_final=["P", "I", "U"], raw_DRNAREA_mi2=[10 / 2.59, 0.5 / 2.59, 10 / 2.59], lon=at.x, lat=at.y))

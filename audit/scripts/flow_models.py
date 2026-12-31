@@ -81,8 +81,8 @@ def duration(x, s, crs):
         if len(j):
             r = s.iloc[j[np.argmin(shapely.distance(s.geometry.values[j], p))]]
             out.append(dict(site=w.src_id, sq_mi=w.raw_DRNAREA_mi2, found={"P": "year-round", "I": "seasonal", "E": "wet by rain only"}[w.raw_Determination_final],
-                            flow=r["flow"], name=r["name"] if isinstance(r["name"], str) else None, low_cfs=r.low_cfs))
-    return pd.DataFrame(out, columns=["site", "sq_mi", "found", "flow", "name", "low_cfs"])
+                            flow=r["flow"], name=r["name"] if isinstance(r["name"], str) else None))
+    return pd.DataFrame(out, columns=["site", "sq_mi", "found", "flow", "name"])
 
 
 def main(project):
@@ -133,7 +133,7 @@ def main(project):
     x = read(f"{flow}/permanence_sdam_nese.csv.gz")
     if x is not None and len(x):
         for w in duration(x, s, crs).itertuples():
-            print(f"  sdam, {w.sq_mi:.2f} sq mi, {w.found}: ours {w.flow} ({w.name or 'no name'}, low flow {w.low_cfs} cfs)")
+            print(f"  sdam, {w.sq_mi:.2f} sq mi, {w.found}: ours {w.flow} ({w.name if isinstance(w.name, str) else 'no name'})")
     os.makedirs(f"{HERE}/../tables", exist_ok=True)
     t.to_csv(f"{HERE}/../tables/flow_models_{AREA}.csv", index=False)
 
