@@ -56,7 +56,7 @@ if shutil.which("osascript"):
     js = "const X = {fl: {untested: 3.8}};" + part + """const N = {n: 9, mi: 6, far: 20, on: k => k === "o" ? 9 : 0};
     JSON.stringify([[2, 5, "ordinary"], [2, 5, undefined], [9, 5, undefined], [2, null, undefined]].map(([sq, cfs, kind]) => flowFrom({N, sq, cfs, kind})))"""
     got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
-    assert [("3 days in 4" in t, "Untested" in t) for t in got] == [(True, True), (True, True), (True, False), (False, False)] and got[3] == '<span class="cdm">9 within 30 mi, nearest 6 mi</span>', got
+    assert [("3 days in 4" in t, "untested" in t) for t in got] == [(False, True), (False, True), (True, False), (False, False)] and got[3] == '<span class="cdm">9 within 30 mi, nearest 6 mi</span>', got
     # a map whose estimates missed its warm readings (Jackson): an estimated creek is never called good for trout, and from D.heat on
     # the card says that it can't tell; a creek with its own thermometer, and a map without D.heat, as before
     words, warn = m[m.index("  const blind = R =>"):m.index("  // the water's own warning, one line")], m[m.index("  function warnings(R, p) {"):m.index("  function why(R) {")]
