@@ -278,6 +278,12 @@ rebuild_maps() { # 2. per map
     { cat $H/logs/tiles_check.txt; die "tiles_check failed"; }
   placed_maps check
   say "3. tiles_check: $(grep -c ': ok;' $H/logs/tiles_check.txt) map(s) ok"
+  # ... and each flow table (data/today) is this build's own: another build's numbers would put other creeks' flows on the cards
+  for m in ${=MAPS}; do
+    [[ -f $ROOT/data/today/${m}_flow.csv.gz.b64 ]] || continue
+    (cd $ROOT && .venv/bin/python tools/today_test/flow_model/fitcheck.py $m output/$m data/today) > $H/logs/fitcheck_$m.txt 2>&1 || { cat $H/logs/fitcheck_$m.txt; die "the flow table of $m is not this map's"; }
+    say "   $(tail -1 $H/logs/fitcheck_$m.txt)"
+  done
   printf '%s\n%s\n' $B "$code" > $ROOT/.test_site_built     # the next deploy builds on this root
 }
 assemble() {     # 4. the site in $DOCS, with test-site.json (what it holds)
