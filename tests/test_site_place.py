@@ -57,6 +57,12 @@ S = gpd.GeoDataFrame([row("CTDEEP-17479", 98), row("DELAWARE RIVER AT CHESTER", 
                       row("Honey Run at mouth", -158, ["21VASWCB-1BHDY001.00"]), row("Honey Run at Rt. 2", -161, ["21VASWCB-1BHDY002.00"])], crs=26918)
 P = sp.place(S, D, V)
 assert P.water.tolist() == ["Thornton Brook", "Delaware River", "Honey Run", "Honey Run", "Honey Run"] and P.drawn.tolist() == [True, False, True, True, True], P
+# a gauge whose map point lies off its creek (Flat Creek below Cache Creek: 528 ft): its name and its printed drainage together put it there, up to
+# FAR_M; never the name alone, never the drainage alone, and not farther
+F = gpd.GeoDataFrame([line(0, "Flat Creek", 338.0, 1), line(-900, "Cache Creek", 338.0, 2)], crs=26918)
+Q = sp.place(gpd.GeoDataFrame([row("FLAT CREEK BELOW CACHE CREEK, NEAR JACKSON, WY", 500, (), 330.0), row("FLAT CREEK NEAR JACKSON, WY", 500), row("FLAT CREEK NEAR JACKSON, WY", 500, (), 100.0),
+                               row("TWIN CREEK NEAR JACKSON, WY", 500, (), 338.0), row("FLAT CREEK NEAR JACKSON, WY", 700, (), 338.0)], crs=26918), F, V.iloc[:0])
+assert Q.water.iloc[0] == "Flat Creek" and Q.water.iloc[1:].isna().all() and Q.drawn.tolist() == [True, False, False, False, False] and "farther off" in Q.why.iloc[0], Q
 # two creeks' stations at one spot are two sites, whatever the order they come in; one creek's under two spellings are one
 spot = [("k1", "21VASWCB-1BSTH044.90", "Rt. 658 Bridge"), ("k1", "21VASWCB-1BPNE000.04", "Rt. 658 Bridge"), ("k2", "A-1", "Schuylkill River"), ("k2", "A-2", "Valley Creek (Bottom Site)"),
         ("k2", "A-3", "Bottom Site"), ("k3", "G-1", "Soquee River at State Road 197"), ("k3", "U-1", "SOQUE RIVER AT GA 197, NEAR CLARKSVILLE, GA"), ("k4", "W-1", "Fall Creek   Above Snake Confluence"),

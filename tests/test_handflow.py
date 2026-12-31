@@ -238,6 +238,16 @@ assert Q.site[Q.fed].tolist() == ["02000012"] and not Q.free[Q.fed].any() and Q.
 assert H.spring_fed(H.features(xs, pd.Series([1, 1, *range(3, 43)], index=np.arange(1.0, 43.0)), pd.DataFrame(dict(path=[], ka=[]))), Q).nonzero()[0].tolist() == [14]
 print("spring creeks keep to themselves: OK")
 
+# ---- a gauge whose map point lies up to FAR_M off its creek (Teton Creek near Driggs, 730 ft): there by its name and its drainage together
+r8 = pd.DataFrame(dict(ka=[88.0, 88.0, 200.0], creek=[H.creek("Teton Creek"), H.creek("Darby Creek"), H.creek("Teton Creek")]))
+g8 = [LineString([(0, y), (1000, y)]) for y in (0, 450, -50)]
+at8 = lambda name, ka, y: H.on_reaches(pd.DataFrame(dict(geometry=[Point(500, y)], ka=[ka], kind=["gauge"], site=["1"], est=[0.0], n=[9], path=[np.nan], y0=[2000], y1=[2015],
+                                                         old=[False])).assign(name=name).pipe(gpd.GeoDataFrame, crs=CRS), pd.DataFrame(dict(
+    r8, carb=0.0, dam="|", keep=0.0, sid=["a", "b", "c"], free=True, ok=True, path=np.nan, ln_ka=np.log(r8.ka), ours=0.0, mean=np.nan)), np.array(g8, object)).sid.tolist()
+assert at8("TETON CREEK NEAR DRIGGS ID", 87.5, 220) == ["a"] and at8("FOX CREEK NEAR DRIGGS ID", 87.5, 220) == []          # (no creek of the name: nowhere)
+assert at8("TETON CREEK NEAR DRIGGS ID", 130.0, 220) == [] and at8("TETON CREEK NEAR DRIGGS ID", 87.5, 700) == []          # (another drainage; too far)
+print("a gauge whose map point is off its creek is read there: OK")
+
 # ---- a gauge on its own creek whose drainage ours doesn't follow (Bear Creek, Shasta: 57 cfs where its gauge found it dry
 # in September): what it measured stands, for the low flow and the yearly mean, and nothing else moves
 d7 = tempfile.mkdtemp()
