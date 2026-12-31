@@ -81,6 +81,11 @@ new, lst, st = run([ga("Canada Creek", "Rabun"), ga("Mill Creek", "Union")])
 assert not len(new) and not len(st) and "no creek of that name" in lst.why[lst.water.eq("Canada Creek")].iat[0] and lst.why[lst.water.eq("Mill Creek")].iat[0].startswith("2 creeks"), lst
 new, lst, st = run([ga("Hiawassee River", "Union")])                     # the list's spelling of the one such river there
 assert set(new.water) == {"Hiwassee River"}, new
+_nl = T._nl[0]                # (Vermont's own way to write a branch, two of them in the town: each list's is the branch of its name, a third neither)
+T._nl[0] = pd.concat([_nl, gpd.GeoDataFrame(dict(gnis_id=["21", "22"], gnis_name=["North Branch Otter River", "South Branch Otter River"]), geometry=[line(5, 27, 9), line(5, 29, 9)], crs=CRS).assign(key=lambda d: d.gnis_name.map(T._wkey))], ignore_index=True)
+new, lst, st = run([ga(f"Otter River-{b} Branch", "Union") for b in ("North", "South", "Middle")])
+assert set(new.water) == {"North Branch Otter River", "South Branch Otter River"} and lst.why.ne("").sum() == 1, lst
+T._nl[0] = _nl
 # the list names no county: another list's place for it, else the state's only stream of the name, else it isn't placed
 new, lst, st = run([ga("Wolf Creek", ""), ga("Lonely Branch", ""), ga("Wide River", "")])
 assert set(new.water) == {"Lonely Branch"} and "names no county" in lst.why[lst.water.eq("Wolf Creek")].iat[0] and "runs through several" in lst.why[lst.water.eq("Wide River")].iat[0], lst

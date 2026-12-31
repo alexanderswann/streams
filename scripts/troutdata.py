@@ -7984,6 +7984,10 @@ def _settle(ev, wa, today=None):
                 if not len(there):
                     there = of_name("nhd", "gnis_name", nl, w_)
                     there = there[there.intersects(zone).to_numpy()]
+                    # (of several, its own name written another way before one nearly like it: the list's "Middlebury River-North Branch" is
+                    # the North Branch Middlebury River, and the South Branch beside it had left both out, 13 miles stocked in 2026)
+                    own_ = {n_: f_[0] for n_ in there.gnis_name.unique() if (f_ := wn.fit(w_, n_)) is not None}
+                    there = there[there.gnis_name.map(own_).eq(0)] if len(own_) > 1 else there
                     there = there if there.gnis_name.nunique() == 1 else there[:0]
                 on = lambda polys: shapely.intersection(there.geometry.values, shapely.union_all(polys)) if len(there) and len(polys) else []
                 s_ = of_name("stk", "Name", stk, w_)
