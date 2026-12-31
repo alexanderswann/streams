@@ -59,7 +59,7 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
       JSON.stringify([rank().map(x => [x.c.e, x.r.id, x.s]), [...blank].map(c => c.e)])""")
     assert got == [[["a", 1, 30], ["c", 3, 25]], ["b"]], got
     # a kept answer: a reading over par.old hours is no reading
-    ln = cut(t, "for (const s in o.flow)", " S = Object.assign(o, {kept: 1});")
+    ln = cut(t, "for (const s in o.flow)", "\n          // (the Corps' gauges read now")
     got = run("""const X = {P: {old: 36}}, n = Date.now(), o = {flow: {a: [1, n - 35 * 36e5], b: [1, n - 37 * 36e5]}}; """ + ln + """; JSON.stringify(Object.keys(o.flow))""")
     assert got == ["a"], got
 # the numbers' look on the map: dots of their own, only while Today is on, and never over "closed to the public" or a score under 15 anyway

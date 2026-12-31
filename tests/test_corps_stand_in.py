@@ -47,6 +47,11 @@ if shutil.which("osascript"):
     assert o["ice"] == "b:8" and "A.Flow" not in o["iceurl"], o                         # a gauge that may stand under ice isn't asked for; nor is another unit believed
     assert o["npast"] == 0 and o["nnone"] == 0 and o["past"] == o["none"] == ""
     assert o["by"] == [", by the Army Corps of Engineers, provisional", "", ""] and o["whose"] == ["USGS (provisional)", "Army Corps of Engineers (provisional)", "USGS, Army Corps of Engineers (provisional)"], o
+    # this morning's readings kept from USGS, the Corps' of now laid over them: the newer one of a gauge counts, the rest stay, yesterday's flow stays
+    code = "const o = {day: 1, wx: 'w0', flow: {a: [100, 1000, 0, 90], b: [50, 5000, 0, 40], c: [7, 1000, 0, 6]}}; let S = {corps: 1, wx: null, flow: {a: [900, 2000, 0, null, 1], b: [51, 3000, 0, null, 1], d: [3, 2000, 0, null, 1]}};" + \
+        cut("          if (S && S.corps) for (const s in S.flow)", " } else if (flows(S)") + " JSON.stringify(S)"
+    k = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", code], capture_output=True, text=True, timeout=60, check=True).stdout)
+    assert k["flow"] == {"a": [900, 2000, 0, 90, 1], "b": [50, 5000, 0, 40], "c": [7, 1000, 0, 6], "d": [3, 2000, 0, None, 1]} and k["kept"] == k["corps"] == 1 and k["wx"] == "w0", k
 # a reading of the Corps' counts by its own time beside older ones kept from USGS, and is never kept as USGS's
 load = cut("      // no answer, or none from the gauges: the last whole one this phone had", "      digest(S || NONE());")
 assert "flows(S) && !S.corps ? null" in load and "else if (flows(S) && !S.corps) localStorage" in load and "by && L.S.kept && !by.corps" in js
