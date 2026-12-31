@@ -42,7 +42,7 @@ assert "small_from(g, " in built and "minzoom=z0, maxzoom=mz[lo] - 1" in built a
 # ---- the page: both layers on from the start, no gap between them ----
 lo = re.search(r'map\.addLayer\(\{id: "streams-lo".*?\}\}\);', page, re.S).group()
 assert "maxzoom: 10," in lo and "visibility" not in lo and "filter" not in lo and "minzoom" not in lo, lo
-assert '["streams-lo", "streams-rest", "halo", "like-glow", "iso-glow", "streams"], true]' in page, "the Streams switch is on at the start"
+assert '["streams-lo", "streams-rest", "halo", "like-glow", "iso-glow", "streams", "streams-none"], true]' in page, "the Streams switch is on at the start"
 assert page.count('set("streams-lo", ') == 1 and 'set("streams-lo", ["boolean", !(window.streamFilter && streamFilter.expr().length > 1)])' in page, "hidden by a filter, by nothing else"
 # its width and strength for the smallest creek and a score of nothing, flat and in 3D
 num = lambda s: [[float(v) for v in t.split(",")] for t in re.findall(r"\[([\d., ]+)\]", s)]

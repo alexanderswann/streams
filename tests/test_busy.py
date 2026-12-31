@@ -43,6 +43,6 @@ assert part.index("if (rest(url)) throw") < part.index("await fetch(") and g.cou
 assert 'gaugeLive.getJSON(url, null, wait || 20000, "default")' in t
 # a missing reading is never good news: where the warning of high water would stand, the card says that it can't say; so does today's flow
 assert 'We can\'t say whether the water is high: look before you wade.</div>`' in t and '(missed || navigator.onLine === false) ? unseen() : ""), 0]' in t
-assert 'noLive() + " We can\'t say whether the water is high.")' in t and 'W === "USGS" ? noLive() :' in g and t.count("No live reading") == 0 and "${noLive()} So high or low" not in t and ": noLive()} So high or low water doesn't show." in t
+assert 'noLive() + " We can\'t say whether the water is high.")' in t and 'W === "USGS" ? noLive() :' in g and t.count("No live reading") == 2 and 'const DAM = "No live reading: the dam sets this water' in t and '"No live readings right now."' in t and "${noLive()} So high or low" not in t and ": noLive()} So high or low water doesn't show." in t
 assert "Date.now() - tried < 5 * 60e3) return Promise.resolve(L);" in t       # "Update" tapped again and again
 print("ok: busy 10, 20, 40, 60 min; a service's own fault 2 to 30; one wait for the whole page, kept over a reload")

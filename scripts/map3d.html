@@ -241,8 +241,13 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     return ["case", ["has", "shut"], -1, scoreK() === "s" ? s : scoreK() === "b" ? ["max", w, s] : troutKinds.cal(scoreK(), w) || w]; };
   const calV = () => calH === "t" ? todayV() : scoreK() === "s" ? ["case", ["has", "ss"], ["max", 0, calOf("hs")], -1]
     : scoreK() === "b" ? ["max", 0, calOf("hm"), calOf("hs")] : troutKinds.cal(scoreK(), calOf("hm")) || ["max", 0, calOf("hm")];
+  // where nothing is known of today (map_today.js: below a dam without a reading): a look of its own, a gray line with white dots
+  // (streams-none), not the gray of a score under LOW. A creek whose score is under LOW anyway, or closed to the public, stays that
+  const NONECOL = "#6b7785";
+  const noneV = () => ["all", ["!", ["has", "shut"]], [">=", SV(), LOW], scoreK() === "s" ? ["has", "ss"] : true, troutToday.none()];
   const PX = k => ({co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
-                    of: oX(SV()), cm: rampX(calV()), wm: wX(calV()), om: oX(calV())})[k] || ["get", k];
+                    of: oX(SV()), cm: calH === "t" ? ["case", noneV(), NONECOL, rampX(calV())] : rampX(calV()), wm: wX(calV()),
+                    om: calH === "t" ? ["case", noneV(), OPO, oX(calV())] : oX(calV())})[k] || ["get", k];
   const FALL_KINDS = ["fall", "cascade", "swim", "likely", "possible", "uncheck"];
   // a fall's icon size: bigger for a taller fall (hm, metres), from 0.62 to 1.12 at 150 ft
   const FALL_SIZE = ["+", 0.62, ["/", ["min", ["*", ["coalesce", ["get", "hm"], 4], 3.28084], 150], 300]];
@@ -626,10 +631,12 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
+    map.addLayer({id: "streams-none", type: "line", source: "streams", layout: {"line-cap": "round"},
+      paint: {"line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 7, 1, 10, 1.6, 13, 2.6], "line-dasharray": [0.01, 2.6], "line-opacity": 0}});
     if (shutBest) map.addLayer({id: "best-shut", type: "line", source: "streams", layout: {visibility: "none"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], ["has", "shut"]],
       paint: {"line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2, 13, 4.5], "line-dasharray": [0.8, 1.6]}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "streams-rest", "halo", "like-glow", "iso-glow", "streams"], true],
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "streams-rest", "halo", "like-glow", "iso-glow", "streams", "streams-none"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -1087,6 +1094,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     map.setPaintProperty("streams", "line-color", PX("c" + k));
     map.setPaintProperty("streams", "line-width", zw("w" + k, iso && iso.m ? ["+", HOVER(3), ["case", iso.m, 1.5, 0]] : HOVER(3)));
     map.setPaintProperty("streams", "line-opacity", ["*", PX("o" + k), focusMul(), likeMul(0.12), isoMul()]);
+    map.setPaintProperty("streams-none", "line-opacity", cal && calH === "t" ? ["case", noneV(), ["*", 0.95, focusMul(1, 0), likeMul(0), isoMul(0, 0)], 0] : 0);
     map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
     map.setPaintProperty("iso-glow", "line-width", zw("w" + k, 6));
     map.setFilter("iso-glow", iso && iso.m ? ["all", iso.m, ["!", ["has", "lk"]]] : ["boolean", false]);
@@ -1256,6 +1264,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? streamFilter.expr() : ["all"]];
       const set = (id, f) => { if (map.getLayer(id)) map.setFilter(id, f); };
       set("streams", k);
+      set("streams-none", k);
       if (pub) pub.filter(k);
       set("streams-lo", ["boolean", !(window.streamFilter && streamFilter.expr().length > 1)]);   // a filter on: the reaches it lets through only
       const others = () => set("streams-rest", rest ? ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], rest, ["!", streamFilter.expr()]] : ["boolean", false]);

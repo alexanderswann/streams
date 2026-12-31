@@ -252,6 +252,22 @@ def river_gauges(path, about, sid, held, own, G):
     return [[g, ",".join(b36(i - j) for (i, _), j in zip(q, [0] + [i for i, _ in q])), "".join(b36(m) for _, m in q), int(g in warn)] for g, q in sorted(by.items())]
 
 
+def small_lines(feats, n0, cal, held):
+    """the zoomed-out lines (tiles.py streams-lo, under zoom 10) of the creeks below dams: [[the drainage, the line's 24 half-months, the
+    reaches' numbers]]. Such a line has no number of its own, so the page can't give it today's look by it: it knows it by these two, which
+    is what the lines are merged by (with the order and the score's step). A creek of the same drainage with the same 24 characters gets the
+    look too, under zoom 10 only: on the safe side. The characters as tiles.py makes them (tests/test_not_known_today.py)."""
+    import tiles, troutcal
+    by = {}
+    for i in np.flatnonzero(np.asarray(held, bool)[:n0]):
+        p = feats[i]
+        c = troutcal.calendar(p, cal) if tiles.stream_minzoom(p) > 5 else None
+        if c:
+            hm = "".join(tiles.ALPHA[max(0, min(100, int(math.floor((p.get("fs") or 0) * h["score"] / 100 + 0.5))))] for h in c)
+            by.setdefault((p.get("d") or "", tiles.lo_props({"hm": hm})["hm"]), []).append(int(i))
+    return [[d, hm, q] for (d, hm), q in sorted(by.items())]
+
+
 def big_water(path, about, sid, n0, km2, own, G, held):
     """what a card says of wading before, and without, today's numbers: [[a mask of the 24 half-months, bit 0 early January; which
     words; the reaches' numbers, each as its distance from the one before, base 36]]. pages.py puts it into the page itself.
@@ -497,6 +513,7 @@ def write(map_out, shared, temp_file, out=None):
     data.update(flows(*flow_files(temp_file), sid, n0))
     data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
                 rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G) if sid is not None else [])
+    data["lo"] = small_lines(feats, n0, cal, (fl & 4) > 0)
     more = springs(*spring_files(temp_file), feats, map_out, G, sid)
     if more:
         data.update(more, slow=slow(daily[daily.site_no.isin([g[0] for g in G])], G))

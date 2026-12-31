@@ -19,7 +19,7 @@ window.creekList = (function () {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   let o = null, M = null, box = null, rowsEl = null, on = false, sort = "best";
   let E = null, F = null, C = null, loading = null;                 // names.js's entries, index.js's reaches, the creeks
-  let live = false;                                                 // the rows' scores are today's
+  let live = false, blank = new Set();                              // the rows' scores are today's; the creeks left out: nothing is known of today there
   let all = [], shown = PAGE, view = null, pins = [], sel = -1;     // the ranked list; the view it was made for; the row opened
   let card = null, ours = 0, tapAt = -1e9, seq = 0;                 // the card a row opened; a move of our own; the last tap on the map
 
@@ -62,7 +62,7 @@ window.creekList = (function () {
     const f = window.streamFilter, q = ground(), out = [], k = f ? f.score() : "", TK = window.troutKinds;
     const best = (a, b) => b.s - a.s || a.d - b.d, before = sort === "close" ? (a, b) => a.d - b.d || b.s - a.s : sort === "size" ? (a, b) => (b.z || 0) - (a.z || 0) || best(a, b) : best;
     const T = window.troutToday && troutToday.on() ? troutToday : null;        // "Today" (map_today.js): today's score ranks and shows
-    live = false;
+    live = false; blank = new Set();
     C.forEach(c => {
       let top = null;
       c.r.forEach(r => {
@@ -71,11 +71,13 @@ window.creekList = (function () {
         if (p.shut != null) return;            // land closed to the public (closedwaters.py): nowhere to send anyone
         if (s == null || s < LEAST || (f && !f.pass(p))) return;      // (the score itself decides: in a flood every creek is under it today)
         if (TK && r.t && !TK.fits(r.t, k)) return;                   // (Native, Bigger: one of those kinds is possible there at least)
-        const td = T ? T.scored(s, r.id) : null; if (td !== null) live = true;
+        const td = T ? T.scored(s, r.id) : null;
+        if (td === -1) { blank.add(c); return; }       // (nothing is known of today there: no place in the list)
+        if (td !== null) live = true;
         const x = {c, r, s: Math.round(td === null ? s : td), d: drive(r), z: TK && r.t ? TK.inches(r.t, k) : null};
         if (!top || before(x, top) < 0) top = x;
       });
-      if (top) out.push(top);
+      if (top) { out.push(top); blank.delete(c); }
     });
     return out.sort((a, b) => before(a, b) || a.r.id - b.r.id);
   }
@@ -132,13 +134,13 @@ window.creekList = (function () {
     box.hidden = !on;
     o.changed(on);
     if (!on) { place(); return; }                       // (its pins go with it)
-    const n = all.length, top = keep ? rowsEl.scrollTop : 0;
-    rowsEl.innerHTML = all.slice(0, shown).map((x, i) => `<button type="button" class="cl-r${x.r.id === sel ? " on" : ""}" data-i="${i}">` +
+    const n = all.length, top = keep ? rowsEl.scrollTop : 0, T = window.troutToday && troutToday.on() ? troutToday : null, say = T && T.note ? T.note() : "";
+    rowsEl.innerHTML = (say ? `<div class="cl-now" role="status">${esc(say)}</div>` : "") + all.slice(0, shown).map((x, i) => `<button type="button" class="cl-r${x.r.id === sel ? " on" : ""}" data-i="${i}">` +
         `<span class="cl-pin">${i + 1}</span><span class="cl-t"><b>${esc(x.c.e[1])}${x.c.twin && drainage(x.c.e) ? `<i>${esc(drainage(x.c.e))}</i>` : ""}</b>` +
         `${x.r.t && kinds() ? `<small class="cl-w">${esc(troutKinds.line(x.r.t, score()))}${x.z ? ` · <b class="cl-z">${size(x.z)}</b>` : ""}</small>` : ""}<small>${facts(x)}</small></span><span class="cl-s" style="background:${o.col(x.s)}" aria-label="score ${x.s}">${x.s}</span></button>`).join("") +
       (n > shown ? `<button type="button" class="cl-more">Show ${Math.min(PAGE, n - shown)} more</button>` : "") +
       (C ? `<div class="cl-foot">${n ? "" : kind() ? `No named creek in view scores ${LEAST} or more for ${kind()}; on some it isn't known. Zoom out to look farther.<br>` : `No named creek in view${window.streamFilter && streamFilter.on() ? " passes the filters" : ""}. Zoom out${window.streamFilter && streamFilter.on() ? ", or take a filter off" : ""}.<br>`}` +
-        `${live ? `<b>Scores are for ${troutToday.day() ? "that day" : "today"}</b>, from the live gauges and weather${window.streamFilter && streamFilter.score() ? ". The stocking season isn't counted here" : ""}.<br>` : ""}Unnamed creeks and creeks scoring under ${LEAST} aren't listed. Drive times are from ${esc(o.from)}.</div>` : "");
+        `${blank.size && T ? `${blank.size.toLocaleString("en-US")} creek${blank.size > 1 ? "s" : ""} not listed, not known today. ${esc(T.DAM)}<br>` : ""}${live && !T.usual() ? `<b>Scores are for ${troutToday.day() ? "that day" : "today"}</b>, from the live gauges and weather${window.streamFilter && streamFilter.score() ? ". The stocking season isn't counted here" : ""}.<br>` : ""}Unnamed creeks and creeks scoring under ${LEAST} aren't listed. Drive times are from ${esc(o.from)}.</div>` : "");
     rowsEl.scrollTop = top;
     box.classList.toggle("cl-size", sort === "size");
     choices();
@@ -148,7 +150,7 @@ window.creekList = (function () {
   // the count, and once the map is elsewhere the offer to search there
   function moved() {
     const n = all.length, off = !!view && !same(view, where());
-    box.querySelector(".cl-n").textContent = !C ? "Finding creeks…" : `${n.toLocaleString("en-US")} creek${n === 1 ? "" : "s"}${off ? "" : live ? ", today" : " in view"}`;
+    box.querySelector(".cl-n").textContent = !C ? "Finding creeks…" : `${n.toLocaleString("en-US")} creek${n === 1 ? "" : "s"}${off ? "" : live && !troutToday.usual() ? ", today" : " in view"}`;
     box.querySelector(".cl-again").hidden = !(on && off && !card);
   }
   function search() {
@@ -308,6 +310,7 @@ window.creekList = (function () {
 .cl-k button.on{background:#1864ab;border-color:#1864ab;color:#fff;font-weight:600}
 .cl-t small.cl-w{display:block;color:#1d2329}.cl-t b.cl-z{display:inline;font-size:inherit;font-weight:400}.cl-size .cl-t b.cl-z{font-weight:700}
 .cl-more{display:block;width:calc(100% - 28px);margin:10px 14px 4px;min-height:44px;border:1px solid #d0d5db;border-radius:22px;background:#fff;color:#1864ab;font:600 14px system-ui,sans-serif;cursor:pointer}
+.cl-now{position:sticky;top:0;z-index:1;margin:0 10px 6px;padding:6px 10px;border-radius:8px;background:#fff3bf;color:#5c3c00;font-weight:600;font-size:12.5px;line-height:1.35}
 .cl-foot{padding:10px 14px 14px;color:#6c757d;font-size:12.5px}
 .cl-m{border:0;background:none;padding:6px 6px 2px;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cl-m span{width:25px;height:25px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);font:700 12px system-ui,sans-serif;margin-bottom:5px}
