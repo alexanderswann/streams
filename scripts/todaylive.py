@@ -726,7 +726,7 @@ def write(map_out, shared, temp_file, out=None):
     own = {i: p["g"] for i, p in enumerate(feats) if ok[i] and p.get("g") in U}
     wx = TF["air"]                       # the weather's points, each with its usual mean air temperature by half-month
     data = dict(v=1, made=str(dt.date.today()), pc=PC, g=G, w=W, wx=wx, d=names, n0=n0, n=len(feats), decl=DECL,
-                cell=[round(lat0, 4), round(lon0, 4), round(cell, 4), nx], own=own, par=dict(PAR, out=stocked.OUT_OF_SEASON), cols={k: "".join(v) for k, v in cols.items()})
+                cell=[round(lat0, 4), round(lon0, 4), round(cell, 4), nx], own=own, par=dict(PAR, **own_step(temp_file), out=stocked.OUT_OF_SEASON), cols={k: "".join(v) for k, v in cols.items()})
     for i in side_arms(flow_files(temp_file)[0], sid) if sid is not None else []:
         own.pop(i, None)                    # (data["own"] too: the river's gauge says nothing of its side arm)
     # (a gauge on this map, on the nearest stretch of about its drainage: canalwater.py)
@@ -882,6 +882,14 @@ def corps_gauges(temp_file, sites):
     return dict(o=o, s=dict(c[c.office == o][["site", "series"]].values))
 
 
+def own_step(temp_file):
+    """{"step": nine numbers} where a map's own gauges say that its creeks go on otherwise over the next days than PAR's sum has it, else {}:
+    data/today/days_ahead.json, made for all maps by one rule (tools/today_test/days_ahead.py). A map marked open there keeps PAR's."""
+    p = os.path.join(os.path.dirname(temp_file), "days_ahead.json")
+    o = json.load(open(p, encoding="utf-8")).get(os.path.basename(temp_file)[:-len(".json")]) if os.path.exists(p) else None
+    return {} if not o or o.get("open") else {"step": o["step"]}
+
+
 def more_files(temp_file):
     return spring_files(temp_file) + flow_files(temp_file)
 
@@ -890,7 +898,7 @@ def refresh(map_out, shared, temp_file):
     """write(), unless today_data.js is newer than all it reads (seconds saved on a page-only change)."""
     path = f"{map_out}/today_data.js"
     src = [f"{map_out}/map3d_data.js", temp_file, os.path.abspath(__file__), f"{shared}/flow/gauges_daily.csv.gz"]
-    src += [p for p in (*more_files(temp_file), os.path.join(os.path.dirname(temp_file), "corps_gauges.csv")) if os.path.exists(p)]
+    src += [p for p in (*more_files(temp_file), *(os.path.join(os.path.dirname(temp_file), f) for f in ("corps_gauges.csv", "days_ahead.json"))) if os.path.exists(p)]
     if os.path.exists(path) and all(os.path.exists(p) and os.path.getmtime(p) <= os.path.getmtime(path) for p in src):
         return path
     return write(map_out, shared, temp_file)
