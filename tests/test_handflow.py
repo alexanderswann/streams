@@ -429,3 +429,23 @@ got, at, days = (pd.read_csv(f"{d5}/{n}", dtype={"site_no": str}) for n in (H.HA
 assert got.values.tolist() == [["1", "1980-08-01", 0.5]] and at.site_no.tolist() == ["1", "4"] and at.area_km2[0] == 5.18
 assert days.values.tolist() == [["4", "1970-08-01", 1.5]], days
 print("the download keeps stream places on the map, once each: OK")
+
+# ---- a USGS gauge another agency keeps going under USGS's number (Teton Creek near Driggs: Wyoming, 2012 to today): its days go on where
+# USGS's end, never over them, and only where the days both have show it is the same water
+d9 = tempfile.mkdtemp()
+os.makedirs(f"{d9}/flow"), os.makedirs(f"{d9}/models")
+u9 = pd.concat([pd.DataFrame(dict(site_no=k, date=pd.date_range("2013-07-01", "2013-10-31"), cfs=20.0)) for k in ("11", "12", "13")], ignore_index=True)
+t9 = [("11", 1.02, "2013-07-01", "2015-10-31"), ("12", 1.5, "2013-07-01", "2015-10-31"), ("13", 1.0, "2014-07-01", "2015-10-31"), ("99", 1.0, "2013-07-01", "2015-10-31")]
+pd.concat([pd.DataFrame(dict(date=pd.date_range(a, b).strftime("%Y-%m-%d"), cfs=20.0 * x, site=f"Discharge.Daily Mean@{k}")) for k, x, a, b in t9]
+          + [pd.DataFrame(dict(date=["2016-07-01"], cfs=[5.0], site=["Discharge.Field Visits@11"]))]).to_csv(f"{d9}/models/wy_seo_daily.csv.gz", index=False)
+y9, who9 = H.carried_on(f"{d9}/flow", u9, ["11", "12", "13"])
+assert who9 == {"11": ("the Wyoming State Engineer's Office", 2014)}        # (12: other water; 13: no day together; 99: no gauge of ours)
+z9 = y9[y9.site_no.eq("11")]
+assert not z9.date.duplicated().any() and (z9.cfs[z9.date < "2014"] == 20.0).all() and z9.date.max() == pd.Timestamp("2015-10-31") and len(y9) - len(u9) == 246
+same9, none9 = H.carried_on(f"{d9}/elsewhere/flow", u9, ["11"])
+assert same9 is u9 and none9 == {}
+q9 = pd.Series(dict(kind="gauge", y0=1946, y1=2026, est=np.log(21.0), ran=0.0, kept=("the Wyoming State Engineer's Office", 2016)))
+assert H.words(q9) == "the USGS gauge here (1946\u20132026, since 2016 kept by the Wyoming State Engineer's Office) puts the low flow of a typical July\u2013October at 21 cfs"
+q9["kept"] = np.nan
+assert "kept" not in H.words(q9)
+print("a gauge another agency carries on is one record: OK")

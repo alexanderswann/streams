@@ -422,7 +422,7 @@ SOURCES = [
     S("wy_seo_gauges", "flow", "Wyoming State Engineer's Office stream and ditch stations", "Wyoming State Engineer's Office",
       "https://seoflow.wyo.gov/Data",
       "Daily summer discharge at the office's stream, ditch and reservoir-outlet stations.",
-      "Stored with the flow data; no score or map layer uses it.",
+      "The low flow on Teton Creek's cards near Driggs, where the office carries on a gauge USGS began; the rest is stored.",
       ["st:WY"], NONE_STATED, None, "Wyoming State Engineer's Office", hosts=("seoflow.wyo.gov",)),
     S("srbc_withdrawals", "flow", "Water Application and Approval Viewer: approved projects",
       "Susquehanna River Basin Commission", "https://gis.srbc.gov/arcgis/rest/services/Mapping/wrp_staging/MapServer",
