@@ -62,10 +62,21 @@ import brookpatches  # what the cards say of the brook trout patches (EBTJV's 20
 import chemistry     # the water: the pH read in it, creeks too acid for trout, what the states list creeks for (chemistry.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
 import deadlinks     # no card offers a link known to be dead (data/links_dead.csv)
+import nextwater     # what each creek flows into, for its card
+import nhdnet        # ... and where NHD's network takes it beyond our lines
+from config import SHARED_DERIVED as DERIVED_SHARED
 
 done = [r for r in REGIONS if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
 read = lambda name: pd.concat([gpd.read_file(f"{MAP_OUT}/{r}/{name}") for r in done], ignore_index=True)
 s_ll = gpd.GeoDataFrame(read("streams_scored.gpkg"), crs=4326)
+# the next water each reach's creek flows into, for its card (nextwater.py), read on all the scored reaches before any is left out
+_far = pd.concat([pd.read_csv(f"{MAP_OUT}/{r}/area_streams.csv", usecols=["sid", "area_full_km2"]) for r in done
+                  if os.path.exists(f"{MAP_OUT}/{r}/area_streams.csv")] or [pd.DataFrame({"sid": [], "area_full_km2": []})])
+_far = s_ll.sid.map(_far.drop_duplicates("sid").set_index("sid").area_full_km2).fillna(s_ll.area_km2)
+NEXT_WATER = nextwater.of_map(s_ll[["sid", "name", "in_lake", "area_km2", "geometry"]].to_crs(EPSG), _far.to_numpy(float),
+                              s_ll.sid.str.split(":").str[0].values, f"{DERIVED_SHARED}/lakes.gpkg",
+                              nhdnet.network(s_ll.total_bounds, sorted({h for v in REGIONS.values() for h in v["hu4"]}), EPSG),
+                              shapely.union_all([shapely.box(*v["bbox"]) for v in REGIONS.values()]))
 kp_ll = gpd.GeoDataFrame(read("waterfall_candidates.gpkg"), crs=4326).sort_values("drop_m", ascending=False)
 trails = gpd.GeoDataFrame(read("trails.gpkg"), crs=4326)
 known_falls = gpd.GeoDataFrame(read("known_falls.gpkg"), crs=4326)
@@ -864,7 +875,7 @@ print(f"ways in along roads closed to cars, private roads or past a gate: {sum(b
 kp_ll.drop(columns=["geometry", "oc", "wn", "th_left", "th_near"], errors="ignore").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
-    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", *[c_ for c_ in ("below_res", "tail_c", "tail_why") if c_ in s_ll], "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "class_lift", "none_alone", "acid_factor", "acid_ph", "acid_site", *chemistry.READING, "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
+    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes", "name_by", "valley") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", *[c_ for c_ in ("below_res", "tail_c", "tail_why") if c_ in s_ll], "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "class_lift", "none_alone", "acid_factor", "acid_ph", "acid_site", *chemistry.READING, "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
      "gradient_pct", "len_m", "approach_med_min", "bike_med_min", "shut"] + ACCESS + CONTEXT + [c_ for c_ in ("trout_water_2024", "brook_water_2024", "trout_water_own_2024", "brook_among", "brook_among_2024", "brook_list") if c_ in s_ll] + ["q_ann_cfs", *CARDF, "elev_low_m", "lat", "lon", "rock", "carb_ws", "carb_in"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 # from here on the brook trout patches in the cards' words, the 2024 edition's (brookpatches.py); the tables above keep what the score read
@@ -1808,7 +1819,7 @@ _km2 = s_show.area_full_km2.fillna(s_show.area_km2).astype(float).values
 # what the agencies' stored fish records say of each reach's creek near it (every species), so that a card says "no fish survey"
 # only where the map holds none
 _fish_ev = ctx("fish_evidence")
-s_show["near"] = measuredwords.surveyed(gpd.GeoDataFrame({"sid": s_show.sid.values, "name": s_show["name"].values}, geometry=_line_m, crs=EPSG),
+s_show["near"] = measuredwords.surveyed(gpd.GeoDataFrame({c_: s_show[c_].values for c_ in ("sid", "name", "name_by") if c_ in s_show}, geometry=_line_m, crs=EPSG),
                                         _fish_ev if _fish_ev is None else _fish_ev.to_crs(EPSG))
 _linked, _pu, n_braid = creekprofiles.reach_links(PROFILES, s_show["name"].values, _line_m, _mid_m,
                                                   mid_ll.y.round(5).values, mid_ll.x.round(5).values, _km2)
@@ -1914,7 +1925,13 @@ props = pd.DataFrame({
     "dr": [f"{100 * v:.0f}% of its watershed on limestone or dolomite" if pd.notna(v) and v >= DRAINS_MIN else None
            for v in pd.to_numeric(s_show["carb_ws"])],
     "so": [soils.card(*t) for t in zip(*(s_show[c] for c in ("soil_text", "soil_drain", "soil_wt_cm", "soil_rock_cm", "soil_outcrop")))],      # 11g_soils.py
-    "pu": un_prof})                               # an unnamed creek's profile (above)
+    "pu": un_prof,                                # an unnamed creek's profile (above)
+    # the hollow or canyon an unnamed creek lies in (statestreams.py): "Unnamed creek in Volcano Canyon"
+    "va": [v if isinstance(v, str) and not isinstance(n, str) else None for n, v in zip(s_show["name"].values, s_show["valley"] if "valley" in s_show else [None] * len(s_show))],
+    # "Flows into ...", where the card's drainage and fork don't name that water already
+    "nw": [nextwater.card(n_, d_, k_, *NEXT_WATER.get(sid_, (None, ""))) for n_, d_, k_, sid_ in
+           zip(s_show["name"].values, s_show.drainage, s_show.fork, s_show.sid)]})
+print(f"cards that say what the creek flows into: {props.nw.notna().sum():,} of {len(props):,}")
 props["_lk"] = s_show.lk_.values
 # the few words beside the card's folded sections Water and Trout (map_shell.js), where they are not what most cards say
 _known = pd.DataFrame({"hw": [measuredwords.label(measuredwords.flow(r) if summer_flow(r) else "", measuredwords.temperature(r)) for r in s_show.itertuples()],
@@ -2445,7 +2462,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "fr", "hw", "hf", "shut", "th", "oc", "wn"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "fr", "hw", "hf", "shut", "th", "oc", "wn", "nw", "va"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))

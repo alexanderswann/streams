@@ -67,6 +67,27 @@ with tempfile.TemporaryDirectory() as d:
     T._FORMER.clear()
     T._tw.clear()
 
+# a lake only OpenStreetMap or an agency names stands under that name too (05d_lakes.py's lakes), where NHD has no lake of the name in that place
+pond = lambda a, y=0: box(X + a, Y + y, X + a + 200, Y + y + 200)
+T._NAMES[T._wname("Blue Lake")] = gpd.GeoDataFrame(dict(gnis_name=["Blue Lake", "Blue Creek"], kind=["lake", "line"]), geometry=[pond(3000), line(14000, 15000)], crs=T.CRS)
+with tempfile.TemporaryDirectory() as d:
+    was, T.SHARED_DERIVED, T._LAKE_NAMES = T.SHARED_DERIVED, d, None
+    assert T._lakes_of("ashe park".__eq__, B(0, 10000)) == []                  # (no lakes made yet: NHD's alone)
+    gpd.GeoDataFrame(dict(name=["Ashe Park Pond", "Blue Lake", "Blue Lake", "<Null>", None, "Twin Pond", "Twin Pond"], name_src=["OpenStreetMap", "GNIS", "OpenStreetMap", "agency", None, "OpenStreetMap", "OpenStreetMap"], agency_name=[None, None, None, None, "Upper Fawn Lake", None, "Twin Pond"]),
+                     geometry=[pond(5000), pond(7000), pond(12000), pond(6000), pond(8000), pond(1000, 4000), pond(6000, -4000)], crs=T.CRS).to_file(f"{d}/lakes.gpkg")
+    T._LAKE_NAMES = None
+    at, no = where(rows(("Ashe Park Pond", "CA", "Pine", 2020), ("Upper Fawn Lake", "CA", "Pine", 2020), ("Blue Lake", "CA", "Pine", 2020), ("Blue Lake", "CA", "Oak", 2020),
+                        ("Twin Pond", "CA", "Pine", 2020), ("Ashe Park Creek", "CA", "Pine", 2020), ("Null Lake", "CA", "Pine", 2020), ("Ashe Park Pond", "CA", "Oak", 2021)))
+    assert at == {("Ashe Park Pond", "Pine", 2020): 5100, ("Upper Fawn Lake", "Pine", 2020): 8100, ("Blue Lake", "Pine", 2020): 3100, ("Blue Lake", "Oak", 2020): 12100}, at
+    assert no["Twin Pond", "Pine", 2020].startswith("the name is 2") and no["Ashe Park Creek", "Pine", 2020] == no["Null Lake", "Pine", 2020] == no["Ashe Park Pond", "Oak", 2021] == T.NO_WATER_HERE, no
+    # a row that names no county: on an agency's lake of the name, on none that only OpenStreetMap names
+    at, no = where(rows(("Ashe Park Pond", "CA", "", 2020), ("Upper Fawn Lake", "CA", "", 2020)))
+    assert at == {("Upper Fawn Lake", "", 2020): 8100} and no == {("Ashe Park Pond", "", 2020): T.NO_WATER_HERE}
+    assert len(T._lakes_of("twin".__eq__, B(0, 10000))) == 2                      # (one lake under two of its names is one)
+    T._place_area, place = (lambda towns, cs, st: B(0, 10000)), T._place_area
+    assert round(T._catch_place("Ashe Park Pond", "Ashton", "Pine", "CA")[0].x - X) == 5100
+    T._place_area, T.SHARED_DERIVED, T._LAKE_NAMES = place, was, None
+
 # the readers ask it so: the documents' table and a survey file whose rows name a water and a county
 config.AREA_STATES = ("CA", "NV")
 base = dict.fromkeys(fishdocs.COLS, "") | dict(source_id="CA-1", state="CA", landmarks="the creek", species="brown trout", found="yes", method="electrofishing",

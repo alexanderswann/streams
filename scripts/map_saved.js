@@ -209,7 +209,7 @@
     const c = el.querySelector(".maplibregl-popup-content"), b = c && (c.querySelector(".sh-name") || c.querySelector(".pp > b, .pp > strong, .gpop > b") || c.querySelector("b, strong"));
     const head = line(b ? b.textContent : "", 80), g = /^(land|parcels)/.test(id) ? "" : line(p.n, 80) || line(p.name, 80);     // (a parcel's own fields name its owner: never kept)
     let n = head || g || KINDS[k], w = "";
-    if (k === "creek") { w = p.k && p.k !== p.d ? `${p.k}, ${p.d}` : p.d || ""; if (!g) n = "Unnamed creek" + (p.k || p.d ? ` (${p.k || p.d})` : ""); }
+    if (k === "creek") { w = p.k && p.k !== p.d ? `${p.k}, ${p.d}` : p.d || ""; if (!g) n = (window.streamSpecs ? streamSpecs.title(p) : "Unnamed creek") + (p.k || p.d ? ` (${p.k || p.d})` : ""); }
     else if (p.cr) w = "on " + p.cr;
     else if (k === "spot" || (k === "lake" && !g)) { const cr = p.near !== undefined ? p.near : creekNear(ll); w = cr ? "by " + cr : ""; }
     return prune({k, n: line(n, 80), g, w: line(w, 100), y: at5(ll.lat), x: at5(ll.lng), r: k === "creek" && p.y != null && p.x != null ? [at5(+p.y), at5(+p.x)] : undefined,

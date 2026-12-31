@@ -145,6 +145,8 @@ def _hatch_charts():
 STATE_USE = ("Read along each drawn creek as NHD's class is: where it maps a creek wetter than NHD does, it raises the "
              "creek's class (never lowers it); where it maps it drier, or flags fish, the popup says so and nothing "
              "changes.")
+NAME_USE = ("Names for creeks that the federal register of names, NHD and OpenStreetMap leave without one, and, for a creek still "
+            "without one, the hollow or canyon it lies in.")
 SOURCES = [
     # ---- streams ----
     S("3dep", "streams", "3D Elevation Program (3DEP), 1/3 arc-second elevation", "U.S. Geological Survey",
@@ -245,10 +247,39 @@ SOURCES = [
     S("nc_atlas", "streams", "North Carolina ATLAS Hydrography 2.1",
       "North Carolina Department of Transportation and Department of Environmental Quality",
       "https://www.ncdot.gov/",
-      "North Carolina's lidar-derived streams, modelled to flow at least three months a year.",
-      STATE_USE, ["st:NC"], "NCDOT's disclaimer: no liability for errors; not a legal "
+      "North Carolina's lidar-derived streams, with the names and index numbers of its water quality classes.",
+      NAME_USE, ["st:NC"], "NCDOT's disclaimer: no liability for errors; not a legal "
       "document.", None,
       "North Carolina Department of Transportation (ATLAS)"),
+    S("pa_stream_names", "streams", "Stream sections (PAFishBoat) and Historic Streams", "Pennsylvania Fish and Boat Commission; Pennsylvania Department of "
+      "Environmental Protection", "https://www.pasda.psu.edu/",
+      "The commission's sections of streams and the department's stream network, with the streams' names.", NAME_USE, ["st:PA"],
+      "No licence stated (checked 2026-12-29).", None,
+      "Pennsylvania Fish and Boat Commission; Pennsylvania Department of Environmental Protection"),
+    S("va_stream_names", "streams", "Predicted Background Conductivity; Wild Trout Streams; county stream lines", "U.S. Environmental Protection Agency; Virginia "
+      "Department of Wildlife Resources; Albemarle County", "https://www.epa.gov/water-research/freshwater-explorer",
+      "Stream lines with the streams' names.", NAME_USE, ["st:VA", "st:WV"], "No licence stated (checked 2026-12-29); EPA's are for exploring, "
+      "not a regulation.", None,
+      "U.S. EPA Freshwater Explorer (Olson, Wharton and Cormier); Virginia Department of Wildlife Resources; Albemarle County"),
+    S("or_stream_names", "streams", "Pacific Northwest hydrography framework; NHD with LLID; Oregon's statewide flow lines", "Oregon Water Resources Department; "
+      "Washington Department of Fish and Wildlife; Oregon State University", "https://www.oregon.gov/owrd/",
+      "Stream lines with the streams' names.", NAME_USE, ["st:OR", "st:WA"], "No licence stated (checked 2026-12-29).", None,
+      "Oregon Water Resources Department and US Geological Survey; WDFW Fish Program, Science Division; Oregon State University (Private Forest "
+      "Accord flow lines)"),
+    S("wy_stream_names", "streams", "Surface Water Inventory; StreamNet streams; 2020 305(b) streams", "Teton Conservation District; StreamNet; Idaho Department of "
+      "Environmental Quality", "https://www.tetonconservation.org/",
+      "Stream lines with the streams' names.", NAME_USE, ["st:WY", "st:ID"], "No licence stated (checked 2026-12-29).", None,
+      "Teton Conservation District; StreamNet Project, Pacific States Marine Fisheries Commission, Portland, Oregon; (c) IDEQ GIS 2023"),
+    S("ct_stream_names", "streams", "Connecticut Hydrography Set", "Connecticut Department of Energy and Environmental Protection",
+      "https://deepmaps.ct.gov/", "The state's streams at 1:24,000 with their names.", NAME_USE, ["st:CT"], "CC0.",
+      "https://creativecommons.org/publicdomain/zero/1.0/", "CT DEEP"),
+    S("ca_stream_names", "streams", "Timber Harvest Hydrology", "California Department of Forestry and Fire Protection",
+      "https://www.fire.ca.gov/", "The streams of the state's timber harvest plans, with their names and the canyons they lie in.",
+      NAME_USE, ["st:CA"], "No licence stated; as it is, without warranty (checked 2026-12-29).", None,
+      "Forest Practice GIS, California Department of Forestry and Fire Protection (CAL FIRE)"),
+    S("sc_stream_names", "streams", "South Carolina 3D Hydrography lines with water classes (Watershed Atlas)", "South Carolina Department of Environmental Services",
+      "https://des.sc.gov/", "The state's lidar-derived streams with their names.", NAME_USE, ["st:SC"], "No licence stated (checked 2026-12-29).", None,
+      "South Carolina Department of Environmental Services"),
     S("tiger", "streams", "TIGER/Line state outlines (2024)", "U.S. Census Bureau",
       "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
       "The Census Bureau's boundaries of the states.",

@@ -27,7 +27,8 @@ import numpy as np, pandas as pd, shapely
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
-from waternames import same_water
+import statestreams
+from waternames import one_creek, same_water
 
 ALONG_M = 150           # of a creek its class's line must run along: more than the width of one crossing or joining it
 OWN_SHARE = 0.5         # of a reach's own line, for a class to be its own by the line alone ...
@@ -186,7 +187,10 @@ def speaks(t, gdf, key, buf, waters, line, listed=None):
     col = lambda c: t[c].fillna(False).astype(bool).to_numpy() if c in t else np.zeros(n, bool)
     des, nam, j = t.Designation.astype(str).to_numpy(object), t.Name.fillna("").astype(str).to_numpy(object), t.index_right.to_numpy()
     free = col("broad") | col("_sal")
-    keep = free | col("_line_own") | np.array([names_it(a, w) for a, w in zip(t[key].map(dict(zip(gdf[key], names))), nam)], bool)
+    # (a name that only a state's lines give the reach is held to the letter: one_creek)
+    given = dict(zip(gdf[key], statestreams.given(gdf)))
+    keep = free | col("_line_own") | np.array([names_it(a, w) and (not given[k] or a.strip().lower() == w.strip().lower() or one_creek(a, w))
+                                               for k, a, w in zip(t[key], t[key].map(dict(zip(gdf[key], names))), nam)], bool)
     if keep.all():
         return keep
     creek, into = creeks(gdf, ids)

@@ -17,7 +17,7 @@ line = lambda x, y, km: LineString([(x * KM, y * KM), ((x + km) * KM, y * KM)])
 want = {"norm", "cut_lines", "alike", "record_hits", "stock_hits", "trout_attrs", "whole_area", "GENERIC", "DNA_NONE", "SEEN", "DOC_NONE", "NOT_EXACT", "STOCKED_KIND"}
 src = open(os.path.join(os.path.dirname(T.__file__), "11_context.py")).read()
 body = [n for n in ast.parse(src).body if getattr(n, "name", None) in want or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
-C = dict(pd=pd, np=np, gpd=gpd, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, stocked=stocked,
+C = dict(pd=pd, np=np, gpd=gpd, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, statestreams=__import__("statestreams"), finds=finds, stocked=stocked,
          troutdata=T, side_stream=waternames.side_stream, long_name=waternames.long_name, short_name=waternames.short_name, kept_finds=lambda s: (), state_of=lambda s: {}, same_water=waternames.same_water, CA=False, CRS=CRS, MAP_OUT="", dna_ev=pd.DataFrame(), trout_ev=None)
 exec(compile(ast.Module(body, []), "11_context.py", "exec"), C)
 

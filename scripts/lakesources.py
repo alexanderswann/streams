@@ -417,7 +417,10 @@ def agency_lakes(states, bounds_ll):
         return gpd.GeoDataFrame({"agency": [], "agency_id": [], "agency_name": []}, geometry=[], crs=4326)
     g = gpd.GeoDataFrame(pd.concat(rows, ignore_index=True), crs=4326)
     g = g[g.geometry.notna() & ~g.geometry.is_empty & g.geom_type.isin(["Polygon", "MultiPolygon"])]
-    return g.drop_duplicates("agency_id").reset_index(drop=True)
+    g = g.drop_duplicates("agency_id").reset_index(drop=True)
+    no = g.agency_name.astype("string").str.fullmatch(r"(?i)\s*<?(null|none|n/a)>?\s*").fillna(True).to_numpy(bool)
+    g["agency_name"] = pd.Series([None if x else n for n, x in zip(g.agency_name, no)], index=g.index, dtype=object)      # (an empty cell is no name: NCWRC writes "<Null>")
+    return g
 
 
 

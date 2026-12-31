@@ -72,7 +72,7 @@ def windows(i):                                         # as 05e_trace_lines.py'
         yield (np.floor(c[0]), np.floor(c[1]), np.ceil(c[2]), np.ceil(c[3]))
 
 
-need = lidarstore.plan(cat, EPSG, [w for i in todo for w in windows(i)], False)
+need = lidarstore.plan(cat, EPSG, [w for i in todo for w in windows(i)])
 # and the long part: the ground grids from point clouds, for the reaches under no DEM survey (the step's "point clouds, round 1")
 bare = [i for i in todo if g["sv_src"][i] in ("", "none")]
 if bare and lidarstore.pdal_ok():

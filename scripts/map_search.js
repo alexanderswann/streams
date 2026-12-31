@@ -48,8 +48,23 @@ window.streamSearch = (function () {
   const words = s => norm(s).split(" ").filter(Boolean);
   const canon = w => CANON[w] || w;
   const MAX = 40;
+  // ---- a stream's older names (mapsearch.py older_names): names.js holds them as numbers, never as words (some were
+  // changed for being offensive), so one is found when it is typed whole, or whole but for its last word or a part of it
+  // where that says what the water is ("creek"); the result shows today's name alone
+  const KINDS = "creek river brook branch run fork stream canyon wash gulch kill hollow lick prong draw slough ditch canal";
+  const key = ws => {
+    let h = 0x811c9dc5;
+    for (const c of ws.join(" ")) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+    return h.toString(36);
+  };
+  function byOldName(ws) {                  // {place in the list: 1 typed whole, 0 without its last word}
+    const out = {}, n = ws.length, add = (w, v) => { for (const i of OLD[key(w)] || []) out[i] = v; };
+    if (n > 1 && KINDS.split(" ").some(k => k.startsWith(ws[n - 1]))) add(ws.slice(0, -1), 1);
+    if (n) add(ws, n > 1 ? 1 : 0);
+    return out;
+  }
 
-  let o = null, E = null, W = null, loading = null, st = {q: "", sel: -1}, box = null, btn = null, inp = null, list = null;
+  let o = null, E = null, W = null, OLD = {}, older = {}, loading = null, st = {q: "", sel: -1}, box = null, btn = null, inp = null, list = null;
   let shell = null, opened = false;   // shell: the page shell's bar (#shell-search) when there is one
   let marker = null, hits = [], cur = -1, gen = 0;
 
@@ -58,10 +73,14 @@ window.streamSearch = (function () {
     // (and the names the states' agencies give their river sections and creeks, after the map's own: map_facts.js)
     const more = window.streamFacts ? streamFacts.entries().catch(() => []) : [];
     if (!loading) loading = Promise.all([StreamsLoad.script("names.js"), more]).then(([, facts]) => {
-      E = ((window.STREAMS_NAMES || {}).e || []).concat(facts);
-      W = E.map(e => { const n = words(e[1]); return {n, c: n.map(canon), d: words(e[2]).map(canon), full: n.join(" ")}; });
+      use(window.STREAMS_NAMES || {}, facts);
     }).catch(err => { loading = null; throw err; });
     return loading;
+  }
+  function use(names, more) {
+    E = (names.e || []).concat(more || []);
+    OLD = names.o || {};                    // (a copy saved for offline before this has none)
+    W = E.map(e => { const n = words(e[1]); return {n, c: n.map(canon), d: words(e[2]).map(canon), full: n.join(" ")}; });
   }
 
   // ---- matching ----
@@ -88,7 +107,8 @@ window.streamSearch = (function () {
     if (!qs.length || !E) return [];
     const qfull = qs.join(" "), c = o.map.getCenter(), b = o.map.getBounds();
     const r2 = Math.max(1e-6, ((b.getEast() - b.getWest()) * Math.cos(c.lat * Math.PI / 180)) ** 2 + (b.getNorth() - b.getSouth()) ** 2) / 4;
-    const out = [];
+    const out = [], was = byOldName(qs.map(canon));
+    older = {};
     for (let i = 0; i < E.length; i++) {
       const w = W[i];
       let s;
@@ -97,6 +117,7 @@ window.streamSearch = (function () {
       else {
         const m = matchAll(qs, w.n, w.c);
         if (m) s = m.inOrder ? (m.all ? 70 : 60) : 50;
+        else if (i in was) { s = was[i] ? 40 : 15; older[i] = 1; }
         else {
           // some words name it and the rest its drainage or kind ("long branch snowbird", "fontana lake"); or a
           // number in its detail alone (a gauge's site number)
@@ -107,6 +128,7 @@ window.streamSearch = (function () {
           else continue;
         }
       }
+      if (/^Unnamed creek in /.test(E[i][1])) s -= 15;            // (a creek of that name comes first)
       const d = dist2(E[i], c);
       s += BONUS[E[i][0]] + (d <= r2 ? 3 : d <= 16 * r2 ? 1.5 : 0);
       out.push([s, i]);
@@ -135,7 +157,7 @@ window.streamSearch = (function () {
     list.innerHTML = hits.length ? hits.map((i, j) => {
       const e = i < 0 ? pt : E[i], k = K[e[0]];
       return `<div class="ssr${j === cur ? " on" : ""}" role="option" data-j="${j}"><i style="color:${k[2]}">${k[1]}</i>` +
-        `<div><b>${esc(e[1])}</b><span>${esc(e[2])}</span></div><em>${k[0]}</em></div>`;
+        `<div><b>${esc(e[1])}</b><span>${older[i] ? "found by another name · " : ""}${esc(e[2])}</span></div><em>${k[0]}</em></div>`;
     }).join("") : `<div class="ssm">Nothing on this map by that name.</div>`;
     list.scrollTop = 0;
   }
@@ -199,8 +221,8 @@ window.streamSearch = (function () {
   function isoSpec(e) {
     if (e[0] === "l") return {lake: e[6], d: null};
     if (e[8]) return {d: null, m: ["in", ["id"], ["literal", e[8]]]};      // a river section: its own reaches
-    const [w, s, ea, n] = e[5], P = 0.002;
-    return {d: null, m: ["all", ["in", ["get", "n"], ["literal", [e[1], e[1] + " (side channel)"]]],
+    const [w, s, ea, n] = e[5], P = 0.002, va = e[1].replace(/^Unnamed creek in /, "");      // (mapsearch.py IN)
+    return {d: null, m: ["all", va !== e[1] ? ["all", ["==", ["get", "va"], va], ["!", ["to-boolean", ["get", "n"]]]] : ["in", ["get", "n"], ["literal", [e[1], e[1] + " (side channel)"]]],
       [">=", ["get", "xi"], Math.floor((w - P) * 1e5)], ["<=", ["get", "xi"], Math.ceil((ea + P) * 1e5)],
       [">=", ["get", "yi"], Math.floor((s - P) * 1e5)], ["<=", ["get", "yi"], Math.ceil((n + P) * 1e5)]]};
   }
@@ -429,5 +451,6 @@ window.streamSearch = (function () {
 @media (max-width:640px){.ss{right:10px;width:auto;max-width:none}.ssr em{display:none}}`;
     document.head.appendChild(s);
   }
-  return {init, part, parse, spec: isoSpec};        // spec: a names.js stream as map3d.html isolates it (map_list.js)
+  return {init, part, parse, spec: isoSpec,        // spec: a names.js stream as map3d.html isolates it (map_list.js)
+          find: (names, map, text) => { use(names); o = {map}; return search(text).map(i => [E[i], !!older[i]]); }};   // find: the tests' way in
 })();

@@ -54,6 +54,12 @@ s = gpd.GeoDataFrame({"sid": ["river", "side", "unnamed"], "name": ["Snake River
 w = gpd.GeoDataFrame({"Name": ["Snake River"] * 2, "Designation": [SNAKE, "Native Snake River Cutthroat water (WGFD)"]}, geometry=[LineString([(0, 5), (3000, 5)])] * 2, crs=5070)
 L = K.lists(s, w)
 assert set(L) == {"river"} and L["river"]["kinds"] == {"brook": "there", "brown": "there", "cutthroat": "native"}, L
+# a name that only a state's lines give (name_by) keeps no list off a reach that it had without one, and names it only to the letter
+half = lambda name, by, water: K.lists(gpd.GeoDataFrame({"sid": ["a"], "name": [name], "name_by": [by]}, geometry=[LineString([(0, 0), (1000, 0)])], crs=5070),
+                                       gpd.GeoDataFrame({"Name": [water], "Designation": ["Native Snake River Cutthroat water (WGFD)"]}, geometry=[LineString([(-900, 5), (700, 5)])], crs=5070))
+assert half(None, None, "Mill Creek") and half("Dry Hollow Run", "state", "Mill Creek") and not half("Dry Hollow Run", None, "Mill Creek")
+import statestreams
+assert statestreams.calls("Dry Hollow Run", True, "Dry Hollow") and not statestreams.calls("Dry Hollow Run", True, "Dark Hollow Run")
 
 # ---- evidence: surveys count less with age, stocking apart from finds, no record is no word ----
 ev = pd.DataFrame({"kind": ["PFBC survey", "PFBC survey", "VA DWR stocking"], "year": [2006, 2026, 2026], "trout": [True, True, True],

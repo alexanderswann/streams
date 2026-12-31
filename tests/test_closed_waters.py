@@ -157,7 +157,7 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     js = """var window = globalThis, document = {addEventListener() {}, getElementById: () => ({})}, LBL = {routes: 1};
     const D = {lbl: {acc_asof: "Times for summer", shut: [{t: "Closed to the public: a city's drinking water", s: "City Code 1; its map", u: "https://x"}]}};
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-    const streamSpecs = {row: () => ""}, fsRow = () => "", where = () => "R";
+    const streamSpecs = {row: () => "", into: () => "", title: p => p.n}, fsRow = () => "", where = () => "R";
     """ + page("map_routes.js") + cut(h, "  const SHUT = p =>", "  // A waterfall's or unmapped find's way") + """
     const q = {n: "X", fl: "NHD perennial", fs: 80};
     JSON.stringify([streamPop({...q, shut: 0, acc: "Closed to the public: a city's drinking water"}),

@@ -228,10 +228,11 @@ area (`FAILED`) and the driver goes on to the next area. Only one conditioning s
 chains: `run_base.sh` and `run_rebuild_a.sh` take `data/.hydro.lock` (`scripts/hydrolock.sh`). A driver that is
 stopped (Ctrl-C, `kill`, a closed terminal) stops its step and lets the lock go; after a `kill -9` the next chain
 takes the lock over once that driver and its step are gone.
-- `./run_base.sh <area> ...` (`base_<area>.log`): per range `01_download_dem.py` and `02_download_vectors.py`;
+- `./run_base.sh <area> ...` (`base_<area>.log`): per range `01_download_dem.py` and `02_download_vectors.py`; per range
+  `02i_gnis_names.py` (a map whose downloads stand is routed again from here on: `./run_area.sh <area> 02i_gnis_names`);
   `03_hydrology.py` per range (one at a time across all chains, under `data/.hydro.lock`); `02b_download_flow.py`;
   `03b_stitch.py`; per range `04_knickpoints.py` and `04b_bigcreek_steps.py`.
-- `./run_mid.sh <area> ...` (`mid_<area>.log`): `02f_known_falls.py`; `02b_download_flow.py`; `05d_lakes.py` (if it
+- `./run_mid.sh <area> ...` (`mid_<area>.log`): `02i_gnis_names.py` per range; `02f_known_falls.py`; `02b_download_flow.py`; `05d_lakes.py` (if it
   fails, the last `lakes.gpkg` stays) and `lake_bathymetry.py` (a failure is a NOTE); `05_score.py` per range;
   `02g_greenness.py`; `05c_drainages.py` for every range, then `05b_flow.py` for every range; `02d_trails.py`;
   `02e_access.py`; `02c_pct.py` where the area has a long trail.
@@ -380,6 +381,15 @@ The rules that decide what the maps show are listed with their values, code loca
    download outright). `02b_download_flow.py` (per area): the flow data (step 7), NHDPlus V2's lines and reservoirs. NHDPlus comes from EPA's bulk 7z
    files (`nhdplus.py`, since 2026-12-15, when the USGS WFS was removed): a Vector Processing Unit is downloaded the
    first time a box touches it (80-250 MB; needs `bsdtar` or 7-Zip) and kept as `data/raw/_national/nhdplusv21_<VPU>.gpkg`.
+   `02i_gnis_names.py` (per range, also at the start of `run_mid.sh`): the federal register's names of today (GNIS,
+   one free file a state, `gnisnames.py`) on NHD's lines: a newer name for a line whose number carries one, and a
+   name for unnamed lines that run from a named stream's mouth to its source; `gnis_names.csv` lists what was named
+   and what was left, and why.
+   What the register, NHD and OpenStreetMap leave unnamed, `05_score.py` names by the state's own stream lines (`statestreams.py`;
+   `data/state_streams_<set>.json.gz`, made once from the stored lines by `tools/state_streams.py`, whose `--check` says how often they are right). Such a reach has `name_by` "state": the lists that find a creek by its
+   name some miles off read it with care (`statestreams.lands`).
+   The map's search finds a creek by the register's other names for it too (`mapsearch.py:older_names`, the national
+   file of all names, 24 MB); `names.js` holds those as numbers, never as words, for some were changed for being offensive.
 3. `03_hydrology.py` (per range) + `03b_stitch.py` (per area): fill pits/depressions → D8 flow direction → flow
    accumulation → streams (≥0.25 km²) → stream order. Boxes that share an edge are solved as one surface (03
    conditions each box's DEM with a 5 km margin of its neighbours, 03b routes the boxes side by side), so a creek
@@ -461,7 +471,10 @@ The rules that decide what the maps show are listed with their values, code loca
    2026-11-19) link his page; the credits name any guide with 50+ falls on a map.
 5. `05_score.py` (per range): attributes, first-pass fish score, per-range exports, hillshade. Each link is measured
    on its own cells: drainage area and gradient at its second-to-last vertex (the last is the confluence cell, which
-   would give a side creek the trunk's area), stream order and elevation at its middle vertex. A link is kept when it
+   would give a side creek the trunk's area), stream order and elevation at its middle vertex. The gradient is measured
+   on the reach where it is 200 m long and falls 1 m, the terrain's error, or falls 5 m however short; else on along the
+   same creek past its ends, up to 1 km (`reachslope.py`, 2026-12-29); one that falls less there reads 0.0, "too flat
+   to measure" on the cards. A link is kept when it
    drains 1 km² or more counting the water carried to it (`crossbox.carried_km2`; `area_km2` stays its own area), so a
    river below a lake's outlet has reaches from the outlet on, and down to 0.25 km² (0.1 sq mi, 03b's channel start)
    where NHD maps the link's own line perennial or names it (`nhd_says`): a name it shares with a stream 10 times its
@@ -511,8 +524,9 @@ The rules that decide what the maps show are listed with their values, code loca
    alongside, or crossing below a fall, doesn't count), or when the drop less the DEM's fill at the lip would miss the
    detector's bar; **matches mapped waterfall** for a known fall within 200 m of the top; else the detector's class.
 6. `05c_drainages.py` (per range): drainage basins. Every DEM cell is traced down the D8 directions to where it
-   leaves the area or ends in a sink (dams). Basins ≥25 km² are named drainages, after their natural trunk creek
-   (not canals or aqueducts; a few NHD gaps are fixed by hand in `NAME_FIX` / `FORK_FIX`); drainages ≥120 km² are
+   leaves the area or ends in a sink (dams). Basins ≥25 km² are named drainages, after the creek they drain, read on the
+   line at their outlet (`drainnames.py`; not canals or aqueducts; a few names NHD lacks or gives otherwise are mended by
+   hand in `NAME_FIX` / `FORK_FIX`); drainages ≥120 km² are
    split into forks, tributaries ≥35 km² that join the trunk. At a confluence the bigger arm continues the trunk,
    unless NHDPlus continues the river up the smaller arm (its level path) and the detailed NHD lines agree. The map
    shows one level of forks; the rest is "Minor front-range drainages" (LA) or "Minor drainages". A tributary of
@@ -722,7 +736,7 @@ West Virginia DNR's). Road and trail downloads are cached for a week (`REFRESH=1
   own 1971-2000 mean (median ratio 1.00, 88% within 25%) and to 1.07 of its whole record. The velocity is at that
   flow, by NHDPlus's own formula (Jobson 1996) from the reach's flow, drainage and slope (`map_specs.js`; the Firehole
   example of the thread, 55 cfs, 33 sq mi, 2.64%, gives its 1.49 ft/s); none in a lake, and "under" on a reach the DEM
-  reads flat. The lower end is the DEM at the reach's lowest cell, where its gradient is measured to. A reach with no
+  reads flat ("slope too flat to measure"). The lower end is the DEM at the reach's lowest cell, where its gradient is measured to. A reach with no
   flow estimate shows none. On the California maps the flow below a dam is a gauge's own ("2,320 cfs mean (gauge)") or
   none ("flow set by a dam upstream"; the card's flow below dams, below). "Similar streams ›" after the specs dims the
   map's streams unlike this one and lays a yellow glow under those like it: mean annual flow within x/÷ 2 (drainage

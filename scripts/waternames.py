@@ -1,6 +1,6 @@
 """Stream names as the agencies and the map write them: when two names are one stream's (same_water; 11_context.py's and
 stocked.py's matching), and when a stocking report's water is a section a state maps (fit; troutdata.py's _section_of)."""
-import difflib, re
+import difflib, json, os, re, sys
 import pandas as pd
 
 _SHORT = (("R", "River"), ("Cr", "Creek"), ("Fk", "Fork"), ("N", "North"), ("S", "South"), ("E", "East"),
@@ -26,7 +26,7 @@ KIND_WORDS = {"creek", "ck", "cr", "river", "r", "brook", "bk", "branch", "br", 
               "wash", "the", "of", "to"}
 SHORT = {"n": "north", "s": "south", "e": "east", "w": "west", "m": "middle", "nb": "north", "sb": "south", "eb": "east",
          "wb": "west", "mb": "middle", "nf": "north fork", "sf": "south fork", "ef": "east fork", "wf": "west fork",
-         "mf": "middle fork", "trib": "tributary", "unt": "tributary", "mt": "mount", "mtn": "mountain"}
+         "mf": "middle fork", "trib": "tributary", "unt": "tributary", "mt": "mount", "mtn": "mountain", "st": "saint", "ste": "sainte", "ft": "fort"}
 def water_words(n):
     """A stream name's own words: not the ones that say what kind of stream it is, a state's site codes ("Guys Run,
     10GUY-01T") or notes in brackets ("(rm 13.86 - modena)"); short forms written out ("Simpson Creek, NB")."""
@@ -35,18 +35,60 @@ def water_words(n):
     return sorted(set(" ".join(SHORT.get(w, w) for w in re.sub(r"[^a-z ]", " ", n).split()).split()) - KIND_WORDS)
 
 
+def channel_key(name):
+    """A name for comparing: a creek and its wash or channel are one water ("Big Rock Creek", "Big Rock Wash")."""
+    return re.sub(r"\s+(?:creek\s+|river\s+)?(?:wash|channel|creek)$", "", name.lower())
+
+
+_former = {}
+
+
+def former_name(name):
+    """NHD's older name of a stream the maps call by its newer official one (02i_gnis_names.py: the area's former_names.json), or
+    None. The trout records and the states' lists still use it."""
+    where = getattr(sys.modules.get("config"), "SHARED_DERIVED", None)
+    if where not in _former:
+        try:
+            with open(os.path.join(where, "former_names.json")) as f:
+                _former[where] = json.load(f)
+        except (OSError, ValueError, TypeError):
+            _former[where] = {}
+    return _former[where].get(name) if isinstance(name, str) else None
+
+
 def same_water(a, b):
     """True when two names are one stream's: the same own words in any order ("Bitch Creek, South" is South Bitch
-    Creek), or nearly the same letters ("Suga Creek"). "Camp Creek Trib" is not Camp Creek, nor "Little Toccoa Creek"
-    Toccoa Creek. False when either has no name."""
+    Creek), or nearly the same letters ("Suga Creek"), also by the name either had before the Board on Geographic Names gave it
+    a newer one. "Camp Creek Trib" is not Camp Creek, nor "Little Toccoa Creek" Toccoa Creek. False when either has no name."""
+    return any(_alike(u, v) for u, v in ((a, b), (former_name(a), b), (a, former_name(b))) if u is not None and v is not None)
+
+
+def _alike(a, b):
     x, y = water_words(a), water_words(b)
     return bool(x) and bool(y) and (x == y or difflib.SequenceMatcher(None, " ".join(x), " ".join(y)).ratio() >= 0.85)
+
+
+_ARMS = {"north", "south", "east", "west", "middle", "left", "right", "upper", "lower", "little", "big"}
+SPELT = 0.9          # how alike two spellings of one creek's name are at least: Belden and Beldin Hollow Run (0.92), not Dark and Dry Hollow Run (0.86)
+
+
+def one_creek(a, b):
+    """same_water() more strictly, for the names that a state's lines alone give a reach (statestreams.py): the same own words, or but
+    for a slip of the pen, and of the same arm: Left Branch Bark Shanty Hollow Run is not the Right Branch, nor South Branch Little
+    Portage Creek the Little Portage. An older official name does as before."""
+    if not same_water(a, b):
+        return False
+    x, y = water_words(a), water_words(b)
+    if not _alike(a, b):            # (the same by an older name)
+        return True
+    return _ARMS & set(x) == _ARMS & set(y) and (x == y or difflib.SequenceMatcher(None, " ".join(x), " ".join(y)).ratio() >= SPELT)
 
 
 _SIDE = {"n": "north", "s": "south", "e": "east", "w": "west", "m": "middle"}
 _ARM = {"f": "fork", "b": "branch", "p": "prong"}
 _KIND = {"cr": "creek", "ck": "creek", "crk": "creek", "br": "branch", "bk": "brook", "brk": "brook", "fk": "fork", "frk": "fork", "pr": "prong",
          "r": "river", "rvr": "river", "riv": "river"}
+_FIRST = {"st": "saint", "ste": "sainte", "ft": "fort", "mt": "mount"}
 _WATER = {"fork", "branch", "prong", "river", "creek", "brook", "run"}
 
 
@@ -68,6 +110,8 @@ def long_name(name):
             out += [_SIDE[x[0]], _ARM[x[1]]]
         elif x in _KIND and out and not (x == "r" and nxt in _WATER):
             out.append(_KIND[x])
+        elif x in _FIRST and nxt and nxt != ",":          # "St. Marys River" is the Saint Marys River
+            out.append(_FIRST[x])
         elif x != ",":
             out.append(x)
     return " ".join(out)

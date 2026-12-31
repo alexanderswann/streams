@@ -177,6 +177,35 @@ def rough_note(note):
     return "Approximate place: looked up by hand, not taken from a survey." if isinstance(note, str) and _ROUGH.search(note) else None
 
 
+ROUGH_JOIN_M, ALONE_M, ONE_M = 5 * 1609.344, 15 * 1609.344, 2000
+
+
+def written(name):
+    """A name as it is written, to compare: "THREE POOLS" and "Three Pools", "Punch Bowl Falls" and "Punchbowl Falls"."""
+    return "".join(w for w in re.sub(r"[^a-z0-9 ]", "", re.sub(r"[-/]", " ", name.lower())).split() if w != "the") if isinstance(name, str) else ""
+
+
+def rough_pairs(names, src, rough, xy):
+    """[(metres apart, i, j)]: the points of one place that a guide knows only roughly (rough) and another source, up to 5 miles away, has under the
+    same name as it is written: a name of two words or more, and nowhere else within 15 miles (two "High Falls", or "the gorge", stay apart).
+    xy: the points in metres."""
+    w = np.array([written(n) for n in names], dtype=object)
+    words = np.array([len([x for x in re.findall(r"[a-z0-9]+", str(n).lower()) if x != "the"]) for n in names])
+    out = []
+    for i in np.flatnonzero(np.asarray(rough, bool) & (words >= 2)):
+        same = np.flatnonzero(w == w[i])
+        far = np.hypot(*(xy[same] - xy[i]).T)
+        other = [(d, j) for d, j in zip(far, same) if j != i and src[j] != src[i] and d <= ROUGH_JOIN_M]
+        if not other:
+            continue
+        d, j = min(other)
+        # its name once more: neither here nor there
+        if any(f <= ALONE_M and f > ONE_M and np.hypot(*(xy[k] - xy[j])) > ONE_M for f, k in zip(far, same) if k != i):
+            continue
+        out.append((float(d), int(min(i, j)), int(max(i, j))))
+    return sorted(set(out))
+
+
 # ---- falls that are no longer there
 FLAT_M, FLAT_NEAR_M, FLAT_KM2 = 1000, 400, 100
 

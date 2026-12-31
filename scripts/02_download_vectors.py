@@ -11,26 +11,8 @@ print("bbox lon/lat", W, S, E, N)
 
 # NHD comes from the USGS staged bulk GeoPackages (the NHD MapServer query endpoint times out).
 # HU4 1807 = Southern California coastal (south slope); 1809 = Northern Mojave (north slope).
-import os, zipfile, pyogrio
-NHD_DIR = NATIONAL   # HU4 GeoPackages are reused by every area
-
-def hu4_gpkg(hu):
-    z = f"{NHD_DIR}/NHD_H_{hu}_HU4_GPKG.zip"
-    if not os.path.exists(z):
-        url = f"https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHD/HU4/GPKG/NHD_H_{hu}_HU4_GPKG.zip"
-        import netfetch
-        with netfetch.get(url, stream=True, timeout=600) as r:
-            r.raise_for_status()
-            with open(z, "wb") as f:
-                for chunk in r.iter_content(1 << 20):
-                    f.write(chunk)
-    with zipfile.ZipFile(z) as zf:
-        name = next(n for n in zf.namelist() if n.endswith(".gpkg"))
-        out = f"{NHD_DIR}/{os.path.basename(name)}"
-        if not os.path.exists(out):
-            with zf.open(name) as a, open(out, "wb") as b:
-                b.write(a.read())
-    return out
+import os, pyogrio
+from gnisnames import hu4_gpkg       # the HU4 GeoPackages, reused by every area
 
 def nhd_layer(layer):
     parts = []

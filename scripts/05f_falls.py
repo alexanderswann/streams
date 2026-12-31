@@ -164,7 +164,10 @@ if cat is not None:
         sv[i] = wk
 old = pd.read_csv(KEEP, dtype={"key": str, "sv": str, "steps": str}, keep_default_na=False) if os.path.exists(KEEP) else pd.DataFrame(columns=["key", "sv", "steps", "lidar_m"])
 old = old.drop_duplicates("key").set_index("key")
-todo = [i for i in scan if key[i] not in old.index
+# (one read before with no ground under it at all is read again: 05e may have found ground further down the list of
+# surveys since (lidarstore.Down, 2026-12-29), and the newest survey over it, by its outline, is the same as before)
+_bare = set(old.index[pd.to_numeric(old.lidar_m, errors="coerce").fillna(0).to_numpy(float) == 0]) if len(old) else set()
+todo = [i for i in scan if key[i] not in old.index or key[i] in _bare
         or (sv[i] and old.sv.get(key[i], "") != sv[i] and not lidarstore.STORE_ONLY)]
 if store is None:
     todo = []
