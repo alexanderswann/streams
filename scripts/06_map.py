@@ -3410,5 +3410,8 @@ print(kp_ll.groupby(["region", "status"]).size().unstack(fill_value=0).to_string
 
 # vector tiles for the pages (tiles.py: map.pmtiles, detail.pmtiles, map3d_core.js, index.js, and the search's
 # names.js), from the files above
-import tiles
+# (first the live score's own file: which zoomed-out lines run below a dam, and by which gauge: tiles.dam_groups. 06p_pages.py keeps it
+# while it is newer than all it reads)
+import tiles, todaylive
+todaylive.refresh(MAP_OUT, SHARED, f"{ROOT}/data/today/{AREA}.json")
 tiles.build(MAP_OUT)

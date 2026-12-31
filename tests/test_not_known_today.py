@@ -38,13 +38,20 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     assert got[2] == "" and got[3] == "No new readings since 10:15 AM: the scores are from then." and "usual scores for late December, not today's" in got[4] and "no creek has a score" in got[5] and got[6] == "", got
     # the colours: -1 for a stretch that is not known, for its zoomed-out line too, and for everything while nothing is loaded
     ex = cut(t, "  // (-1: nothing is known of today there)", "  // a reach's score today for the creek list")
-    got = run("""let X = null, L = null;
+    got = run("""let X = null, L = null; const window = {};
       """ + ex + """
       const o = [expr("s", "n"), none()]; X = {D: {lo: {k: ["o", "d"], v: [["2|A", [3, 4]], ["1|B", [9]]]}}}; o.push(expr("s", "n"), JSON.stringify(small()));
       L = {none: new Set([9])}; o.push(JSON.stringify(small())); L = {none: new Set()}; o.push(JSON.stringify(small())); JSON.stringify(o)""")
     assert got[0] == -1 and got[1] is True and got[2][2][1] == ["==", ["feature-state", "td"], -1] and got[2][2][2] == -1 and got[2][2][-2] == -1, got
     assert '["2|A","1|B"]' in got[3] and '["1|B"]' in got[4] and "2|A" not in got[4] and got[5] == "false", got
     assert '["concat","",["to-string",["get","o"]],"|",["to-string",["get","d"]]]' in got[3], got
+    # ... on a map whose tiles name each such line's gauges in a field of their own: by that field, and by all it carries only what the groups don't hold
+    got = run("""let X = {D: {lo: {k: ["o", "d"], v: [["2|A", [3, 4]], ["1|B", [9, 12]]]}}}, L = null; const window = {MAP3D: {tiles: {lod: ["3,1", "9"]}}};
+      """ + ex + """
+      const o = [small()]; L = {none: new Set([4])}; o.push(small()); L = {none: new Set([9])}; o.push(small()); L = {none: new Set([12])}; o.push(small()); L = {none: new Set()}; o.push(small()); JSON.stringify(o)""")
+    w = lambda *q: ["in", ["number", ["get", "w"], 0], ["literal", list(q)]]
+    assert got[0][0] == "any" and got[0][1] == w(1, 2) and got[0][2][2] == ["literal", ["1|B"]], got[0]      # nothing in yet: both groups, and 12, which no group holds
+    assert got[1] == w(1) and got[2] == w(2) and got[3][2] == ["literal", ["1|B"]] and got[4] is False, got
     # the list: no place for a stretch that is not known; the creek's next stretch stands for it, if it has one; the others are counted
     got = run("""const F = [{fs: 90}, {fs: 60}, {fs: 80}, {fs: 50}].map(p => ({properties: p})), LEAST = 15, window = {troutToday: {on: () => true, scored: (s, i) => i === 0 || i === 2 ? -1 : s / 2}},
       troutToday = window.troutToday, ground = () => 0, inside = () => true; let live, blank, sort = "best";

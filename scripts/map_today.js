@@ -909,8 +909,14 @@
     return ["min", 100, ["case", ["==", ["feature-state", "td"], -1], -1, ["!=", ["feature-state", "td"], null], k === "s" ? ["*", now, ["number", ["feature-state", "tr"], 1]] : ["*", score, ["number", ["feature-state", "td"], 0]], small(), -1, ["*", now, m]]]; };
   // the zoomed-out lines of the water below dams: they have no number of their own, so they are known by all they carry
   // (todaylive.small_lines); all of them until today's numbers are on the map
-  const small = () => { const D = X && X.D.lo, K = D ? D.v.filter(([, q]) => !L || !L.none || q.some(i => L.none.has(i))).map(v => v[0]) : [];
-    return K.length ? ["in", ["concat", ...D.k.flatMap((k, n) => [n ? "|" : "", ["to-string", ["get", k]]])], ["literal", K]] : false; };
+  // (a map whose tiles name such a line's gauges in a field of its own, w: by that field alone (tiles.dam_groups); by all it carries only
+  // what those groups don't hold)
+  let groups = null;
+  const small = () => { const D = X && X.D.lo, no = i => !L || !L.none || L.none.has(i);
+    if (!groups && X) { const has = new Set(), g = (((window.MAP3D || {}).tiles || {}).lod || []).map(t => { let v = 0; return t.split(",").map(d => { has.add(v += parseInt(d, 36)); return v; }); }); groups = {g, has}; }
+    const W = groups ? groups.g.map((q, n) => q.some(no) ? n + 1 : 0).filter(Boolean) : [], K = D ? D.v.filter(([, q]) => q.some(i => !groups.has.has(i) && no(i))).map(v => v[0]) : [];
+    const byW = ["in", ["number", ["get", "w"], 0], ["literal", W]], byAll = K.length ? ["in", ["concat", ...D.k.flatMap((k, n) => [n ? "|" : "", ["to-string", ["get", k]]])], ["literal", K]] : false;
+    return !W.length ? byAll : byAll ? ["any", byW, byAll] : byW; };
   // ... as true or false, for the look of "not known today" (map3d.html)
   const none = () => !X ? true : ["any", ["==", ["feature-state", "td"], -1], ["all", ["==", ["feature-state", "td"], null], small()]];
 

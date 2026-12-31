@@ -111,6 +111,31 @@ def lo_props(p):
     return r
 
 
+def dam_groups(today, n, small):
+    """the small streams (small: their numbers) below dams, grouped by the gauges today's look of them hangs on (today_data.js: the stretch's own
+    or its river's, whether that one only warns, and the second one): [[numbers]]. Each group's zoomed-out lines carry its number in w,
+    so the page grays just them where a gauge is silent. Without it such a line is known by all it carries (todaylive.small_lines),
+    and 1 to 3 % of the ordinary small lines, alike in every field, turned gray with it (2026-12-30). [] without that file, or another map's"""
+    if not today or today.get("n") != n:
+        return []
+    digit = {c: i for i, c in enumerate(c for c in map(chr, range(35, 126)) if c != "\\")}
+
+    def by_river(rows):
+        o = {}
+        for r in rows or []:
+            v = 0
+            for d in r[1].split(","):
+                v += int(d, 36)
+                o[v] = (r[0], r[3] if len(r) > 3 else 0)
+        return o
+    own, rv, rv2 = {int(i): s for i, s in today["own"].items()}, by_river(today.get("rv")), by_river(today.get("rv2"))
+    out = {}
+    for i in map(int, small):
+        if digit[today["cols"]["f"][i]] % 8 & 4:
+            out.setdefault((own.get(i, ""), rv.get(i, ("", 0)), rv2.get(i, ("", 0))[0]), []).append(i)
+    return [q for _, q in sorted(out.items())]
+
+
 def load_js(path):
     """A data file 06_map.py writes ("window.X = {...};" or "if (...) Object.assign(..., {...});"), plain or packed."""
     for p in (path, path + ".gz"):
@@ -491,11 +516,14 @@ def build(src, out=None, D=None, R=None):
     # line in streams, with what its colour and width read in every colour mode (LO_KEYS), so the zoomed-out map looks
     # like the zoomed-in one. From the first zoom, but a headwater (order 1) only from the zoom its length
     # reaches a pixel at (small_from): a creek or river of short reaches stays whole. The geometry simplified to LO_SIMPLIFY
-    lo = np.flatnonzero(mz[:n0] > ts.minzoom)
+    lo, dams = np.flatnonzero(mz[:n0] > ts.minzoom), []
     if len(lo):
         g = np.array(geoms, dtype=object)[lo]
         z0 = small_from(g, [props[i].get("o") for i in lo], ts.minzoom)
-        nl = ts.add_layer("streams-lo", g, [lo_props(props[i]) for i in lo],
+        dams = dam_groups(load_js(f"{src}/today_data.js"), len(feats), lo)
+        w = {i: k for k, q in enumerate(dams, 1) for i in q}
+        print(f"streams-lo: {len(w):,} reaches below dams in {len(dams)} groups by their gauges")
+        nl = ts.add_layer("streams-lo", g, [dict(lo_props(props[i]), w=w[i]) if i in w else lo_props(props[i]) for i in lo],
                           minzoom=z0, maxzoom=mz[lo] - 1, simplify=LO_SIMPLIFY, merge=True)
         print(f"streams-lo {len(lo):,} reaches -> {nl:,} tile features; by first zoom",
               dict(zip(*np.unique(z0[z0 < mz[lo]], return_counts=True))), f"{time.time() - t0:.0f} s", flush=True)
@@ -581,7 +609,10 @@ def build(src, out=None, D=None, R=None):
     lnd = land(src, out)
     rel = relief(src, out, D.get("relief"))
     core["towns"] = mapsearch.towns(view)       # the town names the page draws while zoomed out (map3d.html)
-    core["tiles"] = {"view": view, "classes": cls, "alpha": ALPHA, "scale": SCALE, "n0": n0, "n": len(feats),
+    # (each group's reaches, as their distance from the one before, base 36: map_today.js small())
+    b36 = lambda v: np.base_repr(int(v), 36).lower()
+    lod = [",".join(b36(i - j) for i, j in zip(q, [0, *q])) for q in dams]
+    core["tiles"] = {**({"lod": lod} if lod else {}), "view": view, "classes": cls, "alpha": ALPHA, "scale": SCALE, "n0": n0, "n": len(feats),
                      "land": bool(lnd),
                      "relief": rel and {k: v for k, v in rel.items() if k != "zb"},       # relief.pmtiles (relief())
                      # mean tile bytes by zoom of each tile file (map_tiles.js estimate(): a view's size before saving)
