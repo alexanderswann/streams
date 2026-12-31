@@ -4,3 +4,5 @@ All in a phone page with stored answers (`tools/test_site/stored.py`): no live s
 2. `gaps.py online <map> <tag>`: the page's answer on every stretch on 24 days of a real year. `table.py <tag> ...`: miles and creeks by cause. `water.py`: water temperature and springs.
 3. `sweep.py`, `look.py`: one day's numbers and map pictures, or single cards; scenarios `as`, `usual`, `low`, `busy` (USGS answers 429), `nogauge:<site>`, `day:<date>`.
 4. `bothways.py`: the user's choice of Dec 30, a dash or a low number on a day of high water, as pictures.
+5. `build6.sh <code> <site> <map>=<root>`: a map's pages from a clean export of a commit, in a site folder of their own. `samenum.py`: one number on map, card and list, and the cap. `lostwords.py`: wading words lost or milder between two sites on 24 days; always run it.
+6. `oldq.py <site> <map> [hours]`: each ordinary gauge silent in turn, what the warnings say. `silentcard.py`: such a card as a picture. `wadepar.py`: the wading figure against the flow model's worked examples.

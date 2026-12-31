@@ -8,6 +8,8 @@ JS="""P=>{const T=troutToday,C=T.core,L=C.L,X=C.X,M=__O.map,o=[];for(let i=0;i<P
 with page(st,m,sys.argv[3] if len(sys.argv)>3 else "as",today=True) as g:
     g.wait_for_function("()=>troutToday.core.L&&troutToday.core.L.high",timeout=60000); r,n,_=g.evaluate(JS,P); er=[e for e in g.err if "404" not in e][:3]
 bad=[x for x in r if not(x[3]==1 and x[4]==1 and x[8]=="qh" and x[10]==1 and x[11]==1 and x[7]==f"{round(x[15]+1e-9)}%" and abs(x[5]*100-x[15])<.051 and x[12] in("here","river") and abs(x[6]-x[2]*x[15]/100)<.06 and x[9] is not None and abs(int(x[9])-x[6])<=.51)]
+over=[x for x in r if x[15]>14 or x[9] is None or int(x[9])>=15]; cap=[x for x in r if x[15]==14]; wrong=[x for x in cap if x[7]!="14%" or int(x[9])!=int(x[2]*14/100+.5)]
+print(m,"over 14 % or 15 and more:",len(over),"| at the cap:",len(cap),"stretches,",round(sum(mi[x[0]] for x in cap),1),"mi | the card's sum wrong at the cap:",len(wrong),[(x[1],x[2],x[7],x[9]) for x in wrong[:3]])
 print(m,"red",len(r),"stretches,",round(sum(mi[x[0]] for x in r),1),"mi | not the same everywhere:",len(bad),bad[:3],"| errors",er)
 by={}
 for x in r: by.setdefault((x[13]),[]).append(x)

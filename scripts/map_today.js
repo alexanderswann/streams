@@ -739,7 +739,7 @@
     const N = R.N, n = N.n, mi = v => Math.max(1, Math.round(v));
     // (the range, with each gauge's river hidden: about.inside, 0.76 to 0.79)
     const rng = R.cfs == null || vague(R) ? "" : " The usual flow is an estimate too. " + (R.sq < (X.fl.untested || 0) ? "The range is untested on a creek this small: no gauge stands on one here." : "The real flow is in the range about 3 days in 4.");
-    if (!R.kind) return `<span class="cdm">${n} within 30 mi, nearest ${mi(N.mi)} mi${rng && "." + rng}</span>`;
+    if (!R.kind) return `<span class="cdm">${n} gauge${n > 1 ? "s" : ""} within 30 mi, nearest ${mi(N.mi)} mi${rng && "." + rng}</span>`;
     const o = N.on("o"), s = N.on("s") + N.on("p"), u = n - o - s, a = (k, one, many) => k ? `${k} on ${k > 1 ? many : one}` : "";
     const on = [a(o, "an ordinary creek", "ordinary creeks"), s ? `${s} with springs` : "", u > 0 ? `${u} not known` : ""].filter(Boolean);
     const all = on.length === 1 && o ? ` on ${n > 1 ? "ordinary creeks" : "an ordinary creek"}` : "";

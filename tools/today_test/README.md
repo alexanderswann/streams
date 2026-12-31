@@ -44,6 +44,11 @@ more, nor on a lake. Made by `flow_model/{lexuse,lowmix,lowmix2,lowmix3,carry,le
 - **Too high to fish** (`tooHigh`, `CAP` in map_today.js). Where a gauge on the river reads about 2.4 times its usual for the date or more, and the flow is over
   the line from which wading is dangerous (`wade`), today's score is at most 14 % of the river's own: over that line USGS's crews waded on 32 of 100 visits,
   under it on 93 and more. It is a judgement on wading, not on trout. An estimate never sets it.
+- **How old a reading may be** (`oldq`, `olddam`, `old`). A creek's own gauge counts for 12 hours, below a dam for 6. On days the creeks rise by a quarter or more
+  a reading 12 hours old is 11 marks of 100 off in Virginia and 14 in Vermont, one 36 hours old 26 and 25, the gauges near 10 and 13; of high water one 36 hours old
+  misses 43 and 62 in 100, the gauges near 7 (`gaps/oldread.py`, 103 gauges). Gauges are seldom late: in 15 builds none of 485 readings was over 2 hours old
+  (`gaps/late.py`). Each gauge 20 hours silent in turn on 24 days: no warning lost on its own creek (`gaps/oldq.py`); an old reading goes on warning, it no longer scores.
+  Where fewer than three gauges of a map are fresh (a phone without signal since the morning) all count to 36 hours.
 - **Mud** (`mud`). 31,000 state turbidity readings beside the gauges' flow that day: 4.9 NTU at the usual, 8.6 at 2-3x, 50 at
   5-8x, muddier while rising. Chattahoochee creel counts: 0.40-0.89 trout an hour under 12 NTU, 0.05 above 18.
 - **Heat** (`stop`). No deaths after release under 68 deg F, up to 16 % of rainbows at 73+ (Montana). The 65 deg F for brook trout is agencies'
