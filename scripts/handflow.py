@@ -114,8 +114,8 @@ def creek(name):
     return " ".join(x[:-1] if x.endswith("S") and len(x) > 3 else x for x in w if x not in ("THE", "OF")) or None
 
 
-_LED = r"RELEASE|\bREL\b|SIPHON|\bWEIR\b|INTAKE|LEAKAGE|SPRINGS?\s*$"        # (beside flowlib.PLUMBING and NOT_A_CREEK)
-_SUM = r"\+|COMBINED|\bTOTAL\b|TAILRACE"               # a river and its canal added up is no water that runs anywhere
+_LED = r"RELEASE|\bREL\b|SIPHON|\bWEIR\b|INTAKE|LEAKAGE|SHAFT|SPRINGS?\s*$"  # (beside flowlib.PLUMBING and NOT_A_CREEK)
+_SUM = r"\+|COMBINED|\bTOTAL\b|TAILRACE|OVERFLOW"      # a river and its canal added up is no water that runs anywhere
 
 
 def plumbed(name):
@@ -1195,7 +1195,7 @@ def shares(gap, w=1.0, days=1.0):
     from the one to the other (one took over from the other half way, and at HERE it was gone from one reach to the next:
     North Fork Shenandoah, 9 cfs and 22 on the two sides of one point)."""
     fade = w * np.clip(1 - (gap / HERE) ** 2, 0, None)
-    near = days * fade / (gap + 0.003) ** 2         # (0.003: on the place's own reach it is alone)
+    near = days * fade / (gap + 0.01) ** 2          # (0.01: on the place's own reach it is all but alone)
     return fade * near / max(near.sum(), 1e-12)
 
 

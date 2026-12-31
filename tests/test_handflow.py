@@ -556,9 +556,9 @@ f = low(r, *both)
 assert np.isclose(f.low[20], 9.2, rtol=0.03) and f.low_from[20] == "gauge", f"the gauge's own reach reads {f.low[20]:.1f} beside a published 2.7"
 both[0].update(y1=1950)
 assert low(r, *both).low[20] < 8, "a gauge that ended long ago has the last word over what was measured beside it"
-far = [place(r, 20, 233, name="GROS VENTRE RIVER AT KELLY, WY", y1=2026), place(r, 22, 16, n=10, kind="short", name="GROS VENTRE RIVER AT ZENITH, WY", y1=2026)]
+far = [place(r, 20, 233, name="GROS VENTRE RIVER AT KELLY, WY", y1=2026), place(r, 28, 16, n=10, kind="short", name="GROS VENTRE RIVER AT ZENITH, WY", y1=2026)]
 f = low(r, *far)
-assert np.isclose(f.low[20], 233, rtol=0.1) and f.low[22] < 28, f.low[18:25].round(1).tolist()
+assert np.isclose(f.low[20], 233, rtol=0.1) and f.low[28] < 28, f.low[18:31].round(1).tolist()     # (as far apart as those two lie)
 print("a running gauge has the last word on its own reach: OK")
 
 # ---- below a dam a place that was measured before the dams and since goes by the days since (Flat Creek near Jackson, 1933-1993)
