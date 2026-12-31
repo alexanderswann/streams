@@ -1,201 +1,268 @@
-site,map,river,kind,name,closed_on,opened_on
-01075000,central_vt,60,gauge,"PEMIGEWASSET RIVER AT WOODSTOCK, NH",2026-12-30,2026-12-30
-01076500,central_vt,60,gauge,"PEMIGEWASSET RIVER AT PLYMOUTH, NH",2026-12-30,2026-12-30
-01139800,central_vt,130,gauge,"EAST ORANGE BRANCH AT EAST ORANGE, VT",2026-12-30,2026-12-30
-01142500,central_vt,134,gauge,"AYERS BROOK AT RANDOLPH, VT",2026-12-30,2026-12-30
-01334500,central_vt,223,gauge,HOOSIC RIVER NEAR EAGLE BRIDGE NY,2026-12-30,2026-12-30
-01335000,central_vt,223,gauge,HOOSIC RIVER AT BUSKIRK NY,2026-12-30,2026-12-30
-04282780,central_vt,2557,gauge,"LEWIS CREEK AT NORTH FERRISBURG, VT.",2026-12-30,2026-12-30
-04286000,central_vt,2562,gauge,"WINOOSKI RIVER AT MONTPELIER, VT",2026-12-30,2026-12-30
-04288040,central_vt,2562,by hand,WINOOSKI RIVER ABOVE CROSSETT BK AT WATE,2026-12-30,2026-12-30
-04290500,central_vt,2562,gauge,"WINOOSKI RIVER NEAR ESSEX JUNCTION, VT",2026-12-30,2026-12-30
-04290335,central_vt,2567,gauge,"ALLEN BROOK AT VT 2A, NEAR ESSEX JUNCTIO",2026-12-30,2026-12-30
-04282586,central_vt,6166,gauge,"WEST BR DEAD CREEK NEAR ADDISON, VT",2026-12-30,2026-12-30
-04282805,central_vt,6167,gauge,"BARTLETT BROOK AT SOUTH BURLINGTON, VT",2026-12-30,2026-12-30
-01064800,central_vt,51,gauge,"COLD BROOK AT SOUTH TAMWORTH, NH",2026-12-30,2026-12-31
-01075500,central_vt,61,gauge,"BAKER RIVER AT WENTWORTH, NH",2026-12-30,2026-12-31
-01076000,central_vt,61,gauge,"BAKER RIVER NEAR RUMNEY, NH",2026-12-30,2026-12-31
-01084500,central_vt,67,gauge,"BEARD BROOK NEAR HILLSBORO, NH",2026-12-30,2026-12-31
-01091000,central_vt,72,gauge,SOUTH BRANCH PISCATAQUOG RIVER NEAR GOFF,2026-12-30,2026-12-31
-01135300,central_vt,125,gauge,SLEEPERS RIVER (SITE W-5) NEAR ST. JOHNS,2026-12-30,2026-12-31
-01150800,central_vt,137,gauge,"KENT BROOK NEAR KILLINGTON, VT",2026-12-30,2026-12-31
-01155000,central_vt,142,gauge,"COLD RIVER AT DREWSVILLE, NH",2026-12-30,2026-12-31
-01320500,central_vt,212,gauge,WEST BRANCH SACANDAGA R NR WELLS NY,2026-12-30,2026-12-31
-01330000,central_vt,216,gauge,GLOWEGEE CREEK AT WEST MILTON NY,2026-12-30,2026-12-31
-01330500,central_vt,217,gauge,KAYADEROSSERAS CREEK NR WEST MILTON NY,2026-12-30,2026-12-31
-04269043,central_vt,2542,gauge,DEER RIVER AT NORTH LAWRENCE NY,2026-12-30,2026-12-31
-04269500,central_vt,2542,gauge,DEER RIVER AT BRASHER IRON WORKS NY,2026-12-30,2026-12-31
-04284000,central_vt,2560,gauge,"JAIL BRANCH AT EAST BARRE, VT",2026-12-30,2026-12-31
-04287300,central_vt,2565,gauge,"SUNNY BROOK NEAR MONTPELIER, VT",2026-12-30,2026-12-31
-04293000,central_vt,2571,gauge,"MISSISQUOI RIVER NEAR NORTH TROY, VT",2026-12-30,2026-12-31
-04293500,central_vt,2571,gauge,"MISSISQUOI RIVER NEAR EAST BERKSHIRE, VT",2026-12-30,2026-12-31
-04280800,central_vt,6168,gauge,"SOUTH FORK NEAR ORWELL, VT",2026-12-30,2026-12-31
-06188500,jackson,3078,gauge,E F Blacktail Deer Cr nr Mammouth YNP,2026-12-30,
-06190000,jackson,3080,gauge,Lupine Creek near Mammoth YNP,2026-12-30,
-06221400,jackson,3105,gauge,"DINWOODY CREEK ABOVE LAKES, NEAR BURRIS,",2026-12-30,
-06274800,jackson,3137,gauge,"WOOD RIVER NEAR KIRWIN, WYO.",2026-12-30,
-06274810,jackson,3137,gauge,WOOD R AT KIRWIN WYO,2026-12-30,
-06279850,jackson,3140,gauge,MIDDLE CR AT E ENTRANCE YNP  WY,2026-12-30,
-09199500,jackson,4438,gauge,"FALL CREEK NEAR PINEDALE, WY",2026-12-30,
-10041000,jackson,4850,gauge,THOMAS FORK NEAR WYOMING-IDAHO STATE LIN,2026-12-30,
-10069000,jackson,4854,gauge,GEORGETOWN CREEK BEL LITTLE RIGHT HAND F,2026-12-30,
-11NPSWRD_WQX-GRTE_PAC01,jackson,5849,by hand,Upper Pacific Creek near USFS Boundary,2026-12-30,
-13011500,jackson,5849,gauge,PACIFIC CREEK AT MORAN WY,2026-12-30,
-13014300,jackson,5852,by hand,"GROS VENTRE R AB UPPER SLIDE LK, NR KELL",2026-12-30,
-13014500,jackson,5852,gauge,"GROS VENTRE RIVER AT KELLY, WY",2026-12-30,
-13019438,jackson,5857,gauge,LITTLE GRANITE CREEK AT MOUTH NR BONDURA,2026-12-30,
-13019500,jackson,5858,gauge,HOBACK RIVER NR JACKSON WY,2026-12-30,
-NARS_WQX-WWYP99-0616,jackson,5858,by hand,HOBACK RIVER,2026-12-30,
-13051000,jackson,5871,gauge,TRAIL CREEK NR VICTOR ID,2026-12-30,
-13115500,jackson,5892,gauge,MEDICINE LODGE CREEK NR ARGORA ID,2026-12-30,
-13116000,jackson,5892,gauge,MEDICINE LODGE CREEK AT ELLIS RANCH NR A,2026-12-30,
-13116500,jackson,5892,gauge,MEDICINE LODGE CREEK NR SMALL ID,2026-12-30,
-01605500,lexington_va,668,gauge,"SOUTH BRANCH POTOMAC RIVER AT FRANKLIN,",2026-12-30,2026-12-30
-01606500,lexington_va,668,by hand,SOUTH BRANCH POTOMAC RIVER NEAR PETERSBU,2026-12-30,2026-12-30
-01620500,lexington_va,697,gauge,"NORTH RIVER NEAR STOKESVILLE, VA",2026-12-30,2026-12-30
-01628500,lexington_va,697,gauge,"S F SHENANDOAH RIVER NEAR LYNNWOOD, VA",2026-12-30,2026-12-30
-01628800,lexington_va,697,by hand,"S F SHENANDOAH RIVER NEAR ELKTON, VA",2026-12-30,2026-12-30
-01629275,lexington_va,697,by hand,"S F SHENANDOAH RIVER AT SHENANDOAH, VA",2026-12-30,2026-12-30
-01629500,lexington_va,697,gauge,"S F SHENANDOAH RIVER NEAR LURAY, VA",2026-12-30,2026-12-30
-01631000,lexington_va,697,by hand,"S F SHENANDOAH RIVER AT FRONT ROYAL, VA",2026-12-30,2026-12-30
-01621050,lexington_va,698,gauge,"MUDDY CREEK AT MOUNT CLINTON, VA",2026-12-30,2026-12-30
-01621089,lexington_va,698,by hand,"MUDDY CREEK NEAR HINTON, VA",2026-12-30,2026-12-30
-01621100,lexington_va,698,by hand,"MUDDY CREEK AT HINTON, VA",2026-12-30,2026-12-30
-01621280,lexington_va,698,by hand,"MUDDY CREEK AT ROUTE 737 NEAR HINTON, VA",2026-12-30,2026-12-30
-01637500,lexington_va,723,gauge,"CATOCTIN CREEK NEAR MIDDLETOWN, MD",2026-12-30,2026-12-30
-01638480,lexington_va,723,gauge,"CATOCTIN CREEK AT TAYLORSTOWN, VA",2026-12-30,2026-12-30
-01643643,lexington_va,739,by hand,"GOOSE CREEK AT DELAPLANE, VA",2026-12-30,2026-12-30
-01643700,lexington_va,739,gauge,"GOOSE CREEK NEAR MIDDLEBURG, VA",2026-12-30,2026-12-30
-01644000,lexington_va,739,gauge,"GOOSE CREEK NEAR LEESBURG, VA",2026-12-30,2026-12-30
-01662800,lexington_va,763,gauge,"BATTLE RUN NEAR LAUREL MILLS, VA",2026-12-30,2026-12-30
-01662820,lexington_va,763,by hand,"BATTLE RUN AT RT 618 NEAR LAUREL MILLS,",2026-12-30,2026-12-30
-02014500,lexington_va,785,gauge,SMITH CREEK ABOVE OLD DAM NEAR CLIFTON F,2026-12-30,2026-12-30
-02015000,lexington_va,785,gauge,"SMITH CREEK NEAR CLIFTON FORGE, VA",2026-12-30,2026-12-30
-02015075,lexington_va,785,by hand,SMITH CREEK ABOVE DRY CREEK AT CLIFTON F,2026-12-30,2026-12-30
-02015600,lexington_va,787,by hand,"COWPASTURE RIVER NEAR HEAD WATERS, VA",2026-12-30,2026-12-30
-02016000,lexington_va,787,gauge,"COWPASTURE RIVER NEAR CLIFTON FORGE, VA",2026-12-30,2026-12-30
-02017500,lexington_va,789,gauge,"JOHNS CREEK AT NEW CASTLE, VA",2026-12-30,2026-12-30
-02018500,lexington_va,791,gauge,"CATAWBA CREEK NEAR CATAWBA, VA",2026-12-30,2026-12-30
-02019000,lexington_va,791,gauge,"CATAWBA CREEK NEAR FINCASTLE, VA",2026-12-30,2026-12-30
-02030150,lexington_va,809,by hand,"SLATE RIVER AT BUCKINGHAM, VA",2026-12-30,2026-12-30
-02030300,lexington_va,809,by hand,"SLATE RIVER NEAR DILLWYN, VA",2026-12-30,2026-12-30
-02030500,lexington_va,809,gauge,"SLATE RIVER NEAR ARVONIA, VA",2026-12-30,2026-12-30
-02034200,lexington_va,815,by hand,"WILLIS RIVER AT CURDSVILLE, VA",2026-12-30,2026-12-30
-02034500,lexington_va,815,gauge,"WILLIS RIVER AT LAKESIDE VILLAGE, VA",2026-12-30,2026-12-30
-02053800,lexington_va,842,gauge,"S F ROANOKE RIVER NEAR SHAWSVILLE, VA",2026-12-30,2026-12-30
-02054500,lexington_va,842,gauge,"ROANOKE RIVER AT LAFAYETTE, VA",2026-12-30,2026-12-30
-02056900,lexington_va,846,gauge,"BLACKWATER RIVER NEAR ROCKY MOUNT, VA",2026-12-30,2026-12-30
-02056965,lexington_va,846,by hand,BLACKWATER RIVER AT ROUTE 671 NEAR CROSS,2026-12-30,2026-12-30
-02057000,lexington_va,846,gauge,"BLACKWATER RIVER NEAR UNION HALL, VA",2026-12-30,2026-12-30
-NARS_WQX-VAEQ99-0451,lexington_va,846,by hand,BLACKWATER RIVER,2026-12-30,2026-12-30
-02060592,lexington_va,853,by hand,"SHEEP CREEK AT ROUTE 688 NEAR THAXTON, V",2026-12-30,2026-12-30
-02060695,lexington_va,853,by hand,BIG OTTER RIVER AT ROUTE 43 NR PEAKS OF,2026-12-30,2026-12-30
-02061000,lexington_va,853,gauge,"BIG OTTER RIVER NEAR BEDFORD, VA",2026-12-30,2026-12-30
-02061500,lexington_va,853,gauge,"BIG OTTER RIVER NEAR EVINGTON, VA",2026-12-30,2026-12-30
-02062000,lexington_va,853,gauge,"BIG OTTER RIVER NEAR ALTAVISTA, VA",2026-12-30,2026-12-30
-02063250,lexington_va,857,by hand,"FALLING RIVER AT RT 679 NR SPRING MILLS,",2026-12-30,2026-12-30
-02063460,lexington_va,857,by hand,FALLING RIVER AT RT 650 NEAR SPRING MILL,2026-12-30,2026-12-30
-02063500,lexington_va,857,gauge,"FALLING RIVER AT SPRING MILLS, VA",2026-12-30,2026-12-30
-02064000,lexington_va,857,gauge,"FALLING RIVER NEAR NARUNA, VA",2026-12-30,2026-12-30
-02065000,lexington_va,857,gauge,"FALLING RIVER NEAR BROOKNEAL, VA",2026-12-30,2026-12-30
-02082950,lexington_va,882,gauge,"LITTLE FISHING CREEK NEAR WHITE OAK, NC",2026-12-30,2026-12-30
-02111000,lexington_va,930,gauge,"YADKIN RIVER AT PATTERSON, NC",2026-12-30,2026-12-30
-21NC01WQ-Q0030000,lexington_va,930,by hand,YADKIN RIV AT SR 1517 AT PATTERSON INACT,2026-12-30,2026-12-30
-02111180,lexington_va,931,gauge,"ELK CREEK AT ELKVILLE, NC",2026-12-30,2026-12-30
-21NC01WQ-Q0150000,lexington_va,931,by hand,ELK CRK AT SR 1510 NR TRIPLETT INACT 730,2026-12-30,2026-12-30
-02111500,lexington_va,932,gauge,"REDDIES RIVER AT NORTH WILKESBORO, NC",2026-12-30,2026-12-30
-02112360,lexington_va,934,gauge,"MITCHELL RIVER NEAR STATE ROAD, NC",2026-12-30,2026-12-30
-03078000,lexington_va,1636,gauge,"CASSELMAN RIVER AT GRANTSVILLE, MD",2026-12-30,2026-12-30
-03079000,lexington_va,1636,gauge,"Casselman River at Markleton, PA",2026-12-30,2026-12-30
-03160271,lexington_va,1704,by hand,SOUTH FORK NEW RIVER AT US HWY 421 NEAR,2026-12-30,2026-12-30
-03161000,lexington_va,1704,by hand,"SOUTH FORK NEW RIVER NEAR JEFFERSON, NC",2026-12-30,2026-12-30
-03161500,lexington_va,1704,gauge,"SOUTH FORK NEW RIVER NR CRUMPLER, NC",2026-12-30,2026-12-30
-03164000,lexington_va,1704,gauge,"NEW RIVER NEAR GALAX, VA",2026-12-30,2026-12-30
-03164500,lexington_va,1704,gauge,"NEW RIVER NEAR GRAYSON, VA",2026-12-30,2026-12-30
-03165500,lexington_va,1704,gauge,"NEW RIVER AT IVANHOE, VA",2026-12-30,2026-12-30
-03168000,lexington_va,1704,by hand,"NEW RIVER AT ALLISONIA, VA",2026-12-30,2026-12-30
-03169500,lexington_va,1711,gauge,"LITTLE RIVER NEAR COPPER VALLEY, VA",2026-12-30,2026-12-30
-03170000,lexington_va,1711,gauge,"LITTLE RIVER AT GRAYSONTOWN, VA",2026-12-30,2026-12-30
-03175500,lexington_va,1717,gauge,"WOLF CREEK NEAR NARROWS, VA",2026-12-30,2026-12-30
-03471500,lexington_va,2089,gauge,"S F HOLSTON RIVER AT RIVERSIDE, NEAR CHI",2026-12-30,2026-12-30
-03473000,lexington_va,2089,gauge,"S F HOLSTON RIVER NEAR DAMASCUS, VA",2026-12-30,2026-12-30
-03521500,lexington_va,2121,gauge,"CLINCH RIVER AT RICHLANDS, VA",2026-12-30,2026-12-30
-03524000,lexington_va,2121,gauge,"CLINCH RIVER AT CLEVELAND, VA",2026-12-30,2026-12-30
-03527000,lexington_va,2121,gauge,"CLINCH RIVER AT SPEERS FERRY, VA",2026-12-30,2026-12-30
-03527220,lexington_va,2121,gauge,"CLINCH RIVER NEAR LOONEYS GAP, TN",2026-12-30,2026-12-30
-03528000,lexington_va,2121,gauge,"CLINCH RIVER ABOVE TAZEWELL, TN",2026-12-30,2026-12-30
-03188900,lexington_va,6104,gauge,"LAUREL CREEK NEAR FENWICK, WV",2026-12-30,2026-12-30
-0205551460,lexington_va,6105,gauge,"LICK RUN ABOVE PATTON AVENUE AT ROANOKE,",2026-12-30,2026-12-30
-01621397,lexington_va,6187,by hand,BLACKS RUN AT WATER STREET AT HARRISONBU,2026-12-30,2026-12-30
-01621410,lexington_va,6187,gauge,"BLACKS RUN AT RT 726 AT HARRISONBURG, VA",2026-12-30,2026-12-30
-01621425,lexington_va,6187,by hand,"BLACKS RUN AT RT 679 NEAR HARRISONBURG,",2026-12-30,2026-12-30
-01621440,lexington_va,6187,by hand,"BLACKS RUN AT RT 988 NEAR HARRISONBURG,",2026-12-30,2026-12-30
-01621470,lexington_va,6187,gauge,BLACKS RUN AT RT 704 NEAR MOUNT CRAWFORD,2026-12-30,2026-12-30
-01671200,lexington_va,6191,gauge,"SOUTH ANNA RIVER NEAR GORDONSVILLE, VA",2026-12-30,2026-12-30
-01671210,lexington_va,6191,by hand,SOUTH ANNA RIVER AT RT 603 NR BOSWELLS T,2026-12-30,2026-12-30
-01671680,lexington_va,6191,by hand,"SOUTH ANNA RIVER AT RT 208 NEAR LOUISA,",2026-12-30,2026-12-30
-01671700,lexington_va,6191,by hand,"SOUTH ANNA RIVER NEAR LOUISA, VA",2026-12-30,2026-12-30
-01671842,lexington_va,6191,by hand,"SOUTH ANNA RIVER AT RT 646 NEAR CUCKOO,",2026-12-30,2026-12-30
-01583580,lexington_va,632,gauge,"BAISMAN RUN AT BROADMOOR, MD",2026-12-30,2026-12-31
-01587500,lexington_va,640,gauge,"SOUTH BRANCH PATAPSCO RIVER AT HENRYTON,",2026-12-30,2026-12-31
-01590000,lexington_va,643,gauge,"NORTH RIVER NEAR ANNAPOLIS, MD",2026-12-30,2026-12-31
-01590500,lexington_va,644,gauge,"BACON RIDGE BRANCH AT CHESTERFIELD, MD",2026-12-30,2026-12-31
-01591700,lexington_va,650,gauge,"HAWLINGS RIVER NEAR SANDY SPRING, MD",2026-12-30,2026-12-31
-01594670,lexington_va,653,gauge,"HUNTING CREEK NEAR HUNTINGTOWN, MD",2026-12-30,2026-12-31
-01594710,lexington_va,654,gauge,"KILLPECK CREEK AT HUNTERSVILLE, MD",2026-12-30,2026-12-31
-01594930,lexington_va,656,gauge,"LAUREL RUN AT DOBBIN RD NEAR WILSON, MD",2026-12-30,2026-12-31
-01595300,lexington_va,661,gauge,"ABRAM CREEK AT OAKMONT, WV",2026-12-30,2026-12-31
-01608400,lexington_va,672,gauge,"BUFFALO CREEK NEAR ROMNEY, WV",2026-12-30,2026-12-31
-01609000,lexington_va,674,gauge,"TOWN CREEK NEAR OLDTOWN, MD",2026-12-30,2026-12-31
-01613525,lexington_va,685,gauge,"LICKING CREEK AT PECTONVILLE, MD",2026-12-30,2026-12-31
-01614830,lexington_va,689,gauge,"OPEQUON CREEK NEAR STEPHENS CITY, VA",2026-12-30,2026-12-31
-01615000,lexington_va,689,gauge,"OPEQUON CREEK NEAR BERRYVILLE, VA",2026-12-30,2026-12-31
-01616500,lexington_va,689,gauge,"OPEQUON CREEK NEAR MARTINSBURG, WV",2026-12-30,2026-12-31
-01617800,lexington_va,695,gauge,"MARSH RUN AT GRIMES, MD",2026-12-30,2026-12-31
-01619000,lexington_va,696,gauge,"ANTIETAM CREEK NEAR WAYNESBORO, PA",2026-12-30,2026-12-31
-01636316,lexington_va,719,gauge,"SPOUT RUN AT RT 621 NEAR MILLWOOD, VA",2026-12-30,2026-12-31
-01639375,lexington_va,727,gauge,"TOMS CREEK AT EMMITSBURG, MD",2026-12-30,2026-12-31
-01640500,lexington_va,728,gauge,"OWENS CREEK AT LANTZ, MD",2026-12-30,2026-12-31
-01643880,lexington_va,740,gauge,BEAVERDAM CREEK AT RT 734 NEAR MOUNTVILL,2026-12-30,2026-12-31
-01660000,lexington_va,755,gauge,S BRANCH CHOPAWAMSIC CREEK NR GARRISONVI,2026-12-30,2026-12-31
-01670300,lexington_va,776,gauge,"CONTRARY CREEK NEAR MINERAL, VA",2026-12-30,2026-12-31
-02036000,lexington_va,816,gauge,"BEAVERDAM CREEK AT STATE FARM, VA",2026-12-30,2026-12-31
-02043500,lexington_va,819,gauge,"CYPRESS SWAMP AT CYPRESS CHAPEL, VA",2026-12-30,2026-12-31
-02047500,lexington_va,827,gauge,"BLACKWATER RIVER NEAR DENDRON, VA",2026-12-30,2026-12-31
-02048000,lexington_va,827,gauge,"BLACKWATER RIVER AT ZUNI, VA",2026-12-30,2026-12-31
-02049000,lexington_va,827,gauge,"BLACKWATER RIVER NEAR BURDETTE, VA",2026-12-30,2026-12-31
-02049500,lexington_va,827,gauge,"BLACKWATER RIVER NEAR FRANKLIN, VA",2026-12-30,2026-12-31
-02053510,lexington_va,841,gauge,"AHOSKIE CREEK TRIBUTARY AT POORTOWN, NC",2026-12-30,2026-12-31
-02075160,lexington_va,866,gauge,"MOON CREEK NEAR YANCEYVILLE, NC",2026-12-30,2026-12-31
-02077230,lexington_va,869,gauge,"SOUTH HYCO CREEK NR HESTERS STORE, NC",2026-12-30,2026-12-31
-02077250,lexington_va,869,gauge,"SOUTH HYCO CREEK NEAR ROSEVILLE, NC",2026-12-30,2026-12-31
-02082500,lexington_va,879,gauge,"SAPONY CREEK NEAR NASHVILLE, NC",2026-12-30,2026-12-31
-02084909,lexington_va,887,gauge,"SEVENMILE CREEK NR EFLAND, NC",2026-12-30,2026-12-31
-0208521324,lexington_va,888,gauge,LITTLE RIVER AT SR1461 NEAR ORANGE FACTO,2026-12-30,2026-12-31
-02085220,lexington_va,888,gauge,"LITTLE RIVER NEAR ORANGE FACTORY, NC",2026-12-30,2026-12-31
-0209330990,lexington_va,909,gauge,"BROOKS LAKE TRIB NR BROWNS SUMMIT, NC",2026-12-30,2026-12-31
-02097314,lexington_va,914,gauge,"NEW HOPE CREEK NEAR BLANDS, NC",2026-12-30,2026-12-31
-03057300,lexington_va,1603,gauge,"WEST FORK RIVER AT WALKERSVILLE, WV",2026-12-30,2026-12-31
-03069880,lexington_va,1617,gauge,"BUFFALO CREEK NEAR ROWLESBURG, WV",2026-12-30,2026-12-31
-03073000,lexington_va,1628,gauge,"South Fork Tenmile Creek at Jefferson, P",2026-12-30,2026-12-31
-03080000,lexington_va,1638,gauge,"Laurel Hill Creek at Ursina, PA",2026-12-30,2026-12-31
-03114650,lexington_va,1665,gauge,"BUFFALO RUN NEAR LITTLE, WV",2026-12-30,2026-12-31
-03152200,lexington_va,1689,gauge,"BUCK RUN NEAR LEOPOLD, WV",2026-12-30,2026-12-31
-03166000,lexington_va,1710,gauge,"CRIPPLE CREEK NEAR IVANHOE, VA",2026-12-30,2026-12-31
-03187300,lexington_va,1734,gauge,NORTH FORK CRANBERRY RIVER NEAR HILLSBOR,2026-12-30,2026-12-31
-03188500,lexington_va,1736,gauge,"CHERRY RIVER AT RICHWOOD, WV 1909--1916",2026-12-30,2026-12-31
-03189000,lexington_va,1736,gauge,"CHERRY RIVER AT FENWICK, WV",2026-12-30,2026-12-31
-03187000,lexington_va,1738,by hand,"GAULEY RIVER AT CAMDEN ON GAULEY, WV",2026-12-30,2026-12-31
-03189100,lexington_va,1738,by hand,"GAULEY RIVER NEAR CRAIGSVILLE, WV",2026-12-30,2026-12-31
-03189500,lexington_va,1738,gauge,"GAULEY RIVER NEAR SUMMERSVILLE, WV",2026-12-30,2026-12-31
-03198022,lexington_va,1749,gauge,"TRACE FK D/S DRYDEN HOLLOW @ RUTH, WV",2026-12-30,2026-12-31
-03198350,lexington_va,1750,gauge,"CLEAR FORK AT WHITESVILLE, WV",2026-12-30,2026-12-31
-03202750,lexington_va,1750,gauge,"CLEAR FORK AT CLEAR FORK, WV",2026-12-30,2026-12-31
-03199300,lexington_va,1753,gauge,"ROCK CREEK NEAR DANVILLE, WV",2026-12-30,2026-12-31
-03201000,lexington_va,1755,gauge,"POCATALICO RIVER AT SISSONVILLE, WV",2026-12-30,2026-12-31
-03212980,lexington_va,1783,gauge,"DRY FORK AT BEARTOWN, WV",2026-12-30,2026-12-31
-03480500,lexington_va,2613,gauge,"ELK R NR BANNER ELK, NC",2026-12-30,2026-12-31
-03481000,lexington_va,2613,gauge,"ELK RIVER NEAR ELK PARK, NC",2026-12-30,2026-12-31
-03481430,lexington_va,2613,by hand,"ELK RIVER NEAR ELK   MILLS, TN",2026-12-30,2026-12-31
-03523500,lexington_va,2625,gauge,"THOMPSON CREEK NEAR COULWOOD, VA",2026-12-30,2026-12-31
-0214042720,lexington_va,6246,gauge,"NORTH HARPER CR NR KAWANA, NC",2026-12-30,2026-12-31
+site,map,river,kind,name,closed_on,opened_on,learning_table,why
+01075000,central_vt,01075000,gauge,"PEMIGEWASSET RIVER AT WOODSTOCK, NH",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01076500,central_vt,01075000,gauge,"PEMIGEWASSET RIVER AT PLYMOUTH, NH",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01139800,central_vt,01139800,gauge,"EAST ORANGE BRANCH AT EAST ORANGE, VT",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01142500,central_vt,01142500,gauge,"AYERS BROOK AT RANDOLPH, VT",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01334500,central_vt,01332500,gauge,HOOSIC RIVER NEAR EAGLE BRIDGE NY,2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01335000,central_vt,01332500,gauge,HOOSIC RIVER AT BUSKIRK NY,2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+04282586,central_vt,04282586,gauge,"WEST BR DEAD CREEK NEAR ADDISON, VT",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+04282780,central_vt,04282780,gauge,"LEWIS CREEK AT NORTH FERRISBURG, VT.",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+04282805,central_vt,04282805,gauge,"BARTLETT BROOK AT SOUTH BURLINGTON, VT",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+04286000,central_vt,04286000,gauge,"WINOOSKI RIVER AT MONTPELIER, VT",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+04288040,central_vt,04286000,by hand,WINOOSKI RIVER ABOVE CROSSETT BK AT WATE,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+04290500,central_vt,04286000,gauge,"WINOOSKI RIVER NEAR ESSEX JUNCTION, VT",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+04290335,central_vt,04290335,gauge,"ALLEN BROOK AT VT 2A, NEAR ESSEX JUNCTIO",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01064800,central_vt,01064800,gauge,"COLD BROOK AT SOUTH TAMWORTH, NH",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01075500,central_vt,01075500,gauge,"BAKER RIVER AT WENTWORTH, NH",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01076000,central_vt,01075500,gauge,"BAKER RIVER NEAR RUMNEY, NH",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01084500,central_vt,01084500,gauge,"BEARD BROOK NEAR HILLSBORO, NH",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01091000,central_vt,01091000,gauge,SOUTH BRANCH PISCATAQUOG RIVER NEAR GOFF,2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01135300,central_vt,01135300,gauge,SLEEPERS RIVER (SITE W-5) NEAR ST. JOHNS,2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01150800,central_vt,01150800,gauge,"KENT BROOK NEAR KILLINGTON, VT",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01155000,central_vt,01155000,gauge,"COLD RIVER AT DREWSVILLE, NH",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01316000,central_vt,01316000,gauge,NORTH CREEK AT NORTH CREEK NY,2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01320500,central_vt,01320500,gauge,WEST BRANCH SACANDAGA R NR WELLS NY,2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01330000,central_vt,01330000,gauge,GLOWEGEE CREEK AT WEST MILTON NY,2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01330500,central_vt,01330500,gauge,KAYADEROSSERAS CREEK NR WEST MILTON NY,2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01332500,central_vt,01332500,gauge,"HOOSIC RIVER NEAR WILLIAMSTOWN, MA",2026-12-30,2026-12-31,no,"on a drawn river by today's river numbers, not drawn (over 60 miles off, or not yet in the list of the draw); not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+04269043,central_vt,04269043,gauge,DEER RIVER AT NORTH LAWRENCE NY,2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+04269500,central_vt,04269043,gauge,DEER RIVER AT BRASHER IRON WORKS NY,2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+04280450,central_vt,04280450,gauge,METTAWEE RIVER NEAR MIDDLE GRANVILLE NY,2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+04280800,central_vt,04280800,gauge,"SOUTH FORK NEAR ORWELL, VT",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+04284000,central_vt,04284000,gauge,"JAIL BRANCH AT EAST BARRE, VT",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+04287300,central_vt,04287300,gauge,"SUNNY BROOK NEAR MONTPELIER, VT",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+04293000,central_vt,04293000,gauge,"MISSISQUOI RIVER NEAR NORTH TROY, VT",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+04293500,central_vt,04293000,gauge,"MISSISQUOI RIVER NEAR EAST BERKSHIRE, VT",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+06006000,jackson,06006000,gauge,Red Rock Cr ab Lakes nr Lakeview MT,2026-12-30,,no,drawn by lot; not in the learning table: no usual flow for a whole year (not measured in every month)
+06010000,jackson,06010000,gauge,Red Rock River near Lakeview MT,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 06011500); known from USGS's list
+06010500,jackson,06010000,gauge,Red Rock River at Metzel Ford nr Monida MT,2026-12-30,,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+06010600,jackson,06010000,gauge,Red Rock River at Brundage Bridge nr Monida,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 06011500); known from USGS's list
+06011000,jackson,06010000,gauge,Red Rock R at Kennedy Ranch nr Lakeview MT,2026-12-30,,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+06011500,jackson,06010000,gauge,Red Rock River ab Lima Reservoir nr Monida MT,2026-12-30,,no,"on a drawn river by today's river numbers, not drawn (over 60 miles off, or not yet in the list of the draw); not in the learning table: no usual flow for a whole year (not measured in every month)"
+06012500,jackson,06010000,gauge,Red Rock R bl Lima Reservoir nr Monida MT,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 06011500); known from USGS's list
+06013000,jackson,06010000,gauge,Red Rock River at Lima MT,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 06011500); known from USGS's list
+06014000,jackson,06010000,gauge,Red Rock River near Dell MT,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 06011500); known from USGS's list
+06014500,jackson,06010000,gauge,Red Rock River at Red Rock MT,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 06014000); known from USGS's list
+06188500,jackson,06188500,gauge,E F Blacktail Deer Cr nr Mammouth YNP,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+06190000,jackson,06190000,gauge,Lupine Creek near Mammoth YNP,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+06221400,jackson,06221400,gauge,"DINWOODY CREEK ABOVE LAKES, NEAR BURRIS,",2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+06221500,jackson,06221400,gauge,"DINWOODY CREEK NEAR BURRIS, WYO.",2026-12-30,,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+06274800,jackson,06274800,gauge,"WOOD RIVER NEAR KIRWIN, WYO.",2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+06274810,jackson,06274800,gauge,WOOD R AT KIRWIN WYO,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+06275000,jackson,06274800,gauge,"WOOD RIVER AT SUNSHINE, WY",2026-12-30,,no,"on a drawn river by today's river numbers, not drawn (over 60 miles off, or not yet in the list of the draw); not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+06275500,jackson,06274800,gauge,"WOOD RIVER NEAR MEETEETSE, WYO.",2026-12-30,,no,"on a drawn river by today's river numbers, not drawn (over 60 miles off, or not yet in the list of the draw); not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+06279850,jackson,06279850,gauge,MIDDLE CR AT E ENTRANCE YNP  WY,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+09188500,jackson,09188500,gauge,"GREEN RIVER AT WARREN BRIDGE, NEAR DANIEL, WY",2026-12-30,,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+09191000,jackson,09188500,gauge,"GREEN RIVER NEAR DANIEL, WYO.",2026-12-30,,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+09199500,jackson,09199500,gauge,"FALL CREEK NEAR PINEDALE, WY",2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+09200000,jackson,09199500,gauge,FALL CREEK NR FAYETTE WYO,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 09199500); known from USGS's list
+10041000,jackson,10041000,gauge,THOMAS FORK NEAR WYOMING-IDAHO STATE LIN,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+10042500,jackson,10041000,gauge,THOMAS FORK NR RAYMOND ID,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 10041000); known from USGS's list
+10069000,jackson,10069000,gauge,GEORGETOWN CREEK BEL LITTLE RIGHT HAND F,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+10076400,jackson,10076400,gauge,"SODA CRK @ FIVEMILE MEADOWS NR SODA SPRINGS, ID",2026-12-30,,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+10076500,jackson,10076400,gauge,SODA CREEK AT LAU RANCH NR SODA SPRINGS ID,2026-12-30,,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+10077000,jackson,10076400,gauge,SODA CREEK NR SODA SPRINGS ID,2026-12-30,,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+11NPSWRD_WQX-GRTE_PAC01,jackson,11NPSWRD_WQX-GRTE_PAC01,by hand,Upper Pacific Creek near USFS Boundary,2026-12-30,,yes,"on a drawn river; in the learning table, marked closed there"
+13011500,jackson,11NPSWRD_WQX-GRTE_PAC01,gauge,PACIFIC CREEK AT MORAN WY,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+13014300,jackson,13014300,by hand,"GROS VENTRE R AB UPPER SLIDE LK, NR KELL",2026-12-30,,yes,"on a drawn river; in the learning table, marked closed there"
+13014500,jackson,13014300,gauge,"GROS VENTRE RIVER AT KELLY, WY",2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+13015000,jackson,13014300,gauge,GROS VENTRE RIVER AT ZENITH WY,2026-12-30,,no,drawn by lot; not in the learning table: no usual flow for a whole year (not measured in every month)
+13019438,jackson,13019438,gauge,LITTLE GRANITE CREEK AT MOUTH NR BONDURA,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+13019500,jackson,13019500,gauge,HOBACK RIVER NR JACKSON WY,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+NARS_WQX-WWYP99-0616,jackson,13019500,by hand,HOBACK RIVER,2026-12-30,,yes,"on a drawn river; in the learning table, marked closed there"
+13051000,jackson,13051000,gauge,TRAIL CREEK NR VICTOR ID,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+13108500,jackson,13108500,gauge,CAMAS CREEK AT 18MI SHEARING CORRAL NR KILGORE ID,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 13112000); known from USGS's list
+13108900,jackson,13108500,gauge,CAMAS CREEK AT RED ROAD NR KILGORE ID,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 13112000); known from USGS's list
+13109000,jackson,13108500,gauge,CAMAS CREEK NR KILGORE ID,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 13112000); known from USGS's list
+13111000,jackson,13108500,gauge,CAMAS CREEK BL LONE TREE RES NR KILGORE ID,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 13112000); known from USGS's list
+13111500,jackson,13108500,gauge,CAMAS CREEK NR CAMAS ID,2026-12-30,,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+13112000,jackson,13108500,gauge,CAMAS CREEK AT CAMAS ID,2026-12-30,,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py)"
+13114500,jackson,13108500,gauge,CAMAS CREEK NR HAMER ID,2026-12-30,,no,on a drawn river by its name within 40 miles (beside 13112000); known from USGS's list
+13115500,jackson,13115500,gauge,MEDICINE LODGE CREEK NR ARGORA ID,2026-12-30,,yes,"on a drawn river; in the learning table, marked closed there"
+13116000,jackson,13115500,gauge,MEDICINE LODGE CREEK AT ELLIS RANCH NR A,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+13116500,jackson,13115500,gauge,MEDICINE LODGE CREEK NR SMALL ID,2026-12-30,,yes,"drawn by lot; in the learning table, marked closed there"
+13018350,jackson,13018350,gauge,"FLAT CREEK BELOW CACHE CREEK, NEAR JACKSON, WY",2026-12-30,2026-12-30,yes,drawn by lot; left the closed set on Dec 30: its low flow had been read by accident in another session's report (PASS-LINE.md)
+13051500,jackson,13051500,gauge,"TETON CREEK NR DRIGGS, ID",2026-12-30,2026-12-30,yes,drawn by lot; left the closed set on Dec 30: its low flow had been read by accident in another session's report (PASS-LINE.md)
+01605500,lexington_va,01605500,gauge,"SOUTH BRANCH POTOMAC RIVER AT FRANKLIN,",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01606500,lexington_va,01605500,by hand,SOUTH BRANCH POTOMAC RIVER NEAR PETERSBU,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01620500,lexington_va,01620500,gauge,"NORTH RIVER NEAR STOKESVILLE, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01628500,lexington_va,01620500,gauge,"S F SHENANDOAH RIVER NEAR LYNNWOOD, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01628800,lexington_va,01620500,by hand,"S F SHENANDOAH RIVER NEAR ELKTON, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01629275,lexington_va,01620500,by hand,"S F SHENANDOAH RIVER AT SHENANDOAH, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01629500,lexington_va,01620500,gauge,"S F SHENANDOAH RIVER NEAR LURAY, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01631000,lexington_va,01620500,by hand,"S F SHENANDOAH RIVER AT FRONT ROYAL, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01621050,lexington_va,01621050,gauge,"MUDDY CREEK AT MOUNT CLINTON, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01621089,lexington_va,01621050,by hand,"MUDDY CREEK NEAR HINTON, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01621100,lexington_va,01621050,by hand,"MUDDY CREEK AT HINTON, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01621280,lexington_va,01621050,by hand,"MUDDY CREEK AT ROUTE 737 NEAR HINTON, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01621397,lexington_va,01621397,by hand,BLACKS RUN AT WATER STREET AT HARRISONBU,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01621410,lexington_va,01621397,gauge,"BLACKS RUN AT RT 726 AT HARRISONBURG, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01621425,lexington_va,01621397,by hand,"BLACKS RUN AT RT 679 NEAR HARRISONBURG,",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01621440,lexington_va,01621397,by hand,"BLACKS RUN AT RT 988 NEAR HARRISONBURG,",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01621470,lexington_va,01621397,gauge,BLACKS RUN AT RT 704 NEAR MOUNT CRAWFORD,2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01637500,lexington_va,01637500,gauge,"CATOCTIN CREEK NEAR MIDDLETOWN, MD",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01638480,lexington_va,01637500,gauge,"CATOCTIN CREEK AT TAYLORSTOWN, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01643643,lexington_va,01643643,by hand,"GOOSE CREEK AT DELAPLANE, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01643700,lexington_va,01643643,gauge,"GOOSE CREEK NEAR MIDDLEBURG, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01644000,lexington_va,01643643,gauge,"GOOSE CREEK NEAR LEESBURG, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01662800,lexington_va,01662800,gauge,"BATTLE RUN NEAR LAUREL MILLS, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01662820,lexington_va,01662800,by hand,"BATTLE RUN AT RT 618 NEAR LAUREL MILLS,",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01671200,lexington_va,01671200,gauge,"SOUTH ANNA RIVER NEAR GORDONSVILLE, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+01671210,lexington_va,01671200,by hand,SOUTH ANNA RIVER AT RT 603 NR BOSWELLS T,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01671680,lexington_va,01671200,by hand,"SOUTH ANNA RIVER AT RT 208 NEAR LOUISA,",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01671700,lexington_va,01671200,by hand,"SOUTH ANNA RIVER NEAR LOUISA, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01671842,lexington_va,01671200,by hand,"SOUTH ANNA RIVER AT RT 646 NEAR CUCKOO,",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02014500,lexington_va,02014500,gauge,SMITH CREEK ABOVE OLD DAM NEAR CLIFTON F,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02015000,lexington_va,02014500,gauge,"SMITH CREEK NEAR CLIFTON FORGE, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02015075,lexington_va,02014500,by hand,SMITH CREEK ABOVE DRY CREEK AT CLIFTON F,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02015600,lexington_va,02015600,by hand,"COWPASTURE RIVER NEAR HEAD WATERS, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02016000,lexington_va,02015600,gauge,"COWPASTURE RIVER NEAR CLIFTON FORGE, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02017500,lexington_va,02017500,gauge,"JOHNS CREEK AT NEW CASTLE, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02018500,lexington_va,02018500,gauge,"CATAWBA CREEK NEAR CATAWBA, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02019000,lexington_va,02018500,gauge,"CATAWBA CREEK NEAR FINCASTLE, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02030150,lexington_va,02030150,by hand,"SLATE RIVER AT BUCKINGHAM, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02030300,lexington_va,02030150,by hand,"SLATE RIVER NEAR DILLWYN, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02030500,lexington_va,02030150,gauge,"SLATE RIVER NEAR ARVONIA, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02034200,lexington_va,02034200,by hand,"WILLIS RIVER AT CURDSVILLE, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02034500,lexington_va,02034200,gauge,"WILLIS RIVER AT LAKESIDE VILLAGE, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02053800,lexington_va,02053800,gauge,"S F ROANOKE RIVER NEAR SHAWSVILLE, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02054500,lexington_va,02053800,gauge,"ROANOKE RIVER AT LAFAYETTE, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+0205551460,lexington_va,0205551460,gauge,"LICK RUN ABOVE PATTON AVENUE AT ROANOKE,",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02056900,lexington_va,02056900,gauge,"BLACKWATER RIVER NEAR ROCKY MOUNT, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02056965,lexington_va,02056900,by hand,BLACKWATER RIVER AT ROUTE 671 NEAR CROSS,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02057000,lexington_va,02056900,gauge,"BLACKWATER RIVER NEAR UNION HALL, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+NARS_WQX-VAEQ99-0451,lexington_va,02056900,by hand,BLACKWATER RIVER,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02060592,lexington_va,02060592,by hand,"SHEEP CREEK AT ROUTE 688 NEAR THAXTON, V",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02060695,lexington_va,02060592,by hand,BIG OTTER RIVER AT ROUTE 43 NR PEAKS OF,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02061000,lexington_va,02060592,gauge,"BIG OTTER RIVER NEAR BEDFORD, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02061500,lexington_va,02060592,gauge,"BIG OTTER RIVER NEAR EVINGTON, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02062000,lexington_va,02060592,gauge,"BIG OTTER RIVER NEAR ALTAVISTA, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02063250,lexington_va,02063250,by hand,"FALLING RIVER AT RT 679 NR SPRING MILLS,",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02063460,lexington_va,02063250,by hand,FALLING RIVER AT RT 650 NEAR SPRING MILL,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02063500,lexington_va,02063250,gauge,"FALLING RIVER AT SPRING MILLS, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02064000,lexington_va,02063250,gauge,"FALLING RIVER NEAR NARUNA, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02065000,lexington_va,02063250,gauge,"FALLING RIVER NEAR BROOKNEAL, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02082950,lexington_va,02082950,gauge,"LITTLE FISHING CREEK NEAR WHITE OAK, NC",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02111000,lexington_va,02111000,gauge,"YADKIN RIVER AT PATTERSON, NC",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+21NC01WQ-Q0030000,lexington_va,02111000,by hand,YADKIN RIV AT SR 1517 AT PATTERSON INACT,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02111180,lexington_va,02111180,gauge,"ELK CREEK AT ELKVILLE, NC",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+21NC01WQ-Q0150000,lexington_va,02111180,by hand,ELK CRK AT SR 1510 NR TRIPLETT INACT 730,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+02111500,lexington_va,02111500,gauge,"REDDIES RIVER AT NORTH WILKESBORO, NC",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+02112360,lexington_va,02112360,gauge,"MITCHELL RIVER NEAR STATE ROAD, NC",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03078000,lexington_va,03078000,gauge,"CASSELMAN RIVER AT GRANTSVILLE, MD",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03079000,lexington_va,03078000,gauge,"Casselman River at Markleton, PA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03160271,lexington_va,03160271,by hand,SOUTH FORK NEW RIVER AT US HWY 421 NEAR,2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+03161000,lexington_va,03160271,by hand,"SOUTH FORK NEW RIVER NEAR JEFFERSON, NC",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+03161500,lexington_va,03160271,gauge,"SOUTH FORK NEW RIVER NR CRUMPLER, NC",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+03164000,lexington_va,03160271,gauge,"NEW RIVER NEAR GALAX, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03164500,lexington_va,03160271,gauge,"NEW RIVER NEAR GRAYSON, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03165500,lexington_va,03160271,gauge,"NEW RIVER AT IVANHOE, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03168000,lexington_va,03160271,by hand,"NEW RIVER AT ALLISONIA, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+03169500,lexington_va,03169500,gauge,"LITTLE RIVER NEAR COPPER VALLEY, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03170000,lexington_va,03169500,gauge,"LITTLE RIVER AT GRAYSONTOWN, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03175500,lexington_va,03175500,gauge,"WOLF CREEK NEAR NARROWS, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03188900,lexington_va,03188900,gauge,"LAUREL CREEK NEAR FENWICK, WV",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03471500,lexington_va,03471500,gauge,"S F HOLSTON RIVER AT RIVERSIDE, NEAR CHI",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03473000,lexington_va,03471500,gauge,"S F HOLSTON RIVER NEAR DAMASCUS, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03521500,lexington_va,03521500,gauge,"CLINCH RIVER AT RICHLANDS, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03524000,lexington_va,03521500,gauge,"CLINCH RIVER AT CLEVELAND, VA",2026-12-30,2026-12-30,yes,"drawn by lot; in the learning table, marked closed there until its test on Dec 30"
+03527000,lexington_va,03521500,gauge,"CLINCH RIVER AT SPEERS FERRY, VA",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+03527220,lexington_va,03521500,gauge,"CLINCH RIVER NEAR LOONEYS GAP, TN",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+03528000,lexington_va,03521500,gauge,"CLINCH RIVER ABOVE TAZEWELL, TN",2026-12-30,2026-12-30,yes,"on a drawn river; in the learning table, marked closed there until its test on Dec 30"
+01583580,lexington_va,01583580,gauge,"BAISMAN RUN AT BROADMOOR, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01587500,lexington_va,01587500,gauge,"SOUTH BRANCH PATAPSCO RIVER AT HENRYTON,",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01589100,lexington_va,01589100,gauge,"EAST BRANCH HERBERT RUN AT ARBUTUS, MD",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01589305,lexington_va,01589305,gauge,"POWDER MILL RUN NEAR LOCHEARN, MD",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01590000,lexington_va,01590000,gauge,"NORTH RIVER NEAR ANNAPOLIS, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01590500,lexington_va,01590500,gauge,"BACON RIDGE BRANCH AT CHESTERFIELD, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01591700,lexington_va,01591700,gauge,"HAWLINGS RIVER NEAR SANDY SPRING, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01594670,lexington_va,01594670,gauge,"HUNTING CREEK NEAR HUNTINGTOWN, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01594710,lexington_va,01594710,gauge,"KILLPECK CREEK AT HUNTERSVILLE, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01594930,lexington_va,01594930,gauge,"LAUREL RUN AT DOBBIN RD NEAR WILSON, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01595300,lexington_va,01595300,gauge,"ABRAM CREEK AT OAKMONT, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01608400,lexington_va,01608400,gauge,"BUFFALO CREEK NEAR ROMNEY, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01609000,lexington_va,01609000,gauge,"TOWN CREEK NEAR OLDTOWN, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01613500,lexington_va,01613500,gauge,"Licking Creek near Sylvan, PA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01613525,lexington_va,01613500,gauge,"LICKING CREEK AT PECTONVILLE, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01614830,lexington_va,01614830,gauge,"OPEQUON CREEK NEAR STEPHENS CITY, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01615000,lexington_va,01614830,gauge,"OPEQUON CREEK NEAR BERRYVILLE, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01616500,lexington_va,01614830,gauge,"OPEQUON CREEK NEAR MARTINSBURG, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01617800,lexington_va,01617800,gauge,"MARSH RUN AT GRIMES, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01619000,lexington_va,01619000,gauge,"ANTIETAM CREEK NEAR WAYNESBORO, PA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01636316,lexington_va,01636316,gauge,"SPOUT RUN AT RT 621 NEAR MILLWOOD, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01638420,lexington_va,01638420,gauge,"N F CATOCTIN CREEK AT RT 681 NEAR WATERFORD, VA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01639375,lexington_va,01639375,gauge,"TOMS CREEK AT EMMITSBURG, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01640500,lexington_va,01640500,gauge,"OWENS CREEK AT LANTZ, MD",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01643880,lexington_va,01643880,gauge,BEAVERDAM CREEK AT RT 734 NEAR MOUNTVILL,2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01645200,lexington_va,01645200,gauge,"WATTS BRANCH AT ROCKVILLE, MD",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01651800,lexington_va,01645200,gauge,"WATTS BRANCH AT WASHINGTON, DC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01645762,lexington_va,01645762,gauge,"S F LITTLE DIFFICULT RUN ABOVE MOUTH NR VIENNA, VA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01646550,lexington_va,01646550,gauge,"LITTLE FALLS BRANCH NEAR BETHESDA, MD",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01648000,lexington_va,01648000,gauge,"ROCK CREEK AT SHERRILL DRIVE WASHINGTON, DC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01649000,lexington_va,01648000,gauge,"ROCK CREEK AT Q STREET, WASHINGTON  DC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01650450,lexington_va,01650450,gauge,"BEL PRE CREEK AT LAYHILL, MD",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01652500,lexington_va,01652500,gauge,"FOURMILE RUN AT ALEXANDRIA, VA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01653500,lexington_va,01653500,gauge,"HENSON CREEK AT OXON HILL, MD",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01654500,lexington_va,01654500,gauge,"LONG BRANCH NEAR ANNANDALE, VA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01656120,lexington_va,01656120,gauge,"CEDAR RUN AT RT 646 NEAR ADEN, VA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01657655,lexington_va,01657655,gauge,"HOOES RUN NEAR OCCOQUAN, VA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01660000,lexington_va,01660000,gauge,S BRANCH CHOPAWAMSIC CREEK NR GARRISONVI,2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01670300,lexington_va,01670300,gauge,"CONTRARY CREEK NEAR MINERAL, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+01672000,lexington_va,01671200,gauge,"SOUTH ANNA RIVER AT VONTAY, VA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01672500,lexington_va,01671200,gauge,"SOUTH ANNA RIVER NEAR ASHLAND, VA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+01677000,lexington_va,01677000,gauge,"WARE CREEK NEAR TOANO, VA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+02036000,lexington_va,02036000,gauge,"BEAVERDAM CREEK AT STATE FARM, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02038000,lexington_va,02038000,gauge,"FALLING CREEK NEAR CHESTERFIELD, VA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+02041000,lexington_va,02041000,gauge,"DEEP CREEK NEAR MANNBORO, VA",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+02043500,lexington_va,02043500,gauge,"CYPRESS SWAMP AT CYPRESS CHAPEL, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02047500,lexington_va,02047500,gauge,"BLACKWATER RIVER NEAR DENDRON, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02048000,lexington_va,02047500,gauge,"BLACKWATER RIVER AT ZUNI, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02049000,lexington_va,02047500,gauge,"BLACKWATER RIVER NEAR BURDETTE, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02049500,lexington_va,02047500,gauge,"BLACKWATER RIVER NEAR FRANKLIN, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02053510,lexington_va,02053510,gauge,"AHOSKIE CREEK TRIBUTARY AT POORTOWN, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02075160,lexington_va,02075160,gauge,"MOON CREEK NEAR YANCEYVILLE, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02077230,lexington_va,02077230,gauge,"SOUTH HYCO CREEK NR HESTERS STORE, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02077250,lexington_va,02077230,gauge,"SOUTH HYCO CREEK NEAR ROSEVILLE, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02081800,lexington_va,02081800,gauge,"CEDAR CREEK NEAR LOUISBURG, NC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+02082500,lexington_va,02082500,gauge,"SAPONY CREEK NEAR NASHVILLE, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02084909,lexington_va,02084909,gauge,"SEVENMILE CREEK NR EFLAND, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+0208521324,lexington_va,0208521324,gauge,LITTLE RIVER AT SR1461 NEAR ORANGE FACTO,2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02085220,lexington_va,0208521324,gauge,"LITTLE RIVER NEAR ORANGE FACTORY, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+0208735012,lexington_va,0208735012,gauge,"ROCKY BRANCH BELOW PULLEN DRIVE AT RALEIGH, NC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+0209330990,lexington_va,0209330990,gauge,"BROOKS LAKE TRIB NR BROWNS SUMMIT, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02093800,lexington_va,02093800,gauge,"REEDY FORK NEAR OAK RIDGE, NC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+02094659,lexington_va,02094659,gauge,"SOUTH BUFFALO CREEK NR POMONA, NC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+02094770,lexington_va,02094659,gauge,"SOUTH BUFFALO CREEK AT US 220 AT GREENSBORO, NC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+02095000,lexington_va,02094659,gauge,"SOUTH BUFFALO CR NEAR GREENSBORO, NC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+02095181,lexington_va,02095181,gauge,"N BUFFALO CR AT WESTOVER TERRACE AT GREENSBORO, NC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+02095271,lexington_va,02095181,gauge,"NORTH BUFFALO CREEK AT CHURCH ST AT GREENSBORO, NC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+02097243,lexington_va,02097243,gauge,"THIRD FORK CREEK AT DURHAM, NC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+02097314,lexington_va,02097314,gauge,"NEW HOPE CREEK NEAR BLANDS, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+02114450,lexington_va,02114450,gauge,"LITTLE YADKIN RIVER AT DALTON, NC",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+0214042720,lexington_va,0214042720,gauge,"NORTH HARPER CR NR KAWANA, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03057300,lexington_va,03057300,gauge,"WEST FORK RIVER AT WALKERSVILLE, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03061500,lexington_va,03061500,gauge,"BUFFALO CREEK AT BARRACKVILLE, WV",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+03069880,lexington_va,03061500,gauge,"BUFFALO CREEK NEAR ROWLESBURG, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03073000,lexington_va,03073000,gauge,"South Fork Tenmile Creek at Jefferson, P",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03080000,lexington_va,03080000,gauge,"Laurel Hill Creek at Ursina, PA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03114650,lexington_va,03114650,gauge,"BUFFALO RUN NEAR LITTLE, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03152200,lexington_va,03152200,gauge,"BUCK RUN NEAR LEOPOLD, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03166000,lexington_va,03166000,gauge,"CRIPPLE CREEK NEAR IVANHOE, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03187000,lexington_va,03187000,by hand,"GAULEY RIVER AT CAMDEN ON GAULEY, WV",2026-12-30,2026-12-31,yes,"on a drawn river; in the learning table, marked closed there"
+03189100,lexington_va,03187000,by hand,"GAULEY RIVER NEAR CRAIGSVILLE, WV",2026-12-30,2026-12-31,yes,"on a drawn river; in the learning table, marked closed there"
+03189500,lexington_va,03187000,gauge,"GAULEY RIVER NEAR SUMMERSVILLE, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03187300,lexington_va,03187300,gauge,NORTH FORK CRANBERRY RIVER NEAR HILLSBOR,2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03188500,lexington_va,03188500,gauge,"CHERRY RIVER AT RICHWOOD, WV 1909--1916",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03189000,lexington_va,03188500,gauge,"CHERRY RIVER AT FENWICK, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03198022,lexington_va,03198022,gauge,"TRACE FK D/S DRYDEN HOLLOW @ RUTH, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03198350,lexington_va,03198350,gauge,"CLEAR FORK AT WHITESVILLE, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03202750,lexington_va,03198350,gauge,"CLEAR FORK AT CLEAR FORK, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03199300,lexington_va,03199300,gauge,"ROCK CREEK NEAR DANVILLE, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03201000,lexington_va,03201000,gauge,"POCATALICO RIVER AT SISSONVILLE, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03201410,lexington_va,03201410,gauge,"POPLAR FORK AT TEAYS, WV",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+03204500,lexington_va,03204500,gauge,"MUD RIVER NEAR MILTON, WV",2026-12-30,2026-12-31,no,"drawn by lot; not in the learning table: led, dammed or built-over water by the stricter word for natural (code/b4_table.py); in no test, no longer kept since its map's test was opened"
+03212980,lexington_va,03212980,gauge,"DRY FORK AT BEARTOWN, WV",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03480500,lexington_va,03480500,gauge,"ELK R NR BANNER ELK, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03481000,lexington_va,03480500,gauge,"ELK RIVER NEAR ELK PARK, NC",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"
+03481430,lexington_va,03480500,by hand,"ELK RIVER NEAR ELK   MILLS, TN",2026-12-30,2026-12-31,yes,"on a drawn river; in the learning table, marked closed there"
+03523500,lexington_va,03523500,gauge,"THOMPSON CREEK NEAR COULWOOD, VA",2026-12-30,2026-12-31,yes,"drawn by lot; in the learning table, marked closed there"

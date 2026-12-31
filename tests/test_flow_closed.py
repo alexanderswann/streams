@@ -1,5 +1,6 @@
 """One list of the gauges kept closed for a test nobody has opened: tools/flow_model/closed.py. Dec 31, 2026: three of Jackson's
 stood in another session's test and four in trial fills, because each script took them out in its own way, from memory."""
+import csv
 import json
 import os
 import re
@@ -71,3 +72,41 @@ def test_no_list_is_not_no_closed_gauge(tmp_path):
         assert "no list" in stops(closed.still)
     finally:
         closed.LIST = was
+
+
+def lists():
+    """the two lists of the draw: closed_rivers.csv as drawn, closed_rivers_2.csv the one that counted"""
+    for f in ("closed_rivers.csv", "closed_rivers_2.csv"):
+        with open(f"{HERE}/{f}", newline="") as h:
+            yield f, list(csv.DictReader(h))
+
+
+def every():
+    with open(closed.LIST, newline="") as h:
+        return {q["site"]: q for q in csv.DictReader(h)}
+
+
+def test_every_place_of_the_draw_stands_in_the_list_with_its_reason():
+    e = every()
+    for f, r in lists():
+        assert not {q["site"] for q in r} - set(e), f
+    assert all(len(q["why"]) > 10 and "?" not in q["why"] for q in e.values())
+
+
+def test_every_measuring_place_on_a_closed_rivers_number_is_closed():
+    """Dec 31, 2026: the Gros Ventre at Kelly stood in the list, the same river at Zenith didn't"""
+    still, e = closed.still(), every()
+    for f, r in lists():
+        for n in {(q["map"], q["river"]) for q in r if q["site"] in still}:
+            assert not {q["site"] for q in r if (q["map"], q["river"]) == n} - still, (f, n)
+    for n in {q["river"] for q in e.values() if not q["opened_on"]}:
+        assert not [s for s, q in e.items() if q["river"] == n and q["opened_on"]], n
+    if "13014500" in still:
+        assert "13015000" in still
+
+
+def test_what_left_the_closed_set_says_so():
+    e = every()
+    first, second = ({q["site"] for q in r} for _, r in lists())
+    assert first - second == {"13018350", "13051500"}
+    assert all(e[s]["opened_on"] and "accident" in e[s]["why"] for s in first - second)

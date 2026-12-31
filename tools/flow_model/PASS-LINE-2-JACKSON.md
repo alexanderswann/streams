@@ -2,7 +2,10 @@
 
 PASS-LINE-2.md itself is unchanged (it is frozen by its checksum). None of the 16 is opened. Everything below was found by site numbers, file dates and counts of days; no flow of theirs was read for it.
 
-The list to go by is closed.csv (closed.py): with the other measuring places on the same rivers it is 20 sites, 17 of them gauges; 16 have a late-summer low.
+The list to go by is closed.csv (closed.py): 48 sites, every measuring place on these rivers. 20 of them are in the learning table; 16 of those have a late-summer low and are the test.
+
+## 13015000, Gros Ventre at Zenith (added 1:19 pm PT)
+It lies on the closed river of 13014500 (Kelly) and was in both lists of the draw, but not in the first closed.csv. It is not in the learning table (measured only April to September, so no usual flow for a whole year), so the frozen model, its news of the day, the fills and the hidden tests never had it, and it is none of the 16. Two older things did read it, as they read the five below: the old usual flow of Dec 29, and the cards' own step in a real build. The old model's answer for the test is grown without it. So Jackson's test is not touched, and nothing in the rules below changes.
 
 ## The live-score session's weather test
 It had 3 of the 16 among its gauges, read their 2026 flows from the map's own daily file, and fitted Jackson's day-to-day fall partly on them (told by the overview; that session deletes the results and computes again).

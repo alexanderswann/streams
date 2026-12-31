@@ -12,7 +12,11 @@ Dec 31, 2026).
     python closed.py list [map] | hide <map> | check <map> <folder>
 hide prints what train.py must be given for that map ("--hide closed", or nothing); check stops with an error.
 
-When a test is opened: put the day into opened_on, in the same commit as its result. A list that can't be read stops everything:
+The list holds every measuring place on a closed river, also those no test uses and the learning table doesn't have: the Gros
+Ventre at Zenith was missing for an hour (it runs only April to September, so the learning table hasn't got it) while the same
+river at Kelly was closed. steps/closed_list.py puts the list together from every list there is, each place with its reason (why).
+
+When a test is opened: put the day into TEST in steps/closed_list.py and run it, in the same commit as its result. A list that can't be read stops everything:
 no list doesn't mean no closed gauge. Only the standard library, so that any Python here can read it."""
 import csv
 import json
@@ -41,7 +45,7 @@ def out(sites, area=None):
 
 
 def creeks(area=None):
-    return {re.split(r"(?i)\s+(?:at|near|nr|above|abv?|below|bl)\b", q["name"])[0].strip().lower() for q in rows(area)}
+    return {re.split(r"(?i)\s+(?:(?:at|near|nr|above|abv?|below|bl)\b|@)", q["name"])[0].strip().lower() for q in rows(area)}
 
 
 def guard(what, sites):
