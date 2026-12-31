@@ -7599,14 +7599,14 @@ def _on_creeks(rows):
             continue
         said = f"{r['who']} {r['how']}" + ("" if str(r["year"]) in r["how"] else f" {r['year']}")
         g = gpd.GeoDataFrame(dict(water=r["water"], year=r["year"]), index=range(len(at)), geometry=at, crs=CRS)
-        # (label: who alone, measuredwords.py says it; near: how far its creek may tell of it, finds.left_out)
+        # (label: who alone, measuredwords.py says it; near: how far its creek may tell of it, finds.left_out; somewhere: finds.somewhere)
         fish.append(g.assign(kind=(r["kind"] or f"{r['who']} survey") if short else ON_CREEK, species=r["species"], full=False, label=f"{r['who']} survey {r['year']}",
-                             near=float(CATCH_NEAR_M) if short else np.nan))
+                             near=float(CATCH_NEAR_M) if short else np.nan, somewhere=True))
         # (its salmon and whitefish are the species line's, as any survey's: the latest year of each)
         sea = {x for x in r["species"].split(", ") if set(troutspecies.named(x)) & troutspecies.SHOWN and not names_trout(x)} - told.setdefault((r["who"], str(r["stream"]), "sea"), set())
         if sea:
             told[r["who"], str(r["stream"]), "sea"] |= sea
-            _sal_ev.append(_ev(g, f"{r['who']} survey" if short else ON_CREEK, g.water, r["year"], True, f"{said}: {', '.join(sorted(sea))}", lake=False))
+            _sal_ev.append(_ev(g, f"{r['who']} survey" if short else ON_CREEK, g.water, r["year"], True, f"{said}: {', '.join(sorted(sea))}", lake=False, somewhere=True))
         # (the latest year of each kind of trout: an older survey that adds none is not told)
         new = {fishspecies.name(re.sub(r"\s*\([^)]*\)", "", x)) for x in r["trout"].split(", ") if x} - told.setdefault((r["who"], str(r["stream"])), set())
         if not r["trout"] or not new or r["only"] and not short:       # (stocked trout somewhere on a long river: the species line's)

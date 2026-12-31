@@ -31,6 +31,12 @@ code = {"brook": "K", "brown": "N"}
 import troutspecies
 BK = troutspecies.CODE["brook"]
 
+# a survey that names its creek and no place, put on that creek's own line (finds.somewhere): a nameless reach on the line is the creek, one 660 ft
+# beside it is not; a site there may be 1,000 ft out
+for off, some, on in ((200, True, False), (200, False, True), (60, True, True)):
+    here, near, _ = spread.tiers(reaches(("t", None, 0.6, -400, off, 0, off)), record("IDFG survey", "South Fork Horseshoe Creek").assign(somewhere=some))
+    assert bool(here) == on and not near, (off, some, here, near)
+
 # one named creek (two pieces in the square, one past it) and a nameless trickle: on the creek, on its pieces in the square
 one = reaches(("a", "Dead Run", 9, -300, 400, 0, 0), ("b", "Dead Run", 9.5, 0, 0, 300, -600), ("c", "Dead Run", 10, 300, -600, 900, -3000),
               ("t", None, 0.6, -400, -100, 0, 0))

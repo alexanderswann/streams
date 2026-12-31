@@ -19,6 +19,7 @@ agencies' survey sites, spreads from the rest, and counts the species claimed wh
 Display only: the species filter and the popups. Nothing here changes a score."""
 import re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
+import finds
 from collections import defaultdict, deque
 
 # The limits, measured with audit/scripts/spread_check.py on 781 held-out survey sites (CT DEEP's electrofishing samples
@@ -171,11 +172,14 @@ def anchors(records, reaches, down=None, squares_=None):
     reach_m = max(list(ANCHOR_M.values()) + [ANCHOR_DEFAULT_M, NAMED_M])
     rec_i, r_i = tree.query(records.geometry.values, predicate="dwithin", distance=reach_m)
     near_of = pd.Series(r_i).groupby(rec_i).agg(list).to_dict()
+    some = finds.somewhere(records) & ~records.kind.astype(str).str.contains("stocking").to_numpy(bool)
     for i, e in enumerate(records.itertuples()):
         if e.kind == SQUARE:
             out.append(squares_[i][2] if i in squares_ else None)
             continue
         m = ANCHOR_M.get(e.kind, ANCHOR_DEFAULT_M)
+        if some[i]:         # (a place taken from its creek's own line: a reach on that line)
+            m = min(m, finds.SITE_M)
         k = _key(e.water) if isinstance(getattr(e, "water", None), str) else ""
         c = r.iloc[near_of.get(i, [])]
         d = c.distance(e.geometry) if len(c) else pd.Series(dtype=float)

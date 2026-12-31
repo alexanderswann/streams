@@ -997,6 +997,7 @@ if len(_gb):
     fish_ev = gpd.GeoDataFrame(pd.concat([fish_ev, _gb], ignore_index=True), crs=CRS)
     print(f"GBIF fish records: {len(_gb):,} places and years ({int(_gb.kind.eq('GBIF record (coarse)').sum()):,} coarse, "
           f"{int(_gb.kind.eq(spread.SQUARE).sum()):,} cut off to a square)")
+fish_ev["somewhere"] = finds.somewhere(fish_ev)
 fish_kinds, fish_hits = troutkinds.fish_samples(fish_ev), []
 if len(fish_ev):
     import fishspecies
@@ -1133,7 +1134,7 @@ def salmon_records():
               "agencies' data only")
     if not parts:
         return None
-    se_ = gpd.GeoDataFrame(pd.concat([p__[["kind", "water", "year", "trout", "lake", "label", "geometry"]] for p__ in parts],
+    se_ = gpd.GeoDataFrame(pd.concat([p__.assign(somewhere=finds.somewhere(p__))[["kind", "water", "year", "trout", "lake", "label", "somewhere", "geometry"]] for p__ in parts],
                                      ignore_index=True), crs=CRS)
     se_["wild_brook"] = False
     se_ = troutdata.lake_surveys(se_)
@@ -1385,7 +1386,7 @@ def kept_finds(s):
     f = f.iloc[np.unique(s.sindex.query(f.geometry, predicate="dwithin", distance=5000)[0])]
     f = f[np.array([troutdata.names_trout(x) and not troutdata.lake_name(w) for x, w in zip(f.species, f.water)], bool)]
     return gpd.GeoDataFrame(dict(kind=[SEEN if str(k).startswith("iNaturalist") else k for k in f.kind], water=f.water.values, year=f.year.values, trout=True, lake=False,
-                                 label=f.kind.values, wild_brook=False, comid=np.nan), geometry=f.geometry.values, crs=f.crs)
+                                 label=f.kind.values, wild_brook=False, comid=np.nan, somewhere=finds.somewhere(f)), geometry=f.geometry.values, crs=f.crs)
 
 
 def state_of(s):

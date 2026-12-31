@@ -226,6 +226,12 @@ NAMED_M, BY_M, ALONG_M = 5000, 300, 1500             # record_hits' own: a surve
 _GENERIC = {"creek", "canyon", "wash", "river", "ck", "cyn"}
 
 
+def somewhere(rec):
+    """Which records stand at a place taken from the line of the creek they name, the survey giving none (troutdata._on_creeks): where the
+    map draws no reach of that creek, theirs is a nameless reach on that line (SITE_M), never the next creek's."""
+    return rec["somewhere"].eq(1).to_numpy(bool) if "somewhere" in rec else np.zeros(len(rec), bool)
+
+
 def near_creek(s, rec):
     """Which reaches of s (sid, name; metric) lie on the creek a record of rec (water: the creek it names; geometry) was made on, and
     how far off: (positions in s, positions in rec, metres). The rule is that of 11_context.py's record_hits for a survey, whose trout
@@ -239,9 +245,9 @@ def near_creek(s, rec):
     geom = s.geometry.values
     given, called = statestreams.given(s), name       # (a name from a state's lines alone: statestreams.lands)
     name = np.where(given, "", name)
-    p = pd.DataFrame(dict(water=rec.water.fillna("").astype(str).to_numpy(), x=rec.geometry.x.to_numpy().round(1), y=rec.geometry.y.to_numpy().round(1)))
-    site = p.groupby(["water", "x", "y"], sort=False).ngroup().to_numpy()
-    first = p.drop_duplicates(["water", "x", "y"]).reset_index(drop=True)
+    p = pd.DataFrame(dict(water=rec.water.fillna("").astype(str).to_numpy(), x=rec.geometry.x.to_numpy().round(1), y=rec.geometry.y.to_numpy().round(1), some=somewhere(rec)))
+    site = p.groupby(["water", "x", "y", "some"], sort=False).ngroup().to_numpy()
+    first = p.drop_duplicates(["water", "x", "y", "some"]).reset_index(drop=True)
     pts = shapely.points(first.x, first.y)
     a, b = shapely.STRtree(geom).query(pts, predicate="dwithin", distance=NAMED_M)
     d = shapely.distance(pts[a], geom[b])
@@ -277,7 +283,7 @@ def near_creek(s, rec):
                 ok = {x for x in {name[k] for k in r[m <= BY_M]} - {""} if short_name(raw[r[n == x][0]], w)}
                 ok = {max(ok, key=len)} if ok else {x for x in here if like(x, want)}
             sel = np.flatnonzero(np.isin(n, list(ok))) if ok else np.array([], int)
-            if not len(sel) and m[j] <= BY_M:
+            if not len(sel) and m[j] <= (SITE_M if first.some[i] else BY_M):
                 sel = np.flatnonzero((m <= ALONG_M) & (n == n[j])) if n[j] else np.array([j])
         if given[r].any() and not side:
             by = lambda v: np.array([x != "" and (x == want or like(x, want)) for x in v], bool)
