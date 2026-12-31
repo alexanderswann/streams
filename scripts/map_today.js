@@ -445,15 +445,15 @@
     if (q == null || !(q >= 0) || !(R.sq > 0)) return 2;
     const v = q * 10 ** Math.max(R.rise || 0, 0) / R.sq ** W[2];
     return v >= W[1] ? 2 : v >= W[0] ? 1 : 0; };
-  // a brook too small for its high water to be dangerous, where no flow in cfs is known (the whole map, or its clay land): under SMALL[0] sq mi, and SMALL[1] times
+  // a brook too small for its high water to be dangerous, on a map that knows no flow in cfs there: under SMALL[0] sq mi, and SMALL[1] times
   // its mean flow (the map's own, at least SMALL[2] cfs a sq mi) by today's standing at the gauges near stays under the second line.
   // At 31 gauges under 1 sq mi, each by its neighbours alone, that held on 20 of 100 high days; the day's mean was then never over the second
   // line, and none of the 93 yearly peaks over it fell on such a day (tools/today_test/small_brooks.py; 26 of the 31 in the West, one in
   // Vermont). In doubt no: another day than today, a gauge or dam on the creek, a side arm, a lake, water taken out or led in, springs or
-  // limestone (they carry more than their land gives), a flood (SMALL[3] times the typical day's water at the gauges near), June to September
+  // limestone (they carry more than their land gives), clay land on a map with flows in cfs (it rises far more after rain than its neighbours tell), a flood (SMALL[3] times the typical day's water at the gauges near), June to September
   // (SMALL[4], [5]): a cloudburst on one slope isn't seen by the gauges near it (Englesby Brook, VT, July 18, 2000: 158 cfs from 0.9 sq mi)
   const SMALL = [1, 10, 1.2, 10, 10, 18];
-  const tiny = (R, p) => !!p && (!X.ql || X.cl.has(R.i)) && !R.mine && R.k === 0 && R.src === "near" && !R.held && R.kind !== "spring" && R.kind !== "partly" && !/limestone|dolomite/.test(p.dr || "") && !/\b(River|Canal|Ditch|Springs?)\b/i.test(p.n || "") && R.i < X.D.n0 &&
+  const tiny = (R, p) => !!p && !X.ql && !R.mine && R.k === 0 && R.src === "near" && !R.held && R.kind !== "spring" && R.kind !== "partly" && !/limestone|dolomite/.test(p.dr || "") && !/\b(River|Canal|Ditch|Springs?)\b/i.test(p.n || "") && R.i < X.D.n0 &&
     p.a * 0.386102 < SMALL[0] && R.sq < SMALL[0] * 1.1 && +p.q > 0 && !/^a (side channel|second outlet)/.test(p.dq || "") && !quietAt(R.i, halfOf(R.day)) && R.big < SMALL[3] && !(R.h >= SMALL[4] && R.h < SMALL[5]) &&
     SMALL[1] * Math.max(+p.q, SMALL[2] * R.sq) * R.big * 10 ** Math.max(R.rise || 0, 0) < X.P.wade[1] * R.sq ** X.P.wade[2];
   // ... and water that isn't high for the date (wade(R) is false) but takes the creek over the first line, which its usual flow stays
