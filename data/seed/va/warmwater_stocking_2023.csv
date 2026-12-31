@@ -1,0 +1,261 @@
+species,water,date,number
+BLUEGILL,Martinsville Reservoir Henry,2/22/2023,22648
+BLUEGILL,Martinsville Reservoir Henry,9/26/2023,30660
+BLUEGILL,Hanson Park Pond 1 Loudoun,10/17/2023,506
+BLUEGILL,Hanson Park Pond 2 Loudoun,10/17/2023,506
+BLUEGILL,Lovettsville Park Pond Loudoun,10/17/2023,515
+BLUEGILL,Hanson Park Pond 3 Loudoun,10/17/2023,515
+BLUEGILL,Fountain Richmond City,10/17/2023,2594
+BLUEGILL,Shields Richmond City,2/22/2023,3516
+BLUEGILL,Swan Richmond City,2/22/2023,4102
+BLUEGILL,Sandy Bottom Hampton City,2/22/2023,6241
+BLUEGILL,Laurel Bed Lake Russell,9/29/2023,17766
+BLUEGILL,Laurel Bed Lake Russell,9/21/2023,90947
+BLUEGILL,Bear Creek (Wise) Reservoir Wise,9/21/2023,8347
+BLUEGILL,Hidden Valley Lake Washington,9/21/2023,18169
+BLUEGILL,Mint Springs Lake (Upper Lake) Albemarle,10/19/2023,11249
+BLUEGILL,Ice House Pond King & Queen,10/17/2023,46899
+BLUEGILL,(water not given) Russell,10/18/2023,31950
+BLUEGILL,(water not given) Washington,10/17/2023,20350
+BLUEGILL,Briery Prince Edward,10/19/2023,7744
+BLUEGILL,Carvins Cove Roanoke,10/19/2023,22198
+BLUEGILL,Carvins Cove Roanoke,11/1/2023,164107
+BLUEGILL,N. Fork Pound Wise,10/17/2023,25164
+BLACK CRAPPIE,Beaverdam Swamp Res. Gloucester,5/17/2023,37286
+BLACK CRAPPIE,Lee Hall Res. Newport News,5/17/2023,13956
+BLACK CRAPPIE,Sandy Bottom Park Pond Hampton,5/17/2023,1458
+BLACK CRAPPIE,Philpot Henry,5/17/2023,52700
+BLACK CRAPPIE,Flannagan Reservoir Dickenson,7/24/2023,5500
+BLACK CRAPPIE,South Holston Reservoir Washington,5/17/2023,188303
+LARGEMOUTH BASS (F1),Claytor Lake Pulaski,6/28/2023,12500
+LARGEMOUTH BASS (F1),Beaverdam Swamp Gloucester,6/28/2023,1476
+LARGEMOUTH BASS (F1),Lake Chesdin Chesterfield/Dinwiddie,6/28/2023,6200
+LARGEMOUTH BASS (F1),Three Lakes Park (Lake #1) Henrico,6/28/2023,350
+LARGEMOUTH BASS (F1),Lakeview Reservoir Colonial Heights,6/28/2023,1050
+LARGEMOUTH BASS (F1),Dorey Park Pond Henrico,6/28/2023,250
+LARGEMOUTH BASS (F1),Lake Anna Louisa/Spotsylvania,6/28/2023,11700
+LARGEMOUTH BASS (F1),Smith Mountain Lake Franklin/Bedford,6/28/2023,75480
+LARGEMOUTH BASS (F1),Swan Lake Richmond (City),6/28/2023,650
+SMALLMOUTH BASS,South River Augusta,6/29/2023,4003
+SMALLMOUTH BASS,South Fork Shenandoah River Page,6/29/2023,6700
+SMALLMOUTH BASS,Hearthstone Reservoir Augusta,8/24/2023,172
+SMALLMOUTH BASS,North Fork Shenandoah Shenandoah,7/13/2023,1554
+MUSKELLUNGE (SPRING FINGERLINGS),Hungry Mother Lake Smyth,6/8/2023,324
+MUSKELLUNGE (SPRING FINGERLINGS),North Fork Pound Lake Wise,6/8/2023,371
+MUSKELLUNGE (SPRING FINGERLINGS),Rural Retreat Lake Wythe,6/8/2023,270
+MUSKELLUNGE (SPRING FINGERLINGS),Burke Lake Fairfax,6/8/2023,654
+MUSKELLUNGE (SPRING FINGERLINGS),S. FK. Shenandoah Page/Warren Above Luray Dam,6/7/2023,485
+MUSKELLUNGE (FALL STOCKINGS),S. FK. Shenandoah Rockingham/Page,11/1/2023,125
+MUSKELLUNGE (FALL STOCKINGS),S. FK. Shenandoah Rockingham/Page,8/31/2023,70
+MUSKELLUNGE (FALL STOCKINGS),S. FK. Shenandoah Rockingham/Page,9/21/2023,153
+CHESAPEAKE STRAIN STRIPED BASS,Meade Lake Suffolk,5/24/2023,13367
+CHESAPEAKE STRAIN STRIPED BASS,Western Branch Res Suffolk,5/24/2023,39692
+CHESAPEAKE STRAIN STRIPED BASS,Waller Mill James City,5/24/2023,18141
+CHESAPEAKE STRAIN STRIPED BASS,Little Creek Reservoir James City,5/24/2023,23734
+CHESAPEAKE STRAIN STRIPED BASS,Lake Anna-State Park Louisa/Spotsylvania,5/24/2023,12276
+ROANOKE STRAIN STRIPED BASS,Kerr Reservoir (Bluestone Creek) Mecklenburg,6/6/2023,63666
+ROANOKE STRAIN STRIPED BASS,Kerr,6/6/2023,65843
+ROANOKE STRAIN STRIPED BASS,Kerr Hibernia,6/7/2023,83193
+ROANOKE STRAIN STRIPED BASS,Kerr Saterwhite,6/7/2023,83193
+ROANOKE STRAIN STRIPED BASS,Kerr Mill Creek,6/7/2023,83193
+ROANOKE STRAIN STRIPED BASS,Lake Anna Sturgeon/Douglas,6/7/2023,47854
+ROANOKE STRAIN STRIPED BASS,Anna Anna Point,6/7/2023,47854
+ROANOKE STRAIN STRIPED BASS,Anna State Prk,6/8/2023,41624
+ROANOKE STRAIN STRIPED BASS,Leesville Res. Pittsylvannia/Bedford,7/12/2023,32243
+ROANOKE STRAIN STRIPED BASS,Smith Mt. Lake Franklin/Bedford,6/7/2023,232801
+ROANOKE STRAIN STRIPED BASS,Staunton River (Brookneal ramp) Campbell,6/10/2023,34553
+ROANOKE STRAIN STRIPED BASS,Kerr Reservoir- Staunton River Stat Campbell,6/14/2023,9119
+ROANOKE STRAIN STRIPED BASS,Kerr Reservoir- Staunton River Stat Campbell,6/15/2023,18767
+ROANOKE STRAIN STRIPED BASS,Claytor Lake - H Den Haven,6/14/2023,35137
+ROANOKE STRAIN STRIPED BASS,Claytor Lake - St. Prk Pulaski,6/14/2023,33400
+HYBRID STRIPED BASS,Carvins Cove Roanoke/Botetourt,8/29/2023,3162
+HYBRID STRIPED BASS,Claytor Lake Pulaski/St Park,8/29/2023,40523
+HYBRID STRIPED BASS,Flannagan Reservoir Dickenson,8/29/2023,17595
+HYBRID STRIPED BASS,Hungry Mother Smyth,8/29/2023,1733
+HYBRID STRIPED BASS,Rural Retreat Lake Wythe,8/29/2023,1450
+HYBRID STRIPED BASS,Lake Anna Louisa/Spotsylvania,8/22/2023,97350
+TRIPLOID GRASS CARP,Fountain Lake Richmond City,5/9/2023,100
+TRIPLOID GRASS CARP,Bedford Town Ponds (3) Town of Bedford,5/9/2023,30
+TRIPLOID GRASS CARP,Bark Camp Lake Scott,5/9/2023,315
+TRIPLOID GRASS CARP,High Knob Lake Wise,5/9/2023,8
+TRIPLOID GRASS CARP,Hungry Mother Lake Smyth,5/9/2023,100
+TRIPLOID GRASS CARP,Albemarle Lake Albemarle,5/9/2023,50
+TRIPLOID GRASS CARP,Mooney Reservoir Stafford,5/9/2023,200
+TRIPLOID GRASS CARP,Augusta Rec Pond Augusta,5/9/2023,8
+TRIPLOID GRASS CARP,Harrison Lake Charles City,5/9/2023,25
+WALLEYE,South Holston Washington,5/18/2023,135941
+WALLEYE,Flannagan Reservoir Dickenson,5/2/2023,114761
+WALLEYE,Brittle Lake Fauquier,5/4/2023,15008
+WALLEYE,Orange Lake Orange,5/4/2023,30123
+WALLEYE,Shenandoah River Clarke,2/28/2023,20906
+WALLEYE,Shenandoah River,5/11/2023,22082
+WALLEYE,Burke Lake Fairfax,5/4/2023,35445
+WALLEYE,Whitehurst Norfolk,5/4/2023,53117
+WALLEYE,Chesdin Reservoir Amelia,5/2/2023,70000
+WALLEYE,Leesville (Staunton River) Pittsylvannia,4/28/2023,131409
+WALLEYE,Philpott Lake Franklin,4/27/2023,61818
+WALLEYE,Hungry Mother Smyth,5/16/2023,10825
+WALLEYE,N. Fork Pound Res Wise,5/2/2023,15382
+WALLEYE,New River/Claytor Lake Multiple Sites,4/27/2023,136080
+WALLEYE,South Holston Washington,5/26/2023,186851
+WALLEYE,Flannagan Reservoir Dickenson,5/2/2023,34761
+WALLEYE,New River/Claytor Lake Multiple Sites,4/28/2023,24390
+WALLEYE,Chesdin Reservoir Amelia,5/2/2023,33736
+WALLEYE,Leesville (Staunton River) Pittsylvannia,4/29/2023,67797
+WALLEYE,Philpott Lake Franklin,4/29/2023,135593
+WALLEYE,Gaston Lake Mecklenburg,3/18/2023,59012
+WALLEYE,Gaston Lake Mecklenburg,5/4/2023,55866
+WALLEYE,Little Creek Newport News,5/10/2023,100000
+WALLEYE,Leesville/Staunton River Pittsylvannia,5/5/2023,76351
+WALLEYE,Lake Anna,3/29/2023,200000
+WALLEYE,Lake Anna,4/5/2023,113413
+WALLEYE,Lake Moomaw Bath,5/11/2023,59326
+WALLEYE,Lake Mooney Stafford,5/3/2023,30981
+WALLEYE,Rivanna Reservoir Albemarle,5/26/2023,44300
+CHANNEL CATFISH,Bryan Park Lake Richmond (City),10/23/2023,285
+CHANNEL CATFISH,Abel Lake Stafford,10/23/2023,1850
+CHANNEL CATFISH,Albemarle Lake Albemarle,10/23/2023,525
+CHANNEL CATFISH,Amelia Lake Amelia,10/23/2023,1500
+CHANNEL CATFISH,Arrowhead Lake Page,10/23/2023,380
+CHANNEL CATFISH,Augusta Rec Pond Augusta,10/23/2023,47
+CHANNEL CATFISH,Banshee Reeks Pond Loudoun,10/23/2023,95
+CHANNEL CATFISH,Bealer's Ferry Pond Page,10/23/2023,66
+CHANNEL CATFISH,Bear Creek Lake Cumberland,10/23/2023,400
+CHANNEL CATFISH,Beaver Creek Albemarle,10/23/2023,1000
+CHANNEL CATFISH,Beaver Pond Fort Pickett,10/23/2023,50
+CHANNEL CATFISH,Bedford Town Ponds Bedford,10/23/2023,300
+CHANNEL CATFISH,Big Cherry Reservoir Wise,10/16/2023,1320
+CHANNEL CATFISH,Big Gem Pond Page (Town of Shen),10/23/2023,47
+CHANNEL CATFISH,Braley Pond Augusta,10/23/2023,70
+CHANNEL CATFISH,Briery Branch Lake Rockingham,10/23/2023,85
+CHANNEL CATFISH,Brittle Lake Fauquier,10/23/2023,1155
+CHANNEL CATFISH,Brunswick Lake Brunswick,10/23/2023,2250
+CHANNEL CATFISH,Burke Lake Fairfax,10/23/2023,3106
+CHANNEL CATFISH,Butterwood Pond Fort Pickett,10/23/2023,90
+CHANNEL CATFISH,Chris Greene Lake Albemarle,10/23/2023,650
+CHANNEL CATFISH,Claude Moore Lower Pond Loudoun,10/23/2023,95
+CHANNEL CATFISH,Claude Moore Upper Pond Loudoun,10/23/2023,142
+CHANNEL CATFISH,Clearbrook Lake Frederick,10/24/2023,47
+CHANNEL CATFISH,Clifton Forge Reservoir Alleghany,10/23/2023,95
+CHANNEL CATFISH,Connor Lake Halifax,10/23/2023,150
+CHANNEL CATFISH,Courthouse Pond Hanover,10/23/2023,140
+CHANNEL CATFISH,Crump Park Pond Henrico,10/23/2023,190
+CHANNEL CATFISH,Cumberland ST Forest Lakes(4) Cumberland,10/23/2023,300
+CHANNEL CATFISH,Curtis Lake Stafford,10/23/2023,1820
+CHANNEL CATFISH,Dearing Pond Fort Pickett,10/23/2023,70
+CHANNEL CATFISH,Deep Run Park Pond Lower Henrico,10/23/2023,190
+CHANNEL CATFISH,Deep Run Park Pond Upper Henrico,10/23/2023,190
+CHANNEL CATFISH,DeJarnette Park Ashland,10/23/2023,45
+CHANNEL CATFISH,Douthat Lake Bath,10/23/2023,475
+CHANNEL CATFISH,Echo Park Pond Henrico,10/23/2023,570
+CHANNEL CATFISH,EC Lawernce Pond Fairfax,10/24/2023,95
+CHANNEL CATFISH,Elkhorn Augusta,10/23/2023,515
+CHANNEL CATFISH,Engineers Pond Fort Pickett,10/24/2023,190
+CHANNEL CATFISH,Fairfax Lake Fairfax,10/24/2023,266
+CHANNEL CATFISH,Fluvanna Ruritan Lake Fluvanna,10/24/2023,750
+CHANNEL CATFISH,Forest Hill Park Lake Richmond (City),10/23/2023,140
+CHANNEL CATFISH,Fort Pickett Reservoir Nottoway,10/24/2023,150
+CHANNEL CATFISH,Franklin County Rec Park Pond Franklin,10/24/2023,190
+CHANNEL CATFISH,Franklin County Rec Park Pond Loudoun,10/23/2023,190
+CHANNEL CATFISH,Franklin Pond I Franklin,10/24/2023,150
+CHANNEL CATFISH,Franklin Pond II Franklin,10/24/2023,150
+CHANNEL CATFISH,Frederick Lake Frederick,10/23/2023,1667
+CHANNEL CATFISH,Gatewood Reservoir Pulaski,10/16/2023,1620
+CHANNEL CATFISH,Germantown Lake Fauquier,10/24/2023,1050
+CHANNEL CATFISH,Glade Mountain Ponds (4) Smyth,10/16/2023,200
+CHANNEL CATFISH,Goodwin Lake Prince Edward,10/24/2023,130
+CHANNEL CATFISH,Gordon Pond Loudoun,10/24/2023,237
+CHANNEL CATFISH,Gordon Lake Mecklenburg,10/24/2023,2300
+CHANNEL CATFISH,Gordonsville Lake Louisa,10/24/2023,700
+CHANNEL CATFISH,Great Creek Lake Brunswick,10/24/2023,2100
+CHANNEL CATFISH,Hanson Park Pond 1 Loudoun,10/24/2023,47
+CHANNEL CATFISH,Hanson Park Pond 2 Loudoun,10/24/2023,47
+CHANNEL CATFISH,Hanson Park Pond 3 Loudoun,10/24/2023,47
+CHANNEL CATFISH,Hanson Park Pond 4 Loudoun,10/24/2023,95
+CHANNEL CATFISH,Hanson Park Pond 5 Loudoun,10/24/2023,285
+CHANNEL CATFISH,Hearthstone Lake Augusta,10/23/2023,76
+CHANNEL CATFISH,Hidden Valley Lake Washington,10/16/2023,915
+CHANNEL CATFISH,Holliday Lake Prince Edward,10/24/2023,1450
+CHANNEL CATFISH,Hone Quarry Lake Rockingham,10/23/2023,57
+CHANNEL CATFISH,Horsepen Lake Buckingham,10/24/2023,285
+CHANNEL CATFISH,Hungry Mother Lake Smyth,10/16/2023,2030
+CHANNEL CATFISH,Hunting Run Reservoir Spotsylvania,10/24/2023,1000
+CHANNEL CATFISH,Huntsman Lake Fairfax,10/24/2023,190
+CHANNEL CATFISH,JR State Park Ponds (3) Buckingham,10/24/2023,120
+CHANNEL CATFISH,Keokee Lake Lee,10/16/2023,1380
+CHANNEL CATFISH,Keysville Reservoir Charlotte,10/24/2023,420
+CHANNEL CATFISH,Lake Anna State Park Pond Spotsylvania,10/24/2023,440
+CHANNEL CATFISH,Lake Laura Shenandoah,10/26/2023,420
+CHANNEL CATFISH,Lake Tams Staunton,10/23/2023,47
+CHANNEL CATFISH,Laurel Lake Dickenson,10/17/2023,140
+CHANNEL CATFISH,Lewis Pond Fort Pickett,10/24/2023,120
+CHANNEL CATFISH,Licolnshire Lake Tazewell,10/16/2023,230
+CHANNEL CATFISH,Long Pond Stafford,10/25/2023,380
+CHANNEL CATFISH,Lovettsville Park Pond Loudoun,10/23/2023,95
+CHANNEL CATFISH,Lovill's Creek Lake Carroll,10/16/2023,450
+CHANNEL CATFISH,Martinsville Reservoir Henry,10/24/2023,4400
+CHANNEL CATFISH,Merrimac Farm Pond Prince William,10/24/2023,95
+CHANNEL CATFISH,Mill Creek Lake Amherst,10/24/2023,3500
+CHANNEL CATFISH,Mint Springs Lake Albemarle,10/24/2023,150
+CHANNEL CATFISH,Modest Creek Lake Lunenberg,10/24/2023,290
+CHANNEL CATFISH,Motts Run Reservoir Spotsylvania,10/24/2023,1600
+CHANNEL CATFISH,Mulligan Pond Fairfax,10/24/2023,237
+CHANNEL CATFISH,Newman Lake Harrisonburg,10/23/2023,95
+CHANNEL CATFISH,North Fork Pound Reservoir Wise,10/16/2023,1540
+CHANNEL CATFISH,Northeast Creek Reservoir Louisa,10/23/2023,2000
+CHANNEL CATFISH,Northern Fauquier Comm Park Fauquier,10/24/2023,285
+CHANNEL CATFISH,Nottoway Falls Lake Lunenberg,10/23/2023,600
+CHANNEL CATFISH,Nottoway Lake Nottoway,10/23/2023,2800
+CHANNEL CATFISH,Orange Lake Orange,10/23/2023,2400
+CHANNEL CATFISH,Phelps Pond Fauquier,10/24/2023,237
+CHANNEL CATFISH,Powhatan Lake (lower) Powhatan,10/23/2023,520
+CHANNEL CATFISH,Powhatan Lake (upper) Powhatan,10/23/2023,350
+CHANNEL CATFISH,Powhatan Ponds Powhatan,10/23/2023,300
+CHANNEL CATFISH,Prince Edward Lake Prince Edward,10/23/2023,270
+CHANNEL CATFISH,Rec Pond Lower Bath,10/23/2023,256
+CHANNEL CATFISH,Rec Pond Upper Bath,10/23/2023,427
+CHANNEL CATFISH,Robertson Lake Rockbridge,10/23/2023,442
+CHANNEL CATFISH,Royal Lake Fairfax,10/25/2023,95
+CHANNEL CATFISH,Rural Retreat Lake Wythe,10/16/2023,1350
+CHANNEL CATFISH,Sandy Bottom Park Pond Hampton,10/23/2023,115
+CHANNEL CATFISH,Sandy River Reservoir Prince Edward,10/24/2023,7000
+CHANNEL CATFISH,Scottsville Lake Albemarle,10/24/2023,60
+CHANNEL CATFISH,Shenandoah Lake Rockingham,10/23/2023,513
+CHANNEL CATFISH,Sherando Lake Lower Augusta,10/23/2023,190
+CHANNEL CATFISH,Sherando Lake Upper Augusta,10/23/2023,65
+CHANNEL CATFISH,Silver Lake Rockingham,10/23/2023,95
+CHANNEL CATFISH,Silver Lake Prince William,10/24/2023,237
+CHANNEL CATFISH,Sky Meadows Pond Fauquier,10/24/2023,570
+CHANNEL CATFISH,Slate Lick Lake Rockingham,10/23/2023,95
+CHANNEL CATFISH,Slate River Reservoir Buckingham,10/24/2023,380
+CHANNEL CATFISH,Sleeter Lake Loudoun,10/24/2023,1000
+CHANNEL CATFISH,Sugar Hollow Pond Smyth,10/16/2023,50
+CHANNEL CATFISH,Swan Lake Richmond (City),10/23/2023,310
+CHANNEL CATFISH,Three Lakes Park #1 Henrico,10/23/2023,320
+CHANNEL CATFISH,Todd Lake Augusta,10/23/2023,47
+CHANNEL CATFISH,Tomahawk Pond Shenandoah,10/23/2023,47
+CHANNEL CATFISH,Upper Norton Reservoir Norton (City),10/16/2023,100
+CHANNEL CATFISH,Victoria Reservoir/ Lunenburg Lake Lunenberg,10/24/2023,150
+CHANNEL CATFISH,Wilcks Lake Prince Edward,10/24/2023,270
+CHANNEL CATFISH,Wilcox Lake Petersburg (City),10/23/2023,210
+CHANNEL CATFISH,Wise Reservoir Wise,10/17/2023,460
+CHANNEL CATFISH,Witten Lake Tazewell,10/16/2023,520
+CHANNEL CATFISH,Wonju Pond Fort Pickett,10/24/2023,50
+CHANNEL CATFISH,Woodstock Pond James City,10/23/2023,180
+CHANNEL CATFISH,Wytheville C.C. Pond Wythe,10/16/2023,50
+CHANNEL CATFISH,Totier Creek Lake Albemarle,10/24/2023,990
+CHANNEL CATFISH,Walnut Creek Lake Albemarle,10/24/2023,675
+CHANNEL CATFISH,WARF (Warrenton) Fauquier,10/24/2023,24
+CHANNEL CATFISH,Woodglen Lake Fairfax,10/24/2023,47
+CHANNEL CATFISH,Woodrow Wilson Lake Augusta,10/23/2023,47
+CHANNEL CATFISH,Wilkins Lake Winchester,10/24/2023,47
+CHANNEL CATFISH FOR URBAN WATERS,Armistead Pointe Pond Hampton (City),5/23/2023,1015
+CHANNEL CATFISH FOR URBAN WATERS,Dorey Park Pond Henrico,5/22/2023,1785
+CHANNEL CATFISH FOR URBAN WATERS,Northwest River Park Chesapeake,5/22/2023,430
+CHANNEL CATFISH FOR URBAN WATERS,Oak Grove Lake Chesapeake,5/22/2023,705
+CHANNEL CATFISH FOR URBAN WATERS,Shields Lake Richmond (City),5/22/2023,1765
+CHANNEL CATFISH FOR URBAN WATERS,Ivy Creek Park Pond Lynchburg (City),5/22/2023,355
+CHANNEL CATFISH FOR URBAN WATERS,Cook Lake Alexandria,5/22/2023,1010
+CHANNEL CATFISH FOR URBAN WATERS,Locust Shade Prince William,5/22/2023,2020
+CHANNEL CATFISH FOR URBAN WATERS,Old Cossey Pond Spotslyvania,5/22/2023,755
+CHANNEL CATFISH FOR URBAN WATERS,Wilkins Lake Winchester,5/23/2023,355

@@ -1469,8 +1469,12 @@ def _va_more():
                         out.append([sp, m.group(1), m.group(2), m.group(3).replace(",", "")])
                     elif re.fullmatch(r"[A-Z][A-Z ()/&0-9.\-]{3,}", l):
                         sp = l
+            if not out:
+                print(f"NOTE: Virginia's warmwater summary {y} gave no rows (a scan?): read it by eye into {VA_SEED}/warmwater_stocking_{y}.csv")
             return {"rows": out}
-        d = _kept(f"va-warmwater-{y}", ww_, f"Virginia DWR's warmwater stocking summary ({y})", 10 ** 6 if y < THIS_YEAR - 1 else 30)
+        seen = os.path.join(VA_SEED, f"warmwater_stocking_{y}.csv")          # (a summary put up as a scan, with no text in it: read by eye)
+        d = {"rows": pd.read_csv(seen, dtype=str, keep_default_na=False).values.tolist()} if os.path.exists(seen) else \
+            _kept(f"va-warmwater-{y}", ww_, f"Virginia DWR's warmwater stocking summary ({y})", 10 ** 6 if y < THIS_YEAR - 1 else 30)
         for sp, wc, day, n in (d or {}).get("rows", []):
             mm = re.match(r"^(\d{1,2})/(\d{1,2})/?(\d{4}|\d{2})$", day)
             when = pd.to_datetime(f"{mm.group(3) if len(mm.group(3)) == 4 else '20' + mm.group(3)}-{int(mm.group(1)):02d}-{int(mm.group(2)):02d}",
