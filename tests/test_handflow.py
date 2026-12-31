@@ -130,8 +130,8 @@ q.loc[q.site_no.eq("02000007"), "date"] = "1925" + q.date.str[4:]
 q.to_csv(f"{d}/{H.HAND}", index=False)
 z3, _ = cards(s3, d)
 low7 = z3[z3.sid.eq("a:c7")].iloc[0]
-assert low7.low_note is None and low7.low_cfs == low7.dry_cfs, (low7.low_note, low7.low_cfs, low7.dry_cfs)
-print("a record from before a dam says nothing below it: OK")
+assert low7.low_note is None and low7.low_from == "map", (low7.low_note, low7.low_from)
+print("a record from before a dam says nothing below it, and the creeks around still do: OK")
 
 # ---- a figure never contradicts what was measured on its own stretch (Duncan Creek, 2026-12-29: 0.4 cfs beside "5 summer
 # visits, 1947: 3.3 to 4.2 cfs", its watershed on limestone, where the trend stands back)
@@ -206,7 +206,7 @@ got = y[y.sid.eq("a:c31")].iloc[0]
 assert got.low_from == "short" and got.low_note.startswith("measured by a USGS gauge here, 1921–1932"), (got.low_from, got.low_note)
 assert abs(np.log(got.low_cfs / low0)) < np.log(1.3), f"the old gauge's stretch reads {got.low_cfs}, its usual low is {low0}"
 dam = y[y.sid.eq("a:c33")].iloc[0]
-assert dam.low_note is None and dam.low_cfs == dam.dry_cfs, "a gauge from before the dam speaks for the creek below it"
+assert dam.low_note is None and dam.low_from in ("map", None), "a gauge from before the dam speaks for the creek below it"
 others = ~y.sid.isin(["a:c31", "a:c33", "a:c7"])       # (c7: its visits of 1925 have gauges around them now)
 assert np.allclose(y.low_cfs[others], z0.low_cfs[others], rtol=0, atol=.021), "old gauges move creeks they never measured"
 v2 = gpd.read_file(f"{d6}/nhdplus_v2.gpkg").to_crs(CRS)
@@ -449,3 +449,52 @@ assert H.words(q9) == "the USGS gauge here (1946\u20132026, since 2016 kept by t
 q9["kept"] = np.nan
 assert "kept" not in H.words(q9)
 print("a gauge another agency carries on is one record: OK")
+
+# ---- along one creek of one drainage the figure steps only where something real is (Pacific Creek: 52, 161, 52 cfs, 2026-12-30)
+def creek_of(*rows, gauges=dict(path=[], ka=[]), **more):
+    """features() of reaches end to end down one creek, a km each; a row: drainage (km2), model flow, NHDPlus line, how 05b_flow.py matched it, dam"""
+    t = pd.DataFrame(rows, columns=["area_full_km2", "dry_cfs", "comid", "flow_src", "below_dam"][:len(rows[0])])
+    t = t.assign(sid=[f"r{i}" for i in range(len(t))], area_km2=t.area_full_km2, water_class="year-round", name="Pacific Creek", q_ann_cfs=9e9, **more)
+    s = gpd.GeoDataFrame(t, geometry=[LineString([(1000 * i, 0), (1000 * i + 1000, 0)]) for i in range(len(t))], crs=CRS)
+    return s, H.features(s, pd.Series({1.0: 10, 2.0: 10, 3.0: 99, 4.0: 10}), pd.DataFrame(gauges))
+
+
+def place(r, row, cfs, n=99, kind="gauge", **more):
+    k = r.iloc[row]
+    return dict(dict(site=f"g{row}", kind=kind, n=n, days=n, est=np.log(cfs), least=np.log(cfs / 1.25), most=np.log(cfs * 1.25), ka=k.ka, ln_ka=k.ln_ka, ln_at=k.ln_ka,
+                     path=k.path, dam=k.dam, sid=k.sid, ours=k.ours, ok=True, use=True, aside=False, off=False, old=False, fed=False, x=k.x, y=k.y,
+                     keep=k.keep, free=k.free, open=k.free, carb=0.0), **more)
+
+
+low = lambda r, *p: H.correct(r.assign(springs=0.0, open=r.free), pd.DataFrame(list(p)), dict(trend=False, line=False))
+s_, r = creek_of((420, 162, 1, "model"), (422, 161, 3, "scaled"), (424, 162, 2, "model"), (1500, 485, 3, "model"))
+assert r.down.tolist() == [1, 2, 3, -1] and r.up.tolist() == [-1, 0, 1, 2] and r.path.tolist() == [10, 10, 10, 99], r
+f = low(r, place(r, 0, 52))
+assert np.allclose(f.low[:3], 52, rtol=0.03) and f.low_from.tolist()[:3] == ["gauge"] * 3 and np.isclose(f.low[3], 485) and pd.isna(f.low_from[3]), f
+print("a stretch 05b_flow.py found no line for goes by its own creek's gauge: OK")
+
+s_, r = creek_of((420, 24, 1, "model"), (422, 0.06, 3, "model"), (424, 0.3, 3, "model"), (430, 26, 2, "model"))
+assert r.path.tolist() == [10] * 4 and (r.cfs > 23).all(), "the dry arm of a split keeps its trickle under the whole creek's name"
+s_, r = creek_of((50, 6, 1, "model"), (51, 40, 3, "scaled"), (900, 700, 3, "model"))
+assert np.isclose(r.cfs[1], 6 * 51 / 50, rtol=0.03) and r.path[1] == 10, "a creek's last stretch has the yield of the river it runs into"
+s_, r = creek_of((50, 6, 1, "model"), (51, 700, 3, "model"), line_km2=[50.0, 900.0])
+assert r.ka[1] == 900 and np.isclose(r.cfs[1], 700), "a piece in the river has the side creek's drainage"
+print("a dry arm, a creek's mouth and a piece in the river below it: OK")
+
+steep = [(400 + 5 * i, 40 if i < 20 else 100, 1, "model") for i in range(40)]
+y = lambda r: np.exp(np.abs(np.diff(np.log(r.cfs / r.ka)))).max()
+even, fitted = creek_of(*steep)[1], creek_of(*steep, gauges=dict(path=[10], ka=[505.0]))[1]
+assert y(even) < 1.2 and 60 < even.cfs[19] < 66 and 60 < even.cfs[20] < 68, (y(even), even.cfs[19:21].tolist())
+assert y(fitted) < 1.2 and fitted.cfs[20] > 90 and np.isclose(even.cfs[0], 40, rtol=0.35), fitted.cfs[19:21].tolist()
+s_, r = creek_of(*[(*x, "Elkhorn Lake" if i >= 20 else None) for i, x in enumerate(steep)])
+assert np.allclose(r.cfs[19:21], [40, 100]), "a step at a dam is smoothed away"
+print("the model's own step is evened out, toward its gauge's side; one at a dam stays: OK")
+
+s_, r = creek_of(*[(400 + 5 * i, 100, 1, "model") for i in range(40)])
+f = low(r, place(r, 2, 60), place(r, 37, 9))                   # (it sinks on the way: both ends keep what was measured)
+z = f.low.to_numpy()
+assert np.isclose(z[2], 60, rtol=0.05) and np.isclose(z[37], 9, rtol=0.05) and (z[:-1] / z[1:]).max() < 1.5, z.round(1)
+assert f.low_from[2] == f.low_from[37] == "gauge"
+f = low(r, place(r, 2, 10, n=3, kind="hand"))
+assert f.low_from[2] == "hand" and f.low_from[39] not in ("hand", "gauge") and f.low[39] > 40, "three visits speak for a creek half as big again"
+print("a creek that sinks between two gauges stays low at the lower one, and goes over without a jump: OK")

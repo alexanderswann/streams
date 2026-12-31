@@ -163,12 +163,14 @@ print("the places around dry no creek: OK")
 g = f"{tempfile.mkdtemp()}/springs.csv"
 pd.DataFrame(dict(lat=[at(5).y, at(9).y], lon=[at(5).x, at(9).x], cfs=[2.0, 0.02])).to_csv(g, index=False)
 m = s.to_crs(CRS).assign(carb_ws=[0.0] * (len(s) - 1) + [0.5])
-k = H.springs(m, g)
-near = m.distance(m.geometry[7].interpolate(1000)).to_numpy() < H.SPRING_M
-assert (k == near | (m.carb_ws.to_numpy() >= 0.2)).all() and k[7] and k[-1] and not k.all(), k.nonzero()
+down = np.where(np.arange(len(s)) == 7, 8, -1)               # (its creek runs on into the next one)
+flow = np.where(np.arange(len(s)) == 8, 40.0, 4.0)
+k = H.springs(m, flow, down, g)
+assert k[7] == 1 and np.isclose(k[8], 2.0 / 40 / H.FED) and k[-1] == 1 and not np.delete(k, [7, 8, len(s) - 1]).any(), k.nonzero()
+assert np.allclose(H.springs(m.assign(carb_ws=0.3), flow, down, g + "x"), 0.5), "limestone counts by its share"
 f, was = table(*[(f"A{i}", i, None, [low[i] / 4] * 6) for i in range(19, 25)]), H.springs
 try:
-    H.springs = lambda s: np.arange(len(s)) == 30
+    H.springs = lambda s, *_: (np.arange(len(s)) == 30).astype(float)
     z = cards(f)[0]
 finally:
     H.springs = was

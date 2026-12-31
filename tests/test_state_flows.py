@@ -53,7 +53,8 @@ import handflow as H, state_flows as S
 w = pd.DataFrame(dict(ln_ka=np.log([26.0, 26.0, 1.0, 26.0]), ours=[0.0] * 4, learned=[1.0, 1.0, 1.0, np.nan], free=[True] * 4))
 class Fake:
     def __getattr__(self, k):
-        return {"predict": lambda m, w: np.full(len(w), 0.2), "measured": lambda u, w, c: (np.where(w.index == 1, 0.7, c), np.where(w.index == 1, 0, -1))}.get(k) or getattr(H, k)
+        return {"predict": lambda m, w: np.full(len(w), 0.2), "measured": lambda u, w, c: (np.where(w.index == 1, 0.7, c), np.where(w.index == 1, 0, -1)),
+                "measured_share": lambda u, w: np.where(w.index == 1, 0.8, 0.0)}.get(k) or getattr(H, k)
 assert np.allclose(S.card(Fake(), dict(learned=False), True, [0], w), [0.2, 0.7, 0.2, 0.2])
 assert np.allclose(S.card(Fake(), dict(learned=True), True, [0], w), [0.6, 0.7, 0.2, 0.2])
 print("test_state_flows: ok")

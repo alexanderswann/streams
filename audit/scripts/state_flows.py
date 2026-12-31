@@ -133,11 +133,11 @@ def said(e):
 def card(H, g, m, u, w):
     """The correction handflow.correct() gives the cards at the places w, by the places u alone (m: fit() of them, None without)."""
     base = np.clip(H.predict(m, w), -H.MOST, H.MOST) if m else np.zeros(len(w))
-    c, at = H.measured(u, w, base) if len(u) else (base, np.full(len(w), -1))
-    if not g.get("learned"):
-        return c
-    like = (at < 0) & w.free.to_numpy(bool) & np.isfinite(w.learned.to_numpy(float)) & (H.half_share(w) > 0)
-    return np.where(like, H.with_learned(w, base), c)
+    if g.get("learned"):
+        like = w.free.to_numpy(bool) & np.isfinite(w.learned.to_numpy(float)) & (H.half_share(w) > 0)
+        left = 1 - np.clip(H.measured_share(u, w) / H.MOSTLY, 0, 1) if len(u) else 1.0
+        base = np.where(like, H.with_learned(w, base, left), base)
+    return H.measured(u, w, base)[0] if len(u) else base
 
 
 def main(project, out=None):

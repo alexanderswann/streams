@@ -8,7 +8,10 @@ project read neither until 2026-12-29.
   on_cards()  06_map.py: the low flow a card shows (low_cfs), corrected by what was measured, and the words for the place
               measured on the stretch (low_note). Off the gauged river lines the model read x2.4 high in the middle on the
               six maps where hidden places gain by the correction (gate()); a place measured by hand or gauged carries
-              along its own river line, and no figure stands apart from what was found on its own stretch (held()). The
+              along its own river line, and no figure stands apart from what was found on its own stretch (held()). One creek
+              is one line as it is drawn, also where 05b_flow.py found no NHDPlus line for a piece of it (its_line()), and
+              from a stretch to the next with the same drainage the figure doesn't jump (shares(), evened();
+              audit/scripts/flow_steps.py counts what is left). The
               gauges whose record ended before 1950 count there too, by 02b's whole records, a gauge on its own creek
               whose drainage ours doesn't follow (own_creek()), and USGS's published low-flow statistics where nothing
               else was measured (published()). Off the measured stretches of the maps whose hidden places gain by it
@@ -664,25 +667,135 @@ def agency(name):
     return f"{of.group(1)} {t}" if of else t
 
 
+JOIN_M = 25.0               # a reach's end this near another's start runs into it (cardflow.JOIN_M)
+RIVER = 0.3                 # a reach on a model line with under this share of its drainage was not matched to it by its size (flowlib.match_points()):
+                            # it lies in that river, and the drainage printed is the side creek's that comes in there
+
+
+def network(geoms, ka):
+    """Per drawn reach (lines run down): down, the reach it runs into, and up, its biggest arm (rows; -1: none)."""
+    import shapely
+    g = shapely.line_merge(np.asarray(geoms, object))
+    a, b, n = shapely.get_point(g, 0), shapely.get_point(g, -1), len(g)
+    out = []
+    for at, ends in ((b, a), (a, b)):               # (from its lower end to the starts there, from its start to the ends)
+        ok = np.flatnonzero(~shapely.is_missing(at))
+        i, j = shapely.STRtree(ends).query(at[ok], predicate="dwithin", distance=JOIN_M) if len(ok) else (np.zeros(0, int),) * 2
+        i = ok[i]
+        k = i != j
+        i, j = i[k], j[k]
+        o, to = np.lexsort((j, -np.asarray(ka, float)[j], i)), np.full(n, -1)
+        first = o[np.r_[True, i[o][1:] != i[o][:-1]]] if len(o) else o
+        to[i[first]] = j[first]
+        out.append(to)
+    return out[0], out[1]
+
+
+def its_line(path, ln_ka, down, up, lake):
+    """Per reach the rows a, b of the reaches of the same creek whose river line, dam and model flow hold for it too, and how far
+    the second counts (0 to 1); its own row: its own. The drawn creek is followed up its biggest arm, and down as long as it
+    is that of the reach below and runs into no lake (lake: bool; Bryant Brook ends in Waterbury Reservoir). A reach without a river line of its own takes the line above it, else the one below, and the
+    flow of both by the difference in drainage: 05b_flow.py found no line of its size beside it and scaled the river's
+    further down, at that river's yield, and no measurement on the creek reached it (Pacific Creek: 52 cfs by its gauge, 161
+    on a mile in between, 52 again). So does one on another line between two reaches of one line (the arm of a split that
+    NHDPlus sends no water down: Willis River 20, 0.1, 22 cfs)."""
+    path, ln_ka, n = np.asarray(path, float), np.asarray(ln_ka, float), len(path)
+    a, b, t, known = np.arange(n), np.arange(n), np.zeros(n), np.isfinite(path)
+
+    def first(i, to):
+        k, was, seen = to[i], i, 0
+        while k >= 0 and seen < 400 and (to is up or up[k] == was and not lake[k]):
+            if known[k] and path[k] != path[i]:
+                return k
+            was, k, seen = k, to[k], seen + 1
+        return -1
+
+    def between(i, u, d):
+        a[i], b[i] = (u if u >= 0 else d), (d if d >= 0 else u)
+        x, y = abs(ln_ka[i] - ln_ka[a[i]]), abs(ln_ka[i] - ln_ka[b[i]])
+        t[i] = x / (x + y) if x + y > 0 else 0.5
+    for i in np.flatnonzero(~known | (known & (up >= 0) & (path != path[up]))):
+        u, d = first(i, up), first(i, down)
+        if not known[i]:
+            if u >= 0 or d >= 0:
+                between(i, u, d)
+        elif u >= 0 and d >= 0 and path[u] == path[d] and abs(ln_ka[u] - ln_ka[d]) < HERE:
+            k = i                   # (from the line's first stretch here the whole of it follows)
+            while k >= 0 and path[k] == path[i] and k != d:
+                between(k, u, d)
+                k = down[k]
+    return a, b, t
+
+
+SAME, STEP = np.log(1.05), np.log(1.5)  # from a reach to the next with less drainage than SAME between them the model has no reason for
+                            # a step over STEP (the smaller ones, a tenth here and there down a gauged river, are left)
+
+
+def evened(y, ln_ka, dam, up, down, path, gauges):
+    """ln of the model's flow per drainage with its own steps taken out: where it changes from a reach to the next of one
+    creek with the same drainage (SAME) and no dam or diversion between, one NHDPlus line fitted to a gauge ends there,
+    or another creek's begins (Meadow River: 14.8 cfs, 35.7 on the next stretch). The two sides meet at the step and come back to
+    their own figures over HERE of drainage; the one with a gauge on it (gauges: path, ka) stays the more the nearer that
+    is, and without one each goes half way."""
+    g = {p: np.sort(np.log(v.to_numpy(float))) for p, v in gauges.dropna(subset=["path", "ka"]).groupby("path").ka}
+    none = np.log(TIED[2])              # (as far as a gauge's fit goes)
+    y, out = np.asarray(y, float), np.array(y, float)
+    j = np.flatnonzero(up >= 0)
+    i = up[j]
+    step = y[j] - y[i]
+    k = (np.abs(ln_ka[j] - ln_ka[i]) < SAME) & (dam[i] == dam[j]) & np.isfinite(step) & (np.abs(step) > STEP)
+    for i, j, d in zip(i[k], j[k], step[k]):
+        above, below = (ln_ka[i] - x for x in (g.get(path[i], np.zeros(0)), g.get(path[j], np.zeros(0))))
+        above = min(above[above >= 0].min(initial=none), none) + 0.01
+        below = min(-below[below < 0].max(initial=-none), none) + 0.01
+        for at, to, by in ((i, up, d * above / (above + below)), (j, down, -d * below / (above + below))):
+            start, was, n = ln_ka[at], at, 0
+            while at >= 0 and n < 400 and (to is up or n == 0 or up[at] == was) and dam[at] == dam[i]:
+                left = 1 - abs(ln_ka[at] - start) / HERE
+                if left <= 0:
+                    break
+                out[at] += by * left
+                was, at, n = at, to[at], n + 1
+    return out
+
+
 def features(s, paths, gauges):
     """What the correction reads of the reaches s (metric CRS; sid, area_full_km2, area_km2, dry_cfs, comid, flow_src,
     below_dam, carb_ws, water_class, flow_from): x, y (m, the reach's middle), ka, ln_ka, ours (ln cfs), carb, path (NaN: its
     own line isn't NHDPlus's: 05b_flow.py scaled it from the creek below), dam (what holds or takes its water, "|" nothing),
-    keep (0 to 1: how far today's figure stands against the trend: TIED, LIMY, BIG). gauges: path, ka of the map's gauges."""
+    keep (0 to 1: how far today's figure stands against the trend: TIED, LIMY, BIG), down, up (network()). path, dam and cfs
+    are the creek's own where another stretch of it says them (its_line()); ka is the river's where the reach lies in one
+    (RIVER, by line_km2, the drainage of its model line). gauges: path, ka of the map's gauges."""
     mid = s.geometry.interpolate(0.5, normalized=True)
-    ka = s.area_full_km2.fillna(s.area_km2).to_numpy(float)
+    ka = printed = s.area_full_km2.fillna(s.area_km2).to_numpy(float)
+    if "line_km2" in s:
+        line = pd.to_numeric(s.line_km2).to_numpy(float)
+        ka = np.where(s.flow_src.eq("model").to_numpy(bool) & (ka < RIVER * line), line, ka)
     text = lambda c: s[c].where(s[c].notna(), "").astype(str).to_numpy(object) if c in s else np.full(len(s), "", object)
     r = pd.DataFrame({"sid": s.sid.to_numpy(object), "x": mid.x.to_numpy(), "y": mid.y.to_numpy(), "ka": ka,
                       "ln_ka": np.log(np.maximum(ka, .01)), "cfs": pd.to_numeric(s.dry_cfs).to_numpy(float), "dam": text("below_dam"),
                       "carb": pd.to_numeric(s.carb_ws).fillna(0.0).to_numpy(float) if "carb_ws" in s else 0.0,
                       "creek": [creek(n) for n in s["name"]] if "name" in s else None,
-                      "mean": pd.to_numeric(s.q_ann_cfs).to_numpy(float) if "q_ann_cfs" in s else np.nan}, index=s.index)
-    r["ours"] = np.log(np.maximum(r.cfs, FLOOR))
+                      "mean": pd.to_numeric(s.q_ann_cfs).to_numpy(float) * ka / np.maximum(printed, .01) if "q_ann_cfs" in s else np.nan}, index=s.index)
     r["path"] = s.comid.map(paths).where(~s.flow_src.eq("scaled")).to_numpy(float)
+    r["dam"] += "|" + pd.Series(text("below_div"), index=r.index)          # (a diversion parts a creek as a dam does)
+    r["down"], r["up"] = network(s.geometry.values, ka)
+    a, b, t = its_line(r.path.to_numpy(float), r.ln_ka.to_numpy(float), r.down.to_numpy(int), r.up.to_numpy(int),
+                       r.dam.str.startswith("in:").to_numpy(bool))
+    of = a != np.arange(len(r))
+    with np.errstate(all="ignore"):
+        y = np.log(np.where(r.cfs > 0, r.cfs / ka, np.nan))
+    y = np.where(np.isfinite(y[a]) & np.isfinite(y[b]), (1 - t) * y[a] + t * y[b], np.where(np.isfinite(y[a]), y[a], y[b]))
+    r["path"] = r.path.to_numpy(float)[a]
+    r["dam"] = np.where(of, r.dam.str.removeprefix("in:").to_numpy(object)[a], r.dam)
+    y = evened(y, r.ln_ka.to_numpy(float), r.dam.to_numpy(object), r.up.to_numpy(int), r.down.to_numpy(int),
+               r.path.to_numpy(float), gauges)
+    with np.errstate(all="ignore"):
+        r["cfs"] = np.where(np.isfinite(y) & (r.cfs > 0), np.exp(y) * ka, r.cfs)
+    r["ours"] = np.log(np.maximum(r.cfs, FLOOR))
     r["keep"] = np.max([tie(r.path.to_numpy(float), r.ln_ka.to_numpy(float), gauges),
                         np.clip((r.carb - LIMY[0]) / (LIMY[1] - LIMY[0]), 0, 1),
                         np.clip((r.ln_ka - np.log(BIG[0])) / np.log(BIG[1] / BIG[0]), 0, 1)], axis=0)
-    r["dam"] += "|" + pd.Series(text("below_div"), index=r.index)          # (a diversion parts a creek as a dam does)
     r["ok"] = (r.cfs > 0) & (r.ka > 0) & ~s.water_class.eq("reservoir") & (s.flow_from.isna() if "flow_from" in s else True)
     r["free"] = r.ok & (r.dam == "|")
     return r
@@ -754,6 +867,8 @@ def on_reaches(p, r, geoms):
             own = own_creek(names, ka, name, k, kind, j, t.query(g, predicate="dwithin", distance=FIT_M)) if not len(ok) else None
         else:                       # no drainage given: only where the reaches around are of one size
             ok, own = j if len(j) and ka[j].max() < 2 * max(ka[j].min(), .01) else j[:0], None
+            c = creek(name)         # ... and never on a creek of another name (Trail Creek's side channel, 0.3 cfs, on Fish Creek, 190)
+            ok = ok[[c is None or not isinstance(names[i], str) or _of(c.split(), names[i]) or _spelled(c.split(), names[i]) for i in ok]]
         same = ok[names[ok] == creek(name)]
         ok = same if len(same) else ok
         row.append(ok[0] if len(ok) else -1 if own is None else own)
@@ -765,7 +880,7 @@ def on_reaches(p, r, geoms):
     for c in ("carb", "dam", "keep", "sid", "free", "ok"):
         q[c] = f[c]
     q["path"] = f.path.fillna(q.path)
-    q["ln_ka"] = np.log(q.ka)
+    q["ln_ka"], q["ln_at"] = np.log(q.ka), f.ln_ka
     q["ours"] = f.ours + np.clip(q.ln_ka - f.ln_ka, -np.log(LIKE), np.log(LIKE))
     q["x"], q["y"] = q.geometry.x, q.geometry.y
     q["fed"] = (q.est > np.log(np.maximum(f["mean"] * (q.ka / f.ka).clip(1 / LIKE, LIKE), FLOOR))) if "mean" in f else False
@@ -793,22 +908,37 @@ def spring_fed(r, q):
 
 SPRING_M = 1609.0
 SPRINGS = f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/data/spring_flows.csv.gz"
-def springs(s, path=SPRINGS):
-    """Per reach of s whether our own marks call it spring-fed: a share of LIMY[0] of its watershed on limestone, or a spring
-    with a flow on record of DRY or more within a mile (path: measured, listed or allowed by a water right; the live-score
-    work's table of the inventories' springs, 2026-12-29). There the correction stays as USGS's places alone have it, the
+FED = 0.5                   # springs on record that give this share of a creek's low flow make it spring-fed in full
+
+
+def springs(s, low, down, path=SPRINGS):
+    """Per reach of s how far our own marks call it spring-fed (0 to 1): the share of its watershed on limestone, from LIMY[0]
+    to LIMY[1], or that of its low flow (low, cfs) which springs with a flow on record of DRY or more give (path: measured, listed or
+    allowed by a water right; the live-score work's table of the inventories' springs, 2026-12-29). A spring's water comes
+    in at the drawn reach nearest to it, within a mile, and runs down the creek (down: network()). Until 2026-12-30 every
+    reach within a mile of a spring was marked, a spring of 0.1 cfs beside a creek of 33 among them, and none past the
+    mile: on Jackson, where the marked ones keep the model's figure and the others take a third of it, creeks went up and
+    down by x3 at 22 such places. There the correction stays as USGS's places alone have it, the
     fed ones among those that teach (usgs_alone()). 32 measured places are fed, on 16 creeks, 12 of them on Fish Creek at
     Wilson: with their river hidden rms 1.67 by the old way, 1.91 where they teach nobody, 1.73 with these marks, all of
     that by Fish Creek's; letting them teach the marked reaches gave 1.77, every reach 1.69 (squares hidden). So few can't
     show that a mark works. A spring NHD maps within a mile is no mark: it is on 17,000 mi, and sent two creeks of
     audit/scripts/state_flows.py's check set back to 2.4 and 3.5 times what was measured."""
     import geopandas as gpd, shapely
-    out = pd.to_numeric(s.carb_ws).fillna(0.0).to_numpy(float) >= LIMY[0] if "carb_ws" in s else np.zeros(len(s), bool)
+    out = np.clip((pd.to_numeric(s.carb_ws).fillna(0.0).to_numpy(float) - LIMY[0]) / (LIMY[1] - LIMY[0]), 0, 1) if "carb_ws" in s else np.zeros(len(s))
     if os.path.exists(path):
         t = pd.read_csv(path)
         t = t[t.cfs >= DRY]
         g = gpd.GeoSeries(gpd.points_from_xy(t.lon, t.lat), crs=4326).to_crs(s.crs)
-        out[np.unique(shapely.STRtree(g.values).query(s.geometry.values, predicate="dwithin", distance=SPRING_M)[0])] = True
+        k, i = shapely.STRtree(s.geometry.values).query_nearest(g.values, max_distance=SPRING_M, all_matches=False)
+        cfs = np.zeros(len(s))
+        for j, q in zip(i, t.cfs.to_numpy(float)[k]):
+            for _ in range(2000):               # (on down the creek; the drawn network has no rings, but a cut one might)
+                cfs[j] += q
+                j = down[j]
+                if j < 0:
+                    break
+        out = np.maximum(out, np.clip(cfs / np.maximum(np.asarray(low, float), FLOOR) / FED, 0, 1))
     return out
 
 
@@ -904,6 +1034,7 @@ def predict(m, r):
 
 
 HERE = np.log(1.35)         # a stretch counts as measured itself where the place's drainage is within this of its own
+MOSTLY = 0.5                # ... and its card says "measured" where the places are this much of its figure
 
 
 def _same_water(q, r):
@@ -916,31 +1047,66 @@ def _same_water(q, r):
     return lambda j, i: j[~off[j] | (its[j] == at[i])] if isinstance(at[i], str) else j
 
 
-def measured(p, r, c):
-    """The correction c of the reaches r, brought to what was measured on the same stretch: the river line's nearest place
-    (by drainage) with MIN_VISITS or more, scaled by drainage; n visits weigh n / (n + 1) against the map's figure, less
-    with the difference in drainage. Returns the new c, and the row of p each reach leans on (-1: none)."""
-    c, src = np.array(c, float), np.full(len(r), -1)
-    q = p.assign(at=np.arange(len(p)))[(p.n >= MIN_VISITS).to_numpy()]
-    by = {k: v.to_numpy() for k, v in q[q.path.notna()].groupby(["path", "dam"])["at"]}
-    if "sid" in r:              # (on the reach itself, also where its line isn't NHDPlus's)
-        by.update({("sid", k): v.to_numpy() for k, v in q.groupby("sid")["at"]})
-    ln_ka, est, w = p.ln_ka.to_numpy(float), p.est.to_numpy(float), p.n.to_numpy(float) / (p.n + per_visit(p) / HP["visit"]).to_numpy(float)
-    if "off" in p:              # (where our drainage is off the model's figure is for another creek: it weighs nothing)
-        w = np.where(p.off, 1.0, w)
+def _at(q):
+    """Where the places q stand along their creek: ln of the drainage of the reach each stands on, as the map has it."""
+    return q["ln_at" if "ln_at" in q else "ln_ka"].to_numpy(float)
+
+
+def stretch(q, r, which):
+    """(i, j) per row i of r that has any: the rows j of q (of `which`, bool) that were measured on it, or on its river line
+    with no dam between."""
+    by = {}
+    for j in np.flatnonzero(which):
+        if "sid" in q:          # (on the reach itself, also where its line isn't NHDPlus's)
+            by.setdefault(("sid", q.sid.iat[j]), []).append(j)
+        if np.isfinite(q.path.iat[j]):
+            by.setdefault((q.path.iat[j], q.dam.iat[j]), []).append(j)
+    ours_too = _same_water(q, r)
     sid = r.sid.astype(str).str.split("+").str[0] if "sid" in r else [None] * len(r)
-    ours_too = _same_water(p, r)
-    for i, (s_, path, dam, a, ours, ok) in enumerate(zip(sid, r.path, r.dam, r.ln_ka, r.ours, r.ok)):
-        j = (by.get(("sid", s_)) if by.get(("sid", s_)) is not None else by.get((path, dam))) if ok else None
-        j = ours_too(j, i) if j is not None else []
-        if not len(j):
-            continue
-        gap = np.abs(ln_ka[j] - a)
-        k = np.argmin(gap / HERE - 0.5 * w[j])                  # (a long record a little further beats three visits)
-        if gap[k] < HERE:
-            share = w[j[k]] * (1 - (gap[k] / HERE) ** 2)
-            c[i] += share * (est[j[k]] + a - ln_ka[j[k]] - ours - c[i])
-            src[i] = j[k]
+    for i, (s_, path, dam, ok) in enumerate(zip(sid, r.path, r.dam, r.ok)):
+        j = sorted({*by.get(("sid", s_), ()), *by.get((path, dam), ())}) if ok else ()
+        j = ours_too(np.array(j, int), i) if j else []
+        if len(j):
+            yield i, j
+
+
+def shares(gap, w=1.0, days=1.0):
+    """What each place of a stretch weighs in a reach's figure, by the difference in drainage (gap, ln) and the place's own
+    weight w (0 to 1); beside others also by its days: the nearest most, and none of them in steps along the creek. Between two places the figure goes over
+    from the one to the other (one took over from the other half way, and at HERE it was gone from one reach to the next:
+    North Fork Shenandoah, 9 cfs and 22 on the two sides of one point)."""
+    fade = w * np.clip(1 - (gap / HERE) ** 2, 0, None)
+    near = days * fade / (gap + 0.01) ** 2          # (0.01: on the place's own reach it is all but alone)
+    return fade * near / max(near.sum(), 1e-12)
+
+
+def _weights(p):
+    """What a place of a stretch weighs at most (shares()): n visits n / (n + 1) against the map's figure."""
+    w = p.n.to_numpy(float) / (p.n + per_visit(p) / HP["visit"]).to_numpy(float)
+    return np.where(p.off, 1.0, w) if "off" in p else w     # (where our drainage is off the model's figure is for another creek)
+
+
+def measured_share(p, r):
+    """Per row of r how much of its figure measured() takes from its stretch's places (0 to 1)."""
+    out, at, w, a = np.zeros(len(r)), _at(p), _weights(p), r.ln_ka.to_numpy(float)
+    for i, j in stretch(p, r, (p.n >= MIN_VISITS).to_numpy()):
+        out[i] = shares(np.abs(at[j] - a[i]), w[j]).sum()
+    return out
+
+
+def measured(p, r, c):
+    """The correction c of the reaches r, brought to what was measured on the same stretch: the river line's places within
+    HERE with MIN_VISITS or more, scaled by drainage; n visits weigh n / (n + 1) against the map's figure, less with the
+    difference in drainage (shares()). Returns the new c, and the row of p each reach leans on: the one that weighs most,
+    where they are MOSTLY its figure (-1: none)."""
+    c, src = np.array(c, float), np.full(len(r), -1)
+    ln_ka, at, est, w = p.ln_ka.to_numpy(float), _at(p), p.est.to_numpy(float), _weights(p)
+    a, ours = r.ln_ka.to_numpy(float), r.ours.to_numpy(float)
+    for i, j in stretch(p, r, (p.n >= MIN_VISITS).to_numpy()):
+        share = shares(np.abs(at[j] - a[i]), w[j])
+        c[i] += share @ (est[j] + a[i] - ln_ka[j] - ours[i] - c[i])
+        if share.sum() >= MOSTLY:
+            src[i] = j[np.argmax(share)]
     return c, src
 
 
@@ -948,35 +1114,33 @@ def told(r, q, at):
     """Per row of r the row of q its card tells of (-1: none): the place its figure leans on (at: rows of q, -1 none), else
     one on the reach itself, else the river line's nearest within HERE by drainage, with no dam between; one with more days
     before a slightly nearer one."""
-    out, by = np.array(at, int), {}
-    for i in np.flatnonzero(q.ok):
-        by.setdefault(("sid", q.sid.iat[i]), []).append(i)
-        if np.isfinite(q.path.iat[i]):
-            by.setdefault((q.path.iat[i], q.dam.iat[i]), []).append(i)
-    ln_ka, days = q.ln_ka.to_numpy(float), q.days.to_numpy(float)
-    ours_too = _same_water(q, r)
-    for i, (sid, path, dam, a, ok) in enumerate(zip(r.sid, r.path, r.dam, r.ln_ka, r.ok)):
-        if not ok or out[i] >= 0:
-            continue
-        own = by.get(("sid", str(sid).split("+")[0]))
-        j = ours_too(np.array(own or by.get((path, dam)) or [], int), i)
-        if len(j):
-            gap = np.abs(ln_ka[j] - a)
-            k = np.argmin(gap / HERE - 0.5 * days[j] / (days[j] + 1))
-            if own or gap[k] < HERE:
-                out[i] = j[k]
+    out, sid = np.array(at, int), r.sid.astype(str).str.split("+").str[0].to_numpy(object)
+    at, days, a = _at(q), q.days.to_numpy(float), r.ln_ka.to_numpy(float)
+    for i, j in stretch(q, r, q.ok.to_numpy(bool)):
+        own = j[q.sid.to_numpy(object)[j] == sid[i]]
+        j = own if len(own) else j
+        gap = np.abs(at[j] - a[i])
+        k = np.argmin(gap / HERE - 0.5 * days[j] / (days[j] + 1))
+        if out[i] < 0 and (gap[k] < HERE or len(own)):
+            out[i] = j[k]
     return out
 
 
-def held(c, r, q, k):
-    """The correction c of the reaches r, held to what the visits of the place each card tells of (k: told()) allow for the
-    usual low (places(): least, most), by drainage: limestone, a tie or the trend says less there than a measurement. One
-    summer's visits held to what the other summers' say (4,637 at 686 places): x1.33 off -> x1.26. 649 hidden places held to
-    a neighbour's on their stretch: no worse (rms 0.495 -> 0.494)."""
-    k = np.asarray(k)
-    to = r.ln_ka.to_numpy(float) - r.ours.to_numpy(float) - (q.ln_ka.to_numpy(float)[k] if len(q) else 0.0)
-    lo, hi = (np.where(k >= 0, q[b].to_numpy(float)[k], np.nan) + to if len(q) else np.full(len(r), np.nan) for b in ("least", "most"))
-    return np.where(r.ok & np.isfinite(hi), np.clip(c, lo, hi), c)
+def held(c, r, q):
+    """The correction c of the reaches r, held to what the visits on its stretch allow for the usual low (places(): least,
+    most), by drainage: limestone, a tie or the trend says less there than a measurement. One summer's visits held to what
+    the other summers' say (4,637 at 686 places): x1.33 off -> x1.26. 649 hidden places held to a neighbour's on their
+    stretch: no worse (rms 0.495 -> 0.494). The hold lets go with the difference in drainage (shares()). Returns the new c,
+    and whether a hold that moved it is MOSTLY at work."""
+    c, on = np.array(c, float), np.zeros(len(r), bool)
+    ln_ka, least, most = (q[k].to_numpy(float) if len(q) else np.zeros(0) for k in ("ln_ka", "least", "most"))
+    to, at, days = (r.ln_ka - r.ours).to_numpy(float), _at(q) if len(q) else None, q.days.clip(1, 10).to_numpy(float) if "days" in q else np.ones(len(q))
+    for i, j in stretch(q, r, q.ok.to_numpy(bool) & np.isfinite(most)) if len(q) else ():
+        share = shares(np.abs(at[j] - r.ln_ka.iat[i]), days=days[j])
+        by = share * (np.clip(c[i], least[j] + to[i] - ln_ka[j], most[j] + to[i] - ln_ka[j]) - c[i])
+        c[i] += by.sum()
+        on[i] = share.sum() >= MOSTLY and np.abs(by).sum() > 1e-9
+    return c, on
 
 
 FOLDS, SEEDS, MIN_PLACES, SQUARE_M = 12, 3, 5, 40234.0
@@ -1061,10 +1225,11 @@ def half_share(r):
     return np.clip((r.ln_ka.to_numpy(float) - a) / (b - a), 0.0, 1.0)
 
 
-def with_learned(r, c):
-    """The correction c moved to the middle of itself and the learned figure (r.learned), as far as half_share() goes."""
+def with_learned(r, c, half=1.0):
+    """The correction c moved to the middle of itself and the learned figure (r.learned), as far as half_share() goes (half: 0 to 1,
+    how much of that)."""
     to = np.where(np.isfinite(r.learned.to_numpy(float)), r.learned.to_numpy(float) - r.ours.to_numpy(float), c)
-    return np.clip(c + half_share(r) * 0.5 * (to - c), -MOST, MOST)
+    return np.clip(c + half * half_share(r) * 0.5 * (to - c), -MOST, MOST)
 
 
 def gate_learned(q, trend, line):
@@ -1141,12 +1306,21 @@ def correct(r, q, g=None):
     use = q.iloc[rows].reset_index(drop=True)
     now = use[~use.aside].reset_index(drop=True)
     g = g or gate(now)
+    ok, open_ = r.ok.to_numpy(bool), r.open if "open" in r else r.free
     c, floor = around(r, now, g)
-    half, free = np.full(len(r), bool(g.get("learned"))), r.free.to_numpy(bool)
-    k = r.springs.to_numpy(bool) if g.get("springs") else np.zeros(len(r), bool)
-    if k.any():
-        c[k], floor[k] = around(r[k].assign(free=r.open[k]), usgs_alone(now), g["springs"])
-        half, free = np.where(k, bool(g["springs"].get("learned")), half), np.where(k, r.open, free)
+    half, free = np.full(len(r), float(bool(g.get("learned")))), r.free.to_numpy(bool)
+    fed = r.springs.to_numpy(float) if g.get("springs") else np.zeros(len(r))
+    k = fed > 0
+    if k.any():                 # (as far as the marks go: 0 to 1)
+        c_, floor_ = around(r[k].assign(free=open_[k]), usgs_alone(now), g["springs"])
+        c[k] += fed[k] * (c_ - c[k])
+        floor[k] = np.where(np.isfinite(floor_), (1 - fed[k]) * np.where(np.isfinite(floor_), floor[k], 0.0) + fed[k] * np.where(np.isfinite(floor_), floor_, 0.0), floor_)
+        half += fed * (float(bool(g["springs"].get("learned"))) - half)
+        free = np.where(k, open_, free)
+    like = (half > 0) & ok & free & (np.isfinite(r.learned.to_numpy(float)) & (half_share(r) > 0) if half.any() else False)
+    if like.any():              # (none of it on a stretch that goes by its own measurement, and the less the nearer to one)
+        half = half * (1 - np.clip(measured_share(use, r) / MOSTLY, 0, 1))
+        c = np.where(like, np.maximum(with_learned(r, c, half), floor), c)
     base = c
     c, at = measured(use, r, c)
     at = np.where(at >= 0, rows[at] if len(rows) else -1, -1)
@@ -1155,15 +1329,9 @@ def correct(r, q, g=None):
     # (nor does one day of a state's crew alone: it may have been the wrong branch, or a dry week)
     one = np.isin(k, np.flatnonzero(q.kind.eq("state") & (q.days == 1)))
     least = np.where(one, np.minimum(base, np.log(DRY) - r.ours.to_numpy(float)), -np.inf)
-    h = np.maximum(held(c, r, q, k), least)
-    by = (at >= 0) | (np.abs(h - c) > 1e-9)
-    c, like = h, np.zeros(len(r), bool)
-    if half.any():
-        # (a stretch that goes by its own measurement keeps the figure it has; what one visit allows holds here too)
-        like = half & ~by & r.ok.to_numpy(bool) & free & np.isfinite(r.learned.to_numpy(float)) & (half_share(r) > 0)
-        mid = np.maximum(with_learned(r, base), floor)
-        h = np.maximum(held(mid, r, q, k), least)
-        c, by = np.where(like, h, c), by | (like & (np.abs(h - mid) > 1e-9))
+    c, on = held(c, r, q)
+    c, by = np.maximum(c, least), ((at >= 0) | on) & (k >= 0)
+    like &= ~by
     out = pd.DataFrame({"factor": np.exp(c)}, index=r.index)
     low = r.cfs * out.factor
     out["low"] = np.where(r.ok, np.maximum(low, np.minimum(r.cfs, LEAST)), r.cfs)
@@ -1262,6 +1430,8 @@ def on_cards(s, flow_dir):
     v2 = gpd.read_file(f"{flow_dir}/nhdplus_v2.gpkg").to_crs(CRS)
     path = pd.read_csv(f"{flow_dir}/nhdplus_v2_paths.csv").drop_duplicates("comid").set_index("comid").levelpathi
     m = s.to_crs(CRS)
+    if "totdasqkm" in v2 and "comid" in m:
+        m["line_km2"] = m.comid.map(v2.drop_duplicates("comid").set_index("comid").totdasqkm)
     lake = s.flow_from.eq("lake").to_numpy(bool) if "flow_from" in s else np.zeros(len(s), bool)
     if lake.any():
         m.loc[lake, ["dry_cfs", "dry_cfs_drought"]] = s.loc[lake, ["low_cfs", "low_cfs_dry"]].to_numpy(float)
@@ -1277,17 +1447,22 @@ def on_cards(s, flow_dir):
     if len(more):
         p = pd.concat([p[~p.site.isin(more.site)], more], ignore_index=True)
     q = on_reaches(p, r, m.geometry.values)
-    r["open"], r["springs"] = r.free, springs(m)
+    # (the trend holds below a dam too, at the 9 hidden places off the gauged lines there x2.62 -> x1.51: they teach nobody)
+    r["free"] = r.ok
+    r["open"], r["springs"] = r.free, springs(m, r.cfs, r.down.to_numpy(int))
     r["free"] &= ~spring_fed(r, q)
     q = learned(m, r, q, flow_dir)
     now = q[q.use & ~q.aside].reset_index(drop=True)
     g = gate(now)
-    if r.springs.any() and (now.kind.eq("state") | now.fed).any():
+    if (r.springs > 0).any() and (now.kind.eq("state") | now.fed).any():
         g["springs"] = gate(usgs_alone(now))
     f = correct(r, q, g)
     as_was = lake & ~f.low_from.isin(["gauge", "short", "hand", "state", "stat"]).to_numpy(bool)
     f.loc[as_was, "at"], f.loc[as_was, "low_from"] = -1, None
     k = r.ok.to_numpy(bool) & ~as_was
+    # (the factor on what the model has here; its flow may have come from the creek's next stretch: features())
+    f["factor"] = (f.low / pd.to_numeric(m.dry_cfs)).where(pd.to_numeric(m.dry_cfs) > 0, f.factor)
+    f.loc[k & f.low_from.isna().to_numpy(bool) & (np.abs(np.log(f.factor.astype(float).clip(1e-9))) >= np.log(1.1)).to_numpy(bool), "low_from"] = "map"
     s.loc[k, "low_cfs"] = f.low[k].round(2)
     # (a drought year's figure is under DRY by the same reasons only: the model's own, or what was measured there)
     drought = pd.to_numeric(m.dry_cfs_drought)
