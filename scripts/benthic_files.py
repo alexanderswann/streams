@@ -255,6 +255,31 @@ def midn_legacy(f):
                      lambda r: (_name(r.FAMILY), _name(r.GENUS), _count(r.PUPAE_COUNT) > 0), xy=xy)
 
 
+# Shenandoah NP's own monitoring since 1986 (DataStore 2317445, the 2026-03-09 export whose fish troutdata.py reads): 1,264 visits to 125 sites on the
+# park's creeks, five a site on average. A visit's box samples, its D-net sample and their composite are one sample of the whole community; insects netted
+# in the air (replicate 5) or reared (6) are not of the water that day. Taxa by the park's codes; its pupae were counted from 2014 ----------------------
+@dataset("shen", "Shenandoah National Park aquatic insect monitoring 1986-2025", "US-cccbab3c", "VA", {"shen.zip": NPS + "756546"})
+def shen(f):
+    import benthic as B
+    from pyproj import Transformer
+    z = zipfile.ZipFile(f["shen.zip"])
+    tab = lambda n, cols: pd.read_csv(z.open(next(x for x in z.namelist() if x.endswith(f"__{n}.txt"))), encoding="latin-1", low_memory=False, dtype=str, usecols=cols)
+    c, v = tab("W_AISampling_data", ["SiteVisit_ID", "REPLICATE", "TAXON_CODE"]), tab("R_SiteVisits", ["SiteVisit_ID", "sDate", "SITEID"])
+    names, s = tab("W_AIzdd_Taxa", ["TAXON_CODE", "Taxa_Name"]), tab("R_zdd_Sites", ["SiteID", "UTMX_E", "UTMY_N"]).dropna()
+    p = tab("W_AI_Taxadata", ["SiteVisit_ID", "TAXON_NAME", "PUPAE"])
+    xy = dict(zip(s.SiteID, zip(*Transformer.from_crs(26917, 4326, always_xy=True).transform(s.UTMX_E.astype(float).values, s.UTMY_N.astype(float).values))))
+    name, at = dict(zip(names.TAXON_CODE, names.Taxa_Name)), {a: (b, _day(str(d).split(" ")[0], "%m/%d/%Y")) for a, b, d in zip(v.SiteVisit_ID, v.SITEID, v.sDate)}
+    pupae = {}
+    for a, n in p[p.PUPAE.map(_count) > 0][["SiteVisit_ID", "TAXON_NAME"]].itertuples(index=False):
+        pupae.setdefault(a, set()).add(B._split(n))
+    c = c[~c.REPLICATE.isin(["5", "6"])]
+    for a, g in c.groupby("SiteVisit_ID", sort=False):
+        site, day = at.get(a, (None, None))
+        if site in xy and day is not None:
+            taxa = {B._split(n) for n in g.TAXON_CODE.map(name).dropna()}
+            yield *xy[site], day, [(*t, False) for t in sorted(taxa, key=str)] + [(*t, True) for t in sorted(pupae.get(a, ()), key=str)], True
+
+
 # Great Smoky Mountains NP 2023 vital-signs samples (DataStore 2302772): sample code = station + year, no day ----------
 @dataset("grsm", "Great Smoky Mountains National Park macroinvertebrate monitoring 2023", "US-9d0c108d", "NC TN",
          {"grsm.xlsx": NPS + "700545"})

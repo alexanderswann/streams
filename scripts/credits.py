@@ -1564,7 +1564,7 @@ SOURCES = [
       "The park's electrofishing visits since 1982 at about 250 stream sites: every species found, brook trout measured "
       "one by one (the Aquatic Macroinvertebrate and Fisheries Monitoring database, 2026-03-09 export).",
       "The trout the park's samples found or didn't (the popup, the species filter and the fish score's trout records); "
-      "every species is stored.", "box:-78.85,38.15,-77.95,39.05", NPS_PUBLIC, NPS_TERMS,
+      "every species is stored. Its stream-insect samples since 1986 (125 sites) say which flies live in a creek (the calendar's hatches).", "box:-78.85,38.15,-77.95,39.05", NPS_PUBLIC, NPS_TERMS,
       "National Park Service. 2026. SHEN Aquatic Macroinvertebrate and Fisheries Monitoring - Data Files. NPS DataStore "
       "Reference 2317445.", hosts=("irma.nps.gov",)),
     S("usgs_shen_valley", "trout", "Fish communities in Shenandoah Valley streams, 2021", "U.S. Geological Survey "
