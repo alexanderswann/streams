@@ -29,6 +29,9 @@ def reaches(project, area, crs):
             s[c] = pd.concat([z[["sid", c]] for z in box if c in z]).drop_duplicates("sid").set_index("sid")[c].reindex(s.sid).to_numpy()
     if "flow_from" not in s:
         s["flow_from"] = None
+    # (the yearly mean as 06_map.py has it before the cards' step: the finished table's is already the gauges' own where they correct it, and a spring creek then no longer looks fed)
+    import streamspecs
+    s["q_ann_cfs"] = streamspecs.mean_flow(s.comid.to_numpy(), s.area_full_km2.fillna(s.area_km2).to_numpy(float), streamspecs.nhdplus_flows(f"{project}/data/raw/{area}/_shared/flow"))
     return s
 
 
