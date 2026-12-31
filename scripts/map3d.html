@@ -1669,17 +1669,19 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     // place. look(here, ms) is asked every 0.12 s once the map has come to rest there (here: all the creeks' tiles of this view are
     // in; ms: since when it rests) and returns what opens the card, or null for "not yet". It used to wait for the map's "idle":
     // every hillshade, name and photo tile of the view, 28 s where each took 1.5 s, and never while another was on its way.
-    // A newer tap, or a hand that moves the map, gives it up; after 4 s with everything in, or 25 s, o.late() or words
+    // A newer tap, or a hand that moves the map, gives it up; after 4 s with everything in, or when nothing more is to be expected (25 s where o.late() has something
+    // to show instead, else 75 s: a slow line still brings it), o.late() or words. From 12 s on it says that it is still at it
     openWhen = (ll, look, o = {}) => {
       const s = ++openSeq, t0 = Date.now();
-      let rest = 0;
+      let rest = 0, still = false;
       const moved = m => { if (m.originalEvent) { over(); if (s === openSeq) { openSeq++; tip.remove(); } } }, over = () => map.off("movestart", moved);
       map.on("movestart", moved);
       const what = o.what ? esc(o.what) : "";       // (a saved place's name is the visitor's own words)
       opening(ll, s, what ? `Opening ${what}…` : "Opening…", 0);
       const step = () => {
         if (s !== openSeq) return over();
-        const now = Date.now(), long = now - t0 > 25000;
+        const now = Date.now(), long = now - t0 > (o.late ? 25000 : 75000);
+        if (!still && now - t0 > 12000) { still = true; opening(ll, s, `Still opening${what ? " " + what : ""}… (a slow connection)`, 0); }
         if (map.isMoving() && !long) { rest = 0; return void setTimeout(step, 100); }
         rest = rest || now;
         const here = map.isSourceLoaded("vt"), go = look(here, now - rest);
