@@ -26,9 +26,11 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     JSON.stringify(rank().map(x => [x.c.e, x.r.id, x.s]))""")
     assert got == [["a", 1, 30], ["c", 3, 25]], got
 
-# the card: today's box only where somebody may go in; the closure stands above it
+# the card: today's box only where somebody may go in; the closure is the answer to "Can I fish it?", red, over it, and its sentence behind that (map_rows.js:
+# tests/test_creek_card.py)
 sh = page("map_shell.js")
-assert "if (!noWay && window.troutToday && troutToday.ready()" in sh and sh.index('":scope > .shut:not(.way)"') < sh.index("const top = parts.length;") < sh.index("troutToday.card(p,")
+assert "if (!noWay && window.troutToday && troutToday.ready()" in sh and sh.index('behind.fish.push(...pp.querySelectorAll(":scope > .shut:not(.way)"));') < sh.index('add("fish", R.fish({shut:') < sh.index("troutToday.card(p,")
+assert 'if (stop) {' in page("map_rows.js") and page("map_rows.js").index("if (stop) {") < page("map_rows.js").index("land(o.line)") and "away: noWay}" in sh
 assert "if (cald && !noWay)" in sh and "land[1] && !noWay" in sh
 
 # the falls list: the drive (12) and the land (13) after what 06_map.py writes (10 closed, 11 its rule), in both kinds of rows

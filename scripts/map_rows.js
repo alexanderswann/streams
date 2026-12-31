@@ -69,7 +69,7 @@ window.creekRows = (function () {
     if ("w" in q || "m" in q) { const l = `Listed as ${"w" in q ? "wild " : ""}trout water`;
       return none ? say("maybe", "Not sure.", `${l}; ${none}`) : "k" in q ? say("maybe", "Likely.", `${l}, and stocked${q.k ? ` (${q.k})` : ""}`) : "i" in q ? say("maybe", "Likely.", `${l}; ${seen}`)
         : say("maybe", "Likely.", less.length ? less.map(t => `${l}; ${t}`) : `${l}; no survey here yet`); }
-    if ("k" in q) return say(none ? "maybe" : "yes", "Stocked.", (q.k ? `Last on record: ${q.k}` : "No year is given") + (none ? `; ${none}` : "i" in q ? `; ${seen}` : ""));
+    if ("k" in q) return say(none ? "maybe" : "yes", "Stocked.", (q.k ? `Last on record: ${q.k}` : "No year is given") + (none ? `; ${none}` : "i" in q ? "; trout also seen here" : ""));
     if (none) return "i" in q ? say("maybe", "Not sure.", `${up(none)}; ${seen}`) : ["no", "None found", `in a ${q.x} survey`];
     if ("i" in q) return ["maybe", q.i ? `Seen here in ${q.i}.` : "Seen here.", "No survey yet"];
     if (own) return say("yes", "Recorded here.", fish(own[0]).flatMap(n => (less.length ? less : ["no survey yet"]).map(t => `${up(n)}, ${own[1]}; ${t}`)));
@@ -152,7 +152,8 @@ window.creekRows = (function () {
       tail.some(t => /of the drive is (?!rough)/.test(t) && !/\bprivate\b/.test(t)) ? "check the road in" : "", tail.some(t => /rough dirt/.test(t)) ? ["rough dirt road", "rough road"] : ""].filter(Boolean);
     if (road) {
       const to = dated(road)[1], w = `Road closed ${to ? "until " + to : "now"}.`, go = one ? then.replace(/^then a /, "") : then.replace(/^then /, ""), t = `${to ? "Then" : "Otherwise"} ${drive}`;
-      return ["no", w, fit(w, [go ? [`${t}, ${go}`, `${t}, and more to go`] : t, ...check])];
+      const all = fit(w, [go ? `${t}, ${go}` : t, ...check]);
+      return ["no", w, all.startsWith(t) ? all : t + "; more"];
     }
     const b = drive + (then ? "," : ".");
     return [check.length ? "maybe" : "yes", b, fit(b, [then || "The road passes it", ...check])];
