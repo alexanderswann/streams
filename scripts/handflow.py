@@ -114,8 +114,8 @@ def creek(name):
     return " ".join(x[:-1] if x.endswith("S") and len(x) > 3 else x for x in w if x not in ("THE", "OF")) or None
 
 
-_LED = r"RELEASE|\bREL\b|SIPHON|\bWEIR\b|INTAKE"          # (beside flowlib.PLUMBING and NOT_A_CREEK)
-_SUM = r"\+|COMBINED|\bTOTAL\b"                        # a river and its canal added up: no water that runs anywhere
+_LED = r"RELEASE|\bREL\b|SIPHON|\bWEIR\b|INTAKE|LEAKAGE|SPRINGS?\s*$"        # (beside flowlib.PLUMBING and NOT_A_CREEK)
+_SUM = r"\+|COMBINED|\bTOTAL\b|TAILRACE"               # a river and its canal added up is no water that runs anywhere
 
 
 def plumbed(name):
@@ -133,6 +133,14 @@ def itself(name):
     t = name if isinstance(name, str) else ""
     its = re.split(_PLACE, t, maxsplit=1, flags=re.I)[0]
     return bool(its.strip()) and not re.search(_SUM, t, re.I) and not re.search(f"{flowlib.PLUMBING}|{NOT_A_CREEK}|{_LED}", its, re.I)
+
+
+def side(name):
+    """Which way along its creek a station at a dam, a diversion, a plant or a spring holds, by its name: 1 down from it ("below
+    Gathright Dam"), -1 up from it ("above the powerhouse"), 0 both ways. What a dam lets by isn't what runs above it."""
+    w = re.search(_PLACE, name, re.I) if isinstance(name, str) and plumbed(name) else None
+    return {"BL": 1, "BLW": 1, "BEL": 1, "BELOW": 1, "DS": 1, "DOWNSTREAM": 1, "AB": -1, "ABV": -1, "ABOVE": -1, "US": -1,
+            "UPSTREAM": -1}.get(w.group(0).upper(), 0) if w else 0
 
 
 def other_creeks(names, geoms, ka, gauges):
@@ -429,8 +437,9 @@ def places(flow_dir, v2, crs, more=None):
         left["USGS measured there"] = int(near.sum())
         p = p[~near]
     p = p.sort_values(["n", "days"], ascending=False, kind="stable").drop_duplicates(["site", "old"])
-    p["alone"] = p.alone.eq(True) if "alone" in p else False
-    bad = p["name"].map(plumbed).astype(bool) & ~p.alone
+    named = p["name"].map(plumbed).astype(bool)
+    bad = named & ~p["name"].map(itself).astype(bool)
+    p["alone"] = (p.alone.eq(True) if "alone" in p else False) | named
     why.update({k: NO_CREEK for k in p.site[bad]})
     p = p[~bad].reset_index(drop=True)
     p["ka"] = p.ka.where(p.ka > 0)
@@ -932,12 +941,12 @@ def on_reaches(p, r, geoms):
     q["free"] &= ~q.fed
     alone = q.alone.eq(True) if "alone" in q else pd.Series(False, index=q.index)
     now = (q.y0 >= DAMS_SINCE) | (q.kind.eq("gauge") & (q.y1 >= FIRST_YEAR + 5))
-    now = now.where(~alone, q.today.eq(True)) if alone.any() else now
+    now = now.where(~(alone & q.kind.eq("gauge")), q.today.eq(True)) if alone.any() else now
     q["ok"] &= q.dam.eq("|") | now
     q["use"] = q.ok & q.est.notna() & (q.n > 0) & ~(q.kind.eq("stat") & ((q.est - q.ours).abs() > RESIDUAL))
     # (another agency's place below a dam or a diversion: for its own stretch, where USGS's speak for what the dam lets by too)
     # (one as good as dry: on its own reach alone. The canyon above a dry gauge may still run, as flowlib.gauge_own_lines() has it)
-    q["path"] = q.path.where(~(alone & (q.est <= np.log(5 * FLOOR))))
+    q["path"] = q.path.where(~(alone & q.kind.eq("gauge") & (q.est <= np.log(5 * FLOOR))))
     q["aside"] = alone | q.old.astype(bool) | q.off | q.kind.eq("stat") | (q.kind.eq("state") & q.dam.ne("|")) | (q.own.eq(True) if "own" in q else False) | (f.lake if "lake" in f else False)
     return q
 
@@ -1088,11 +1097,15 @@ MOSTLY = 0.5                # ... and its card says "measured" where the places 
 def _same_water(q, r):
     """A test (rows of q, a row of r) -> those of the rows whose record holds on that reach of their river line: all, but a
     place where our drainage is off, which stays on the creek of its name and on lines without one. The drainages don't tell
-    there what joins in between: a stretch of Fall River read Bear Creek's 0.3 cfs, 3 mi above its own gauge's 411."""
-    if "off" not in q or "creek" not in r or not q.off.any():
+    there what joins in between: a stretch of Fall River read Bear Creek's 0.3 cfs, 3 mi above its own gauge's 411. A station
+    named for the dam it stands below holds from there down (side())."""
+    way = np.array([side(n) if x else 0 for n, x in zip(q["name"], q.alone)]) if "alone" in q else np.zeros(len(q), int)
+    off = q.off.to_numpy(bool) if "off" in q and "creek" in r else np.zeros(len(q), bool)
+    if not off.any() and not way.any():
         return lambda j, i: j
-    off, its, at = q.off.to_numpy(bool), np.array([creek(n) for n in q["name"]], object), r.creek.to_numpy(object)
-    return lambda j, i: j[~off[j] | (its[j] == at[i])] if isinstance(at[i], str) else j
+    its, at = np.array([creek(n) for n in q["name"]], object), r.creek.to_numpy(object) if "creek" in r else np.full(len(r), None, object)
+    ka, a = _at(q), r.ln_ka.to_numpy(float)
+    return lambda j, i: j[(~off[j] | (its[j] == at[i]) | (not isinstance(at[i], str))) & (way[j] * (a[i] - ka[j]) >= -1e-6)]
 
 
 def _at(q):
@@ -1120,12 +1133,22 @@ def stretch(q, r, which):
 
 def shares(gap, w=1.0, days=1.0):
     """What each place of a stretch weighs in a reach's figure, by the difference in drainage (gap, ln) and the place's own
-    weight w (0 to 1); beside others also by its days: the nearest most, and none of them in steps along the creek. Between two places the figure goes over
+    weight w (0 to 1); beside others also by its days (_days()): the nearest most, and none of them in steps along the creek. Between two places the figure goes over
     from the one to the other (one took over from the other half way, and at HERE it was gone from one reach to the next:
     North Fork Shenandoah, 9 cfs and 22 on the two sides of one point)."""
     fade = w * np.clip(1 - (gap / HERE) ** 2, 0, None)
     near = days * fade / (gap + 0.01) ** 2          # (0.01: on the place's own reach it is all but alone)
     return fade * near / max(near.sum(), 1e-12)
+
+
+def _days(p, days):
+    """How much a place's record weighs beside the others of its stretch (shares()), by its days: 1 to 10 for visits, 99 for a
+    gauge that runs today and 30 for one of old. The gauge's summers are what a usual low is, the others' days only stand for it: by
+    nearness alone USGS's published statistic (2.7 cfs), at the same bridge, took a third of the card from Linville Creek's
+    gauge and its 41 summers (9.2; 7.4 on the card, 2026-12-31)."""
+    gauge = p.kind.eq("gauge").to_numpy(bool)
+    runs = (p.y1 >= FIRST_YEAR + 5).to_numpy(bool) if "y1" in p else np.ones(len(p), bool)
+    return np.where(gauge, np.where(runs, 99.0, 30.0), np.clip(np.asarray(days, float), 1, 10))
 
 
 def _weights(p):
@@ -1136,9 +1159,9 @@ def _weights(p):
 
 def measured_share(p, r):
     """Per row of r how much of its figure measured() takes from its stretch's places (0 to 1)."""
-    out, at, w, a = np.zeros(len(r)), _at(p), _weights(p), r.ln_ka.to_numpy(float)
+    out, at, w, a, days = np.zeros(len(r)), _at(p), _weights(p), r.ln_ka.to_numpy(float), _days(p, p.n)
     for i, j in stretch(p, r, (p.n >= MIN_VISITS).to_numpy()):
-        out[i] = shares(np.abs(at[j] - a[i]), w[j]).sum()
+        out[i] = shares(np.abs(at[j] - a[i]), w[j], days[j]).sum()
     return out
 
 
@@ -1149,9 +1172,9 @@ def measured(p, r, c):
     where they are MOSTLY its figure (-1: none)."""
     c, src = np.array(c, float), np.full(len(r), -1)
     ln_ka, at, est, w = p.ln_ka.to_numpy(float), _at(p), p.est.to_numpy(float), _weights(p)
-    a, ours = r.ln_ka.to_numpy(float), r.ours.to_numpy(float)
+    a, ours, days = r.ln_ka.to_numpy(float), r.ours.to_numpy(float), _days(p, p.n)
     for i, j in stretch(p, r, (p.n >= MIN_VISITS).to_numpy()):
-        share = shares(np.abs(at[j] - a[i]), w[j])
+        share = shares(np.abs(at[j] - a[i]), w[j], days[j])
         c[i] += share @ (est[j] + a[i] - ln_ka[j] - ours[i] - c[i])
         if share.sum() >= MOSTLY:
             src[i] = j[np.argmax(share)]
@@ -1182,7 +1205,7 @@ def held(c, r, q):
     and whether a hold that moved it is MOSTLY at work."""
     c, on = np.array(c, float), np.zeros(len(r), bool)
     ln_ka, least, most = (q[k].to_numpy(float) if len(q) else np.zeros(0) for k in ("ln_ka", "least", "most"))
-    to, at, days = (r.ln_ka - r.ours).to_numpy(float), _at(q) if len(q) else None, q.days.clip(1, 10).to_numpy(float) if "days" in q else np.ones(len(q))
+    to, at, days = (r.ln_ka - r.ours).to_numpy(float), _at(q) if len(q) else None, _days(q, q.days) if len(q) and "days" in q else np.ones(len(q))
     for i, j in stretch(q, r, q.ok.to_numpy(bool) & np.isfinite(most)) if len(q) else ():
         share = shares(np.abs(at[j] - r.ln_ka.iat[i]), days=days[j])
         by = share * (np.clip(c[i], least[j] + to[i] - ln_ka[j], most[j] + to[i] - ln_ka[j]) - c[i])
