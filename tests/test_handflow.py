@@ -238,6 +238,16 @@ assert Q.site[Q.fed].tolist() == ["02000012"] and not Q.free[Q.fed].any() and Q.
 assert H.spring_fed(H.features(xs, pd.Series([1, 1, *range(3, 43)], index=np.arange(1.0, 43.0)), pd.DataFrame(dict(path=[], ka=[]))), Q).nonzero()[0].tolist() == [14]
 print("spring creeks keep to themselves: OK")
 
+# ---- a gauge whose map point lies up to FAR_M off its creek (Teton Creek near Driggs, 730 ft): there by its name and its drainage together
+r8 = pd.DataFrame(dict(ka=[88.0, 88.0, 200.0], creek=[H.creek("Teton Creek"), H.creek("Darby Creek"), H.creek("Teton Creek")]))
+g8 = [LineString([(0, y), (1000, y)]) for y in (0, 450, -50)]
+at8 = lambda name, ka, y: H.on_reaches(pd.DataFrame(dict(geometry=[Point(500, y)], ka=[ka], kind=["gauge"], site=["1"], est=[0.0], n=[9], path=[np.nan], y0=[2000], y1=[2015],
+                                                         old=[False])).assign(name=name).pipe(gpd.GeoDataFrame, crs=CRS), pd.DataFrame(dict(
+    r8, carb=0.0, dam="|", keep=0.0, sid=["a", "b", "c"], free=True, ok=True, path=np.nan, ln_ka=np.log(r8.ka), ours=0.0, mean=np.nan)), np.array(g8, object)).sid.tolist()
+assert at8("TETON CREEK NEAR DRIGGS ID", 87.5, 220) == ["a"] and at8("FOX CREEK NEAR DRIGGS ID", 87.5, 220) == []          # (no creek of the name: nowhere)
+assert at8("TETON CREEK NEAR DRIGGS ID", 130.0, 220) == [] and at8("TETON CREEK NEAR DRIGGS ID", 87.5, 700) == []          # (another drainage; too far)
+print("a gauge whose map point is off its creek is read there: OK")
+
 # ---- a gauge on its own creek whose drainage ours doesn't follow (Bear Creek, Shasta: 57 cfs where its gauge found it dry
 # in September): what it measured stands, for the low flow and the yearly mean, and nothing else moves
 d7 = tempfile.mkdtemp()
@@ -419,3 +429,23 @@ got, at, days = (pd.read_csv(f"{d5}/{n}", dtype={"site_no": str}) for n in (H.HA
 assert got.values.tolist() == [["1", "1980-08-01", 0.5]] and at.site_no.tolist() == ["1", "4"] and at.area_km2[0] == 5.18
 assert days.values.tolist() == [["4", "1970-08-01", 1.5]], days
 print("the download keeps stream places on the map, once each: OK")
+
+# ---- a USGS gauge another agency keeps going under USGS's number (Teton Creek near Driggs: Wyoming, 2012 to today): its days go on where
+# USGS's end, never over them, and only where the days both have show it is the same water
+d9 = tempfile.mkdtemp()
+os.makedirs(f"{d9}/flow"), os.makedirs(f"{d9}/models")
+u9 = pd.concat([pd.DataFrame(dict(site_no=k, date=pd.date_range("2013-07-01", "2013-10-31"), cfs=20.0)) for k in ("11", "12", "13")], ignore_index=True)
+t9 = [("11", 1.02, "2013-07-01", "2015-10-31"), ("12", 1.5, "2013-07-01", "2015-10-31"), ("13", 1.0, "2014-07-01", "2015-10-31"), ("99", 1.0, "2013-07-01", "2015-10-31")]
+pd.concat([pd.DataFrame(dict(date=pd.date_range(a, b).strftime("%Y-%m-%d"), cfs=20.0 * x, site=f"Discharge.Daily Mean@{k}")) for k, x, a, b in t9]
+          + [pd.DataFrame(dict(date=["2016-07-01"], cfs=[5.0], site=["Discharge.Field Visits@11"]))]).to_csv(f"{d9}/models/wy_seo_daily.csv.gz", index=False)
+y9, who9 = H.carried_on(f"{d9}/flow", u9, ["11", "12", "13"])
+assert who9 == {"11": ("the Wyoming State Engineer's Office", 2014)}        # (12: other water; 13: no day together; 99: no gauge of ours)
+z9 = y9[y9.site_no.eq("11")]
+assert not z9.date.duplicated().any() and (z9.cfs[z9.date < "2014"] == 20.0).all() and z9.date.max() == pd.Timestamp("2015-10-31") and len(y9) - len(u9) == 246
+same9, none9 = H.carried_on(f"{d9}/elsewhere/flow", u9, ["11"])
+assert same9 is u9 and none9 == {}
+q9 = pd.Series(dict(kind="gauge", y0=1946, y1=2026, est=np.log(21.0), ran=0.0, kept=("the Wyoming State Engineer's Office", 2016)))
+assert H.words(q9) == "the USGS gauge here (1946\u20132026, since 2016 kept by the Wyoming State Engineer's Office) puts the low flow of a typical July\u2013October at 21 cfs"
+q9["kept"] = np.nan
+assert "kept" not in H.words(q9)
+print("a gauge another agency carries on is one record: OK")

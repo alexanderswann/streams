@@ -5,20 +5,25 @@ much water it gives, where it was measured with a date, which is what tells a sp
   VA  Virginia DEQ's spring database (J. P. Maynard, Groundwater Characterization Program): 1,638 springs, and the
       field measurements at them since 1928 (flow in cfs, temperature). A spring's flow is the median of its measured or
       estimated flows
-  WV  West Virginia DEP's karst springs (204). Its one flow a spring has no date and is no late-summer flow: Davis Spring's
+  WV  the state geological survey's "Springs of West Virginia" (data/wv_springs.csv.gz, by tools/wvsprings.py; 2026-12-30): the
+      flow and temperature measured at its springs from 1925 to the 1980s, each with its date. A spring's flow is the median of its
+      July-October measurements, of all of them where it has none then (Davis Spring: 15 cfs, 63 by all 15 of its days). And
+      West Virginia DEP's karst springs (204) where the survey lists none within SAME_M. DEP's one flow a spring has no date and is no late-summer flow: Davis Spring's
       320 cfs stands beside a mean of about 110 (West Virginia Encyclopedia) and a range of 10 to over 1,000 (GSA 2010), and
-      where the list tells the ground a spring drains, six of seven come to 0.7 to 1.1 cfs a square mile, a year's mean flow or
+      where DEP's list tells the ground a spring drains, six of seven come to 0.7 to 1.1 cfs a square mile, a year's mean flow or
       more, Davis Spring to 4.4. So it says that a spring is there and never how much it gives (listed: the figure as written)
 Other states with an inventory (not read yet): PA (DCNR's springs), TN and GA (USGS spring records), FL's kind of list is
 rare in the West; where none is read a creek is called a spring creek nowhere, and the card says "not known" or what the
 rock says. National: USGS's site inventory holds springs (site type SP) with some flow measurements, through its API."""
-import re
+import os, re
 import numpy as np, pandas as pd, geopandas as gpd
 import netfetch
 
 UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
 VA_DEQ = "https://services2.arcgis.com/SbxFMy5nFd6wmwCw/arcgis/rest/services/Springs_Groundwater_Layers/FeatureServer"
 WV_KARST = "https://tagis.dep.wv.gov/arcgis/rest/services/WRPA_Web_GIS/Groundwater/MapServer/4"
+WV_SURVEY = f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/data/wv_springs.csv.gz"
+SAME_M = 200.0              # DEP's points are the survey's own, rounded: 90 of its 112 on Lexington's map lie within 200 m of one
 
 
 def _rows(url, key, what, fields="*", page=2000):
@@ -58,7 +63,20 @@ def va():
     return pd.DataFrame(dict(name=None, q=s.q, n=s.n.fillna(0), lo=s.lo, hi=s.hi, temp=s.t, lon=s.lon, lat=s.lat, who="Virginia DEQ"))
 
 
+def wv_survey():
+    s = pd.read_csv(WV_SURVEY)
+    return pd.DataFrame(dict(name=None, q=s.late.fillna(s.q), listed=np.nan, n=s.n, lo=s.lo, hi=s.hi, temp=(s.temp_f - 32) / 1.8, lon=s.lon, lat=s.lat,
+                             who="West Virginia Geological and Economic Survey"))
+
+
 def wv():
+    a, b = wv_survey(), wv_karst()
+    k = np.cos(np.radians(39.0))
+    d = np.hypot((b.lon.to_numpy(float)[:, None] - a.lon.to_numpy(float)) * k, b.lat.to_numpy(float)[:, None] - a.lat.to_numpy(float)) * 111195.0
+    return pd.concat([a, b[d.min(axis=1) > SAME_M]], ignore_index=True)
+
+
+def wv_karst():
     s = _rows(WV_KARST, "springs-wv-karst", "West Virginia DEP's karst springs", page=1000)
     q = pd.to_numeric(s.ft3_sec, errors="coerce")
     return pd.DataFrame(dict(name=s.Spring, q=np.nan, listed=q.where(q > 0), n=0, lo=np.nan, hi=np.nan, temp=np.nan, lon=s.lon, lat=s.lat, who="West Virginia DEP"))

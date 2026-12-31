@@ -263,6 +263,36 @@ def whole_records(flow_dir, sites, since):
     return pd.concat(old, ignore_index=True)
 
 
+# another agency that keeps a USGS gauge going under USGS's own number: its days (written by flowmodels.py: site, date, cfs), how it writes the
+# number, and who. Teton Creek near Driggs: USGS 1946-52 and 2013-15, Wyoming 2012 to today
+CARRIED = [("../models/wy_seo_daily.csv.gz", "Discharge.Daily Mean@", "the Wyoming State Engineer's Office")]
+SAME_DAYS, SAME_BY = 60, 1.1            # the two are one station where they have this many days together and lie this near in the middle
+
+
+def carried_on(flow_dir, daily, sites):
+    """The daily values with the days other agencies measured at USGS's gauges after USGS or between its years, and {site: (who, the first
+    year that is theirs alone)}. A record that has no days with USGS's to show it is the same water stays out, and so does one that differs."""
+    who, out = {}, [daily]
+    for name, mark, by in CARRIED:
+        f = os.path.join(flow_dir, name)
+        if not os.path.exists(f):
+            continue
+        t = pd.read_csv(f, dtype={"site": str}, parse_dates=["date"])
+        t = t[t.site.str.startswith(mark) & (t.cfs >= 0) & t.date.dt.month.between(*MONTHS)]
+        t = t.assign(site_no=t.site.str[len(mark):])[["site_no", "date", "cfs"]]
+        for k, v in t[t.site_no.isin(set(sites))].groupby("site_no"):
+            own = daily[daily.site_no.eq(k)]
+            both = v.merge(own[own.cfs > 0], on="date", suffixes=("", "_usgs"))
+            if len(both) < SAME_DAYS or abs(np.log(np.maximum(both.cfs, FLOOR) / both.cfs_usgs).median()) > np.log(SAME_BY):
+                continue
+            v = v[~v.date.isin(own.date)]
+            if len(v):
+                out.append(v)
+                after = v.date[v.date > own.date.max()]
+                who[k] = (by, int((after if len(after) else v.date).min().year))
+    return (pd.concat(out, ignore_index=True) if len(out) > 1 else daily), who
+
+
 def places(flow_dir, v2, crs, more=None):
     """Every place of the map with a measured late-summer flow: site, name, kind ("gauge", "short", "hand"; "state": another
     agency's crews, more: states(), with who measured and the row of the reach it stands on), geometry (crs),
@@ -278,6 +308,8 @@ def places(flow_dir, v2, crs, more=None):
                       "area_km2": pd.to_numeric(g.drain_area_va, errors="coerce") * 2.58999,
                       "y0": g.begin_date.astype(str).str[:4].astype(int),
                       "y1": g.end_date.astype(str).str[:4].astype(int)}).drop_duplicates("site_no")
+    d, kept = carried_on(flow_dir, d, g.site_no)
+    g["y1"] = np.maximum(g.y1, d[d.site_no.isin(kept)].groupby("site_no").date.max().dt.year.reindex(g.site_no).fillna(0).to_numpy()).astype(int)
     days = whole_records(flow_dir, g.site_no, d)
     ix = Index(days, g)
     today = yearly_lows(d).notna().sum(axis=1)
@@ -295,7 +327,7 @@ def places(flow_dir, v2, crs, more=None):
         elif k in today:
             out.append(dict(site=k, name=full.name[k], kind="gauge", lat=full.lat[k], lon=full.lon[k], ka=full.area_km2[k],
                             est=np.log(ix.low[k]), n=99, days=999, y0=full.y0[k], y1=full.y1[k], lo=ix.low[k], hi=ix.low[k],
-                            least=np.log(ix.low[k] / OFF), most=np.log(ix.low[k] * OFF), ran=0.0, old=False))
+                            least=np.log(ix.low[k] / OFF), most=np.log(ix.low[k] * OFF), ran=0.0, old=False, **({"kept": kept[k]} if k in kept else {})))
     # the gauges with too few summers since 1950 are measured places as the short ones are, by all their days: NHDPlus never
     # read them, so they tie nothing (tie()), and below a dam they say nothing of today (DAMS_SINCE). Where the record goes on
     # after 1950, the days before it say the usual low since within x1.15 (363 gauges; x1.12 outside California), where hidden
@@ -671,6 +703,9 @@ def tie(path, ln_ka, gauges):
     return out
 
 
+FAR_M, ALIKE = 600.0, 1.25  # a place farther off than AT_M is on the creek of its own name whose drainage is within ALIKE of its own: USGS's old
+                            # points lie that far off (2026-12-30: 5 of Jackson's gauges and 12 of Lexington's were read by nobody, Teton Creek's
+                            # near Driggs among them, 730 ft off: 82 cfs on the card, where ten summers read 28)
 FIT_M = 700.0               # no reach this near has the station's own drainage: ours is wrong there, or its figure
 LEAST_OF, MOST_BY_HAND = 0.5, 2.0       # ... ours is at least half of it (less is a side channel or a piece at a map's edge),
                             # and for a place visited by hand at most twice (its point, too, may be wrong)
@@ -712,6 +747,10 @@ def on_reaches(p, r, geoms):
         j = j[np.argsort(shapely.distance(geoms[j], g), kind="stable")]
         if np.isfinite(k):
             ok = j[(ka[j] / k < LIKE) & (k / ka[j] < LIKE)]
+            if not len(ok) and creek(name) is not None:
+                w = t.query(g, predicate="dwithin", distance=FAR_M)
+                w = w[(ka[w] / k < ALIKE) & (k / ka[w] < ALIKE) & (names[w] == creek(name))]
+                ok = w[np.argsort(shapely.distance(geoms[w], g), kind="stable")][:1]
             own = own_creek(names, ka, name, k, kind, j, t.query(g, predicate="dwithin", distance=FIT_M)) if not len(ok) else None
         else:                       # no drainage given: only where the reaches around are of one size
             ok, own = j if len(j) and ka[j].max() < 2 * max(ka[j].min(), .01) else j[:0], None
@@ -1149,6 +1188,8 @@ def words(p, miles=0.0, down=True):
     if p.kind in ("hand", "short", "state") and abs(p.ran) >= SPELL:
         years += f", when creeks here ran {'below' if p.ran < 0 else 'above'} their usual low"
     if p.kind == "gauge":
+        if isinstance(getattr(p, "kept", None), tuple):
+            years += f", since {p.kept[1]} kept by {p.kept[0]}"
         return (f"the USGS gauge {where or 'here'} ({years}) puts the low flow of a typical July\u2013October at "
                 f"{_cfs(np.exp(p.est))} cfs")
     span = f"{_cfs(p.lo)} cfs" if _cfs(p.lo) == _cfs(p.hi) else f"{_cfs(p.lo)} to {_cfs(p.hi)} cfs"
