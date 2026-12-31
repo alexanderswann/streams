@@ -110,6 +110,21 @@ at = T._on_creeks_points(long_)
 assert at and not any(q.within(T._NAMED_LAKES.geometry.iloc[0]) for q in at)
 T._NAMED_LAKES = gpd.GeoDataFrame(geometry=[], crs=T.CRS)
 
+# the species line says "somewhere on this creek", on that creek's reaches alone: no reach where it was, no miles up or down, and a record with a place first
+import spread
+assert spread.ON_CREEK == T.ON_CREEK and spread.CREEK_M == T.CATCH_NEAR_M
+at = lambda *xy: LineString([(x, y) for x, y in xy])
+rs = gpd.GeoDataFrame(dict(sid=["up", "down", "side"], name=["Bear Creek", "Bear Creek", "Side Creek"], area_full_km2=[20., 30., 15.], water_aug=14., in_lake=False),
+                      geometry=[at((0, 0), (1000, 0)), at((1000, 0), (2000, 0)), at((1000, 900), (1000, 0))], crs=T.CRS)
+rc = gpd.GeoDataFrame(dict(kind=[T.ON_CREEK, T.ON_CREEK, "Idaho DEQ survey"], water="Bear Creek", year=[2025, 2022, 2016], place=None, spp=[{"brown"}, {"brown", "rainbow"}, {"rainbow"}],
+                           kinds=[set()] * 3, label=["IDFG survey 2025: brown trout, place on this creek not given", "IDFG survey 2022: brown trout, rainbow trout", "Idaho DEQ fish sample 2016: rainbow trout"]),
+                      geometry=[at((0, 0), (1000, 0)).centroid] * 2 + [at((1000, 0), (2000, 0)).centroid], crs=T.CRS)
+here, near, desc = spread.tiers(rs, rc)
+said = {k: {t.split(":")[0]: (desc[int(t.split(":")[1])], t.split(":")[2][0]) for t in v.split(",")} for k, v in near.items()}
+assert here == {"down": "rainbow 2016"}, here
+assert said["up"]["N"] == said["down"]["N"] == ("IDFG survey 2025, somewhere on this creek", "n") and "N" not in said.get("side", {}), said
+assert said["up"]["R"][0] == "Idaho DEQ survey 2016, Bear Creek" and said["up"]["R"][1] in "ud", said
+
 # ---- the card's words
 card = lambda near=None, **k: M.fish(NS(**({"near": near} | k)))
 c = {"creek": (2022, "IDFG")}
