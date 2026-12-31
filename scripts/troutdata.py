@@ -2023,6 +2023,7 @@ def _wv_more():
     """WVDNR's other records: the Gold Rush stocking PDF (waters by stocking week), its weekly 'stocks N waters during week of'
     news posts (WordPress API), the hatcheries layer (33), and the fishing regulations PDF's text (its stocked-stream code table;
     the PDF is AES-encrypted, so it needs the 'cryptography' package: noted and skipped without it)."""
+    _west_more("WV")           # (the warmwater plans: no trout in them)
     gold = _pdf_lines(WV_GOLD, "wv-gold-rush-2026-pdf", "WVDNR's Gold Rush 2026 stocking PDF", 30)
     week = ""
     for l in gold:
@@ -5949,7 +5950,12 @@ _WEST_MORE = {
            ("https://services.dwr.virginia.gov/arcgis/rest/services/Public/DGIFHatcheries/FeatureServer", "VDGIF hatcheries (public service)"),
            ("https://servicesdev.dwr.virginia.gov/arcgis/rest/services/Public/DGIF_WMA_Features/FeatureServer", "VA DWR WMA features (hatcheries, piers, lakes)"),
            ("https://services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters/FeatureServer", "VDGIF stocked trout reaches and points (public service)"),
-           ("https://servicesdev.dwr.virginia.gov/arcgis/rest/services/VAFWIS_2025/VAFWIS_Visitor/FeatureServer/1", "VAFWIS visitor service: stocked trout reaches")],
+           ("https://servicesdev.dwr.virginia.gov/arcgis/rest/services/VAFWIS_2025/VAFWIS_Visitor/FeatureServer/1", "VAFWIS visitor service: stocked trout reaches"),
+           *((f"https://dwr.virginia.gov/wp-content/uploads/media/Virginia-{f}.pdf", f"VA DWR warmwater plan: {n}") for f, n in (
+               ("Walleye-Saugeye-Management-Plan-2022-2027", "walleye and saugeye 2022-2027"), ("Muskellunge-Management-Plan-2020-2025", "muskellunge 2020-2025"),
+               ("Channel-Catfish-Management-Plan", "channel catfish"), ("Striped-Bass-Management-Plan-Reservoirs", "striped bass in reservoirs")))],
+    "WV": [("https://wvdnr.gov/wp-content/uploads/2025/06/WVDNR_Esocid-Management-Plan.pdf", "WVDNR warmwater plan: muskellunge and pike"),
+           ("https://wvdnr.gov/wp-content/uploads/2025/06/WVDNR_Walleye-Management-Plan_Updated-2020.pdf", "WVDNR warmwater plan: walleye")],
     "MA": [("https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Planning_Waterbody_Centroids/FeatureServer", "MassWildlife trout stocking planning: waterbody centroids")],
     "MD": [("https://dnr.geodata.md.gov/dnrdata/rest/services/Biota/FisheriesManagementAreas/FeatureServer", "MD DNR fisheries management areas (stocked locations, managed areas)"),
            ("https://dnr.maryland.gov/fisheries/pages/hatcheries/accomplishments.aspx", "MD DNR hatchery accomplishments page")],
