@@ -8,6 +8,8 @@ Creek near Moran 52, 161 and 52 cfs within three miles, because handflow.py's co
                  times as much): the creek ends there. Told, for the drainage is wrong, not the flow
   dam            a dam, a reservoir or a diversion parts them (below_dam, below_div)
   measured       both go by measurements, at two places: a spring, a sinking stream, a ditch nobody mapped
+  at a gauge     a USGS gauge stands on one of the two and the other doesn't go by it: a gauge named for the dam or diversion it
+                 stands below holds from there down, and so does one that found its creek dry (handflow.side())
   unexplained    none of these
 
 A map with more than LIMIT unexplained ones fails. With the repair nine of the ten maps outside California have none and one has 1
@@ -59,8 +61,9 @@ def steps(t, geoms, line_km2=None):
     dam = text("below_dam") + "|" + text("below_div")
     by, note = np.isin(text("low_from"), MEASURED) | (text("flow_from") == "gauge"), text("low_note")
     where = np.array([re.sub(r"[\d.]+ mi (?:up|down) this creek ?|\bhere ?", "", x) for x in note], object)       # (the place, without how far off it is)
+    here = np.array([x.startswith("the USGS gauge here") for x in note], bool) & by
     kind = np.where(river[i] | river[j], "in a river", np.where(dam[i] != dam[j], "dam", np.where(
-        by[i] & by[j] & (where[i] != where[j]), "measured", "unexplained")))
+        by[i] & by[j] & (where[i] != where[j]), "measured", np.where((here[i] | here[j]) & (where[i] != where[j]), "at a gauge", "unexplained"))))
     col = lambda c: t[c].to_numpy() if c in t else np.full(len(t), None, object)
     return pd.DataFrame(dict(sid=col("sid")[i], sid_below=col("sid")[j], name=col("name")[i], lat=col("lat")[j], lon=col("lon")[j],
                              km2=ka[i].round(1), cfs=low[i], cfs_below=low[j], kind=kind)), n
@@ -96,7 +99,7 @@ def main(areas):
         k, most = d.kind.value_counts(), max(LIMIT, known.get(a, 0))
         out.append(d.assign(area=a))
         print(f"flow_steps {a}: {k.get('unexplained', 0)} unexplained steps over {APART:.0f} times between {n:,} neighbours of one drainage (at most {most}); "
-              f"{k.get('dam', 0)} at a dam or diversion, {k.get('measured', 0)} between two measured places, {k.get('in a river', 0)} where a creek ends in a river")
+              f"{k.get('dam', 0)} at a dam or diversion, {k.get('measured', 0)} between two measured places, {k.get('at a gauge', 0)} beside a gauge, {k.get('in a river', 0)} where a creek ends in a river")
         for r in d[d.kind.eq("unexplained")].sort_values("km2", ascending=False).head(10).itertuples():
             print(f"    {r.name if isinstance(r.name, str) else 'unnamed'} ({r.km2 / 2.58999:.1f} sq mi, {r.lat:.4f}, {r.lon:.4f}): {r.cfs:g} cfs, then {r.cfs_below:g}")
         if k.get("unexplained", 0) > most:

@@ -135,12 +135,20 @@ def itself(name):
     return bool(its.strip()) and not re.search(_SUM, t, re.I) and not re.search(f"{flowlib.PLUMBING}|{NOT_A_CREEK}|{_LED}", its, re.I)
 
 
+ON_IT = 2
+_CUTS = r"\bDAM\b(?! R(?:OA)?D)|\bWEIR\b|\bDIV\b|DIVERSION|\bRES\b|RESERVOIR|\bRSVR\b|INTAKE|POWERHOUSE|\bPH\b|\bPP\b"    # what changes a creek's flow
+
+
 def side(name):
-    """Which way along its creek a station at a dam, a diversion, a plant or a spring holds, by its name: 1 down from it ("below
-    Gathright Dam"), -1 up from it ("above the powerhouse"), 0 both ways. What a dam lets by isn't what runs above it."""
-    w = re.search(_PLACE, name, re.I) if isinstance(name, str) and plumbed(name) else None
+    """Which way along its creek a station holds that stands at a dam, a diversion, a plant or a spring, by its name: 1 down from
+    it ("below Gathright Dam"), -1 up from it ("above the powerhouse"), ON_IT on its own reach alone ("Spread Creek at the
+    diversion dam": 2.5 cfs, and 40 above it), 0 both ways (any other; a creek at a treatment plant is the same creek). What a
+    dam lets by isn't what runs above it."""
+    if not plumbed(name):
+        return 0
+    w = re.search(_PLACE, name, re.I)
     return {"BL": 1, "BLW": 1, "BEL": 1, "BELOW": 1, "DS": 1, "DOWNSTREAM": 1, "AB": -1, "ABV": -1, "ABOVE": -1, "US": -1,
-            "UPSTREAM": -1}.get(w.group(0).upper(), 0) if w else 0
+            "UPSTREAM": -1}.get(w.group(0).upper() if w else "", ON_IT if re.search(_CUTS, name, re.I) else 0)
 
 
 def other_creeks(names, geoms, ka, gauges):
@@ -208,6 +216,18 @@ def yearly_lows(daily):
     return m[m["size"] == 4]["min"].unstack()
 
 
+def half_days(daily):
+    """Per gauge how far the middle day of a summer's driest month lies under that month's mean, the middle of its summers (since
+    FIRST_YEAR where it has five): a month's mean has its storms in it. Cranberry River: 33 cfs, and half the days under 16."""
+    d = daily[daily.date.dt.month.between(*MONTHS) & (daily.cfs >= 0)]
+    m = d.groupby(["site_no", d.date.dt.year.rename("year"), d.date.dt.month.rename("month")]).cfs.agg(["mean", "median", "size"])
+    m = m[(m["size"] >= 25) & (m.groupby(level=["site_no", "year"])["size"].transform("size") == 4)].reset_index()
+    m = m.sort_values("mean", kind="stable").drop_duplicates(["site_no", "year"])
+    m["by"] = np.log(m["median"].clip(lower=FLOOR) / m["mean"].clip(lower=FLOOR)).clip(upper=0.0)
+    now = m[m.year >= FIRST_YEAR].groupby("site_no").by.agg(["median", "size"])
+    return np.exp(now["median"][now["size"] >= 5].combine_first(m.groupby("site_no").by.median()))
+
+
 def usual_lows(yearly, min_years=5):
     """Per gauge its usual low (cfs), the median since FIRST_YEAR; a gauge without min_years summers since then: its own
     years' median, brought to today's summers by what the map's other gauges did from the one time to the other."""
@@ -228,11 +248,11 @@ def own_low(y):
     """The usual low (cfs) of a gauge that says nothing of other creeks (places(): alone), by its own summers y (its row of
     yearly_lows()) and no other gauge's: the middle of those since FIRST_YEAR, else since DAMS_SINCE, else of all, whichever
     first has five; and whether they are of today (since DAMS_SINCE)."""
-    y = y.dropna()
+    y = np.log(y.dropna().clip(lower=FLOOR))
     for since in (FIRST_YEAR, DAMS_SINCE):
         if (y.index >= since).sum() >= 5:
-            return float(y[y.index >= since].median()), True
-    return float(y.median()), False
+            return float(np.exp(y[y.index >= since].median())), True
+    return float(np.exp(y.median())), False
 
 
 class Index:
@@ -337,6 +357,24 @@ def carried_on(flow_dir, daily, sites):
     return (pd.concat(out, ignore_index=True) if len(out) > 1 else daily), who
 
 
+LATE = ("est", "n", "days", "y0", "lo", "hi", "least", "most", "ran")
+
+
+def by_days(v, r, ok, kind):
+    """What the days v (date, cfs) of a place measured by its days say: LATE's fields and spread. r: how the gauges around ran on
+    them (Index.at()), ok: which of them count."""
+    c = v.cfs.to_numpy(float)
+    span = lambda x: (x.min(), x.max()) if kind != "short" else np.percentile(x, [10, 90])
+    lo, hi = span(c)
+    u, wet, days = np.log(np.maximum(c, FLOOR)) - np.nan_to_num(r), np.nan_to_num(r) >= USUAL, v.date.dt.date.nunique()
+    least, most = (np.array(span(u[ok])) + (-np.log(OFF), np.log(OFF)) if ok.any() else
+                   np.array(span(u)) + (-np.log(UNKNOWN), np.log(OFF)) if days >= MIN_VISITS
+                   else (-np.inf, np.log(max(c[wet].max(), FLOOR) * OFF)) if wet.any() else (np.nan, np.nan))
+    return dict(est=np.median(u[ok]) if ok.any() else np.nan, n=min(ok.sum(), 10), days=days, y0=v.date.dt.year.min(), lo=lo, hi=hi,
+                least=least, most=most, ran=np.median(r[np.isfinite(r)]) if np.isfinite(r).any() else np.nan,
+                spread=np.std(u[ok], ddof=1) if kind == "state" and ok.sum() >= 3 else np.nan)
+
+
 def places(flow_dir, v2, crs, more=None):
     """Every place of the map with a measured late-summer flow: site, name, kind ("gauge", "short", "hand"; "state": another
     agency's crews, more: states(), with who measured and the row of the reach it stands on), geometry (crs),
@@ -345,7 +383,8 @@ def places(flow_dir, v2, crs, more=None):
     allow, NaN: they say too little), ran (ln: how the gauges around ran on them, against their usual low), old (a record
     before 1950, below), path (NHDPlus's river line), alone (a gauge that says what its own stretch carries and nothing of any
     other creek: a dam, a canal or a big spring sets its summers, it is as good as dry, or it stands at a dam), today (alone:
-    by summers since DAMS_SINCE). attrs["unread"]: the gauges downloaded that are none, and why."""
+    by summers since DAMS_SINCE), late (what the record says by its days since DAMS_SINCE alone, where it is older too: LATE; for a
+    place below a dam). attrs["unread"]: the gauges downloaded that are none, and why."""
     import geopandas as gpd, flowlib
     f = lambda n: f"{flow_dir}/{n}"
     d = pd.read_csv(f("gauges_daily.csv.gz"), dtype={"site_no": str}, parse_dates=["date"])
@@ -363,7 +402,7 @@ def places(flow_dir, v2, crs, more=None):
     s = pd.read_csv(f(SITES), dtype={"site_no": str}).set_index("site_no")
     a = g.set_index("site_no").area_km2
     mean = (d.groupby("site_no").cfs.mean() / a.where(a > 0)).median()          # cfs a km2
-    out, why, full = [], {}, g.set_index("site_no")
+    out, why, full, half = [], {}, g.set_index("site_no"), half_days(days)
     for k in full.index:
         # A gauge whose summers don't go with the map's (a dam, a canal or a big spring sets them) says nothing of other creeks,
         # nor does one as good as dry, or one at a dam. What its own stretch carries it measured, though, and until 2026-12-31
@@ -378,10 +417,13 @@ def places(flow_dir, v2, crs, more=None):
             why[k] = NO_CREEK
             continue
         low, now = own_low(whole.loc[k]) if alone else (ix.low[k], True)
-        low = max(low, FLOOR)
+        said = lambda low, y0: dict(est=np.log(low), n=99, days=999, y0=y0, lo=low, hi=low, least=np.log(low / OFF), most=np.log(low * OFF), ran=0.0)
+        late = whole.loc[k].dropna()
+        late = late[late.index >= DAMS_SINCE]
         out.append(dict(site=k, name=full.name[k], kind="gauge", lat=full.lat[k], lon=full.lon[k], ka=full.area_km2[k],
-                        est=np.log(low), n=99, days=999, y0=full.y0[k], y1=full.y1[k], lo=low, hi=low, least=np.log(low / OFF),
-                        most=np.log(low * OFF), ran=0.0, old=False, alone=alone, today=now, **({"kept": kept[k]} if k in kept else {})))
+                        **said(low, full.y0[k]), y1=full.y1[k], old=False, alone=alone, today=now, half=half.get(k, np.nan),
+                        late=said(own_low(late)[0], late.index.min()) if full.y0[k] < DAMS_SINCE and len(late) >= 5 else None,
+                        **({"kept": kept[k]} if k in kept else {})))
     # the gauges with too few summers since 1950 are measured places as the short ones are, by all their days: NHDPlus never
     # read them, so they tie nothing (tie()), and below a dam they say nothing of today (DAMS_SINCE). Where the record goes on
     # after 1950, the days before it say the usual low since within x1.15 (363 gauges; x1.12 outside California), where hidden
@@ -409,27 +451,19 @@ def places(flow_dir, v2, crs, more=None):
                 v = v[v.cfs <= FLOOD * mean * p.area_km2]
             if not len(v):
                 continue
-            c = v.cfs.to_numpy(float)
             r = ix.at(p.lat, p.lon, v.date, but=(k,))
             ok = np.isfinite(r) & (np.abs(r) < USUAL)
             old = k in full.index or not (ok & (v.date >= SINCE).to_numpy(bool)).any()
             if not old:                                         # (visits since 1950 before older ones)
                 ok &= (v.date >= SINCE).to_numpy(bool)
-            span = lambda x: (x.min(), x.max()) if kind != "short" else np.percentile(x, [10, 90])
-            lo, hi = span(c)
-            u = np.log(np.maximum(c, FLOOR)) - np.nan_to_num(r)
-            if kind == "state" and p.whole and np.median(u[ok] if ok.any() else u) < np.log(COARSE):
+            if kind == "state" and p.whole and np.median((np.log(v.cfs.clip(lower=FLOOR)) - np.nan_to_num(r))[ok if ok.any() else slice(None)]) < np.log(COARSE):
                 left["too little water for flows written in whole cfs"] = left.get("too little water for flows written in whole cfs", 0) + 1
                 continue
-            wet = np.nan_to_num(r) >= USUAL
-            least, most = (np.array(span(u[ok])) + (-np.log(OFF), np.log(OFF)) if ok.any() else
-                           np.array(span(u)) + (-np.log(UNKNOWN), np.log(OFF)) if v.date.dt.date.nunique() >= MIN_VISITS
-                           else (-np.inf, np.log(max(c[wet].max(), FLOOR) * OFF)) if wet.any() else (np.nan, np.nan))
-            out.append(dict(site=k, name=p["name"], kind=kind, lat=p.lat, lon=p.lon, ka=p.area_km2, n=min(ok.sum(), 10),
-                            est=np.median(u[ok]) if ok.any() else np.nan, least=least, most=most,
-                            ran=np.median(r[np.isfinite(r)]) if np.isfinite(r).any() else np.nan,
-                            days=v.date.dt.date.nunique(), y0=v.date.dt.year.min(), y1=v.date.dt.year.max(), lo=lo, hi=hi,
-                            old=bool(old and ok.any()), spread=np.std(u[ok], ddof=1) if kind == "state" and ok.sum() >= 3 else np.nan,
+            late = (v.date.dt.year >= DAMS_SINCE).to_numpy(bool)
+            out.append(dict(site=k, name=p["name"], kind=kind, lat=p.lat, lon=p.lon, ka=p.area_km2, **by_days(v, r, ok, kind),
+                            y1=v.date.dt.year.max(), old=bool(old and ok.any()),
+                            late=by_days(v[late], r[late], (np.isfinite(r) & (np.abs(r) < USUAL))[late], kind)
+                            if not late.all() and v.date[late].dt.date.nunique() >= MIN_VISITS else None,
                             **(dict(who=p.who, row=int(p.row), own=bool(p.own)) if kind == "state" else {})))
     p = pd.DataFrame(out)
     if "who" in p:
@@ -444,9 +478,10 @@ def places(flow_dir, v2, crs, more=None):
     p = p[~bad].reset_index(drop=True)
     p["ka"] = p.ka.where(p.ka > 0)
     c, lo, hi = CALIB
-    small = np.clip((np.log(hi) - np.log(p.ka)) / np.log(hi / lo), 0, 1).fillna(0.0)
+    small = c * np.clip((np.log(hi) - np.log(p.ka)) / np.log(hi / lo), 0, 1).fillna(0.0) * p.kind.ne("gauge")
     for k in ("est", "least", "most"):
-        p[k] += c * small * p.kind.ne("gauge")
+        p[k] += small
+    p["late"] = [{**x, **{k: x[k] + by for k in ("est", "least", "most")}} if isinstance(x, dict) else None for x, by in zip(p.late, small)]
     p = gpd.GeoDataFrame(p, geometry=gpd.points_from_xy(p.lon, p.lat), crs=4326).to_crs(crs)
     path = pd.read_csv(f("nhdplus_v2_paths.csv")).drop_duplicates("comid").set_index("comid").levelpathi
     p["path"] = flowlib.match_points(p.geometry, p.ka, v2, max_dist=250).map(path).to_numpy(float)
@@ -932,21 +967,26 @@ def on_reaches(p, r, geoms):
     q["ka"] = q.ka.fillna(f.ka).where(~q.off, f.ka)
     for c in ("carb", "dam", "keep", "sid", "free", "ok"):
         q[c] = f[c]
+    q["on"] = f.creek if "creek" in f else None
     q["path"] = f.path.fillna(q.path)
+    # below a dam a record that goes back before the dams, and ended or thinned out since, says today's low by its days since then
+    # (Flat Creek near Jackson, 1933-1993: 23 cfs, where the card stood at 64)
+    alone = q.alone.eq(True) if "alone" in q else pd.Series(False, index=q.index)
+    now = (q.y0 >= DAMS_SINCE) | (q.kind.eq("gauge") & (q.y1 >= FIRST_YEAR + 5))
+    now = now.where(~(alone & q.kind.eq("gauge")), q.today.eq(True)) if alone.any() else now
+    for i in np.flatnonzero(q.dam.ne("|") & ~now & q.late.map(lambda x: isinstance(x, dict))) if "late" in q else ():
+        for c in LATE:
+            q.loc[i, c] = q.late[i][c]
+        now[i] = True
     q["ln_ka"], q["ln_at"] = np.log(q.ka), f.ln_ka
     q["ours"] = f.ours + np.clip(q.ln_ka - f.ln_ka, -np.log(LIKE), np.log(LIKE))
     q["x"], q["y"] = q.geometry.x, q.geometry.y
     q["fed"] = (q.est > np.log(np.maximum(f["mean"] * (q.ka / f.ka).clip(1 / LIKE, LIKE), FLOOR))) if "mean" in f else False
     q["open"] = q.free
     q["free"] &= ~q.fed
-    alone = q.alone.eq(True) if "alone" in q else pd.Series(False, index=q.index)
-    now = (q.y0 >= DAMS_SINCE) | (q.kind.eq("gauge") & (q.y1 >= FIRST_YEAR + 5))
-    now = now.where(~(alone & q.kind.eq("gauge")), q.today.eq(True)) if alone.any() else now
     q["ok"] &= q.dam.eq("|") | now
     q["use"] = q.ok & q.est.notna() & (q.n > 0) & ~(q.kind.eq("stat") & ((q.est - q.ours).abs() > RESIDUAL))
     # (another agency's place below a dam or a diversion: for its own stretch, where USGS's speak for what the dam lets by too)
-    # (one as good as dry: on its own reach alone. The canyon above a dry gauge may still run, as flowlib.gauge_own_lines() has it)
-    q["path"] = q.path.where(~(alone & q.kind.eq("gauge") & (q.est <= np.log(5 * FLOOR))))
     q["aside"] = alone | q.old.astype(bool) | q.off | q.kind.eq("stat") | (q.kind.eq("state") & q.dam.ne("|")) | (q.own.eq(True) if "own" in q else False) | (f.lake if "lake" in f else False)
     return q
 
@@ -1095,17 +1135,32 @@ MOSTLY = 0.5                # ... and its card says "measured" where the places 
 
 
 def _same_water(q, r):
-    """A test (rows of q, a row of r) -> those of the rows whose record holds on that reach of their river line: all, but a
-    place where our drainage is off, which stays on the creek of its name and on lines without one. The drainages don't tell
-    there what joins in between: a stretch of Fall River read Bear Creek's 0.3 cfs, 3 mi above its own gauge's 411. A station
-    named for the dam it stands below holds from there down (side())."""
-    way = np.array([side(n) if x else 0 for n, x in zip(q["name"], q.alone)]) if "alone" in q else np.zeros(len(q), int)
-    off = q.off.to_numpy(bool) if "off" in q and "creek" in r else np.zeros(len(q), bool)
-    if not off.any() and not way.any():
+    """A test (rows of q, a row of r) -> those of the rows whose record holds on that reach of their river line. All, but
+      off    a place where our drainage is off stays on the creek of its name and on lines without one. The drainages don't tell
+             there what joins in between: a stretch of Fall River read Bear Creek's 0.3 cfs, 3 mi above its own gauge's 411
+      alone  a gauge that says nothing of other creeks stays on the one it stands on (on: the map's name of it; the North Fork
+             Tule's, 0.3 cfs, lies on the Middle Fork's line). One named for the dam it stands below holds from there down
+             (side()), and so does one that found its creek as good as dry: the canyon above may still run (as
+             flowlib.gauge_record() has it for the class)"""
+    n = len(q)
+    alone, off = (q[c].eq(True).to_numpy(bool) if c in q else np.zeros(n, bool) for c in ("alone", "off"))
+    if not alone.any() and not off.any():
         return lambda j, i: j
-    its, at = np.array([creek(n) for n in q["name"]], object), r.creek.to_numpy(object) if "creek" in r else np.full(len(r), None, object)
+    way = np.array([(1 if g == "gauge" and e <= np.log(5 * FLOOR) else side(m)) if x else 0
+                    for m, x, g, e in zip(q["name"], alone, q.kind, q.est)], int)
+    only = (way == ON_IT) & q.dam.eq("|").to_numpy(bool)            # (at a dam the map has, the reaches say which side they lie on)
+    way = np.where(way == ON_IT, 0, way)
+    its = np.array([creek(m) if o else w if a and isinstance(w, str) else None for m, o, a, w in
+                    zip(q["name"], off, alone, q["on"] if "on" in q else [None] * n)], object)
+    named = off | np.array([isinstance(x, str) for x in its], bool)
+    at = r.creek.to_numpy(object) if "creek" in r else np.full(len(r), None, object)
     ka, a = _at(q), r.ln_ka.to_numpy(float)
-    return lambda j, i: j[(~off[j] | (its[j] == at[i]) | (not isinstance(at[i], str))) & (way[j] * (a[i] - ka[j]) >= -1e-6)]
+    here, sid = (t.sid.astype(str).str.split("+").str[0].to_numpy(object) if "sid" in t else np.full(len(t), "", object) for t in (q, r))
+
+    def holds(j, i):
+        ok = (way[j] * (a[i] - ka[j]) >= -1e-6) & (~only[j] | (here[j] == sid[i]))
+        return j[ok & (~named[j] | (its[j] == at[i]))] if isinstance(at[i], str) else j[ok]
+    return holds
 
 
 def _at(q):
@@ -1115,8 +1170,10 @@ def _at(q):
 
 def stretch(q, r, which):
     """(i, j) per row i of r that has any: the rows j of q (of `which`, bool) that were measured on it, or on its river line
-    with no dam between."""
-    by = {}
+    with no dam between; on the reach of a gauge that runs, the gauge alone (_runs())."""
+    by, runs = {}, _runs(q)
+    its = q.sid.to_numpy(object) if "sid" in q else np.full(len(q), None, object)
+    which = np.asarray(which, bool) & (runs | ~pd.Series(its).isin(set(its[runs])).to_numpy(bool))
     for j in np.flatnonzero(which):
         if "sid" in q:          # (on the reach itself, also where its line isn't NHDPlus's)
             by.setdefault(("sid", q.sid.iat[j]), []).append(j)
@@ -1127,28 +1184,29 @@ def stretch(q, r, which):
     for i, (s_, path, dam, ok) in enumerate(zip(sid, r.path, r.dam, r.ok)):
         j = sorted({*by.get(("sid", s_), ()), *by.get((path, dam), ())}) if ok else ()
         j = ours_too(np.array(j, int), i) if j else []
+        j = j[runs[j] & (its[j] == s_)] if len(j) and (runs[j] & (its[j] == s_)).any() else j
         if len(j):
             yield i, j
 
 
 def shares(gap, w=1.0, days=1.0):
     """What each place of a stretch weighs in a reach's figure, by the difference in drainage (gap, ln) and the place's own
-    weight w (0 to 1); beside others also by its days (_days()): the nearest most, and none of them in steps along the creek. Between two places the figure goes over
+    weight w (0 to 1); beside others also by its days: the nearest most, and none of them in steps along the creek. Between two places the figure goes over
     from the one to the other (one took over from the other half way, and at HERE it was gone from one reach to the next:
     North Fork Shenandoah, 9 cfs and 22 on the two sides of one point)."""
     fade = w * np.clip(1 - (gap / HERE) ** 2, 0, None)
-    near = days * fade / (gap + 0.01) ** 2          # (0.01: on the place's own reach it is all but alone)
+    near = days * fade / (gap + 0.003) ** 2         # (0.003: on the place's own reach it is alone)
     return fade * near / max(near.sum(), 1e-12)
 
 
-def _days(p, days):
-    """How much a place's record weighs beside the others of its stretch (shares()), by its days: 1 to 10 for visits, 99 for a
-    gauge that runs today and 30 for one of old. The gauge's summers are what a usual low is, the others' days only stand for it: by
-    nearness alone USGS's published statistic (2.7 cfs), at the same bridge, took a third of the card from Linville Creek's
-    gauge and its 41 summers (9.2; 7.4 on the card, 2026-12-31)."""
-    gauge = p.kind.eq("gauge").to_numpy(bool)
-    runs = (p.y1 >= FIRST_YEAR + 5).to_numpy(bool) if "y1" in p else np.ones(len(p), bool)
-    return np.where(gauge, np.where(runs, 99.0, 30.0), np.clip(np.asarray(days, float), 1, 10))
+def _runs(q):
+    """Per row of q whether it is a gauge that runs today. Its summers are what a usual low is, the others' days only stand for
+    it. So it has the last word on its own reach (stretch()), and a place on that reach has none beside it: by nearness alone
+    USGS's published statistic (2.7 cfs), at the same bridge, took a third of the card from Linville Creek's gauge and its 41
+    summers (9.2; 7.4 on the card, 2026-12-31)."""
+    if "sid" not in q or "y1" not in q:
+        return np.zeros(len(q), bool)
+    return (q.kind.eq("gauge") & (q.y1 >= FIRST_YEAR + 5) & q.est.notna() & q.ok).to_numpy(bool)
 
 
 def _weights(p):
@@ -1159,9 +1217,9 @@ def _weights(p):
 
 def measured_share(p, r):
     """Per row of r how much of its figure measured() takes from its stretch's places (0 to 1)."""
-    out, at, w, a, days = np.zeros(len(r)), _at(p), _weights(p), r.ln_ka.to_numpy(float), _days(p, p.n)
+    out, at, w, a = np.zeros(len(r)), _at(p), _weights(p), r.ln_ka.to_numpy(float)
     for i, j in stretch(p, r, (p.n >= MIN_VISITS).to_numpy()):
-        out[i] = shares(np.abs(at[j] - a[i]), w[j], days[j]).sum()
+        out[i] = shares(np.abs(at[j] - a[i]), w[j]).sum()
     return out
 
 
@@ -1172,9 +1230,9 @@ def measured(p, r, c):
     where they are MOSTLY its figure (-1: none)."""
     c, src = np.array(c, float), np.full(len(r), -1)
     ln_ka, at, est, w = p.ln_ka.to_numpy(float), _at(p), p.est.to_numpy(float), _weights(p)
-    a, ours, days = r.ln_ka.to_numpy(float), r.ours.to_numpy(float), _days(p, p.n)
+    a, ours = r.ln_ka.to_numpy(float), r.ours.to_numpy(float)
     for i, j in stretch(p, r, (p.n >= MIN_VISITS).to_numpy()):
-        share = shares(np.abs(at[j] - a[i]), w[j], days[j])
+        share = shares(np.abs(at[j] - a[i]), w[j])
         c[i] += share @ (est[j] + a[i] - ln_ka[j] - ours[i] - c[i])
         if share.sum() >= MOSTLY:
             src[i] = j[np.argmax(share)]
@@ -1205,7 +1263,7 @@ def held(c, r, q):
     and whether a hold that moved it is MOSTLY at work."""
     c, on = np.array(c, float), np.zeros(len(r), bool)
     ln_ka, least, most = (q[k].to_numpy(float) if len(q) else np.zeros(0) for k in ("ln_ka", "least", "most"))
-    to, at, days = (r.ln_ka - r.ours).to_numpy(float), _at(q) if len(q) else None, _days(q, q.days) if len(q) and "days" in q else np.ones(len(q))
+    to, at, days = (r.ln_ka - r.ours).to_numpy(float), _at(q) if len(q) else None, q.days.clip(1, 10).to_numpy(float) if "days" in q else np.ones(len(q))
     for i, j in stretch(q, r, q.ok.to_numpy(bool) & np.isfinite(most)) if len(q) else ():
         share = shares(np.abs(at[j] - r.ln_ka.iat[i]), days=days[j])
         by = share * (np.clip(c[i], least[j] + to[i] - ln_ka[j], most[j] + to[i] - ln_ka[j]) - c[i])
@@ -1420,6 +1478,9 @@ def _cfs(v):
     return "0" if v <= 0 else f"{v:.0f}" if v >= 10 else f"{v:.1f}" if v >= 0.95 else f"{v:.2f}".rstrip("0") if v >= 0.005 else "under 0.01"
 
 
+STORMY = 1 / 1.5            # the middle day of the driest month against its mean, from which a card tells of both (1 gauge in 10)
+
+
 def words(p, miles=0.0, down=True):
     """What was measured at the place p, for a card. miles: from the stretch, 0 on it; down: the place lies downstream."""
     where = f"{max(miles, 0.1):.1f} mi {'down' if down else 'up'} this creek" if miles else ""
@@ -1429,8 +1490,11 @@ def words(p, miles=0.0, down=True):
     if p.kind == "gauge":
         if isinstance(getattr(p, "kept", None), tuple):
             years += f", since {p.kept[1]} kept by {p.kept[0]}"
+        # (the figure is the driest month's mean. Where its storms make that far more than the creek mostly runs, the card says so)
+        half = getattr(p, "half", np.nan)
+        most = f", the average of its driest month; half that month's days run under {_cfs(half * np.exp(p.est))}" if half <= STORMY else ""
         return (f"the USGS gauge {where or 'here'} ({years}) puts the low flow of a typical July\u2013October at "
-                f"{_cfs(np.exp(p.est))} cfs")
+                f"{_cfs(np.exp(p.est))} cfs{most}")
     span = f"{_cfs(p.lo)} cfs" if _cfs(p.lo) == _cfs(p.hi) else f"{_cfs(p.lo)} to {_cfs(p.hi)} cfs"
     if p.kind == "stat":
         return (f"USGS's published low-flow statistics for its station {where or 'here'} come to about {_cfs(np.exp(p.est))} cfs in a "

@@ -31,3 +31,9 @@ assert table((52, g), (0.2, h))[0].kind.tolist() == ["measured"], "a creek that 
 assert table((52, g), (9, dict(g, low_note=g["low_note"].replace("2.1 mi down", "1.4 mi up"))))[0].kind.tolist() == ["unexplained"], "one place gives one figure"
 assert table((0.6, {}), (1190, dict(name="James River")), line=[420.0, 10800.0])[0].kind.tolist() == ["in a river"]
 print("a dam, a canal, two measured places and a creek's mouth are told apart: OK")
+
+at = dict(low_from="gauge", low_note="the USGS gauge here (1960\u20132025) puts the low flow of a typical July\u2013October at 6.6 cfs")
+assert table((15.9, {}), (6.6, at))[0].kind.tolist() == ["at a gauge"], "a gauge below a diversion nobody mapped"
+off = dict(at, low_note=at["low_note"].replace("here", "0.4 mi up this creek"))
+assert table((6.6, at), (15.9, off))[0].kind.tolist() == ["unexplained"] and table((15.9, {}), (6.6, off))[0].kind.tolist() == ["unexplained"]
+print("a step at a gauge that holds one way only is told, one further along is not excused: OK")

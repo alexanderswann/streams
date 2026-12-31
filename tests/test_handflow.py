@@ -498,3 +498,99 @@ assert f.low_from[2] == f.low_from[37] == "gauge"
 f = low(r, place(r, 2, 10, n=3, kind="hand"))
 assert f.low_from[2] == "hand" and f.low_from[39] not in ("hand", "gauge") and f.low[39] > 40, "three visits speak for a creek half as big again"
 print("a creek that sinks between two gauges stays low at the lower one, and goes over without a jump: OK")
+
+# ---- a gauge says what its own stretch carries, whatever sets it (2026-12-31: the Smith River's below Philpott Dam, 231 cfs, was read by
+# nobody, and its card said 123; Lick Run's big spring 5.7 and 1.3; a creek its gauge found dry in seven summers 22)
+for n in ("JACKSON RIVER BL GATHRIGHT DAM NR HOT SPGS, VA", "SLATE C BL DIV DAM NR STRAWBERRY CA", "PIT R BL PIT NO 1 PH NR FALL RIVER MILLS CA", "KAWEAH R BL CONDUIT NO. 2 NR HAMMOND CA",
+          "RICHLAND CREEK AT SUWANEE DAM ROAD, NEAR BUFORD,GA", "SMITH RIVER AT BASSETT, VA", "Rays Br Juniata R bl Rays Dam nr Huntingdon, PA", "LICK RUN ABOVE PATTON AVENUE AT ROANOKE, VA"):
+    assert H.itself(n), n
+for n in ("SLATE C TUNNEL NR STRAWBERRY VALLEY CA", "ROCK C FISH REL A DIV NR PLACERVILLE CA", "MILL C NR YUCAIPA CA.+ CANALS CA", "SNOW C AND DIV COMBINED CA", "TOADTOWN CANAL AB BUTTE CANAL NR STIRLING CI CA",
+          "NELSON C OVERFLOW WEIR BL PP DIV NR BIG BEND CA", "EASTWOOD PP AB SHAVER LK NR BIG CREEK CA", "BIG SPRING AT RT 731 AT MT SOLON, VA", "LA CHUTE (TAILRACE) AT TICONDEROGA NY", "", None, np.nan):
+    assert not H.itself(n), n
+assert [H.side(n) for n in ("JACKSON RIVER BL GATHRIGHT DAM NR HOT SPGS, VA", "SMITH CREEK ABOVE OLD DAM NEAR CLIFTON FORGE, VA", "SPREAD CREEK AT DIVERSION DAM, NEAR MORAN, WY",
+                            "SMITH RIVER BELOW TOWN CREEK, VA", "SMITH RIVER AT BASSETT, VA", None)] == [1, -1, H.ON_IT, 0, 0, 0]
+yr = lambda **k: pd.Series({int(a[1:]): float(b) for a, b in k.items()})
+own = lambda **k: tuple(round(float(x), 6) for x in H.own_low(yr(**k)))
+assert own(y1950=9, y1951=9, y1952=9, y1985=5, y1986=5, y1987=4, y1988=5, y1989=6) == (5, 1), "a gauge at a dam goes by its summers since the dams"
+assert own(y1960=9, y2011=3, y2012=2, y2013=3, y2014=4, y2015=3) == (3, 1) and own(y1950=9, y1951=8, y1952=9) == (9, 0)
+
+d7 = tempfile.mkdtemp()
+for n in os.listdir(d):
+    shutil.copy(f"{d}/{n}", d7)
+days7 = pd.date_range("2008-01-01", "2024-12-31")
+at7 = {i: s.geometry[i + 2].interpolate(0.5, normalized=True) for i in (34, 35, 36)}
+flows7 = {"01000041": 2.0 * np.exp(0.3 * np.random.default_rng(5).standard_normal(17))[days7.year - 2008], "01000042": np.where(days7.month.isin([7, 8, 9, 10]), 0.0, 3.0),
+          "01000043": np.full(len(days7), 40.0)}
+old7 = pd.read_csv(f"{d}/gauges_daily.csv.gz", dtype={"site_no": str})
+pd.concat([old7, *(pd.DataFrame({"site_no": k, "date": days7.strftime("%Y-%m-%d"), "cfs": np.round(v, 3)}) for k, v in flows7.items())]).to_csv(f"{d7}/gauges_daily.csv.gz", index=False)
+own7 = H.own_low(H.yearly_lows(pd.DataFrame({"site_no": "x", "date": days7, "cfs": flows7["01000041"]})).loc["x"])[0]
+extra7 = gpd.GeoDataFrame({"site_no": list(flows7), "station_nm": ["CREEK 34 BELOW HIGH DAM", "CREEK 35 NEAR TOWN", "CREEK 36 TUNNEL NEAR TOWN"], "drain_area_va": [f"{6 / 2.58999:.3f}"] * 3,
+                           "begin_date": "2008-01-01", "end_date": "2024-12-31"}, geometry=[at7[34], at7[35], at7[36]], crs=CRS)
+pd.concat([gpd.read_file(f"{d}/gauge_sites.gpkg"), extra7]).to_file(f"{d7}/gauge_sites.gpkg")
+z7, said7 = cards(s, d7)
+z7, z_ = z7.set_index("sid"), cards(s, d)[0].set_index("sid")
+c34, c35, c36 = (z7.loc[f"a:c{i}"] for i in (34, 35, 36))
+assert c34.low_from == "gauge" and abs(c34.low_cfs / own7 - 1) < 0.03 and "the USGS gauge here (2008–2024)" in c34.low_note, (c34.low_cfs, own7, c34.low_note)
+assert c35.low_from == "gauge" and c35.low_cfs == H.LEAST and c35.water_class == "year-round" and "under 0.01" in c35.low_note or "at 0.01" in c35.low_note, (c35.low_cfs, c35.low_note)
+assert c36.low_note is None and "1 (it measures a canal" in said7, (c36.low_note, said7)
+rest = ~z7.index.isin(["a:c34", "a:c35"])
+assert np.allclose(z7.low_cfs[rest], z_.low_cfs[rest], rtol=0, atol=.011), "a dam's gauge moves creeks it never measured"
+print("a gauge below a dam, at a spring or on a dry creek speaks for its own stretch, and for no other: OK")
+
+s_, r = creek_of(*[(400 + 2 * i, 100, 1, "model") for i in range(40)])
+one = lambda name, cfs=20, **k: low(r, place(r, 20, cfs, name=name, alone=True, y1=2024, **k)).low.to_numpy()
+z = one("PACIFIC CREEK BL HIGH DAM NR TOWN")
+assert np.allclose(z[:20], 100) and np.allclose(z[20:26], 20, rtol=0.1), z.round(1)
+z = one("PACIFIC CREEK AB POWERHOUSE NR TOWN")
+assert np.allclose(z[21:], 100) and np.allclose(z[15:21], 20, rtol=0.1), z.round(1)
+z = one("PACIFIC CREEK AT DIVERSION DAM")
+assert np.isclose(z[20], 20, rtol=0.1) and np.allclose(np.delete(z, 20), 100), z.round(1)
+z = one("PACIFIC CREEK NEAR TOWN", 0.01)
+assert np.allclose(z[:20], 100) and z[20] <= 0.05, "the canyon above a dry gauge reads dry"
+z = one("PACIFIC CREEK NEAR TOWN")
+assert np.allclose(z[15:26], 20, rtol=0.1), z.round(1)
+print("a gauge named for a dam holds on its own side of it, a dry one from there down: OK")
+
+both = [place(r, 20, 9.2, name="LINVILLE CREEK AT BROADWAY, VA", y1=2026), place(r, 20, 2.7, n=4, kind="stat", name="LINVILLE CREEK AT ROUTE 786", y1=np.nan, least=np.nan, most=np.nan)]
+f = low(r, *both)
+assert np.isclose(f.low[20], 9.2, rtol=0.03) and f.low_from[20] == "gauge", f"the gauge's own reach reads {f.low[20]:.1f} beside a published 2.7"
+both[0].update(y1=1950)
+assert low(r, *both).low[20] < 8, "a gauge that ended long ago has the last word over what was measured beside it"
+far = [place(r, 20, 233, name="GROS VENTRE RIVER AT KELLY, WY", y1=2026), place(r, 22, 16, n=10, kind="short", name="GROS VENTRE RIVER AT ZENITH, WY", y1=2026)]
+f = low(r, *far)
+assert np.isclose(f.low[20], 233, rtol=0.1) and f.low[22] < 28, f.low[18:25].round(1).tolist()
+print("a running gauge has the last word on its own reach: OK")
+
+# ---- below a dam a place that was measured before the dams and since goes by the days since (Flat Creek near Jackson, 1933-1993)
+s8, d8 = s.copy(), tempfile.mkdtemp()
+for n in os.listdir(d):
+    shutil.copy(f"{d}/{n}", d8)
+s8.loc[s8.sid.eq("a:c8"), "below_dam"] = "at High Lake"
+q8 = pd.read_csv(f"{d8}/{H.HAND}", dtype={"site_no": str})
+mine = q8[q8.site_no.eq("02000008")]
+q8 = pd.concat([q8, mine.assign(date=[f"1960-09-{t:02d}" for t in range(1, len(mine) + 1)], cfs=mine.cfs * 6)])
+q8.to_csv(f"{d8}/{H.HAND}", index=False)
+c8 = cards(s8, d8)[0].set_index("sid").loc["a:c8"]
+low8 = float(z_.low_cfs["a:c8"])                         # (what its days since then alone say)
+assert c8.low_from == "hand" and "4 summer visits" in c8.low_note and "1960" not in c8.low_note, c8.low_note
+assert abs(np.log(c8.low_cfs / low8)) < np.log(1.4), (c8.low_cfs, low8)
+print("below a dam the days since the dams count: OK")
+
+# ---- the driest month's mean has its storms in it: the card tells of both where they lie far apart (Cranberry River: 33 cfs, half the days under 16)
+day = pd.date_range("2011-01-01", "2020-12-31")
+flash = pd.DataFrame({"site_no": "1", "date": day, "cfs": np.where(day.day <= 3, 200.0, 10.0)})
+h = H.half_days(flash)["1"]
+assert np.isclose(h, 10 / H.yearly_lows(flash).loc["1"].median()), h
+g9 = types.SimpleNamespace(kind="gauge", y0=1944, y1=2026, est=np.log(33.0), ran=0.0, half=0.48)
+assert H.words(g9) == ("the USGS gauge here (1944–2026) puts the low flow of a typical July–October at 33 cfs, the average of its driest month; half that "
+                       "month's days run under 16"), H.words(g9)
+g9.half = 0.9
+assert H.words(g9).endswith("at 33 cfs") and measuredwords.flow(types.SimpleNamespace(low_note=H.words(g9), low_cfs=33.0)) == measuredwords.HERE
+print("the driest month's mean and its middle day: OK")
+
+# ---- a gauge that speaks for its own stretch stays on its own creek (the North Fork Tule's, 0.3 cfs, on the river line of the Middle Fork, 11)
+s_, r = creek_of(*[(400 + 2 * i, 100, 1, "model") for i in range(40)])
+r.loc[r.index[:18], "creek"] = "MIDDLE FORK TULE RIVER"
+z = low(r, place(r, 20, 5, name="NF TULE R A SPRINGVILLE CA", alone=True, y1=1960, on="PACIFIC CREEK")).low.to_numpy()
+assert np.allclose(z[:18], 100) and np.allclose(z[18:24], 5, rtol=0.15), z.round(1)
+print("a gauge at a dam or a spring stays on its own creek: OK")
