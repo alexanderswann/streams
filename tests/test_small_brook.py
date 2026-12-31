@@ -5,7 +5,7 @@ js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "script
 line = lambda a: next(x for x in js.split("\n") if x.startswith(a)) + "\n"
 assert "waterWarn, tiny, careLine" in js and js.count("tiny(R, p)") == 1
 if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
-    code = """const X = {D: {n0: 10}, P: {wade: [10.5, 30, 0.37]}, own: new Map()}, L = {own: new Map()}; let list = 0, bigw = 0; const listed = () => list, halfOf = () => 7, bigAt = () => bigw, riverOf = () => null, mayBeHigh = () => false;
+    code = """const X = {D: {n0: 10}, P: {wade: [10.5, 30, 0.37]}, own: new Map(), ov: new Map()}, L = {own: new Map()}; let list = 0, bigw = 0; const listed = () => list, halfOf = () => 7, bigAt = () => bigw, riverOf = () => null, mayBeHigh = () => false;
 """ + "".join(line(a) for a in ("  const quietAt",) if any(x.startswith(a) for x in js.split("\n"))) + """
     const quietAt_ = () => list; """ + "const part = () => \"early April\", withDam = () => null, nearHigh = () => false, oldHigh = () => 0;" + line("  const wade = R =>") + line("  const asEver = R =>") + js[js.index("  const wadeRisk = R =>"):js.index("  // a brook too small")] + js[js.index("  const SMALL = "):js.index("  // ... and water that isn't high for the date")].replace("quietAt(", "quietAt_(") + \
         js[js.index("  const wadeMore = R =>"):js.index("  // below a dam, where today's flow")] + "const bigWords = () => \"Big\", rank = () => 90, away = () => \"\", water = () => \"creek\";\n" + js[js.index("  function waterWarn("):js.index("  // the quietest line: a stretch")] + """

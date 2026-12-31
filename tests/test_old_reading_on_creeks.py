@@ -13,7 +13,7 @@ if shutil.which("osascript"):
         own: new Map([[1, "own"], [2, "dam"]]), rv: new Map(), rv2: new Map()};
       let asof = null, L = null, near_ = 0, live = true;
       const unpack = () => 0, place = () => 0, halfOf = () => 0, plus = d => d, stand = (q, v) => ({z: 0, r: v}), krige = r => r.length ? r : null, K = () => ({lin: (c, v) => v <= c[0][0] ? 1 : 0.5, at: () => 0}),
-        water = () => "creek", riverOf = () => null, wadeMore = () => 0, bigAt = () => X.bg || 0, silent = () => "", nearHigh = () => false, oldHigh = () => 0, tiny = () => false, ever = () => "",
+        water = () => "creek", riverOf = () => null, wadeMore = () => 0, overLine = () => false, bigAt = () => X.bg || 0, silent = () => "", nearHigh = () => false, oldHigh = () => 0, tiny = () => false, ever = () => "",
         bigWords = () => "BIG.", rank = () => 50, mayBeHigh = () => false, wade = R => R.hw < 0.92, wadeRisk = R => R.risk;
       // (a stretch as rate() gives it: by its own gauge, a reading of 0.9 is high and dangerous, 0.5 high; else by the gauges near, as near_ says)
       const rate = () => { const m = ownNow("own", {live}), s = m ? (m.r > 0.8 ? 2 : m.r > 0.4 ? 1 : 0) : near_; return {i: 1, k: 0, held: false, src: m ? "here" : "near", mine: m, hw: s ? 0.5 : 1, risk: s, day: "", ratio: 1}; };
