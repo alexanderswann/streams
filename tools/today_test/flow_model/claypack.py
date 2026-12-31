@@ -2,7 +2,8 @@
 stays in the file for the words on big water, which it can only make more careful). alone, untested: the sizes under which too few, and no, hidden gauges stood (rules written down before: VERMONT-CFS-TEST-PLAN.md)"""
 import os,sys,json,gzip,base64,io,numpy as np,pandas as pd; m,out,cl,ct,bg=sys.argv[1:6]; ALONE,UNTESTED={"central_vt":(15,3.8)}.get(m,(None,None)); p=f"{out}/{m}_flow.csv.gz.b64"; d=pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(p).read()))),dtype={"g":str}); T=json.load(open(ct)) if os.path.exists(ct) else {"fails":False}; c=pd.read_csv(cl).drop_duplicates("sid").set_index("sid").on.reindex(d.sid).fillna(0).values==1
 for k in ("q","m"): d[k]=d[k].astype("Int64")
-f=f"{out}/{m}_flow.json"; j=json.load(open(f)); j["big"]=json.load(open(bg)); j["about"]=j["about"].replace("RESULTS-11.md","README.md")
+f=f"{out}/{m}_flow.json"; j=json.load(open(f)); (os.path.exists(bg) and j.update(big=json.load(open(bg)))); rv=os.path.dirname(bg)+f"/river_{m}.json"; (os.path.exists(rv) and j.update(river=json.load(open(rv))));      # (river: where two gauges of one river part: pairs.py)
+j["about"]=j["about"].replace("RESULTS-11.md","README.md")
 if T["fails"]: k=c&(d.x==0).values; d.loc[k,"x"]=1; d.loc[k,"w"]="c"; j["clay"]={k_:T[k_] for k_ in ("from","places","times_off")}; print("clay: no figure on",int(k.sum()),"of",len(d))
 if ALONE: j["alone"],j["untested"]=ALONE,UNTESTED
 if not j.get("test"): j["note"]="no figure in cfs: a fair test of its small creeks is missing (the maps' own late-summer flow is 2.57 times off at its 43 measured places)"

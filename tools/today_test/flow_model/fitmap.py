@@ -42,4 +42,10 @@ for a in g:
     if not b: q=np.flatnonzero(abs(np.log(B/A[o]))<np.log(1.3)); q=q[np.argsort(shapely.distance(shapely.line_interpolate_point(ga[o],.5,normalized=True),gb[q]))[:1]] if len(q) else q; b=[int(v) for v in q if shapely.distance(shapely.line_interpolate_point(ga[o],.5,normalized=True),gb[v])<150]
     if b: F.loc[a,"sid"]=r.sid[min(b,key=lambda v:abs(np.log(B[v]/A[o])))]
     else: lost.append(F.station_nm[a])
-print("gauges with a stretch",len(g)-len(lost),"of",len(g),"lost:",lost); N.to_csv(f"{out}/ftx_{m}.csv",index=False); F.to_csv(f"{out}/F.csv",index=False); (100*mi[ok].sum()/mi.sum()<95 or lost) and sys.exit("NOT FITTED")
+print("gauges with a stretch",len(g)-len(lost),"of",len(g),"lost:",lost); fl=f"../sm10/fl_{m}.csv"
+if os.path.exists(fl):      # what the measured springs above a stretch give at their least (floor1.py): to the same stretch of the new map; a stretch without an old one gets what the biggest that runs into it has
+    S=pd.read_csv(fl).drop_duplicates("sid").set_index("sid"); Z=S.reindex(x.sid.values[np.maximum(mt,0)]).reset_index(drop=True); Z.loc[~ok]=np.nan; Z=Z.fillna(0); v=Z.f3.values.copy()
+    for a in np.argsort(B):
+        if D[a]>=0 and not ok[D[a]] and v[a]>v[D[a]]: Z.loc[D[a]]=Z.loc[a]; v[D[a]]=v[a]
+    Z.insert(0,"sid",r.sid.values); Z.to_csv(f"{out}/fl_{m}.csv",index=False); print("springs' floor on",int((S.f3>0).sum()),"stretches of the old map,",int((v>0).sum()),"of the new one")
+N.to_csv(f"{out}/ftx_{m}.csv",index=False); F.to_csv(f"{out}/F.csv",index=False); (100*mi[ok].sum()/mi.sum()<95 or lost) and sys.exit("NOT FITTED")
