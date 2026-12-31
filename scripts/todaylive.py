@@ -313,6 +313,76 @@ def river_gauges(path, about, sid, held, own, G, arm={}):
     return [[g, ",".join(b36(i - j) for (i, _), j in zip(q, [0] + [i for i, _ in q])), "".join(b36(m) for _, m in q), int(g in warn)] for g, q in sorted(by.items())]
 
 
+def second_gauges(feats, lines, daily, own, held, rv):
+    """below dams, where a stretch's gauge sends nothing: the next gauge on the same river, up or down it, where the two stand high and
+    low together: [[that gauge, the stretches, the miles to it]], as river_gauges() has them. Two gauges are a pair where the
+    map's own lines lead from one to the other within FAR miles on a river of one name, and each way round is let by its own
+    test on their days since 2020: the day's marks for flow by the other gauge are at most a third as far off as by "as usual", and
+    of the days one stood at 2.5 times its usual the other stood at twice or more on 90 of 100 (from 1995 on where fewer than 10
+    are later). A third, for a half on the page: there, on 166 real days, the whole score was up to 0.57 as far off where this test
+    said 0.37 (Moose), and at most 0.40 where it said a third or less. A gauge that only warns takes no part. The Jackson River,
+    Back Creek and Jackson Lake Dam don't pass: "not known today" stays there (tools/today_test/gaps/pair2.py, pair3.py, second2.py)."""
+    FAR, k = 35, math.cos(math.radians(float(np.median([p["y"] for p in feats]))))
+    key, start = lambda c: (round(c[0], 5), round(c[1], 5)), {}
+    for i, c in enumerate(lines):
+        q = start.get(key(c[0]))
+        if q is None or feats[i]["a"] > feats[q]["a"]:
+            start[key(c[0])] = i
+    long = lambda c: 69.05 * sum(math.hypot((b[0] - a[0]) * k, b[1] - a[1]) for a, b in zip(c, c[1:]))
+    of, warn = {}, {g for g, _, _, w in rv if w}                           # stretch -> its gauge and the miles to it
+    for g, q, m, w in rv:
+        v = 0
+        for s, d in zip(q.split(","), m):
+            v += int(s, 36)
+            of[v] = (g, int(d, 36))
+    of.update({i: (g, 0) for i, g in own.items() if held[i]})
+    at, need = {}, {g for g, _ in of.values()}
+    for i, g in own.items():
+        if g not in at or feats[i]["a"] > feats[at[g]]["a"]:
+            at[g] = i
+    D = daily[daily.site_no.isin(list(at)) & (daily.date >= "1995-01-01")]
+    D = D.assign(day=pd.to_datetime(D.date)).pivot_table(index="day", columns="site_no", values="cfs").clip(lower=0.01)
+
+    def ratio(g):
+        s = np.log10(D[g])
+        u = s.groupby(s.index.dayofyear).median().rolling(31, center=True, min_periods=1).median()
+        return s - u.reindex(s.index.dayofyear).values
+    lin = lambda c, v: np.interp(v, np.log10([a for a, _ in c]), [b for _, b in c])
+    mark = lambda r: 100 * lin(PAR["high"], r) * lin(PAR["low"], r)
+
+    def stands_for(b, a):                     # may b speak for a?
+        x = pd.concat([ratio(a), ratio(b)], axis=1).dropna()
+        x.columns = ["a", "b"]
+        y, up = x[x.index >= "2020"], lambda t: t.b[t.a >= math.log10(2.5)] >= math.log10(2)
+        h = up(y) if len(up(y)) >= 10 else up(x)
+        return len(y) >= 300 and np.abs(mark(y.a) - mark(y.b)).mean() <= np.abs(mark(y.a) - mark(np.zeros(1))[0]).mean() / 3 and (len(h) < 10 or h.mean() >= 0.9)
+    best = {}
+    for a, i in at.items():
+        name, d, seen = feats[i].get("n"), 0.0, set()
+        j = start.get(key(lines[i][-1]), -1)
+        while name and j >= 0 and j not in seen and d < FAR:
+            seen.add(j)
+            b = own.get(j)
+            if b and b != a:
+                if feats[j].get("n") == name and a in D and b in D and not {a, b} & warn:
+                    for s, by in ((a, b), (b, a)):
+                        if s in need and d < best.get(s, (0, FAR))[1] and stands_for(by, s):
+                            best[s] = (by, d)
+                break
+            d += long(lines[j])
+            j = start.get(key(lines[j][-1]), -1)
+    out, b36, size = {}, lambda v: np.base_repr(int(v), 36).lower(), lambda i: feats[i]["a"] or 0
+    for i, (g, m) in sorted(of.items()):
+        if g in best:
+            by, d = best[g]
+            lo, hi = sorted((size(at[g]), size(at[by])))
+            m = d - m if lo < size(i) < hi else d + m                      # between the two, or beyond its own
+            if own.get(i) != by and m <= FAR:
+                out.setdefault(by, []).append((i, max(0, m)))
+    print("below dams, a second gauge on the river: " + (", ".join(f"{b} for {a} ({d:.0f} mi)" for a, (b, d) in sorted(best.items())) or "none") + f"; {sum(map(len, out.values())):,} reaches")
+    return [[g, ",".join(b36(i - j) for (i, _), j in zip(q, [0] + [i for i, _ in q])), "".join(b36(round(m)) for _, m in q)] for g, q in sorted(out.items())]
+
+
 def small_lines(feats, n0, cal, held):
     """the zoomed-out lines (tiles.py streams-lo, under zoom 10) of the creeks below dams: {k: the fields, v: [[their values, one text,
     the reaches' numbers]]}. Such a line has no number of its own, so the page can't give it today's look by it: it knows it by all the
@@ -494,7 +564,8 @@ def write(map_out, shared, temp_file, out=None):
     glist = {str(g[0]): g for g in (D.get("lbl") or {}).get("gauge_list") or []}
     feats = [f["properties"] for f in D["streams"]["features"] + ((D.get("streams_lake") or {}).get("features") or [])]
     n0 = len(D["streams"]["features"])
-    arm, other = river_arms(feats, [f["geometry"]["coordinates"] for f in D["streams"]["features"] + ((D.get("streams_lake") or {}).get("features") or [])])
+    lines = [f["geometry"]["coordinates"] for f in D["streams"]["features"] + ((D.get("streams_lake") or {}).get("features") or [])]
+    arm, other = river_arms(feats, lines)
     del D
     if not cal:
         return None
@@ -586,6 +657,7 @@ def write(map_out, shared, temp_file, out=None):
     data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
                 rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G, arm) if sid is not None else [])
     data["arm"] = [i for i, j in sorted(arm.items()) if fl[j] & 4]
+    data["rv2"] = second_gauges(feats, lines, daily, own, (fl & 4) > 0, data["rv"])
     data["lo"] = small_lines(feats, n0, cal, (fl & 4) > 0)
     more = springs(*spring_files(temp_file), feats, map_out, G, sid)
     if more:
