@@ -162,7 +162,7 @@ else:
     assert [a[0] for a in say["fr"]] == ["no", "no", "maybe"] and full(say["fr"][0]).startswith("Closed to fishing.") and say["fr"][2][1] == "Landowner permit required.", say["fr"]
     for w, high, a in say["season"]:
         assert not (high and a[0] == "yes") and (w.split()[0] in full(a).lower()), (w, high, a)
-        if high and a[0] != "no": assert "water is high today" in full(a), a
+        if high and a[0] != "no": assert "high water today" in full(a), a
     assert say["none"][0] == say["away"][0] == "unknown"
     for t, i, walk, a in say["far"]:
         s = full(a)

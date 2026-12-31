@@ -123,11 +123,11 @@ window.creekRows = (function () {
   const HOURS = [[/^fish early morning and evening/, "early morning and evening are best"], [/^fish late morning into the afternoon/, "late morning into the afternoon is best"],
     [/^best in low light/, "best early or late"], [/^good all day/, "good all day, often best in the evening"]];
   function season(o) {
-    if (o.away) return ["unknown", "Not shown", "where nobody may go in"];
+    if (o.away) return ["unknown", "Not shown:", "it is closed"];
     const m = /: (\w+)(?:\s*\(\d+\))?(?: · (.+))?$/.exec(o.line || "");
     if (!m) return ["unknown", "Not known", "for this creek"];
     const d = o.score >= 55 ? "yes" : o.score >= 35 ? "maybe" : "no", w = m[1] === "best" ? "Best time" : up(m[1]);
-    if (o.high && d !== "no") return ["unknown", `Usually ${m[1]},`, "but the water is high today"];
+    if (o.high && d !== "no") return ["unknown", `Usually ${m[1]},`, "but high water today"];
     const h = (HOURS.find(x => x[0].test(o.tod || "")) || [])[1] || "";
     return [d, w + ".", fit(w + ".", [m[2], h && [h, h.replace(" into the ", " to ")]])];
   }
@@ -155,8 +155,8 @@ window.creekRows = (function () {
       const all = fit(w, [go ? `${t}, ${go}` : t, ...check]);
       return ["no", w, all.startsWith(t) ? all : t + "; more"];
     }
-    const b = drive + (then ? "," : ".");
-    return [check.length ? "maybe" : "yes", b, fit(b, [then || "The road passes it", ...check])];
+    const b = drive + ",";
+    return [check.length ? "maybe" : "yes", b, fit(b, [then || "by the road", ...check])];
   }
 
   // ---- on the card ----
