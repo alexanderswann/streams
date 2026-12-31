@@ -47,16 +47,17 @@ if shutil.which("osascript"):
     # land no figure and why; with a gauge of its own the creek is as any other
     part = m[m.index("  const flo = v =>"):m.index("  // where today stands among the days of its date")]
     js = """const l10 = Math.log10; let X; const f = (sq, cfs, cfr, fl) => { X = {fl, cl: new Set([7])}; return cfsWords({sq, cfs, cfr}); };
-""" + part + """    JSON.stringify([f(20, 12, [8, 18], {}), f(20, 12, [8, 18], {alone: 15}), f(14, 12, [8, 18], {alone: 15}), f(20, 12, [2, 18], {}), f(3, .05, [.01, .08], {alone: 15}), onClay({i: 7}), onClay({i: 7, site: "1"}), onClay({i: 8})])"""
+""" + part + """    JSON.stringify([f(20, 12, [8, 18], {}), f(20, 12, [8, 18], {alone: 15}), f(14, 12, [8, 18], {alone: 15}), f(20, 12, [2, 18], {}), f(3, .05, [.01, .08], {alone: 15}), onClay({i: 7}), onClay({i: 7, site: "1"}), onClay({i: 8}),
+      vague({cfr: [1, 21]}), vague({cfr: [1, 19]}), vague({cfr: null}), vague({cfr: [1, 21], mine: {}})])"""
     got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
-    assert got == ["about <b>12 cfs</b> (likely 8 to 18)"] * 2 + ["<b>likely 8 to 18 cfs</b>", "<b>likely 2 to 18 cfs</b>", "<b>under 0.1 cfs</b>", True, False, False], got
+    assert got == ["about <b>12 cfs</b> (likely 8 to 18)"] * 2 + ["<b>likely 8 to 18 cfs</b>", "<b>likely 2 to 18 cfs</b>", "<b>under 0.1 cfs</b>", True, False, False, True, False, False, False], got
     # where it comes from: that the figure is an estimate, how often the range holds, and that no gauge stood on so small a creek, on a map
     # with a spring map (R.kind) and on one without
     part = m[m.index("  function flowFrom(R) {"):m.index("  function waterFrom(R) {")]
-    js = "const X = {fl: {untested: 3.8}};" + part + """const N = {n: 9, mi: 6, far: 20, on: k => k === "o" ? 9 : 0};
-    JSON.stringify([[2, 5, "ordinary"], [2, 5, undefined], [9, 5, undefined], [2, null, undefined]].map(([sq, cfs, kind]) => flowFrom({N, sq, cfs, kind})))"""
+    js = "const X = {fl: {untested: 3.8}}, vague = R => !!R.vague;" + part + """const N = {n: 9, mi: 6, far: 20, on: k => k === "o" ? 9 : 0};
+    JSON.stringify([[2, 5, "ordinary"], [2, 5, undefined], [9, 5, undefined], [2, null, undefined], [9, 5, undefined, 1]].map(([sq, cfs, kind, vague]) => flowFrom({N, sq, cfs, kind, vague})))"""
     got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
-    assert [("3 days in 4" in t, "untested" in t) for t in got] == [(False, True), (False, True), (True, False), (False, False)] and got[3] == '<span class="cdm">9 within 30 mi, nearest 6 mi</span>', got
+    assert [("3 days in 4" in t, "untested" in t) for t in got] == [(False, True), (False, True), (True, False), (False, False), (False, False)] and got[3] == got[4] == '<span class="cdm">9 within 30 mi, nearest 6 mi</span>', got
     # a map whose estimates missed its warm readings (Jackson): an estimated creek is never called good for trout, and from D.heat on
     # the card says that it can't tell; a creek with its own thermometer, and a map without D.heat, as before
     words, warn = m[m.index("  const blind = R =>"):m.index("  // the water's own warning, one line")], m[m.index("  function warnings(R, p) {"):m.index("  function why(R) {")]

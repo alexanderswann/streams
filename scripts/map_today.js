@@ -525,6 +525,8 @@
   const wideR = q => q[1] > 4 * q[0];
   // ... and on a brook under fl.alone sq mi always, where too few gauges stood to vouch for a number (Central Vermont: 15)
   const alone = R => wideR(R.cfr || R.ucfr) || R.sq < (X.fl.alone || 0);
+  // a range whose top is over VAGUE times its bottom helps nobody: no figure, and it is said why (the words on high water still reckon with it)
+  const VAGUE = 20, vague = R => !R.mine && !!R.cfr && R.cfr[1] > VAGUE * R.cfr[0];
   // on clay land, where the map's own hidden places on clay were said far too high: no figure, and why
   const onClay = R => X.cl.has(R.i) && !R.site;
   const CLAY = "Clay land: a creek like this can nearly run dry in late summer, and rise fast after rain.";
@@ -547,9 +549,10 @@
     // 3-5, 5-8 and over 8 times the usual: 17, 50 and 92 NTU)
     const m = Math.max(R.ntu || 0, q >= 8 ? 92 : q >= 5 ? 49 : q >= 3 ? 17 : 0);
     const mud = m < 10 ? "" : m < 25 ? " Likely a little cloudy." : m < 50 ? " Likely murky." : " Likely muddy.";
-    const [a, b] = R.sure.flow || [], n1 = v => v >= 9.5 ? Math.round(v) : v.toFixed(1), rg = R.cfr ? "" : R.sure.flow ? ` <span class="cdm">Likely ${b >= 2 ? `${n1(a)} to ${n1(b)} times` : `${Math.round(a * 20) * 5} to ${Math.round(b * 20) * 5}% of`} the usual (8 days in 10).</span>` : "";
-    return `<b>${lab}</b>${tr}: ${R.mine ? `${R.mine.cfs >= 10 ? Math.round(R.mine.cfs).toLocaleString("en-US") : R.mine.cfs.toFixed(1)} cfs, ` : R.cfs != null ? `${cfsWords(R)}, ` : ""}${n}${own}.` +
-      (Math.abs(dp) >= 5 ? ` Roughly ${Math.abs(dp)}% ${dp > 0 ? "deeper" : "shallower"} than usual.` : "") + mud + rg + (onClay(R) ? ` <span class="cdm">${CLAY} We can't say how much water it carries.</span>` : "");
+    const [a, b] = R.sure.flow || [], n1 = v => v >= 9.5 ? Math.round(v) : v.toFixed(1), rg = R.cfr && !vague(R) ? "" : R.sure.flow ? ` <span class="cdm">Likely ${b >= 2 ? `${n1(a)} to ${n1(b)} times` : `${Math.round(a * 20) * 5} to ${Math.round(b * 20) * 5}% of`} the usual (8 days in 10).</span>` : "";
+    return `<b>${lab}</b>${tr}: ${R.mine ? `${R.mine.cfs >= 10 ? Math.round(R.mine.cfs).toLocaleString("en-US") : R.mine.cfs.toFixed(1)} cfs, ` : R.cfs != null && !vague(R) ? `${cfsWords(R)}, ` : ""}${n}${own}.` +
+      (Math.abs(dp) >= 5 ? ` Roughly ${Math.abs(dp)}% ${dp > 0 ? "deeper" : "shallower"} than usual.` : "") + mud + rg + (onClay(R) ? ` <span class="cdm">${CLAY} We can't say how much water it carries.</span>` :
+        vague(R) ? ` <span class="cdm">We can't say how much water it carries: on creeks like this our estimates are too far off.</span>` : "");
   }
   // a map whose estimates missed the warm readings of its own test (D.heat: the lowest estimate, deg F, at which water of 68 was
   // read; tools/today_test/hand_temps.py) never calls an estimated creek cool enough
@@ -626,7 +629,7 @@
   function flowFrom(R) {
     const N = R.N, n = N.n, mi = v => Math.max(1, Math.round(v));
     // (the range, with each gauge's river hidden: about.inside, 0.76 to 0.79)
-    const rng = R.cfs == null ? "" : " The usual flow is an estimate too. " + (R.sq < (X.fl.untested || 0) ? "The range is untested on a creek this small: no gauge stands on one here." : "The real flow is in the range about 3 days in 4.");
+    const rng = R.cfs == null || vague(R) ? "" : " The usual flow is an estimate too. " + (R.sq < (X.fl.untested || 0) ? "The range is untested on a creek this small: no gauge stands on one here." : "The real flow is in the range about 3 days in 4.");
     if (!R.kind) return `<span class="cdm">${n} within 30 mi, nearest ${mi(N.mi)} mi${rng && "." + rng}</span>`;
     const o = N.on("o"), s = N.on("s") + N.on("p"), u = n - o - s, a = (k, one, many) => k ? `${k} on ${k > 1 ? many : one}` : "";
     const on = [a(o, "an ordinary creek", "ordinary creeks"), s ? `${s} with springs` : "", u > 0 ? `${u} not known` : ""].filter(Boolean);
