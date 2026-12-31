@@ -243,14 +243,16 @@ window.streamSearch = (function () {
     const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
     return best ? best[0] : null;
   }
-  function popup(e, moved, tries = 4, g = gen) {
-    if (g !== gen) return;                       // a newer pick (or the search cleared) since: not this one's card
-    const k = K[e[0]], p = featureProps(e, k);
-    if (!p) {
-      if (!moved) { o.map.easeTo(Object.assign({duration: 600}, camera(e))); settled(() => popup(e, true)); }
-      else if (tries > 0) setTimeout(() => popup(e, true, tries - 1, g), 500);   // (an idle map sends no more "idle")
-      return;
-    }
+  // (o.wait: map3d.html openWhen; its words where the result doesn't come)
+  function popup(e, moved) {
+    const k = K[e[0]], g = gen;
+    o.wait(new maplibregl.LngLat(e[3], e[4]), (here, ms) => {
+      if (g !== gen) return () => {};            // a newer pick (or the search cleared) since: not this one's card
+      const p = here || ms > 3000 ? featureProps(e, k) : null;
+      return p ? () => show(e, k, p) : null;
+    }, {what: e[1], none: "It isn't drawn on this map here.", late: moved ? null : () => { if (g === gen) { o.map.easeTo(Object.assign({duration: 600}, camera(e))); popup(e, true); } }});
+  }
+  function show(e, k, p) {
     if (ISO[e[0]] && isolated) isolate(Object.assign(isoSpec(e), {d: isoDrainage(e, p)}));
     const ll = new maplibregl.LngLat(e[3], e[4]);
     if (window.mapShell && typeof mapShell.show === "function") mapShell.show(ll, k[4], p, e[6]);
@@ -307,12 +309,11 @@ window.streamSearch = (function () {
     if (k[3]) o.layerOn(k[3]);
     // a stream or lake isolated at once (its drainage once its record is read: popup); anything else ends it
     if (ISO[e[0]] && (e[0] === "l" || Array.isArray(e[5]))) { isolated = false; isolate(isoSpec(e)); } else isolate(null);
-    const after = () => { if (k[3]) popup(e, move); else showMarker(e); };
     if (move) {
       const cam = camera(e);
       o.map.easeTo(Object.assign({duration: 900}, cam));
     }
-    settled(after);
+    if (k[3]) popup(e, move); else settled(() => showMarker(e));
     changed();
   }
 

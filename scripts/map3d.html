@@ -347,7 +347,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
   // left; a feature it finds opens its popup
   // as a tap would (openAt, set by wireInteraction), its layer turned on first if it was off
   const isolate = s => { iso = s; if (s) focus = fork = null; if (map.getLayer("iso-glow")) restyle(); };
-  const search = window.streamSearch ? streamSearch.init({map, D, open: (...a) => { if (openAt) openAt(...a); },
+  const search = window.streamSearch ? streamSearch.init({map, D, open: (...a) => { if (openAt) openAt(...a); }, wait: (...a) => { if (openWhen) openWhen(...a); },
     layerOn: k => { const cb = document.querySelector(`input[data-o="${k}"]`);
                     if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", {bubbles: true})); } },
     // a result isolated ({m: the stream's reaches, lake: its id, d: its drainage}) or, with null, no longer (map3d.html iso)
@@ -373,6 +373,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
   let mode = "d", focus = null;
   const LO_OP = 0.85;             // streams-lo's opacity (dimmed with the others by the focus and "Similar streams")
   let openAt = null;   // opens a feature's popup (wireInteraction)
+  let openWhen = null; // ... once what it is about is here (the same)
   let calH = null;     // the half-month the fish colours are for (the trout calendar's "When"; null: any time; "t": today)
   const hasToday = () => !!window.troutToday && troutToday.ready();
   // a sub-drainage of the drainage in focus, picked in the list (its fork: k on the reaches from zoom 9): its creeks at
@@ -1082,9 +1083,9 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       labels: on => { const c = document.getElementById("lbl");
                       if (c) { c.checked = on; c.dispatchEvent(new Event("change")); } }});
     // the page's layout, phone first (map_shell.js): the panels, buttons and popups above move into it
-    if (window.mapShell) mapShell.init({map, D, FLAT, isolate, open: (...a) => openAt && openAt(...a)});
+    if (window.mapShell) mapShell.init({map, D, FLAT, isolate, open: (...a) => openAt && openAt(...a), wait: (...a) => openWhen && openWhen(...a)});
     if (window.streamFacts) streamFacts.init({map, D, FLAT});     // the agencies' names, stream type and fish history (map_facts.js)
-    if (window.savedPlaces) savedPlaces.mount({map, lbl: D.lbl});      // saved places: the ★ on the map, press and hold (map_saved.js)
+    if (window.savedPlaces) savedPlaces.mount({map, lbl: D.lbl, wait: (...a) => openWhen && openWhen(...a)});      // saved places: the ★ on the map, press and hold (map_saved.js)
   });
 
   // ---- colour modes + focus ----
@@ -1664,6 +1665,32 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     const opening = (ll, s, text, ms) => setTimeout(() => {
       if (s === openSeq) tip.setLngLat(ll).setHTML(`<div class="opening">${text || "Opening this creek…"}</div>`).addTo(map);
     }, ms === undefined ? 500 : ms);
+    // The one way a card waits for what it is about: a creek tapped from far out, a search result, a fall of the list, a saved
+    // place. look(here, ms) is asked every 0.12 s once the map has come to rest there (here: all the creeks' tiles of this view are
+    // in; ms: since when it rests) and returns what opens the card, or null for "not yet". It used to wait for the map's "idle":
+    // every hillshade, name and photo tile of the view, 28 s where each took 1.5 s, and never while another was on its way.
+    // A newer tap, or a hand that moves the map, gives it up; after 4 s with everything in, or 25 s, o.late() or words
+    openWhen = (ll, look, o = {}) => {
+      const s = ++openSeq, t0 = Date.now();
+      let rest = 0;
+      const moved = m => { if (m.originalEvent) { over(); if (s === openSeq) { openSeq++; tip.remove(); } } }, over = () => map.off("movestart", moved);
+      map.on("movestart", moved);
+      const what = o.what ? esc(o.what) : "";       // (a saved place's name is the visitor's own words)
+      opening(ll, s, what ? `Opening ${what}…` : "Opening…", 0);
+      const step = () => {
+        if (s !== openSeq) return over();
+        const now = Date.now(), long = now - t0 > 25000;
+        if (map.isMoving() && !long) { rest = 0; return void setTimeout(step, 100); }
+        rest = rest || now;
+        const here = map.isSourceLoaded("vt"), go = look(here, now - rest);
+        if (go) { over(); return go(); }
+        if (!long && !(here && now - rest > 4000)) return void setTimeout(step, 120);
+        over();
+        if (o.late) { tip.remove(); return o.late(here); }
+        opening(ll, s, here && o.none || `${what ? what[0].toUpperCase() + what.slice(1) : "This"} didn't load (a slow connection?). Try again.`, 0);
+      };
+      setTimeout(step, 100);
+    };
     let openSeq = 0;     // the popup asked for last (openAt): a record that comes in after a newer tap is dropped
     map.on("click", e => {
       pending = null; tip.remove(); setHover(null);
@@ -1691,36 +1718,17 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
           .filter(q => !held || q.properties.d === held), e.point);
         const fl = f && f.layer.type === "line" ? nearestOn([f], e.point) : null;
         if (lo && (!fl || lo.d2 < fl.d2)) {
-          const s = openSeq, ll = map.unproject([lo.x, lo.y]), d = lo.q.properties.d, o = lo.q.properties.o;
+          const ll = map.unproject([lo.x, lo.y]), d = lo.q.properties.d, o = lo.q.properties.o;
           map.easeTo({center: ll, zoom: 11, duration: 700});
-          opening(ll, s, "", 0);
-          // as soon as the creeks of the spot are here. It used to wait for the map's "idle": every hillshade, name and photo
-          // tile of the view, 28 s where each took 1.5 s, and it never came while another was still on its way
-          const t0 = Date.now();
-          let rest = 0;
-          // (a hand that moves the map meanwhile has given the creek up)
-          const moved = m => { if (m.originalEvent) { over(); if (s === openSeq) { openSeq++; tip.remove(); } } };
-          const over = () => map.off("movestart", moved);
-          map.on("movestart", moved);
-          const look = () => {
-            if (s !== openSeq) return over();                // tapped again since
-            const ms = Date.now();
-            if (map.isMoving()) { rest = 0; return void setTimeout(look, 100); }
-            rest = rest || ms;
-            const pt = map.project(ll), r = 24, here = map.isSourceLoaded("vt");
+          openWhen(ll, (here, ms) => {
+            const pt = map.project(ll), r = 24;
             // the creek of its drainage nearest the spot, one of its order first (at a confluence, not the river it joins)
             const cs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], {layers: ["streams"]})
               .filter(q => q.properties.d === d);
             const g1 = nearestOn(cs.filter(q => q.properties.o === o), pt), g = g1 || nearestOn(cs, pt);
             // (before all the creeks' tiles are in: only one of its own order, and not at once, for the zoom before's lines stand in)
-            if (g && (here || g1 && ms - rest > 3000)) { over(); return openAt(ll, pt, "streams", g.q.properties, g.q.id); }
-            if (here && ms - rest > 4000 || ms - t0 > 30000) {
-              over();
-              return void opening(ll, s, here ? "Tap the creek once more." : "This creek didn't load (a slow connection?). Tap it again.", 0);
-            }
-            setTimeout(look, 120);
-          };
-          setTimeout(look, 100);
+            return g && (here || g1 && ms > 3000) ? () => openAt(ll, pt, "streams", g.q.properties, g.q.id) : null;
+          }, {what: "this creek", none: "Tap the creek once more."});
           return;
         }
       }
