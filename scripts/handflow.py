@@ -14,7 +14,8 @@ project read neither until 2026-12-29.
               audit/scripts/flow_steps.py counts what is left). The
               gauges whose record ended before 1950 count there too, by 02b's whole records, a gauge on its own creek
               whose drainage ours doesn't follow (own_creek()), and USGS's published low-flow statistics where nothing
-              else was measured (published()). Off the measured stretches of the maps whose hidden places gain by it
+              else was measured (published()). A gauge below a dam or a canal, at a big spring or on a creek that dries up
+              says nothing of other creeks, but its own stretch carries what it measured (places(): alone; side()). Off the measured stretches of the maps whose hidden places gain by it
               the figure is the middle of that and of what trees learned from every map's places say (learnedlow.py,
               learned()). The class and the score don't read it
   states()    the days other agencies' crews measured (data/state_flows.csv.gz, tools/stateflows.py), each on the creek its
@@ -218,7 +219,8 @@ def yearly_lows(daily):
 
 def half_days(daily):
     """Per gauge how far the middle day of a summer's driest month lies under that month's mean, the middle of its summers (since
-    FIRST_YEAR where it has five): a month's mean has its storms in it. Cranberry River: 33 cfs, and half the days under 16."""
+    FIRST_YEAR where it has five): a month's mean has its storms in it. Cranberry River:
+    33 cfs, and half the days of its driest months under 22."""
     d = daily[daily.date.dt.month.between(*MONTHS) & (daily.cfs >= 0)]
     m = d.groupby(["site_no", d.date.dt.year.rename("year"), d.date.dt.month.rename("month")]).cfs.agg(["mean", "median", "size"])
     m = m[(m["size"] >= 25) & (m.groupby(level=["site_no", "year"])["size"].transform("size") == 4)].reset_index()
@@ -1478,7 +1480,8 @@ def _cfs(v):
     return "0" if v <= 0 else f"{v:.0f}" if v >= 10 else f"{v:.1f}" if v >= 0.95 else f"{v:.2f}".rstrip("0") if v >= 0.005 else "under 0.01"
 
 
-STORMY = 1 / 1.5            # the middle day of the driest month against its mean, from which a card tells of both (1 gauge in 10)
+STORMY = 1 / OFF            # the middle day of the driest month against its mean, from which a card tells of both: further off than one
+                            # visit's reading is (13 gauges in 100 of 748 on 14 maps; at 1 / 1.5, 6, and neither the Cranberry's nor Shavers Fork's)
 
 
 def words(p, miles=0.0, down=True):
@@ -1492,7 +1495,7 @@ def words(p, miles=0.0, down=True):
             years += f", since {p.kept[1]} kept by {p.kept[0]}"
         # (the figure is the driest month's mean. Where its storms make that far more than the creek mostly runs, the card says so)
         half = getattr(p, "half", np.nan)
-        most = f", the average of its driest month; half that month's days run under {_cfs(half * np.exp(p.est))}" if half <= STORMY else ""
+        most = f", the average of its driest month; half that month's days run under about {_cfs(half * np.exp(p.est))}" if half <= STORMY else ""
         return (f"the USGS gauge {where or 'here'} ({years}) puts the low flow of a typical July\u2013October at "
                 f"{_cfs(np.exp(p.est))} cfs{most}")
     span = f"{_cfs(p.lo)} cfs" if _cfs(p.lo) == _cfs(p.hi) else f"{_cfs(p.lo)} to {_cfs(p.hi)} cfs"

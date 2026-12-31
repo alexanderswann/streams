@@ -576,14 +576,14 @@ assert c8.low_from == "hand" and "4 summer visits" in c8.low_note and "1960" not
 assert abs(np.log(c8.low_cfs / low8)) < np.log(1.4), (c8.low_cfs, low8)
 print("below a dam the days since the dams count: OK")
 
-# ---- the driest month's mean has its storms in it: the card tells of both where they lie far apart (Cranberry River: 33 cfs, half the days under 16)
+# ---- the driest month's mean has its storms in it: the card tells of both where they lie far apart (Cranberry River: 33 cfs, half the days under 22 or so)
 day = pd.date_range("2011-01-01", "2020-12-31")
 flash = pd.DataFrame({"site_no": "1", "date": day, "cfs": np.where(day.day <= 3, 200.0, 10.0)})
 h = H.half_days(flash)["1"]
 assert np.isclose(h, 10 / H.yearly_lows(flash).loc["1"].median()), h
-g9 = types.SimpleNamespace(kind="gauge", y0=1944, y1=2026, est=np.log(33.0), ran=0.0, half=0.48)
+g9 = types.SimpleNamespace(kind="gauge", y0=1944, y1=2026, est=np.log(33.0), ran=0.0, half=0.70)
 assert H.words(g9) == ("the USGS gauge here (1944–2026) puts the low flow of a typical July–October at 33 cfs, the average of its driest month; half that "
-                       "month's days run under 16"), H.words(g9)
+                       "month's days run under about 23"), H.words(g9)
 g9.half = 0.9
 assert H.words(g9).endswith("at 33 cfs") and measuredwords.flow(types.SimpleNamespace(low_note=H.words(g9), low_cfs=33.0)) == measuredwords.HERE
 print("the driest month's mean and its middle day: OK")
