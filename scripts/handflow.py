@@ -724,7 +724,8 @@ def its_line(path, ln_ka, down, up, lake):
     return a, b, t
 
 
-SAME = np.log(1.05)         # from a reach to the next with less drainage than this between them the model has no reason for a step
+SAME, STEP = np.log(1.05), np.log(1.5)  # from a reach to the next with less drainage than SAME between them the model has no reason for
+                            # a step over STEP (the smaller ones, a tenth here and there down a gauged river, are left)
 
 
 def evened(y, ln_ka, dam, up, down, path, gauges):
@@ -739,7 +740,7 @@ def evened(y, ln_ka, dam, up, down, path, gauges):
     j = np.flatnonzero(up >= 0)
     i = up[j]
     step = y[j] - y[i]
-    k = (np.abs(ln_ka[j] - ln_ka[i]) < SAME) & (dam[i] == dam[j]) & np.isfinite(step) & (np.abs(step) > np.log(1.1))
+    k = (np.abs(ln_ka[j] - ln_ka[i]) < SAME) & (dam[i] == dam[j]) & np.isfinite(step) & (np.abs(step) > STEP)
     for i, j, d in zip(i[k], j[k], step[k]):
         above, below = (ln_ka[i] - x for x in (g.get(path[i], np.zeros(0)), g.get(path[j], np.zeros(0))))
         above = min(above[above >= 0].min(initial=none), none) + 0.01
@@ -763,7 +764,7 @@ def features(s, paths, gauges):
     are the creek's own where another stretch of it says them (its_line()); ka is the river's where the reach lies in one
     (RIVER, by line_km2, the drainage of its model line). gauges: path, ka of the map's gauges."""
     mid = s.geometry.interpolate(0.5, normalized=True)
-    ka = s.area_full_km2.fillna(s.area_km2).to_numpy(float)
+    ka = printed = s.area_full_km2.fillna(s.area_km2).to_numpy(float)
     if "line_km2" in s:
         line = pd.to_numeric(s.line_km2).to_numpy(float)
         ka = np.where(s.flow_src.eq("model").to_numpy(bool) & (ka < RIVER * line), line, ka)
@@ -772,21 +773,22 @@ def features(s, paths, gauges):
                       "ln_ka": np.log(np.maximum(ka, .01)), "cfs": pd.to_numeric(s.dry_cfs).to_numpy(float), "dam": text("below_dam"),
                       "carb": pd.to_numeric(s.carb_ws).fillna(0.0).to_numpy(float) if "carb_ws" in s else 0.0,
                       "creek": [creek(n) for n in s["name"]] if "name" in s else None,
-                      "mean": pd.to_numeric(s.q_ann_cfs).to_numpy(float) if "q_ann_cfs" in s else np.nan}, index=s.index)
+                      "mean": pd.to_numeric(s.q_ann_cfs).to_numpy(float) * ka / np.maximum(printed, .01) if "q_ann_cfs" in s else np.nan}, index=s.index)
     r["path"] = s.comid.map(paths).where(~s.flow_src.eq("scaled")).to_numpy(float)
     r["dam"] += "|" + pd.Series(text("below_div"), index=r.index)          # (a diversion parts a creek as a dam does)
     r["down"], r["up"] = network(s.geometry.values, ka)
     a, b, t = its_line(r.path.to_numpy(float), r.ln_ka.to_numpy(float), r.down.to_numpy(int), r.up.to_numpy(int),
                        r.dam.str.startswith("in:").to_numpy(bool))
     of = a != np.arange(len(r))
-    with np.errstate(invalid="ignore", divide="ignore"):
+    with np.errstate(all="ignore"):
         y = np.log(np.where(r.cfs > 0, r.cfs / ka, np.nan))
     y = np.where(np.isfinite(y[a]) & np.isfinite(y[b]), (1 - t) * y[a] + t * y[b], np.where(np.isfinite(y[a]), y[a], y[b]))
     r["path"] = r.path.to_numpy(float)[a]
     r["dam"] = np.where(of, r.dam.str.removeprefix("in:").to_numpy(object)[a], r.dam)
     y = evened(y, r.ln_ka.to_numpy(float), r.dam.to_numpy(object), r.up.to_numpy(int), r.down.to_numpy(int),
                r.path.to_numpy(float), gauges)
-    r["cfs"] = np.where(np.isfinite(y) & (r.cfs > 0), np.exp(y) * ka, r.cfs)
+    with np.errstate(all="ignore"):
+        r["cfs"] = np.where(np.isfinite(y) & (r.cfs > 0), np.exp(y) * ka, r.cfs)
     r["ours"] = np.log(np.maximum(r.cfs, FLOOR))
     r["keep"] = np.max([tie(r.path.to_numpy(float), r.ln_ka.to_numpy(float), gauges),
                         np.clip((r.carb - LIMY[0]) / (LIMY[1] - LIMY[0]), 0, 1),
@@ -863,7 +865,7 @@ def on_reaches(p, r, geoms):
         else:                       # no drainage given: only where the reaches around are of one size
             ok, own = j if len(j) and ka[j].max() < 2 * max(ka[j].min(), .01) else j[:0], None
             c = creek(name)         # ... and never on a creek of another name (Trail Creek's side channel, 0.3 cfs, on Fish Creek, 190)
-            ok = ok[[c is None or not isinstance(names[i], str) or f"{c} ".startswith(f"{names[i]} ") for i in ok]]
+            ok = ok[[c is None or not isinstance(names[i], str) or _of(c.split(), names[i]) or _spelled(c.split(), names[i]) for i in ok]]
         same = ok[names[ok] == creek(name)]
         ok = same if len(same) else ok
         row.append(ok[0] if len(ok) else -1 if own is None else own)
