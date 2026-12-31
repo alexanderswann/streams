@@ -34,6 +34,6 @@ if shutil.which("osascript"):
 # no request goes round it: the wait is asked before every fetch, and these are the only two files that ask
 assert part.index("if (rest(url)) throw") < part.index("await fetch(") and g.count(" fetch(") == 1 and " fetch(" not in t
 assert 'gaugeLive.getJSON(url, null, wait || 20000, "default")' in t
-assert t.count("No live reading just now") == 1 and t.count("noLive()") == 3 and "No live reading just now: ${W} is busy" in g
+assert t.count("No live reading just now") == 1 and t.count("noLive()") == 4 and "No live reading just now: ${W} is busy" in g
 assert "Date.now() - tried < 5 * 60e3) return Promise.resolve(L);" in t       # "Update" tapped again and again
 print("ok: busy 10, 20, 40, 60 min; a service's own fault 2 to 30; one wait for the whole page, kept over a reload")

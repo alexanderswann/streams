@@ -799,7 +799,7 @@
     const S = L.S, n = L.rows.length, m = L.wrows.length;
     const got = [n ? `${n} stream gauges` : "", m ? `${m} water thermometers` : "", S.wx ? "the weather" : ""].filter(Boolean);
     return (got.length ? `The score × how each creek fishes ${asof ? "that day" : "today"}: its flow against its own usual for the date, its water temperature, sun and mud. From ${got.join(", ")}${asof ? "" : ", " + clock(S.t)}.` +
-        (n ? " Most creeks are estimates from nearby gauges; the card says which." : " <b>No stream gauge numbers came, so high or low water doesn't show.</b>") : "No live numbers came: every creek reads as usual for the date.") +
+        (n ? " Most creeks are estimates from nearby gauges; the card says which." : " <b>No stream gauge numbers came, so high or low water doesn't show.</b>") : `${asof ? "No live numbers came." : noLive()} Every creek reads as usual for the date.`) +
       (S.err.length && got.length ? ` <b>Missing: ${esc(S.err.join(", "))}.</b>` : "") + (S.kept ? " No newer numbers came." : "") +
       ` Gray = under 15${shut ? ", or closed to the public" : ""}. <a href="#" class="td-again">Update</a><div>USGS (provisional) · Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, CC BY 4.0</div>`;
   }
