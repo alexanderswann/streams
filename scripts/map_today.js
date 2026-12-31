@@ -932,7 +932,7 @@
   const highX = ["==", ["feature-state", "hi"], 1];
 
   window.troutToday = {scored, high, highX, HIGHCOL, note, usual: () => !!L && !!bare(), none, DAM, init: (m, cb) => { map = m; done = cb; }, set, again, expr, card, key, on: () => on, day: () => asof, half: () => halfOf(day0()), ready: () => !!cal() && !!window.troutCal,
-                       core: {unpack, digest, rate, stand, near, usualRate, bigAt, quietAt, riverOf, waterWarn, tooHigh, fishes, tiny, careLine, headBox, look, withL, get PK() { return PK; }, get L() { return L; }, get X() { return X; }, html}};
+                       core: {unpack, digest, rate, stand, near, usualRate, bigAt, quietAt, riverOf, waterWarn, tiny, careLine, headBox, look, withL, get PK() { return PK; }, get L() { return L; }, get X() { return X; }, html, tooHigh, fishes}};
 
   if (typeof document !== "undefined" && !document.getElementById("td-style")) {
     const st = document.createElement("style");
