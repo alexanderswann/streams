@@ -14,7 +14,7 @@ import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE]
-import describe, flowlearn as FL, stretches as S
+import describe, flowlearn as FL, rocks, stretches as S
 
 SHAPES, FITTED = 300, dict(miles=60.0, size=6 * np.log(10), warmth=3.1, rain=.36, noise=.08, mean=4.0, reach=60.0, river=.25, river_size=3.0)
 KEEP = ["w", "r", "g", "q", "m", "f"]
@@ -36,10 +36,10 @@ def own_gauges(P, s, area, out):
     return i[ok], j[ok].astype(int)
 
 
-def fill(P, s, X, four, box, out, area, cold=None):
+def fill(P, s, X, four, box, out, area, cold=None, shale=None, spring=None):
     """ln cfs of every stretch at the 24 half-months, how sure (the spread of its like places), and which were measured"""
     km = s.km2.values
-    y, q = FL.usual(P, X, four, s.lat, s.lon, km, box, out, FL.limestone(P.names, X, s.carb_ws.values if "carb_ws" in s else None), cold)
+    y, q = FL.usual(P, X, four, s.lat, s.lon, km, box, out, FL.limestone(P.names, X, s.carb_ws.values if "carb_ws" in s else None), cold, shale, spring)
     i, j = own_gauges(P, s, area, out)
     fixed = np.zeros(len(s), bool)
     # a place measured by hand brings its late-summer level, the more visits the more of it; a gauge its own year
@@ -189,6 +189,7 @@ def main():
     a.add_argument("--below", default="", help="a list of stretches below dams (map, lat, lon, sq_mi, what) to mark beside the map's own")
     a.add_argument("--cards", action="store_true", help="set on the low flow the map's cards show (until the map is built with this model's)")
     a.add_argument("--places", default=f"{HERE}/places.npz"), a.add_argument("--hide", default="")
+    a.add_argument("--springs", default="", help="springs with a flow on record (lat, lon, cfs); else the project's data/spring_flows.csv.gz")
     a.add_argument("--raw", default="", help="the map's data/raw/<map>/_shared (measured water temperatures, river lines); else beside --built")
     o, t0 = a.parse_args(), time.time()
     describe.PRISM = o.prism
@@ -212,7 +213,10 @@ def main():
     raw = o.raw or os.path.normpath(f"{os.path.realpath(o.built)}/../../data/raw/{o.area}/_shared")
     cold = S.map_cold(s, o.built, raw)
     print(f"a thermometer on the creek's own line: {(cold != 0).sum():,} stretches, {s.len_m[cold != 0].sum() / s.len_m.sum():.0%} of the miles" if "len_m" in s else f"a thermometer on the creek's own line: {(cold != 0).sum():,} stretches")
-    Q, spread, fixed, moved = fill(P, s, X.values, four, box, out, o.area, cold)
+    shale = rocks.shale(s.line.values, s.down.values, s.km2.values, f"{o.built}/bedrock.gpkg")
+    spring = rocks.fed_by(s.line.values, s.down.values, s.km2.values, o.springs or f"{os.path.normpath(HERE + '/../..')}/data/spring_flows.csv.gz")
+    print(f"on shale by over three tenths: {(shale > .3).mean():.0%} of the stretches; below a spring with a flow on record: {(spring > 0).mean():.0%}")
+    Q, spread, fixed, moved = fill(P, s, X.values, four, box, out, o.area, cold, shale, spring)
     no = (s.below_dam.notna() & (s.below_dam.astype(str) != "False")).values | s.below_div.notna().values if "below_dam" in s else np.zeros(len(s), bool)
     print(f"filled: {int(fixed.sum())} stretches with a gauge's own year, {int(moved.sum())} lifted by what flows in ({time.time() - t0:.0f} s)")
     test = (json.load(open(f"{HERE}/tests.json")) if os.path.exists(f"{HERE}/tests.json") else {}).get(o.area)

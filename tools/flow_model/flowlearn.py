@@ -33,6 +33,37 @@ def springs(cold, rock):
     return -(np.asarray(cold, float) * (.05 + .08 * np.clip(np.asarray(rock, float) / .2, 0, 1)))[:, None] * AUTUMN
 
 
+DRY = np.array([.3] * 6 + [.35, .35, .6, .7, .9] + [1] * 7 + [.8, .6, .6, .5, .3, .3])      # the shale term through the year (w24_season.py)
+
+
+def shale(share, km2, lon):
+    """ln of what shale takes from a small creek (share: of its basin, rocks.py): it stores hardly any water. A creek of 7.5 sq mi
+    or less that lies on shale alone carries half (0.48) of the late-summer flow the national descriptions suggest, one of 60 sq mi
+    what they say. Learned on seven eastern maps it held on the eighth, at gauges and at places measured by hand alike: shale
+    creeks 0.535 -> 0.483, Virginia's 0.704 -> 0.646, better in 100 of 100 redraws of the rivers. West of 100 degrees (112 places
+    with shale, most of them other rock than the East's) it showed nothing, so it isn't used there (Dec 31, 2026; steps/w19 to w24)"""
+    small = np.clip(np.log(60 * 2.59 / np.asarray(km2, float)) / np.log(8), 0, 1)
+    return -(.73 * np.asarray(share, float) * small * (np.asarray(lon, float) > -100))[:, None] * DRY
+
+
+def fed(y, cfs, km2):
+    """ln added by springs with a flow on record above a creek (cfs in all, rocks.fed_by()): a third of what they give, and at the
+    most a third of the creek's own low, the same water all year. y: ln cfs a km2 at the 24 half-months. More of it helps the
+    average and hurts the big rivers, which hold most of that water already. At 173 places below such springs, none of them at a
+    spring itself, rivers hidden: 0.468 -> 0.434, under 25 sq mi 0.512 -> 0.428, Virginia 0.397 -> 0.374, central Pennsylvania 0.439
+    -> 0.393, better in 89 to 100 of 100 redraws (Dec 31, 2026; steps/w26 to w30)"""
+    low = np.exp(y[:, SUMMER].min(1))
+    more = .35 * np.minimum(np.asarray(cfs, float) / np.asarray(km2, float), low)
+    return np.log1p(more[:, None] / np.exp(y))
+
+
+def own(y, km2, lon, rock, cold=None, share=None, spring=None):
+    """y with what a creek's own signs say beside the descriptions: its cold (springs()), its shale (shale()), the springs on record
+    above it (fed())"""
+    y = y + (0 if cold is None else springs(cold, rock)) + (0 if share is None else shale(share, km2, lon))
+    return y if spring is None else y + fed(y, spring, km2)
+
+
 def plane(lat, lon):
     """miles east and north (the middle of the lower 48): good enough for distances of a few hundred miles"""
     lat, lon = np.asarray(lat, float), np.asarray(lon, float)
@@ -86,6 +117,8 @@ class Places:
         s.known = np.isfinite(s.low)
         s.rock = limestone(s.names, s.x, getattr(s, "carb", None))
         s.cold = np.nan_to_num(getattr(s, "cold", np.zeros(s.n)))
+        s.shale = np.nan_to_num(getattr(s, "shale", np.zeros(s.n)))
+        s.spring = np.nan_to_num(getattr(s, "spring", np.zeros(s.n)))
         s.month = s.gauge & np.isfinite(s.y12).all(1) & np.isfinite(s.x[:, list(s.names).index("elev")])
 
 
@@ -115,7 +148,7 @@ def near(P, x, four, lat, lon, km2, out, rock, shares=(.1, .9)):
         u, v = pair(tr[~k], A[tr[k]])
         p[k], l[k] = u, v[:, 0]
     t = tr[f]
-    return level(a, b[:, 0]) + leftover(P.xy[t], P.size[t], P.t24[t] - level(p, l)[f] - springs(P.cold[t], P.rock[t]), P.w[t], plane(lat, lon), np.log(np.asarray(km2, float)), np.asarray(rock, float)), b[:, 1:]
+    return level(a, b[:, 0]) + leftover(P.xy[t], P.size[t], P.t24[t] - own(level(p, l)[f], P.km2[t], P.lon[t], P.rock[t], P.cold[t], P.shale[t], P.spring[t]), P.w[t], plane(lat, lon), np.log(np.asarray(km2, float)), np.asarray(rock, float)), b[:, 1:]
 
 
 def around(P, x, box, out):
@@ -136,14 +169,15 @@ def blend(a, b):
     return a if b is None else (2 * a + b) / 3
 
 
-def usual(P, x, four, lat, lon, km2, box, out, rock=None, cold=None):
+def usual(P, x, four, lat, lon, km2, box, out, rock=None, cold=None, share=None, spring=None):
     """ln cfs a km2 at the 24 half-months, and the 10 and 90 % shares of the like places' late-summer lows (ln), for any stretches.
     x: the national descriptions (columns P.names), four: height, slope, order, shade; box: w, s, e, n of the map;
     out: the places not to learn from (True); rock: the limestone share of the basin, 0 to 1 (else what the descriptions say);
-    cold: how much warmer or colder the creek runs than its like (springs())"""
+    cold: how much warmer or colder the creek runs than its like (springs()); share: how much of
+    its basin is shale (shale()); spring: cfs of the springs on record above it (fed())"""
     rock = limestone(P.names, x) if rock is None else rock
     a, q = near(P, x, four, lat, lon, km2, out, rock)
-    return blend(a, around(P, x, box, out)) + (0 if cold is None else springs(cold, rock)), q
+    return own(blend(a, around(P, x, box, out)), km2, lon, rock, cold, share, spring), q
 
 
 def along(y, km2, down, fixed):

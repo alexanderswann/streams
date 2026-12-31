@@ -8,6 +8,6 @@ for k in range(a,10,b):
         if j.any():
             b_=FL.around(P,P.x[i[j]],BX[m],out); y[j]=FL.blend(y[j],b_)
             if b_ is not None: ar[j]=b_
-    y=y+FL.springs(P.cold[i],P.rock[i])
+    y=FL.own(y,P.km2[i],P.lon[i],P.rock[i],P.cold[i],P.shale[i],P.spring[i])
     O.append((i,y,q,na_,ar)); print(k,round(time.time()-t0),"s",flush=True)
 S_=os.environ.get("SEED","3"); np.savez_compressed(f"out/m3{chr(115)+S_ if S_!=chr(51) else str()}_{a}.npz",i=np.concatenate([o[0] for o in O]),y=np.concatenate([o[1] for o in O]),q=np.concatenate([o[2] for o in O]),near=np.concatenate([o[3] for o in O]),around=np.concatenate([o[4] for o in O]),fold=fold)
