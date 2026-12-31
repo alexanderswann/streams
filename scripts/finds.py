@@ -278,3 +278,15 @@ def near_creek(s, rec):
     recs = pd.Series(np.arange(len(site))).groupby(site).agg(np.array)
     n_ = recs.map(len).to_numpy()[i]
     return np.repeat(r, n_), np.concatenate([recs[k] for k in i]) if len(i) else i, np.repeat(m, n_)
+
+
+def told(recs, far, room=3):
+    """The records a card has room for, newest first (recs: label, year, sorted newest first; far: those of a survey whose place on the
+    creek nobody gives). Such a survey never takes the line of one made here (the Teton River's 2021 count of 370 cutthroat a mile gave
+    way to a list of kinds; 2026-12-30): it fills what room is left, and is told beside a full card only where it is newer than all."""
+    far = np.asarray(far, bool)
+    here, away = recs[~far], recs[far]
+    out = list(dict.fromkeys(here.label))[:room]
+    more = [x for x in dict.fromkeys(away.label) if x not in out]
+    newer = len(away) > 0 and not here.year.max() >= away.year.max()
+    return out + more[:max(room - len(out), int(newer))]

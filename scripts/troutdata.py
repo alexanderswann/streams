@@ -7257,7 +7257,7 @@ def _documents(unplaced, tables=()):
         for (*_, y, w), g in x.groupby([*place, "year", "surveyor"], sort=False):      # (no year of trout found, no survey: the card's line)
             name, more = fishdocs.says(g.method.iat[0], g.species)
             to.append(_ev(g.iloc[:1], DOC_LIST, g.water.iloc[:1], np.nan, True,
-                          f"{w} {name}, {y}: {words(g)}" + "".join(f"; {k}" for k in more), brook="brook trout" in set(g.name)))
+                          f"{_who_says(w, name)}, {y}: {words(g)}" + "".join(f"; {k}" for k in more), brook="brook trout" in set(g.name)))
         x = d[~d.dna & ~d.list]
         # one survey is one surveyor's at one place in one year: where it used several methods the best evidence speaks
         # (fishdocs.rank: by name alone a count in one pool had hidden the electrofishing estimate, 24 of California's
@@ -7332,6 +7332,11 @@ def _documents(unplaced, tables=()):
     return ev
 
 
+def _who_says(who, name):
+    """A list's maker and its name, each word once: "... Fish & Wildlife's account by stream", not "... account by stream account by stream"."""
+    return who if who.endswith(name) else f"{who} {name}"
+
+
 def _documents_on_creeks(g, far, words, named):
     """(the rows of g left for the species line; the trout records) of the documents' surveys that name a creek and no place on it (g:
     _place_by_name's, one row a survey; far: the documents' rows; words, named: _documents'). A survey is told as _on_creeks has it, by
@@ -7361,7 +7366,7 @@ def _documents_on_creeks(g, far, words, named):
             name, more = fishdocs.says(lst.method.iat[0], lst.species)
             at = _on_creeks_points(r.line)
             q = gpd.GeoDataFrame(dict(water=r.water), index=range(len(at)), geometry=at, crs=CRS)
-            ev.append(_ev(q, DOC_LIST, q.water, np.nan, True, f"{r.surveyor} {name}, {int(r.year)}: {words(lst)}" + "".join(f"; {k}" for k in more), lake=False))
+            ev.append(_ev(q, DOC_LIST, q.water, np.nan, True, f"{_who_says(r.surveyor, name)}, {int(r.year)}: {words(lst)}" + "".join(f"; {k}" for k in more), lake=False))
     return g[left], _on_creeks(rows) + ev
 
 
@@ -7738,7 +7743,8 @@ def _load():
                     st_ = fn.__name__.strip("_").split("_")[0].upper()
                     _missing.append(dict(state=st_ if len(st_) == 2 else "", source=src, reason=why))
                     continue
-                old = netfetch.stale_names() - before      # this source's downloads read from an earlier copy
+                # this source's downloads read from an earlier copy (the register of names is no survey: its age is no survey's)
+                old = {x for x in netfetch.stale_names() - before if not x.startswith("the register of names")}
                 ev += [netfetch.tag(x, "label", *old) for x in e]
                 wa += [netfetch.tag(x, "Designation", *old) for x in w]
                 _stk[k0:] = [netfetch.tag(x, "note", *old) for x in _stk[k0:]]

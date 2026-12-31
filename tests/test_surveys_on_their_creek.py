@@ -95,4 +95,13 @@ reach = gpd.GeoDataFrame(dict(sid=["a", "b", "c"], name=["Bear Creek", "Bear Cre
 fe = pd.concat([T._on_creeks([T._creek_row("b", long_, "Bear Creek", y, [sp], "IDFG", "survey")]) and T._fish[-1] for y, sp in ((2021, "rainbow trout"), (2015, "cutthroat trout"))])
 got = M.surveyed(reach, gpd.GeoDataFrame(fe, crs=T.CRS))
 assert got[0] == got[1] == {"creek": (2021, "IDFG")} and got[2] is None, got
+
+# ---- the card's room: a survey with its place first, one with none in what is left, or when it is the newest of all
+import finds
+t = lambda *r: finds.told(pd.DataFrame([x[:2] for x in r], columns=["label", "year"]).astype({"year": float}), [x[2] for x in r])
+assert t(("planner 2023", 2023, True), ("count 2021", 2021, False), ("count 2019", 2019, False), ("count 2017", 2017, False)) == ["count 2021", "count 2019", "count 2017", "planner 2023"]
+assert t(("count 2025", 2025, False), ("planner 2023", 2023, True), ("count 2021", 2021, False), ("count 2019", 2019, False)) == ["count 2025", "count 2021", "count 2019"]
+assert t(("planner 2023", 2023, True), ("planner 2011", 2011, True), ("count 2009", 2009, False), ("planner 2001", 2001, True)) == ["count 2009", "planner 2023", "planner 2011"]
+assert t(("planner 2023", 2023, True), ("list", np.nan, False)) == ["list", "planner 2023"] and t() == []
+assert T._who_says("Vermont DEC, with the department's account by stream", "account by stream") == "Vermont DEC, with the department's account by stream" and T._who_says("VDGIF", "list") == "VDGIF list"
 print("test_surveys_on_their_creek: ok")

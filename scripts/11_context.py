@@ -1499,7 +1499,7 @@ def trout_attrs(s, ev_=None):
         recs = g[g.kind != "iNaturalist"].sort_values("year", ascending=False, kind="stable")
         say = [stocked.where_words(w_, sh_) if isinstance(w_, str) else "" for w_, sh_ in zip(recs["where"], recs.share)]
         recs = recs.assign(label=[l_ + (f"; {x_}" if x_ and "somewhere on" not in str(l_) else "") for l_, x_ in zip(recs.label, say)])
-        parts = list(dict.fromkeys(recs.label))[:3]
+        parts = finds.told(recs, recs.kind.eq(troutdata.ON_CREEK))
         # the find the score takes, where newer lines hide it (the White River's 2018 survey behind two stocking lists and a
         # catch: raised, and no record named; 2026-12-29)
         own_ = recs[recs.index.isin(wild_.index)]
