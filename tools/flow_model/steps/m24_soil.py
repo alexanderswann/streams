@@ -1,0 +1,22 @@
+"""the near learner's answers, each hidden river: the middle of the like places (now) or their mean, the gauges' leftover alone or the hand places' too -> out/m20_<a>.npz. argv: worker, workers"""
+import sys,time; sys.path[:0]=["prod"]; import numpy as np,flowlearn as FL,forest as FO; from forest import _share,_fall,_middle; t0=time.time(); SEED=__import__("os").environ.get("SEED","3"); P=FL.Places("prod/places.npz"); a_,b_=int(sys.argv[1]),int(sys.argv[2]); own=P.known&~P.closed; R=np.unique(P.river[own]); f=dict(zip(np.random.default_rng(int(__import__("os").environ.get("SEED",3))).permutation(R),np.arange(len(R))%10)); fold=np.array([f.get(x,-1) for x in P.river])
+class Two(FO.Alike):
+    def two(s,x):      # (places, answers, [middle, mean])
+        x=np.ascontiguousarray(x.astype("f4")); w=np.zeros((len(x),len(s.w))); o=np.argsort(s.y,0,kind="stable"); out=np.zeros((len(x),s.y.shape[1],1),"f4")
+        for feat,cut,l,r,leaf in s.t: _share(leaf,_fall(x,feat,cut,l,r),s.w,len(feat),w)
+        _middle(w,s.y,o,np.array([.5]),out); return np.concatenate([out,((w@s.y)/w.sum(1)[:,None])[:,:,None]],2)
+SO=np.load("out/soil.npz")["S"]; A=FL.none(np.c_[P.x,P.four,SO]); O=[]; import csv; AR=False; BX={q["map"]:(float(q["w"]),float(q["s"]),float(q["e"]),float(q["n"])) for q in csv.DictReader(open("raw/boxes.csv"))}; MAP=P.map
+def pair(u,x): v=u[P.full[u]]; return Two().fit(A[v],P.t24[v],P.w[v]).two(x),Two().fit(A[u],P.low[u],P.w[u]).two(x)[:,0]
+lev=lambda p,l:p+FL.LATE*(l-p[:,FL.SUMMER].min(1))[:,None]
+for k in range(a_,10,b_):
+    out=P.closed|(fold==k); te=np.flatnonzero(own&(fold==k)); tr=np.flatnonzero(P.known&~out); q=P.full[tr]; a,b=pair(tr,A[te]); part=FL.parts(P.river,tr,5); p,l=np.zeros((len(tr),24,2)),np.zeros((len(tr),2))
+    for j in range(5): s=part==j; p[s],l[s]=pair(tr[~s],A[tr[s]])
+    res=np.zeros((len(te),24,2,3)); t=tr[q]; h=tr[~q]
+    for v in range(2):
+        A0,L0=lev(a[:,:,v],b[:,v]),lev(p[:,:,v],l[:,v]); e=FL.leftover(P.xy[t],P.size[t],P.t24[t]-L0[q],P.w[t],P.xy[te],P.size[te]); rr=P.low[tr]-L0[:,FL.SUMMER].min(1); eh=FL.leftover(P.xy[tr],P.size[tr],rr[:,None],P.w[tr]*np.where(q,1,.24),P.xy[te],P.size[te])[:,0]; g_=A0+e; res[:,:,v,0]=A0; res[:,:,v,1]=g_; res[:,:,v,2]=g_+FL.LATE*(eh-(g_[:,FL.SUMMER].min(1)-A0[:,FL.SUMMER].min(1)))[:,None]
+    M=MAP[te]; ar=np.full((len(te),24),np.nan)
+    for m in BX:
+        s=M==m
+        if s.any() and AR: b2=FL.around(P,P.x[te[s]],BX[m],out); ar[s]=b2 if b2 is not None else np.nan
+    O.append((te,res,ar)); print(k,round(time.time()-t0),flush=True)
+np.savez_compressed(f"out/m24s{SEED}_{a_}.npz",i=np.concatenate([o[0] for o in O]),y=np.concatenate([o[1] for o in O]),around=np.concatenate([o[2] for o in O]))

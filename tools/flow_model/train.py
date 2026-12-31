@@ -119,6 +119,12 @@ def main():
     describe.PRISM = o.prism
     P = FL.Places(o.places)
     s = S.table(o.built)
+    on = np.flatnonzero(P.map == o.area)
+    was = P.sid[on].astype(str)
+    now = S.standing(s, s.line.values, P.lat[on], P.lon[on], np.exp(P.size[on]), was)
+    P.sid = P.sid.astype(object)
+    P.sid[on] = now
+    print(f"{len(on)} gauges and measured places on the map; {int((now == '').sum())} stand on no stretch, {int(((now != was) & (now != '')).sum())} on another number than before")
     X, four, how = S.described(s, held(o.keep, o.area), held(o.keep, f"area_{o.area}"))
     assert list(X.columns) == list(P.names)
     print(f"{o.area}: {len(s):,} stretches; described by their segment's basin {np.mean(how == 0):.0%}, its own land {np.mean(how == 1):.0%}, neither fits {np.mean(how == 2):.1%} ({time.time() - t0:.0f} s)")
