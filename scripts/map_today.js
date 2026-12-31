@@ -137,6 +137,8 @@
       own.set(g.s, s);
       if (g.reg !== 1) (g.reg ? more : rows).push({y: g.y, x: g.x, a: g.a, s: g.s, k: g.k, v: [s.z, s.r, s.rise, ...(sl ? roll(g, s.r) : [])]});
     });
+    // (with fewer than three open there is no estimate at all: in deep frost such a gauge is the third in Vermont and speaks in full)
+    if (rows.length < 3) rows.push(...more.splice(0));
     const wrows = X.w.filter(w => !w.reg && S.temp[w.s] != null).map(w => ({w, d: S.temp[w.s] - K().at(w.u, place(plus(S.day, -1)))}));
     L = {S, x, h: halfOf(S.day), rows, own, iced, wrows, f: krige(rows), memo: new Map(), wmemo: new Map(), cells: new Map(), sizes: new Map(), slow: n >= 0};
     // the air against its usual at the weather's points, by day from 9 days back

@@ -44,6 +44,8 @@ if shutil.which("osascript"):
     assert r[5:] == [True, False, False, False, False], r
 assert "if (g.reg !== 1) (g.reg ? more : rows).push(" in t and "rows, own, iced, wrows, f: krige(rows)" in t         # the score: without it
 assert "if (!V && nearHigh(R)) return [1," in t
+i, j, k = (t.index(q) for q in ("(g.reg ? more : rows).push(", "if (rows.length < 3) rows.push(...more.splice(0));", "L.all = more.length ?"))
+assert i < j < k                # in deep frost it is Vermont's third open gauge: without it no creek had an estimate on two half-months of the year
 # the reason "low water" only where it is low
 assert '[R.ratio < 0.95 ? R.low : 1, "low water"]' in t
 assert "V.R.hw < 0.6" in t and "R.hw < 0.6" in t and "return v >= W[1]" in t
