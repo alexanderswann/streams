@@ -146,6 +146,14 @@ def test_registers():
     assert m.status == "breached" and abs(m.geometry.x - x - 20000) < 1
     s, d = st(sarp_bar=[dict(D, SARPID="p", Name="Frog Dam")], reg_ct=[dict(DAM_NO="1", DAM_NAME="FROG DAM", DAM_STATUS="No Dam - Dug or Natural Pond", _at=20)], states={"CT"})
     assert not len(B.merge(d, 32610))
+    # Vermont's two layers: a dam that stands, one breached, one half breached, one taken out; the one taken out never speaks for its neighbour that stands
+    s, d = st(sarp_bar=[dict(D, SARPID="a", Name="Mill Pond Lower Dam", Passability="Complete barrier"), dict(D, SARPID="b", Name="Kingsbury", Passability="Complete barrier", _at=5000)],
+              reg_vt=[dict(StateID="1.01", DamName="Mill Pond Lower", DamStatus="In Service", _at=10), dict(StateID="1.02", DamName="Kingsbury", DamStatus="Breached", _at=5030),
+                      dict(StateID="1.03", DamName="Half Dam", DamStatus="Breached (Partial)", _at=8000)],
+              reg_vt_gone=[dict(StateID="1.04", DamName="Mill Pond Upper", DamStatus="Removed", _at=120), dict(StateID="1.05", DamName="Gone Dam", DamStatus="Removed", _at=12000)], states={"VT"})
+    g = B.merge(d, 32610).set_index("name")
+    assert g.status.to_dict() == {"Mill Pond Lower Dam": "complete", "Kingsbury": "breached", "Half Dam": "unknown", "Mill Pond Upper": "removed", "Gone Dam": "removed"}, g.status
+    assert g.note["Half Dam"].endswith("breached (partial)") and "in service" not in g.note["Mill Pond Lower Dam"].lower()
     own = {f for r in B.REGISTER.values() for f in r[3].values() if "owner" in f.lower()}
     assert not own, own                                                       # (no owners' names are asked for)
     assert {r[0] for r in B.REGISTER.values()} <= set(B.LABEL)

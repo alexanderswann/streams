@@ -1885,9 +1885,9 @@ SOURCES = [
       ["acc:Virginia DCR", "acc:Virginia State Parks"], "No licence or terms stated on the data's own pages.", None, "Virginia Department of Conservation and Recreation",
       hosts=("services1.arcgis.com/PxUNqSbaWFvFgHnJ",)),
     S("vrc", "trails", "Vermont River Conservancy projects", "Vermont River Conservancy", "https://www.vermontriverconservancy.org/",
-      "The Conservancy's conserved river access: fishing, swimming and paddlers' access.",
+      "The Conservancy's own list of its sites (read at every build): fishing, swimming and paddlers' access, and which are not open to the public.",
       "Official access sites on the Vermont map.", ["acc:Vermont River Conservancy"], "No licence or terms stated on the data's own pages.", None, "Vermont River Conservancy",
-      hosts=("services6.arcgis.com/euMyfvImpzojNGVz",)),
+      hosts=("vermontriverconservancy.org", "services6.arcgis.com/euMyfvImpzojNGVz")),
     S("wa_rec", "trails", "Washington's recreation sites, boat launches and Sno-Parks",
       "Washington DNR, Department of Ecology, State Parks and Recreation Commission",
       "https://www.dnr.wa.gov/Recreation", "DNR's recreation sites (trailheads, day-use areas), Ecology's lake boat "

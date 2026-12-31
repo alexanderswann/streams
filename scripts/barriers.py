@@ -20,7 +20,7 @@ states it reaches into (STATES), so a new area needs no list.
   MA DER    MA Division of Ecological Restoration's crossings and dams flagged for aquatic connectivity and flooding
   NCDOT     North Carolina DOT's pipes and culverts (its structure inventory; bridges left out)
   REGISTER  the states' own dam registers (Virginia, Connecticut, North Carolina, Georgia, South Carolina, West Virginia,
-            Massachusetts, Oregon, California, Idaho, Pennsylvania's parks and forests): dams the national inventory lacks,
+            Massachusetts, Oregon, California, Idaho, Vermont, Pennsylvania's parks and forests): dams the national inventory lacks,
             their names and heights, and which are breached, removed or no dam at all
   NBI       the National Bridge Inventory, only to tell a bridge from a culvert (bridges())
 Maryland's (2 dams on our maps) and Rhode Island's registers answered nothing on 2026-12-29.
@@ -92,6 +92,7 @@ L = {
 }
 # The states' dam registers: source, states, layer, its fields (never the owners'). "/*": the layer's number changes with each
 # edition (Connecticut's), so the service's first one is read. nid: the id is the National Inventory's number
+VT_DAMS = "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASRIVERSPROGRAM_WM_NOCACHE/MapServer"
 REGISTER = {
     "reg_va": ("VA DCR", ("VA",), "https://dsfmportal.dcr.virginia.gov/server/rest/services/DamSafety/DamSafety_Layers/MapServer/1",
                dict(name="DamName", height="TopHeight", id="IdNumber")),
@@ -114,6 +115,9 @@ REGISTER = {
                dict(name="DamName", status="Status", height="DamHeight", river="Source", nid="NIDID", id="DamID")),
     "reg_pa": ("PA DCNR", ("PA",), "https://www.gis.dcnr.pa.gov/agsprod/rest/services/DCNR/DCNR_Dams/MapServer/0",
                dict(name="Dam_Name", status="Removed_Breached", height="Dam_Height__ft_", id="Dam_No_")),
+    # (Vermont keeps two layers: the dams, and those taken out)
+    "reg_vt": ("VT ANR", ("VT",), VT_DAMS + "/2", dict(name="DamName", status="DamStatus", height="DamHtFt", river="Stream", nid="NationalID", id="StateID")),
+    "reg_vt_gone": ("VT ANR", ("VT",), VT_DAMS + "/3", dict(name="DamName", status="DamStatus", height="DamHtFt", river="Stream", nid="NationalID", id="StateID")),
 }
 for _k, (_a, _b, _u, _f) in REGISTER.items():
     L[_k] = (_u, ",".join(_f.values()), "1=1")
@@ -139,10 +143,11 @@ LABEL = {"SARP": "National Aquatic Barrier Inventory (SARP/USFWS)", "USFS": "USF
          "VA DCR": "Virginia DCR dam register", "CT DEEP": "Connecticut DEEP dam register", "NC DEQ": "North Carolina DEQ dam register",
          "GA EPD": "Georgia EPD Safe Dams inventory", "SC DES": "South Carolina DES regulated dams", "WV DEP": "West Virginia DEP dam register",
          "MA ODS": "Massachusetts dam register", "OR WRD": "Oregon WRD dam register", "CA DWR": "California DWR jurisdictional dams",
-         "ID WR": "Idaho DWR dam register", "PA DCNR": "Pennsylvania DCNR park and forest dams"}
+         "ID WR": "Idaho DWR dam register", "PA DCNR": "Pennsylvania DCNR park and forest dams",
+         "VT ANR": "Vermont ANR dam inventory"}
 # the order a barrier's status is taken in when its layers disagree: field surveys first, inventories last
 TRUST = ["USFS", "WDFW", "ODFW", "BLM OR", "CDFW", "MT FWP", "TU NC", "MD DNR", "SARP", "PA DEP", "MA DER", "MassDOT", "MA SXP", "NCDOT"] + [
-    r[0] for r in REGISTER.values()]
+    x for x in dict.fromkeys(r[0] for r in REGISTER.values())]
 REGISTERS = {r[0] for r in REGISTER.values()}
 KNOWN = {"complete", "partial", "barrier", "passable", "removed", "breached"}
 GONE = {"removed", "breached"}                       # these block nothing
@@ -184,6 +189,7 @@ SAID = {
     "NC DEQ": {**dict.fromkeys(("impounding", "dry detention", "pending", "reclaimed", "drained"), "unknown"), "breached": "breached", "failed": "breached",
                "proposed": None},
     "ID WR": {**dict.fromkeys(("regulated", "non regulated", "pending", "reclaimed", "ag or deq exempt"), "unknown"), "breached": "breached", "never built": None},
+    "VT ANR": {**dict.fromkeys(("in service", "not in use", "drained", "breached (partial)"), "unknown"), "breached": "breached", "removed": "removed"},
 }
 _new = {}
 
@@ -505,7 +511,7 @@ def read_all(bbox, states, shared):
             nm = _s(v["name"])
             nm = nm.title() if nm.isupper() else nm
             return _row(src, "dam", st, nm, _s(v.get("river")).title() or None, _num(v.get("height")), yr,
-                        "in the state's dam register" + (f": {word.lower()}" if word and word.lower() not in ("active in use", "active in used", "unknown", "impounding") else ""),
+                        "in the state's dam register" + (f": {word.lower()}" if word and word.lower() not in ("active in use", "active in used", "unknown", "impounding", "in service") else ""),
                         None, r.geometry, f"{key}/{v['id']}", nid=_s(v.get("nid")).upper())
         take(key, register)
     if _new:

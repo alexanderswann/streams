@@ -54,9 +54,29 @@ def _closed(v):
 
 
 def S(key, state, url, kind, name, fields="*", where="1=1", atype=None, parking=None, water=None, link=None,
-      status=None, note=None, source=None):
+      status=None, note=None, source=None, coded=()):
+    """`coded`: fields the layer answers with the codes of its domain; read() puts the domain's words in before the functions see them."""
     return dict(key=key, state=state, url=url, kind=kind, name=name, fields=fields, where=where, atype=atype,
-                parking=parking, water=water, link=link, status=status, note=note, source=source or key)
+                parking=parking, water=water, link=link, status=status, note=note, source=source or key, coded=coded)
+
+
+def domain(url, field):
+    """{code (a string): its words} of a layer's field, from the layer's own description."""
+    import netfetch
+
+    def ask():
+        r = netfetch.request("GET", url, params=dict(f="json"), headers={"User-Agent": "stream-map-research/0.1 (automated reader; academic)"}, timeout=60)
+        r.raise_for_status()
+        d = {f["name"]: f.get("domain") or {} for f in r.json()["fields"]}
+        return {str(c["code"]): c["name"] for c in d[field]["codedValues"]}
+    return netfetch.last_good(re.sub(r"\W+", "_", f"domain_{url.split('/services/')[-1]}_{field}").lower(), ask, f"the words of {field} ({url.split('/services/')[-1]})")
+
+
+def decoded(v, words):
+    """A code's words ("792.0" as a table with gaps has it is code 792); a value the domain doesn't know is None, never a bare number."""
+    v = _s(v)
+    v = v and re.sub(r"(?<=\d)\.0$", "", v)
+    return words.get(v) or (None if v is None or re.fullmatch(r"[\d.]+", v) else v)
 
 
 NPS_POI = "https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_POIs/FeatureServer/0"
@@ -147,9 +167,21 @@ def _wv_atype(r):
             else "fishing pier" if _y(r.get("Pier")) else "walk-in access")
 
 
-def _vt_vrc(r):
-    t = " ".join(_s(r.get(f)) or "" for f in ("Primary_Us", "Secondary", "Tertiary_U"))
-    return "access" if re.search(r"(?i)fishing|swimming|paddl", t) else None
+def _vt_lot(r):
+    """Vermont Fish & Wildlife's lots: a Streambank Management Area is riverbank the state bought for anglers, so its lot is an access site; the
+    lots of its Wildlife Management Areas are parking."""
+    return "access" if re.search(r"(?i)\bstreambank\b", _s(r.get("ANRUnit")) or "") else "parking" if _s(r.get("ANRUnit")) else None
+
+
+def _vt_lot_name(r):
+    """"Lamoille River Streambank Management Area", "Dead Creek WMA parking (Stone Bridge)": the unit's name, with the lot's own where that says more."""
+    u, n = _s(r.get("ANRUnit")) or "", _first(r.get("Name")) or ""
+    if re.search(r"(?i)\bstreambank\b", u):
+        return re.sub(r"(?i)\s*\bstreambank\b.*", "", u) + " Streambank Management Area"
+    n = re.sub(r"(?i)\b(?:suggested )?parking(?: lot| area)?\b|\bWMA\b", " ", n).strip(" -")
+    core = re.sub(r"(?i)\b(?:WMA|access)\b", " ", u).strip()
+    n = re.sub(rf"(?i){re.escape(core)}", " ", n).strip(" -")
+    return (u if re.search(r"(?i)\baccess$", u) else f"{u} parking") + (f" ({re.sub(' +', ' ', n)})" if n else "")
 
 
 SOURCES = [
@@ -342,15 +374,21 @@ SOURCES = [
       "trailhead", lambda r: _first(r.get("Name")) or _s(r.get("Park_Name")), fields="Name,Park_Name,Uses"),
     # ---- Vermont ----
     S("Vermont ANR", "VT", "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFPR_WM_NOCACHE/MapServer/23",
-      "parking", lambda r: _first(r.get("Name"), r.get("ANRUnit")), fields="Name,ANRUnit,Access,Condition",
+      "parking", lambda r: _first(r.get("Name"), r.get("ANRUnit")), fields="Name,ANRUnit,Access,Condition", coded=("ANRUnit",),
       status=lambda r: _s(r.get("Access")).lower() if _s(r.get("Access")) in ("Seasonal", "Winter") else
       ("closed" if _s(r.get("Condition")) == "Impassable" else None)),
     S("Vermont ANR", "VT", "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/53",
       "access", lambda r: _first(r.get("FacilityName")), fields="FacilityName,Town", atype="walk-in access",
       note=lambda r: "Family-friendly fishing site"),
-    S("Vermont River Conservancy", "VT", "https://services6.arcgis.com/euMyfvImpzojNGVz/arcgis/rest/services/VRC_Webmap_Data/FeatureServer/0",
-      _vt_vrc, lambda r: _first(r.get("Project_Na")), fields="Project_Na,River,Primary_Us,Secondary,Tertiary_U,url",
-      atype="walk-in access", water=lambda r: _t(r.get("River")), link=lambda r: _s(r.get("url"))),
+    # (54: the fishing places of Chittenden County's shores and rivers, Burlington's among them; 3: the lots of the wildlife and streambank
+    # management areas. Its Notes hold the staff's remarks: never asked for)
+    S("Vermont F&W", "VT", "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/54",
+      "access", lambda r: _first(r.get("FacilityName")), fields="FacilityName,Town", atype="walk-in access"),
+    S("Vermont F&W", "VT", "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/3",
+      _vt_lot, _vt_lot_name, fields="Name,ANRUnit,Access", coded=("ANRUnit",), atype="walk-in access", parking=True,
+      water=lambda r: re.sub(r"(?i)\s*streambank.*", "", _s(r.get("ANRUnit"))) if _vt_lot(r) == "access" else None,
+      status=lambda r: _s(r.get("Access")).lower() if _s(r.get("Access")) in ("Seasonal", "Winter") else None),
+    # (the Vermont River Conservancy's sites: vrcsites.py, its own list)
     # ---- Washington ----
     S("WA DNR", "WA", "https://gis.dnr.wa.gov/site2/rest/services/Recreation/DNR_Recreation_Sites/MapServer/0",
       _wa_dnr, lambda r: _first(r.get("NAME")), fields="NAME,SITE_TYPE,SITE_STATUS,WEBSITE",
@@ -406,6 +444,11 @@ SOURCES = [
 ]
 
 
+def state_sources():
+    """The sources that are a state's own (not the federal inventories, whose lots are also those of lodges, shops and visitor centers)."""
+    return {s["source"] for s in SOURCES if s["state"] != "US"} - {s["source"] for s in SOURCES if s["state"] == "US"}
+
+
 def read(states, bounds_ll, kinds=("access", "trailhead", "parking")):
     """The points of SOURCES for `states` and the federal ones, in the lon/lat box, EPSG:4326: name, kind, atype,
     water, source, url, parking, status, note."""
@@ -419,6 +462,13 @@ def read(states, bounds_ll, kinds=("access", "trailhead", "parking")):
             continue
         g = g.reset_index(drop=True)
         g["geometry"] = g.geometry.representative_point()
+        for c in s["coded"]:
+            try:
+                w = domain(s["url"], c)
+            except Exception as ex:          # no words: the field is left empty, so that no code stands as a name
+                print(f"  official points: {s['source']}: the words of {c} were not read ({str(ex)[:80]})")
+                w = {}
+            g[c] = [decoded(v, w) for v in g[c]]
         recs = g.drop(columns="geometry").to_dict("records")
         val = lambda f, r, d=None: (f(r) if callable(f) else f) if f is not None else d
         kind = [val(s["kind"], r) for r in recs]

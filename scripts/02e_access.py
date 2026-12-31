@@ -343,7 +343,9 @@ for bb in boxes.values():
                                               source="USFS", rank_=1), geometry=b.geometry, crs=4326))
 # the agencies' other trailheads and parking areas (accesstable.py: the states' parks, trails and wildlife agencies,
 # NPS, BLM, FHWA's federal lands inventory; 2026-12-10): inside the boxes; a parking area by the same rules as an OSM
-# lot (in mountain terrain, near a trail, or named for a trail or the water), a trailhead anywhere
+# lot (in mountain terrain, near a trail, or named for a trail or the water), or a state agency's lot within LOT_WATER_M of the
+# water the map draws (a wildlife area's in flat country: Dead Creek's, Featherfin's; 2026-12-30); a trailhead anywhere
+LOT_WATER_M = 304.8          # 1,000 ft
 ot = accesstable.read(accesspoints.area_states(), accesspoints.area_bounds(), kinds=("trailhead", "parking")).to_crs(CRS)
 if len(ot):
     ot = ot[ot.within(shapely.union_all([shapely.box(*r["bbox"]) for r in REGIONS.values()])).values].reset_index(drop=True)
@@ -357,7 +359,8 @@ if len(ot):
             nt_[np.unique(tt.query(ot.geometry.values[lot_], predicate="dwithin", distance=300)[0])] = True
         named_ = ot["name"][lot_].fillna("").str.contains(r"\b(?:trails?|trailhead|greenway|boat|launch|fishing|canoe|"
                                                          r"kayak|angler\w*|access)\b", case=False).values
-        ok_[lot_] = (rel_ >= MIN_RELIEF_M) | nt_ | named_
+        wet_ = ot.source[lot_].isin(accesstable.state_sources()).values & accesspoints.near_water(ot.geometry.values[lot_], LOT_WATER_M)
+        ok_[lot_] = (rel_ >= MIN_RELIEF_M) | nt_ | named_ | wet_
     ot = ot[ok_]
     print("agencies' trailheads and parking (accesstable.py):", ot.kind.value_counts().to_dict(),
           ot.source.value_counts().head(12).to_dict())
