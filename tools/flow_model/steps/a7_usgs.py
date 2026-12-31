@@ -3,7 +3,9 @@
 import net,os,sys,time,glob,datetime as dt,pandas as pd,numpy as np
 now=lambda: dt.datetime.now(dt.timezone(dt.timedelta(hours=-8)))
 if now().date()<dt.date(2026,12,31): sys.exit("USGS asked for a rest on Dec 30: not before Dec 31")
-D="raw/usgs/"; os.makedirs(D+"daily",exist_ok=True); STOP=D+"stopped.txt"; PACE=float(os.environ.get("PACE",3)); MAPS=sys.argv[1:] or ["central_vt","lexington_va","jackson"]; WD="https://api.waterdata.usgs.gov/ogcapi/v1/collections/"
+GO="usgs_go.txt"      # written by hand, with the date, only after the overview's word that the fifth version's one live look is done (its message of Dec 30, 8:30 pm PT)
+if not os.path.exists(GO) or open(GO).read().strip()[:10]!=str(now().date()): sys.exit("no go for today: wait for the overview's word that the live look is done")
+D="raw/usgs/"; os.makedirs(D+"daily",exist_ok=True); STOP=D+"stopped.txt"; PACE=max(5.,float(os.environ.get("PACE",5))); MAPS=sys.argv[1:] or ["central_vt","lexington_va","jackson"]; WD="https://api.waterdata.usgs.gov/ogcapi/v1/collections/"
 if os.path.exists(STOP) and open(STOP).read().startswith(str(now().date())): sys.exit("stopped for today")
 quiet=[0]; asked=[0]
 def stop(why): open(STOP,"w").write(f"{now().date()} {why}"); sys.exit(f"{why}: stopped for today after {asked[0]} requests")
