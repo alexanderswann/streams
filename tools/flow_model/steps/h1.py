@@ -10,7 +10,7 @@ oc=[i for i,c in enumerate(on) if c[:2] not in("nf","qa") and "bfi" not in c and
 lnl=list(z["lnames"]); PLACE=["elev_m","gradient_pct","strahler","canopy_pct"]; SETS["XP"]=na(np.c_[X,L[:,[lnl.index(x) for x in PLACE]]])      # what every map has of its stretches: height, slope, order, shade (t11_drop.py: our rock, springs and basin heights add nothing on top)
 def grp(tr,k,s): fr_={x:i%k for i,x in enumerate(np.random.default_rng(s).permutation(np.unique(r[tr])))}; return np.array([fr_[x] for x in r[tr]])
 def E1(A,Y,w,B,n=200,**k):      # the middle of the places the forest holds alike (forest.py; t10_median.py: a mean of logs is dragged down by the few creeks that sink)
-    from forest import Alike; p=Alike(n,k.get("leaf",2),k.get("mf",.4)).fit(A,Y,w).share(B); return p[:,0] if Y.ndim==1 else p
+    from forest_sk import Alike; p=Alike(n,k.get("leaf",2),k.get("mf",.4)).fit(A,Y,w).share(B); return p[:,0] if Y.ndim==1 else p
 def local(k,F,grow=E1,nb=True,al=1.,sill=.05,mi=15,hn=.25,**kw):      # the 24 half-months at our maps' gauges, the late-summer level learned with the places measured by hand
     tr=np.flatnonzero(own&(fold!=k)); te=np.flatnonzero(own&(fold==k)); b=have[tr]; t=tr[b]; fi=grp(tr,5,k); P,l=np.zeros((len(tr),24)),np.zeros(len(tr))
     def pair(u,e,n): v=u[have[u]]; return grow(F[v],T[v],wy[v],F[e],n=n,**kw),grow(F[u],low[u],wl[u],F[e],n=n,**kw)

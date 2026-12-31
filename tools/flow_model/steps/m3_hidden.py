@@ -1,10 +1,9 @@
-"""every open place of the 14 maps, its river hidden, by the production path -> out/m3.npz (K usual, Q the like places' 10-90 share of the late-summer low): the errors the ranges are set by"""
-import sys,time; sys.path[:0]=["code","prod"]; import flowlearn as FL; sys.argv=["x"]; from h1 import *; M=FL.Places("prod/places.npz"); t0=time.time(); import csv
-BX={q["map"]:(float(q["w"]),float(q["s"]),float(q["e"]),float(q["n"])) for q in csv.DictReader(open("raw/boxes.csv"))}; ALL=sorted(set(z["map"][own])&set(BX))
-def one(m,k):
-    i=np.flatnonzero(own&(fold==k)&(z["map"]==m)); 
-    if not len(i): return i,np.zeros((0,24)),np.zeros((0,2))
-    y,q=FL.usual(M,M.x[i],M.four[i],z["lat"][i],z["lon"][i],z["km2"][i],BX[m],(fold==k)|~op,1); return i,y,q
-R_=Parallel(4)(delayed(one)(m,k) for m in ALL for k in range(10)); K=np.full((n,24),np.nan); QQ=np.full((n,2),np.nan)
-for i,y,q in R_: K[i]=y; QQ[i]=q
-np.savez_compressed("out/m3.npz",K=K,Q=QQ); print(len(ALL),"maps",int(np.isfinite(K).all(1).sum()),"places",round(time.time()-t0),"s")
+"""every open place of the 14 maps, its river hidden, by the production path -> out/m3.npz (K usual, Q the like places' 10-90 share of the late-summer low). For the three maps' places read with the descriptions of the stretch they stand on. argv: worker number, workers"""
+import sys,time,os; sys.path[:0]=["prod"]; import numpy as np,flowlearn as FL,csv; t0=time.time(); P=FL.Places("prod/places.npz"); a,b=int(sys.argv[1]),int(sys.argv[2]); own=P.known&~P.closed; R=np.unique(P.river[own]); f=dict(zip(np.random.default_rng(3).permutation(R),np.arange(len(R))%10)); fold=np.array([f.get(x,-1) for x in P.river]); BX={q["map"]:(float(q["w"]),float(q["s"]),float(q["e"]),float(q["n"])) for q in csv.DictReader(open("raw/boxes.csv"))}; O=[]
+for k in range(a,10,b):
+    out=P.closed|(fold==k); i=np.flatnonzero(own&(fold==k)); y,q=FL.near(P,P.x[i],P.four[i],P.lat[i],P.lon[i],P.km2[i],out); y=y.copy()
+    for m in BX:
+        j=P.map[i]==m
+        if j.any(): y[j]=FL.blend(y[j],FL.around(P,P.x[i[j]],BX[m],out))
+    O.append((i,y,q)); print(k,round(time.time()-t0),"s",flush=True)
+np.savez_compressed(f"out/m3_{a}.npz",i=np.concatenate([o[0] for o in O]),y=np.concatenate([o[1] for o in O]),q=np.concatenate([o[2] for o in O]),fold=fold)

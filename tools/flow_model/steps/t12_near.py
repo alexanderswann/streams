@@ -1,5 +1,5 @@
 """the forest's like places, weighed again by how near they are and how alike in size: how far should a place count? near learner (gauges and hand places of the 14 maps), descriptions: national + four of the stretch"""
-import sys; sys.path.insert(0,"code"); sys.argv=["x"]; from h1 import *; from forest import Alike
+import sys; sys.path.insert(0,"code"); sys.argv=["x"]; from h1 import *; from forest_sk import Alike
 ln=list(z["lnames"]); F=na(np.c_[X,L[:,[ln.index(x) for x in ("elev_m","gradient_pct","strahler","canopy_pct")]]]); cnt=dict(zip(*np.unique(r[own],return_counts=True))); b3=np.min([z["d_"+m] for m in MAPS],0)<=0; lp=np.maximum(low,np.log(.004/2.59))
 KS=[(1e9,1e9),(400,1e9),(150,1e9),(60,1e9),(25,1e9),(150,3),(60,3),(1e9,2)]
 def one(k,leaf,mf,n_=200):

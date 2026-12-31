@@ -1,5 +1,5 @@
 """what a gauge says of its own river up and down: the leftover of one gauge against the leftover of the next on the same water, by the ratio of their drainages. All natural gauges of the country (usual monthly flow; estimate with the whole river hidden)"""
-import sys; sys.path.insert(0,"code"); sys.argv=["x"]; from h1 import *; from forest import Alike
+import sys; sys.path.insert(0,"code"); sys.argv=["x"]; from h1 import *; from forest_sk import Alike
 i=np.flatnonzero(op&g&np.isfinite(Y12).all(1)&np.isfinite(X[:,nm.index("elev")])); F=SETS["X"]; R0=np.unique(r[i]); f_=dict(zip(np.random.default_rng(5).permutation(R0),np.arange(len(R0))%8)); fo=np.array([f_[x] for x in r[i]])
 def one(k): tr,te=i[fo!=k],i[fo==k]; return np.flatnonzero(fo==k),Alike(120,2,.4).fit(F[tr],Y12[tr],wy[tr]).share(F[te])
 P=np.zeros((len(i),12))

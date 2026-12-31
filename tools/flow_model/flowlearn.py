@@ -73,20 +73,15 @@ class Places:
 none = lambda a: np.nan_to_num(np.asarray(a, "f4"), nan=-99)
 
 
-def usual(P, x, four, lat, lon, km2, box, out, shares=(.1, .9)):
-    """ln cfs a km2 at the 24 half-months, and the shares of the like places' late-summer lows (ln), for any stretches.
-    x: the national descriptions (columns P.names), four: height, slope, order, shade; box: w, s, e, n of the map;
-    out: the places not to learn from (True)"""
-    size, xy = np.log(np.asarray(km2, float)), plane(lat, lon)
-    keep = ~out
-    # near
+def near(P, x, four, lat, lon, km2, out, shares=(.1, .9)):
+    """by the places of our maps: ln cfs a km2 at the 24 half-months, and the shares of the like places' late-summer lows"""
     A, B = none(np.c_[P.x, P.four]), none(np.c_[x, four])
-    tr = np.flatnonzero(P.known & keep)
+    tr = np.flatnonzero(P.known & ~out)
     f = P.full[tr]
 
     def pair(u, to, q=(.5,)):
         v = u[P.full[u]]
-        return (Alike().fit(A[v], P.t24[v], P.w[v]).middle(to)[:, :, 0], Alike().fit(A[u], P.low[u], P.w[u]).middle(to, q)[:, 0])
+        return Alike().fit(A[v], P.t24[v], P.w[v]).middle(to)[:, :, 0], Alike().fit(A[u], P.low[u], P.w[u]).middle(to, q)[:, 0]
     level = lambda p, l: p + LATE * (l - p[:, SUMMER].min(1))[:, None]
     a, b = pair(tr, B, (.5, *shares))
     part, p, l = parts(P.river, tr, 5), np.zeros((len(tr), 24)), np.zeros(len(tr))
@@ -95,19 +90,33 @@ def usual(P, x, four, lat, lon, km2, box, out, shares=(.1, .9)):
         u, v = pair(tr[~k], A[tr[k]])
         p[k], l[k] = u, v[:, 0]
     t = tr[f]
-    near = level(a, b[:, 0]) + leftover(P.xy[t], P.size[t], P.t24[t] - level(p, l)[f], P.w[t], xy, size)
-    # around
-    w_, s_, e_, n_ = box
-    edge = plane(np.clip(P.lat, s_, n_), np.clip(P.lon, w_, e_))
-    r = np.flatnonzero(P.month & keep & (np.hypot(*(P.xy - edge).T) <= REACH))
+    return level(a, b[:, 0]) + leftover(P.xy[t], P.size[t], P.t24[t] - level(p, l)[f], P.w[t], plane(lat, lon), np.log(np.asarray(km2, float))), b[:, 1:]
+
+
+def around(P, x, box, out):
+    """by the country's gauges around the map: the usual month, then the middle day of each half-month. None: too few"""
+    w, s, e, n = box
+    edge = plane(np.clip(P.lat, s, n), np.clip(P.lon, w, e))
+    r = np.flatnonzero(P.month & ~out & (np.hypot(*(P.xy - edge).T) <= REACH))
     if len(r) < 40:
-        return near, b[:, 1:]
-    Ax, Bx = none(P.x), none(x)
-    m = Alike().fit(Ax[r], P.y12[r], P.w[r] * np.where(P.sure[r], 1, .33)).middle(Bx)[:, :, 0]
-    t = np.flatnonzero(P.full & P.month & keep)
+        return None
+    A, B = none(P.x), none(x)
+    m = Alike().fit(A[r], P.y12[r], P.w[r] * np.where(P.sure[r], 1, .33)).middle(B)[:, :, 0]
+    t = np.flatnonzero(P.full & P.month & ~out)
     add = lambda z, y: np.c_[z, y, y - y.mean(1)[:, None]]
-    split = Alike(leaf=4).fit(add(Ax[t], P.y12[t]), (P.t24 - halves(P.y12))[t], P.w[t]).middle(add(Bx, m))[:, :, 0]
-    return (2 * near + halves(m) + split) / 3, b[:, 1:]
+    return halves(m) + Alike(leaf=4).fit(add(A[t], P.y12[t]), (P.t24 - halves(P.y12))[t], P.w[t]).middle(add(B, m))[:, :, 0]
+
+
+def blend(a, b):
+    return a if b is None else (2 * a + b) / 3
+
+
+def usual(P, x, four, lat, lon, km2, box, out):
+    """ln cfs a km2 at the 24 half-months, and the 10 and 90 % shares of the like places' late-summer lows (ln), for any stretches.
+    x: the national descriptions (columns P.names), four: height, slope, order, shade; box: w, s, e, n of the map;
+    out: the places not to learn from (True)"""
+    a, q = near(P, x, four, lat, lon, km2, out)
+    return blend(a, around(P, x, box, out)), q
 
 
 def along(y, km2, down, fixed):

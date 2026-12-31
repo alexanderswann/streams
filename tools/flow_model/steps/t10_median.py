@@ -1,6 +1,6 @@
 """the late-summer level: the forest's mean, or the middle of the places it thinks alike (a dry karst creek pulls a mean of logs far down); how big its leaves, how much a place by hand counts. Whole rivers hidden, errors with each river once"""
 import sys; sys.path.insert(0,"code"); sys.argv=["x"]; import h1; from h1 import *; from sklearn.ensemble import ExtraTreesRegressor as ET
-from forest import Alike
+from forest_sk import Alike
 i0=np.flatnonzero(own); cc=np.nan_to_num(L[:,list(z["lnames"]).index("carb_ws")]); cnt=dict(zip(*np.unique(r[i0],return_counts=True))); wr=np.array([1/cnt[x] if x in cnt else 0 for x in r]); hw=np.where(g,wy,1.0); hw2=np.where(g,wy,np.array([1/max(1,((r==x)&~g).sum()) for x in r]))
 def one(k,leaf,wn,S="XL"):
     F=SETS[S]; tr=np.flatnonzero(own&(fold!=k)); te=np.flatnonzero(own&(fold==k)); w={"now":wl,"hand as gauges":hw2}[wn]; m=Alike(200,leaf).fit(F[tr],low[tr],w[tr]); W=m.weights(F[te]); return te,W@low[tr],m.share(F[te],.5,W)[:,0],W@np.maximum(low[tr],np.log(.02/2.59))

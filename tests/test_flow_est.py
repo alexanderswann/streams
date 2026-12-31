@@ -1,0 +1,96 @@
+"""scripts/flowest.py: one stretch, one day, the live gauges -> cfs with a range. On a small made-up map: what is measured is
+said as measured, nothing is estimated where the water is a man's choice, the neighbours' news moves the estimate, and an
+estimate never says a creek is dry."""
+import base64, gzip, json, os, sys
+import numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+import flowest
+
+LIKE = dict(miles=60.0, size=13.8, warmth=3.1, rain=.36, noise=.08, mean=4.0, reach=60.0)
+ROWS = """sid,l,s,k,x,y,o,a,t,p,w,f
+m:s0,300,0,0,0,38.00,-79.00,400,100,700,,0
+m:s1,300,0,1,0,38.01,-79.01,400,100,700,,0
+m:s2,300,0,0,1,38.02,-79.02,600,100,700,d,0
+m:s3,-900,0,1,0,38.03,-79.03,0,100,700,,0
+m:s4,0,0,1,0,38.04,-79.04,200,100,700,,250
+"""
+
+
+def made(tmp, **more):
+    year = [int(100 * np.log(20))] * 24
+    gauge = lambda lat, lon, sid="", warm=10.0, rain=7.0: [lat, lon, 4.0, warm, rain, sid, year]
+    cell = [[[.5, 1.8], [.6, 1.6], [.5, 2.]]] * 2
+    j = dict(shapes=[[0] * 24], range=[[cell] * 4] * 2, still=[[[[[.2, 5.]] * 3] * 2] * 4] * 2, sq_mi=[5, 15, 100], water=[-.25, .25], like=LIKE,
+             test=dict(gauges=12, within50=70), gauges={"01": gauge(38.0, -79.0, "m:s0"), "02": gauge(38.1, -79.1), "03": gauge(38.2, -79.0), "04": gauge(37.9, -79.1)}, **more)
+    json.dump(j, open(tmp / "made_flow.json", "w"))
+    (tmp / "made_flow.csv.gz.b64").write_text(base64.b64encode(gzip.compress(ROWS.encode())).decode())
+    return flowest.Flow(str(tmp), "made")
+
+
+LIVE = {"01": 20.0, "02": 20.0, "03": 20.0, "04": 20.0}
+
+
+def test_a_live_gauge_on_the_stretch_is_measured(tmp_path):
+    v = made(tmp_path).at("m:s0", "2026-08-14", LIVE)
+    assert v["how"] == "measured" and v["cfs"] == v["low"] == v["high"] == 20.0
+
+
+def test_an_estimate_has_a_range_around_it(tmp_path):
+    v = made(tmp_path).at("m:s1", "2026-08-14", LIVE)
+    assert v["how"] == "estimated" and v["low"] < v["cfs"] < v["high"]
+    assert abs(v["cfs"] - np.exp(3)) < .5                      # the gauges stand at their usual: so does the creek
+
+
+def test_the_neighbours_news_moves_it(tmp_path):
+    f = made(tmp_path)
+    dry, wet = ({k: q for k in LIVE} for q in (5.0, 80.0))
+    a, b, c = (f.at("m:s1", "2026-08-14", v)["cfs"] for v in (dry, LIVE, wet))
+    assert a < .4 * b and c > 2.5 * b
+
+
+def test_none_below_a_dam_and_it_says_why(tmp_path):
+    v = made(tmp_path).at("m:s2", "2026-08-14", LIVE)
+    assert v["cfs"] is None and v["how"] == "none" and "dam" in v["why"]
+
+
+def test_without_live_gauges_the_usual_with_a_wider_range(tmp_path):
+    f = made(tmp_path)
+    a, b = f.at("m:s1", "2026-08-14", {}), f.at("m:s1", "2026-08-14", LIVE)
+    assert a["how"] == "estimated" and "no live gauges" in a["why"]
+    assert a["high"] / a["low"] > b["high"] / b["low"]
+
+
+def test_an_estimate_never_says_dry(tmp_path):
+    v = made(tmp_path).at("m:s3", "2026-08-14", LIVE)
+    assert v["cfs"] > 0 and v["high"] > 0 and v["how"] == "estimated" and "dry" not in v["why"]
+
+
+def test_never_under_what_the_springs_give(tmp_path):
+    v = made(tmp_path).at("m:s4", "2026-08-14", {k: 2.0 for k in LIVE})
+    assert v["low"] >= 2.5 and v["cfs"] >= 2.5
+
+
+def test_no_figure_on_a_small_creek_or_an_untested_map(tmp_path):
+    f = made(tmp_path)
+    assert f.at("m:s1", "2026-08-14", LIVE)["figure"] is True          # 21 sq mi
+    assert f.at("m:s3", "2026-08-14", LIVE)["figure"] is False         # under 1
+    f.j["test"] = dict(gauges=12, within50=59)
+    assert f.at("m:s1", "2026-08-14", LIVE)["figure"] is False
+
+
+def test_a_hidden_gauge_is_not_heard(tmp_path):
+    f = made(tmp_path)
+    loud = dict(LIVE, **{"01": 500.0})
+    assert f.at("m:s0", "2026-08-14", loud, hide=("01",))["how"] == "estimated"
+    assert abs(f.at("m:s0", "2026-08-14", loud, hide=("01",))["cfs"] - f.at("m:s0", "2026-08-14", LIVE, hide=("01",))["cfs"]) < 1e-9
+
+
+def test_place_is_whole_at_the_middle_of_each_half_month():
+    assert flowest.place("2026-01-08") == 0 and flowest.place("2026-01-23") == 1 and flowest.place("2026-08-08") == 14
+
+
+if __name__ == "__main__":
+    import inspect, pathlib, tempfile
+    for name, t in sorted((k, v) for k, v in globals().items() if k.startswith("test_")):
+        t(*([pathlib.Path(tempfile.mkdtemp())] if inspect.signature(t).parameters else []))
+        print("ok ", name)
