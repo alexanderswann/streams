@@ -142,19 +142,18 @@ window.creekRows = (function () {
     if (!drive || /^No route/.test(acc)) return ["unknown", "No way in found", /^No route/.test(acc) ? "from an open road" : "yet. Look for one before you drive"];
     const legs = [...acc.matchAll(/\b(walk the bike|bike|hike|walk|paddle)\s+(\d+)\s*min/g)].filter(l => +l[2] > 0), one = legs.length === 1 && legs[0][1] !== "walk the bike" ? legs[0] : null;
     const then = one ? `then a ${mins(+one[2])} ${one[1] === "bike" ? "bike ride" : one[1]}` : legs.length > 2 ? `then ${mins(legs.reduce((a, l) => a + +l[2], 0))} by bike and on foot` : legs.map(l => `${l[1]} ${mins(+l[2])}`).join(", ");
-    const tail = acc.split(" · ").slice(1), now = (o.ways || []).filter(x => x.now).map(x => x.t);
-    const road = (o.ways || []).find(x => x.now && /^On the way by car: .*is closed|is open to cars .* only/.test(x.t));
-    if (road) {
-      const to = dated(road)[1], w = `Road closed ${to ? "until " + to : "now"}.`, go = one ? `${mins(+one[2])} ${one[1] === "bike" ? "bike ride" : one[1]}` : then.replace(/^then /, "");
-      const then_ = to ? "Then" : "Otherwise";
-      return ["no", w, best(w, [[`${then_} ${drive}`, go].filter(Boolean).join(", "), `${then_} ${drive}; more`])];
-    }
+    const tail = acc.split(" · ").slice(1), road = (o.ways || []).find(x => x.now && /^On the way by car: .*is closed|is open to cars .* only/.test(x.t));
+    const now = (o.ways || []).filter(x => x.now && x !== road).map(x => x.t);
     // what to check, the weightiest first
     const len = t => (/([\d.,]+ (?:mi|ft)) of the/.exec(t) || [])[1], priv = tail.find(t => /\bprivate\b/.test(t) && len(t));
     const check = [o.start ? ["its start is closed", "start closed"] : "", now.some(t => /through a closed area/.test(t)) ? ["part of it crosses a closed area", "closed area"] : now.length ? [gist(now[0], 40) || "read what is closed on the way", "read what is closed"] : "",
       o.walk ? "check the walk in" : "", priv ? [`${len(priv)} on a private road`, "private road"] : "", /double-check bike access/.test(acc) ? ["check if bikes may go", "check bikes"] : "",
-      tail.some(t => /^⚠ .*(?:closed|open to cars|open in summer)/.test(t)) && !now.length && !(o.ways || []).length ? ["check if its road is open", "check the road"] : "",
+      tail.some(t => /^⚠ .*(?:closed|open to cars|open in summer)/.test(t)) && !road && !now.length && !(o.ways || []).length ? ["check if its road is open", "check the road"] : "",
       tail.some(t => /of the drive is (?!rough)/.test(t) && !/\bprivate\b/.test(t)) ? "check the road in" : "", tail.some(t => /rough dirt/.test(t)) ? ["rough dirt road", "rough road"] : ""].filter(Boolean);
+    if (road) {
+      const to = dated(road)[1], w = `Road closed ${to ? "until " + to : "now"}.`, go = one ? then.replace(/^then a /, "") : then.replace(/^then /, ""), t = `${to ? "Then" : "Otherwise"} ${drive}`;
+      return ["no", w, fit(w, [go ? [`${t}, ${go}`, `${t}, and more to go`] : t, ...check])];
+    }
     const b = drive + (then ? "," : ".");
     return [check.length ? "maybe" : "yes", b, fit(b, [then || "The road passes it", ...check])];
   }
