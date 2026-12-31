@@ -19,6 +19,8 @@ It had 3 of the 16 among its gauges, read their 2026 flows from the map's own da
 
 - **Seen by me on Dec 31, about 2 pm PT, while checking the sixth's fill:** I printed the map cards' notes, which give the late-summer low at three closed gauges: Pacific Creek (13011500), the Gros Ventre (13014500, with the range at 13015000) and the Hoback (13019500). They are the three that count apart anyway. A summary of lost warnings had also told that the Pacific Creek and Gros Ventre gauges read under the wading line where a warning ends. The model was frozen at 11:03 am and nothing in it was changed. The list of lost warnings no longer reads closed gauges.
 
+- **Written down elsewhere on Dec 31 (told by the overview, not read here):** one reading of the Hoback (13019500) in a code comment of commit 1c3e2bfd, made at 2:16 pm PT and taken out of the code in abbe5e84, but still in the history of claude/test-round-6-trial; and figures of closed gauges in the gaps session's Wyoming note (CHECK-6-jackson.md) between about 2:22 and 2:30 pm. Both are later than the freeze at 11:03 am. That commit is in none of this model's branches or code trees (checked by ancestry alone).
+
 ## How they will be judged, fixed now, before anything is opened
 1. The three count apart. Every table shows the 13 others, the three, and all 16.
 2. **A point is passed only if it holds on the 13 and on all 16.** So the three can stop the model, but never carry it.
