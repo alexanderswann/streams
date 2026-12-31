@@ -24,4 +24,5 @@ ${=V} prod6/words.py $m --page $R/page --old $R/page --built $O/built --out $O/t
 [ $m = jackson ] || ${=V} code/known6.py $m $O/table || exit 1
 ${=V} theirs/fitcheck.py $m $O/built $O/table || [ "${LOW:-card}" != card ] || { echo "STOP: table and map don't fit"; exit 1; }
 OLDBUILD=$R/page ${=V} code/m41_page_words.py $m theirs/scripts $O/built $O/table | head -9; ${=V} code/m42_milder.py $m $O/built $O/before $O/table $([ $m = jackson ] && echo plain)
-mkdir -p "$N"; cp $O/table/${m}_flow.* "$N/"; [ $m = jackson ] || ${=V} code/m14_parity.py "$N" $O/table $m || { echo "STOP: no worked examples"; exit 1; }; (cd "$N" && shasum -a 256 ${m}_flow.* parity_$m.json(N) | tee SHA256-$m.txt)      # (the page's own table has no news of its own in it: no worked days)
+mkdir -p "$N"; cp $O/table/${m}_flow.* "$N/"; OLDBUILD=$R/page ${=V} code/x8_lost.py $m theirs/scripts $O/built $O/table $([ $m = jackson ] || echo $O/before) > "$N/lost-warnings-$m.txt" || { echo "STOP: the lost warnings have no list"; exit 1; }; head -1 "$N/lost-warnings-$m.txt"
+[ $m = jackson ] || ${=V} code/m14_parity.py "$N" $O/table $m || { echo "STOP: no worked examples"; exit 1; }; (cd "$N" && shasum -a 256 ${m}_flow.* parity_$m.json(N) | tee SHA256-$m.txt)      # (the page's own table has no news of its own in it: no worked days)
