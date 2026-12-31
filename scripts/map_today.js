@@ -50,6 +50,7 @@
          own: new Map(Object.entries(D.own).map(([i, s]) => [+i, s])), g: D.g.map(([s, y, x, a, reg, yr, q]) => ({s, y, x, a, reg, yr, q})),
          w: D.w.map(([s, y, x, reg, u]) => ({s, y, x, reg, u}))};
     X.gi = new Map(X.g.map((g, i) => [g.s, i]));
+    X.hd = new Map(); (D.hd || []).forEach(([d, many, q]) => { let v = 0; q.split(",").forEach(s => X.hd.set(v += parseInt(s, 36), [d, many])); });      // days of water behind the dams above (todaylive.held_days)
     X.arm = new Set(D.arm || []);        // the side arms of dammed rivers: the river's gauge stands beside them (todaylive.river_arms)
     const byRiver = l => { const o = new Map(); (l || []).forEach(([s, q, m, w]) => { let v = 0; q.split(",").forEach((d, n) => o.set(v += parseInt(d, 36), [s, parseInt(m[n], 36), w || 0])); }); return o; };
     X.rv = byRiver(D.rv); X.rv2 = byRiver(D.rv2);      // the river's gauge, and the one that may speak for it when it is silent
@@ -506,6 +507,13 @@
 
   // ---- where nothing is known of today (the overview, 2026-12-30): the same words on the map, in its key, over the list and on the card ----
   const DAM = "No live reading: the dam sets this water, we don't know how much there is today.";
+  // ... and on the card of a creek without a gauge why there is no number: the dam holds the water back, and nobody reads what it lets down (the
+  // overview, 2026-12-31: a good creek mustn't look like missing data). Where a gauge stands on it, or on its river, and is silent, DAM says it
+  const daysHeld = d => d < 45 ? `about ${d} days` : d < 330 ? `about ${Math.round(d / 30.4)} months` : d < 550 ? "about a year" : `about ${Math.round(d / 365)} years`;
+  const whyDam = (R, p) => { if (silent(R) || riverOf(R)) return DAM;
+    const h = X.hd.get(R.i), w = water(p), s = h && h[1], end = ` lets down ${asof ? "that day" : "today"}.`;
+    return h ? `The dam${s ? "s" : ""} above hold${s ? "" : "s"} ${daysHeld(h[0])} of this ${w}'s water, and no gauge on ${ungauged(p)} says how much ${s ? "they let" + end.slice(5) : "it" + end}`
+      : `A dam above holds back this ${w}'s water, and no gauge on ${ungauged(p)} says how much it${end}`; };
   const usualFor = one => `${one ? "This is its usual score" : "These are the usual scores"} for ${part(day0())}, not ${asof ? "that day's" : "today's"}.`;
   // no reading at all, or too few to say anything of a creek without a gauge
   const bare = () => !flows(L.S) ? (asof ? "No readings for that day." : "No live readings right now.") : !L.f ? `Too few ${asof ? "" : "live "}readings${asof ? "" : " right now"}.` : "";
@@ -624,6 +632,8 @@
   }
   const bigAt = (i, h, p, R) => listed(0, i, h) || rough(i, p, R), quietAt = (i, h) => Math.max(0, listed(1, i, h) - 1);
   const bigWords = (k, more, p) => k > 2 ? `Big ${water(p)}${more ? ", and more than usual" : ""}: often too deep or too fast to wade.` : `Big water${more ? ", and more than usual" : ""}: often too deep or too fast to wade, even at its usual flow.${k < 2 ? " This flow is a rough estimate." : ""}`;
+  // where no gauge stands: "this creek", but only this stretch of a river, or of a creek with a gauge elsewhere on it (the Snake has several)
+  const ungauged = p => { const w = water(p), n = ((p || {}).n || "").toLowerCase(); return w === "river" || n && (LBLX().gauge_list || []).some(g => String(g[1]).toLowerCase().startsWith(n)) ? "this stretch of " + w : "this " + w; };
   const water = p => /\bRiver\b/.test((p || {}).n || "") ? "river" : "creek";
   const quietWords = (k, p, V) => { const w = water(p);
     return (V ? "Below a dam: the water can rise without warning." : k === 2 ? `We don't know how much water this ${w} carries: it runs below a dam, with no gauge.` : k === 3 ? "Below a dam: we don't know how much water comes down today." :
@@ -676,7 +686,7 @@
     const V = R.src === "usual" || R.src === "river" ? riverOf(R) : null, vq = V && V.R.ratio;
     if (V) return `Below a dam: the dam sets its water, and it can rise without warning. ${R.src === "river" ? "That gauge" : `The gauge on this ${water(who)}, ${away(V.mi)},`} reads <b>${V.R.mine.cfs >= 10 ? Math.round(V.R.mine.cfs).toLocaleString("en-US") : V.R.mine.cfs.toFixed(1)} cfs</b>, ` +
       (vq >= 1.5 ? `about ${times(vq)} its usual for ${part(R.day)}.` : vq >= 1.05 || vq < 0.95 ? `about ${Math.round(vq * 20) * 5}% of its usual for ${part(R.day)}.` : `its usual for ${part(R.day)}.`);
-    if (R.src === "usual") return R.held ? `Below a dam: the dam sets its water, it can rise without warning, and ${silent(R) ? `the gauge on this ${water(who)} ${silent(R)}` : "no gauge on this creek says how much there is today"}.` :
+    if (R.src === "usual") return R.held ? `Below a dam: the dam sets its water, it can rise without warning, and ${silent(R) ? `the gauge on this ${water(who)} ${silent(R)}` : `no gauge on ${ungauged(who)} says how much there is today`}.` :
       (L.rows.length ? (asof ? "No gauge near enough to say." : "No live gauge near enough to say whether the water is high.") : asof ? "The gauges' readings didn't come." : noLive() + " We can't say whether the water is high.") + (R.ucfs != null && !(R.ucfr && alone({...R, cfr: null})) ? ` The usual for ${part(R.day)} is about ${flo(R.ucfs)} cfs${R.site ? "" : " (estimated)"}.` : "") + (onClay(R) ? ` ${CLAY}` : "");
     const D_ = R.damp && !R.mine, p = rank(R), lab = R.hi < 0.6 ? "Blown out" : R.hi < 0.92 ? "High" : p < 10 ? "Very low" : p < 25 ? "Low" : p < 40 ? "A little low" : p <= 60 ? "About its usual" : p <= 75 ? "A little above usual" : "Nicely above usual";
     const dp = Math.round(100 * (R.ratio ** X.P.depth - 1)), tr = R.rise > 0.08 ? ", rising" : R.rise < -0.06 ? ", falling" : "", q = R.ratio;
@@ -864,7 +874,7 @@
     // (a gauge that stands here says today's flow: then only what is said for want of one goes)
     const warn = warnings(R, p), quiet_ = warn.wade ? "" : R.mine && quietAt(R.i, halfOf(R.day)) === 3 ? careLine(R.i, R, p) : quietBox(R.i, p, halfOf(R.day), V) || careLine(R.i, R, p), quiet = quiet_ || ((R.unk || far(R)) && !warn.wade ? `<div class="td-quiet">We can't say whether the water is high: look before you wade.</div>` : ""), small = R.src === "near" && R.sq < 5;
     // (no reading: no number at all; an ordinary creek keeps its usual score, and the card says whose it is)
-    const unk = R.unk === 1 ? DAM : R.unk ? `No new reading: at ${when((R.mine || V.R.mine).t)} this ${water(p)} was high, and we don't know how much water there is now.` : "", plain = !unk && R.src === "usual";
+    const unk = R.unk === 1 ? whyDam(R, p) : R.unk ? `No new reading: at ${when((R.mine || V.R.mine).t)} this ${water(p)} was high, and we don't know how much water there is now.` : "", plain = !unk && R.src === "usual";
     const noRead = plain ? bare() || `No ${asof ? "" : "live "}reading near enough${asof ? "" : " right now"}.` : "";
     return `<div class="td-h"><i class="${unk ? "qn" : high ? "qh" : q}">${unk ? "–" : Math.round(fishes(R)) + "%"}</i><div><b>${plain ? `Usual for ${part(R.day)}` : asof ? new Date(asof + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"}) : "Today"}: ${unk ? "not known" : high ? "too high to fish" : lab + (mayBeHot(R) && R.rating >= 35 ? ", if it isn't too warm" : "")}</b>` +
       `${unk ? "" : high ? ` · ${high} water by the gauge on this ${water(p)}` : w.length ? " · " + esc(w.join(", ")) : ""}<div class="cdm">${unk ? unk : plain ? `${noRead} ${usualFor(1)} ${sumWords(p, R, stocked).replace(/ today$/, "")}` : sumWords(p, R, stocked)}</div></div></div>` +

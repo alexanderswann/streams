@@ -40,6 +40,8 @@ DAM_DAYS = 30                  # upstream storage (NID normal storage) over the 
 # more. Hidden gauges of the 14 maps (tools/today_test/gaps/t16b.py, t17r.py): with 3-10 or 30-90 days the gauges near were off by 1.05 times as
 # much as at an ordinary creek where up to half lies behind dams (73 gauges), 1.26 times where more does (36); under 95 sq mi 1.12 and 1.44,
 # and they missed 10 and 16 of 100 days of high water. Rivers over 95 sq mi with 10-30 days are as good as ordinary ones (41 gauges, 0.89)
+# TO TEST AGAIN when more maps have the live score: under 25 sq mi this rests on five gauges of two maps (they came out at 1.01, no worse than an
+# ordinary creek; the 14 from 25 to 95 at 1.33), and under 5 sq mi, more than half of the miles it takes in, no gauge says anything
 SOME_DAYS, SOME_SQ, SOME_SHARE, HOLDS = 10, 95, 0.5, 3
 CELL = 0.04                    # deg: about 2.5 miles; the blends change over 60
 SPRING_RUN = 4                 # cfs a square mile and more over the year: a spring's run, not what the land gives (big_water())
@@ -109,6 +111,7 @@ def held_back(flow, dams, lakes=None):
             own = own.add(e.groupby("comid").st.sum(), fill_value=0)
             print(f"dams without a stated storage: {int((~(all_.st > 0)).sum())} of {len(all_)}, {len(e)} of them stores of a size nobody states")
     acc, said = (v.comid.map(o).fillna(0.0).to_numpy(float).copy() for o in (own, stated))
+    top = said.copy()                                                 # the biggest single store above
     at = {h: i for i, h in enumerate(v.hydroseq)}
     km2, day, behind = v.totdasqkm.to_numpy(float), v.qe_ma.clip(lower=0.05).to_numpy(float) * 1.983471, np.zeros(len(v))      # behind: km2 behind dams
     holds = acc / day >= HOLDS
@@ -118,10 +121,12 @@ def held_back(flow, dams, lakes=None):
         if k is not None:
             acc[k] += acc[i]
             said[k] += said[i]
+            top[k] = max(top[k], top[i])
             behind[k] += behind[i]
     v["days"] = acc / (v.qe_ma.clip(lower=0.05) * 1.983471)          # acre-feet over acre-feet a day
     v["said"] = said / (v.qe_ma.clip(lower=0.05) * 1.983471)         # ... by the storage the list states alone
     v["share"] = behind / np.maximum(km2, 0.01)
+    v["one"] = top >= 0.8 * said                                      # one dam holds (nearly) all of it
     return v[(v.days >= DAM_DAYS) | (v.days >= SOME_DAYS) & (v.share > SOME_SHARE) & (km2 * 0.386102 < SOME_SQ)], v
 
 
@@ -720,6 +725,7 @@ def write(map_out, shared, temp_file, out=None):
     data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
                 rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G, arm) if sid is not None else [])
     data["arm"] = [i for i, j in sorted(arm.items()) if fl[j] & 4]
+    data["hd"] = held_days(rp, km2_, dam, held)
     data["rv2"] = second_gauges(feats, lines, daily, own, (fl & 4) > 0, data["rv"])
     data["lo"] = small_lines(feats, n0, cal, (fl & 4) > 0)
     more = springs(*spring_files(temp_file), feats, map_out, G, sid)
@@ -804,6 +810,24 @@ def spring_files(temp_file):
 def flow_files(temp_file):
     b = temp_file[:-len(".json")]
     return f"{b}_flow.csv.gz.b64", f"{b}_flow.json"
+
+
+def held_days(rp, km2, dam, held):
+    """[[days, 1 where more than one dam holds it, stretches]] for the card of a creek without a number today: how many days of its mean flow the
+    dams above hold, two figures, by the nearest line of about its drainage; only where the dams' list states (nearly) all of that storage.
+    stretches: their numbers in base 36, each but the first as the step from the one before (as rv's)."""
+    import geopandas as gpd
+    i = np.array(sorted(dam), int)
+    h = held[held.said >= 0.9 * held.days]
+    if not len(i) or not len(h):
+        return []
+    j = gpd.sjoin(gpd.GeoDataFrame({"i": i}, geometry=rp.geometry.values[i].buffer(np.where(km2[i] >= 130, 600, 120)), crs=rp.crs), h[["totdasqkm", "said", "one", "geometry"]])
+    j = j[np.abs(np.log(j.totdasqkm.clip(lower=0.05) / km2[j.i])) < 0.5]
+    j["far"] = gpd.GeoSeries(rp.geometry.values[j.i], crs=rp.crs).distance(gpd.GeoSeries(h.geometry.reindex(j.index_right).values, crs=rp.crs)).values
+    out = {}
+    for n, d, one in j.sort_values(["i", "far"]).drop_duplicates("i")[["i", "said", "one"]].itertuples(index=False):
+        out.setdefault((int(float(f"{d:.2g}")), int(not one)), []).append(int(n))
+    return [[d, m, ",".join(np.base_repr(b - a, 36).lower() for a, b in zip([0] + k, k))] for (d, m), k in sorted(out.items())]
 
 
 def corps_gauges(temp_file, sites):
