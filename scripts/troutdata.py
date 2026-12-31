@@ -7617,7 +7617,7 @@ def _on_creeks(rows):
                     lake=False, extent=[line] * len(g), somewhere=True)
         else:
             e = _ev(g, f"{r['who']} survey" if short else ON_CREEK, g.water, r["year"], True,
-                    f"{said}: {r['trout']}" + ("" if short else ", place on this creek not given"), lake=False, brook=r["wild"] and short)
+                    f"{said}: {r['trout']}" + ("" if short else ", place on this creek not given"), lake=False, brook=r["wild"] and short, somewhere=True)
         ev.append(e.assign(aimed=True, near=float(CATCH_NEAR_M)))
     if fish:
         _fish.append(pd.concat(fish, ignore_index=True))

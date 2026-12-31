@@ -148,6 +148,7 @@ HERE_M = 300        # a record this near a drawn line is on that creek (record_h
 SITE_M = 100        # ... and this near another record, at its place
 NO_REASON = "no reason known"
 TOLD_BY = "another survey of its creek that year is told, with all its trout"
+NOT_DRAWN = "a survey of a creek that this map does not draw"
 
 
 def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name):
@@ -177,6 +178,7 @@ def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name)
             continue
         reason = ("a lake's" if r.lake else "the card names newer records" if any(isinstance(c, str) for c in said)
                   else "a creek's own tributary that the map does not draw" if side_stream(r.water) is not None
+                  else NOT_DRAWN if i not in by.index and getattr(r, "somewhere", False) == 1
                   else "a sighting more than 500 ft from the creek" if r.kind in ("iNaturalist", "fish seen (document)") else NO_REASON)
         out.append((r.kind, r.water, r.year, r.label, r.geometry, n, reason))
     f = fish[[names_trout(x) for x in fish.species]] if len(fish) else fish
@@ -188,23 +190,29 @@ def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name)
         # Wyoming's surveys in MARIS are the University of Wyoming's: 95 of them stood here with no reason, 2026-12-30)
         far = np.maximum(pd.to_numeric(f["near"], errors="coerce").fillna(SITE_M).to_numpy(float), SITE_M) if "near" in f else np.full(len(f), float(SITE_M))
         a, b = k.sindex.query(f.geometry, predicate="dwithin", distance=far)
+        site = shapely.distance(f.geometry.values[a], k.geometry.values[b]) <= SITE_M
         if (far > SITE_M).any():
-            here = shapely.distance(f.geometry.values[a], k.geometry.values[b]) <= SITE_M
+            here = site.copy()
             here |= np.array([not h and one_creek(w, v) for h, w, v in zip(here, f.water.to_numpy()[a], k.water.to_numpy()[b])], bool)
-            a, b = a[here], b[here]
+            a, b, site = a[here], b[here], site[here]
         same = k.year.to_numpy(float)[b] == f.year.to_numpy(float)[a]
         newer = k.year.to_numpy(float)[b] > f.year.to_numpy(float)[a]
         # (one known by its creek alone, near: NAMED_M: another survey there tells of it only where it names every trout of it, as
-        # troutdata._not_told_again has it; two such stood here with no reason, and a third was lost in earnest, 2026-12-31)
+        # troutdata._not_told_again has it; its own record stands at its place. Two such stood here with no reason, and a third was lost in
+        # earnest, 2026-12-31)
         whole = far[a] >= NAMED_M
-        told, later, names = set(a[same & ~whole]), set(a[newer]), {}
-        for i, j in zip(a[same & whole], b[same & whole]):
-            names[i] = names.get(i, set()) | set(troutspecies.named(str(k.label.iat[j])))
         kinds = lambda species: {n for x in str(species).split(", ") if names_trout(x) for n in troutspecies.named(x)}
+        def by_all(on):
+            """Which of f the records at `on` tell of, every trout of it."""
+            names = {}
+            for i, j in zip(a[on], b[on]):
+                names[i] = names.get(i, set()) | set(troutspecies.named(str(k.label.iat[j])))
+            return {i for i, v in names.items() if kinds(f.species.iat[i]) <= v}
+        told, later, other = set(a[same & ~whole]) | by_all(same & whole & site), set(a[newer]), by_all(same & whole)
         for k, (r, n) in enumerate(zip(f.itertuples(), near(f))):
             if k in told:
                 continue
-            reason = (TOLD_BY if k in names and kinds(r.species) <= names[k] else "a newer find at its place is told" if k in later else "a lake's" if lake_name(r.water)
+            reason = (TOLD_BY if k in other else "a newer find at its place is told" if k in later else "a lake's" if lake_name(r.water)
                       else why(r.kind) or ("its source gives no year" if pd.isna(r.year) else NO_REASON))
             out.append((r.kind, r.water, r.year, r.species, r.geometry, n, reason))
     o = pd.DataFrame(out, columns=["kind", "water", "year", "record", "geometry", "n", "why"])

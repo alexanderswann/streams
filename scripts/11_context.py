@@ -1320,7 +1320,9 @@ def record_hits(s, ev_):
                 # Santiam River" is Soda Fork, not the South Santiam River)
                 ok = {max(near_, key=len): True}
             sel = close & named.map(lambda n: ok.get(n, False))
-            if not sel.any() and d[j] <= 300:   # else the nearest reach and the same creek within 1.5 km
+            # else the nearest reach and the same creek within 1.5 km (a place taken from the creek's own line, somewhere: the reach on that
+            # line; the South Fork Horseshoe's trout, a creek past the map's edge, stood on an unnamed one 900 ft off, 2026-12-31)
+            if not sel.any() and d[j] <= (finds.SITE_M if getattr(e, "somewhere", False) == 1 else 300):
                 sel = (d <= 1500) & (named == named[j]) if named[j] else (d.index == j)
         return np.asarray(sel, bool)
     hits = []

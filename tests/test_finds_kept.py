@@ -158,4 +158,16 @@ def told_of(w):
     l = finds.left_out(s, arm(w), h.iloc[:0], {}, gpd.GeoDataFrame([sq("South Fork Back Creek", 2021, near=5000.0)], geometry="geometry", crs=T.CRS), T.names_trout, T.why_no_find, waternames.side_stream, T.lake_name)
     return l[l.kind.eq("WGFD survey")].why.tolist()
 assert told_of("South Fork Back Creek") == [finds.TOLD_BY] and told_of("North Fork Back Creek") == [finds.NO_REASON]
+# ... its own record at its place tells of it; one without all its trout does not
+own = lambda sp: recs(rec("Back Creek", 1700, 5, 2021, label=f"WGFD survey 2021: {sp}"))
+for sp, want in (("brown trout", []), ("brook trout", [finds.NO_REASON])):
+    l = finds.left_out(s, own(sp), pd.DataFrame(dict(sid=["main"], e=[0])), {"main": f"WGFD survey 2021: {sp}"}, gpd.GeoDataFrame([sq("Back Creek", 2021, near=5000.0)], geometry="geometry", crs=T.CRS), T.names_trout, T.why_no_find,
+                       waternames.side_stream, T.lake_name)
+    assert l.why.tolist() == want, (sp, l)
+# ... and where the map draws no reach of its creek, its trout are not the next creek's 660 ft off, and the list says so (a site there may be 1,000 ft out)
+for some, near_, want in ((True, 200, [finds.NOT_DRAWN]), (False, 200, []), (True, 60, [])):
+    ev = recs(rec("South Fork Horseshoe Creek", 2000 + near_, 600, 2000, kind="IDFG survey", label="IDFG survey 2000: brook trout") | dict(somewhere=some), rec("Back Creek", 200, 5, 2015) | dict(somewhere=False))
+    t, h = card(s, ev)
+    l = finds.left_out(s, ev, h, t.trout_ev.to_dict(), fish.iloc[:0], T.names_trout, T.why_no_find, waternames.side_stream, T.lake_name)
+    assert l.why.tolist() == want and pd.isna(t.trout_ev["un"]) == bool(want), (some, near_, l)
 print("test_finds_kept: ok")
