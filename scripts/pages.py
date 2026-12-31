@@ -12,7 +12,7 @@ import weblib        # the pages' libraries from the site's lib/, and the web ap
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HEAD_JS = ["map_filter.js", "map_specs.js", "map_gauges.js", "map_kinds.js"]          # in <head>: the filters, specs, live gauges, kinds of trout
-BODY_JS = ["map_score.js", "layer_order.js", "map_routes.js", "map_places.js", "map_trails.js", "map_land.js", "map_tools.js",
+BODY_JS = ["map_score.js", "layer_order.js", "map_routes.js", "map_places.js", "map_rows.js", "map_trails.js", "map_land.js", "map_tools.js",
            "map_search.js",                                            # the map search (names.js: tiles.py)
            "map_report.js",                                            # "Report or request": the user's Google form
            "map_list.js",                                              # the creek list and its numbered pins

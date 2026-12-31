@@ -13,14 +13,15 @@
   const two = n => String(n).padStart(2, "0");
   // the day, "2026-12-30" (window.PLACES_DAY: a test's)
   const today = () => { if (window.PLACES_DAY) return window.PLACES_DAY; const d = new Date(); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
-  // null once it is over; else {r, now}: in force today, or only at another time of the year
+  // null once it is over; else {r, now, to}: in force today (to: the last day of it, "05-01", where it comes and goes by the year), or only at
+  // another time of the year
   function state(r) {
     if (!r) return null;
     const t = today(), md = t.slice(5);
     if (r.z && t > r.z) return r.e ? {r: Object.assign({}, r, {t: r.e}), now: false} : null;      // (e: what is left to say of a day that was only planned)
     if (!r.y) return {r, now: true};
     // y: a first and a last day for each stretch of the year it holds
-    for (let i = 0; i < r.y.length; i += 2) { const a = r.y[i], b = r.y[i + 1]; if (a <= b ? md >= a && md <= b : md >= a || md <= b) return {r, now: true}; }
+    for (let i = 0; i < r.y.length; i += 2) { const a = r.y[i], b = r.y[i + 1]; if (a <= b ? md >= a && md <= b : md >= a || md <= b) return {r, now: true, to: b}; }
     return {r, now: false};
   }
   // a rule as its card says it: the sentence, and under it whose word it is and when it was read (map3d.html .shut)
@@ -34,14 +35,16 @@
   const orderLines = (p, D) => orders(p, D).sort((a, b) => b.now - a.now).map(x => line(x.r, !x.now)).join("");
   // what the way in depends on today (its "wn", waysin.py: a closed road on the drive, the season of the road it starts from, a closed area it crosses):
   // in force first, grey what is another season's
-  const wayLines = (p, D) => p.wn == null ? "" : String(p.wn).split(",").map(i => state((lbl(D).orders || [])[+i])).filter(Boolean)
+  const ways = (p, D) => p.wn == null ? [] : String(p.wn).split(",").map(i => state((lbl(D).orders || [])[+i])).filter(Boolean);
+  const wayLines = (p, D) => ways(p, D)
     .sort((a, b) => b.now - a.now).map(x => line(x.r, !x.now).replace('class="shut', 'class="way shut')).join("");
   // ... and the roads on it that are closed to cars, private ones and gates: the access line's own words after its steps
   const wayRoads = t => String(t || "").split(" · ").filter(x => /^(?:Closed|Gate|[\d.,]+ (?:mi|ft) of the way)/.test(x)).map(x => `<div class="way-note">${esc(x)}</div>`).join("");
   // the permit, pass or fee the land on the creek's banks asks for (its "pm", creekfacts.py: places in lbl.permits, [words, whose, page, day read]):
   // each in the agency's own terms; a creek without one says nothing (that isn't "none needed")
+  const permitsOf = (p, D) => String(p.pm ?? "").split(",").filter(Boolean).map(i => (lbl(D).permits || [])[+i]).filter(Boolean);
   function permits(p, D) {
-    const said = String(p.pm ?? "").split(",").filter(Boolean).map(i => (lbl(D).permits || [])[+i]).filter(Boolean);
+    const said = permitsOf(p, D);
     return said.length ? `<div class="sh-permit"><b>Permit or pass</b>` + said.map(([t, s, u, d]) => `<div>${brief(t, p.n)} ` +
       `<a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(s)}">${esc(String(s).split(",")[0])}${d ? `, read ${esc(day(d))}` : ""} ↗</a></div>`).join("") + `</div>` : "";
   }
@@ -184,5 +187,5 @@
       more: (bike ? "Closed to cars" : word.split(":")[0]) + (mine ? " · ask its owner before you use it" : "")};
   }
 
-  window.placeSay = {permits, road, closuresLeft, state, line, orders, orderLines, wayLines, wayRoads, closureOpacity, closureCard, areaCard, noWay, closedAt, startLine, card, tip, landNote, officialNear, closureNow, closureWhen, closureFilter, facts, kindOf};
+  window.placeSay = {permits, permitsOf, ways, road, closuresLeft, state, line, orders, orderLines, wayLines, wayRoads, closureOpacity, closureCard, areaCard, noWay, closedAt, startLine, card, tip, landNote, officialNear, closureNow, closureWhen, closureFilter, facts, kindOf};
 })();

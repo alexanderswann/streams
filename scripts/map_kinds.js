@@ -84,6 +84,35 @@ window.troutKinds = (function () {
     return [t ? t[0].toUpperCase() + t.slice(1) : maybe ? `Possibly ${w(maybe)} trout` : may.length ? `Possibly ${may.join(" or ")} trout` : "", st ? (t || maybe || may.length ? "stocked too" : "Stocked trout") : ""].filter(Boolean).join("; ") || "Which trout: not known";
   }
 
+  // ---- the card's row "Trout?" (map_rows.js), from the same rows as the section ----
+  const isWild = r => r.o === "n" || r.o === "w", LET = {B: "b", N: "n", R: "r", C: "c"};
+  // whether every kind of a survey's find (map_filter.js's letters) is wild here, as the section says it
+  const allWild = (p, cs) => { const rs = rows(p); return cs.length > 0 && [...cs].every(c => rs.some(r => r.k === LET[c] && isWild(r))); };
+  // the kinds likely here though nobody found them, in words ("wild brook trout"; "": none)
+  const likely = p => { const rs = rows(p).filter(r => r.k !== "s" && (r.w === "v" || r.w === "l")).slice(0, 2); if (!rs.length) return "";
+    return (rs.every(isWild) ? "wild " : "") + rs.map(r => nameOf(r).replace(/ [Tt]rout$/, "").replace(/^[A-Z](?=[a-z]+$)/, c => c.toLowerCase())).join(" and ") + " trout"; };
+  // the answer where the score chosen is about some kinds alone [dot, word, rest]: the likeliest of them, with what is on record; null: ask about all trout
+  const RANK = "vlpux";
+  function answer(p, k) {
+    const a = told(p, k); return a && window.creekRows ? [a[0], a[1], creekRows.kind(a[1], a[2])] : a;        // (two lines of a phone: map_rows.js)
+  }
+  function told(p, k) {
+    if (!about_[k] || k !== "s" && !has(k)) return null;
+    const it = k === "n" ? natives() : k === "g" ? bigs(0, "or") : k === "s" ? "stocked trout" : NAME[one(k)].toLowerCase(), cap = s => s[0].toUpperCase() + s.slice(1);
+    const r = rows(p).filter(about_[k]).sort((a, b) => RANK.indexOf(a.w) - RANK.indexOf(b.w))[0];
+    if (k === "s") return r ? ["yes", "Stocked", r.x ? "and fished " + r.x.replace("–", " to ") : "by the state's list"] : null;      // (else the general answer: it says a stocking, or that nothing is on record)
+    if (!r) return ["unknown", "Not known.", `Nothing on record of ${it} here`];
+    const Y = c => Math.max(0, ...r.ev.map(e => +((new RegExp(`^${c}(\\d{4})`)).exec(e) || [])[1] || 0)), n = nameOf(r) === NAME[r.k] ? NAME[r.k].toLowerCase() : nameOf(r), N = cap((isWild(r) ? "wild " : "") + n);
+    const s = Math.max(Y("s"), Y("m")), z = Y("z");
+    // (a find says yes only where the section holds the kind likely today too: else its word stands, with the find beside it)
+    // (red only where a survey looked and found none: "unlikely" by the water alone is an estimate, and no survey never counts against a creek)
+    const word = [r.w === "x" ? "unknown" : r.w === "u" && z > s ? "no" : "maybe", WORD[r.w][0] + "."];
+    if (s) return z > s ? [...word, `${N} in ${s}, none in ${z}`] : "vl".includes(r.w) ? ["yes", "Yes.", `${N} found, ${s}`] : [...word, `${N} found, ${s}`];
+    const e = Y("d") ? `DNA in the water, ${Y("d")}` : z ? `none in a ${z} survey` : Y("c") ? `caught by an angler, ${Y("c")}` : Y("p") ? `seen by an angler, ${Y("p")}` : r.ev.some(x => /^lw/.test(x)) ? "on a list of wild streams"
+      : r.ev.includes("j") ? "in the state's samples of 2001 to 2012" : r.ev.some(x => /^l[nt]/.test(x)) ? "named by the state" : Y("f") ? `last stocked in ${Y("f")}` : r.ev.includes("e") ? "which kind isn't known" : r.ev.includes("i") || r.ev.includes("o") ? "no survey here names them" : r.ev.some(x => /^a:/.test(x)) ? "no survey here" : r.w === "x" ? "too little to go on" : "by its water";
+    return [...word, `${r.ev.includes("e") ? cap(bigs(1, "or") + " trout") : N}: ${e}`];
+  }
+
   // ---- the card (map_shell.js, once it has built it): its badge for the chosen score, and the section ----
   const badge = (p, k) => has(k) && of(p, k) != null ? [Math.round(of(p, k)), one(k) ? word(one(k)).toUpperCase() : k === "n" ? "NATIVE" : "BIGGER"] : null;
   // (one kind chosen, and not known whether it lives there: gray on the map, no number on the card either)
@@ -157,5 +186,5 @@ window.troutKinds = (function () {
     const k = window.streamFilter ? streamFilter.score() : ""; if (k && off(k)) streamFilter.setScore("");       // (a link from a map that offers it)
     const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
   }
-  return {choices: () => CH.filter(c => !off(c[0])), ones, nameOne, has, of, expr, cal, badge, blank, card, title, about, init, rows, brief, said, line, inches, inch, fits, choose, LINK: {n: "native", g: "bigger", kb: "brook", kn: "brown", kr: "rainbow", kc: "cutthroat"}};
+  return {choices: () => CH.filter(c => !off(c[0])), ones, nameOne, has, of, expr, cal, badge, blank, answer, likely, allWild, card, title, about, init, rows, brief, said, line, inches, inch, fits, choose, LINK: {n: "native", g: "bigger", kb: "brook", kn: "brown", kr: "rainbow", kc: "cutthroat"}};
 })();
