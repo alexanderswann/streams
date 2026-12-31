@@ -77,6 +77,7 @@ A row nobody has named here goes to the section "More details".
 | check the walk in: part of it crosses other land | map_shell.js walkWords | How far? |
 | How is it today? and today's numbers | map_today.js | under the answers |
 | Save | map_saved.js | button |
+| where and why it is saved, once it is | map_saved.js | under the buttons |
 | Route | map_shell.js | button |
 | Share | map_shell.js | button |
 | Profile | map_shell.js | button |

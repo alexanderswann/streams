@@ -90,7 +90,9 @@ window.troutToday = {{ready: () => true, on: () => false, card: () => {{ const b
  const high = card.querySelectorAll(".sq")[2].querySelector(".sq-a").textContent, links = [...card.querySelectorAll(".sq-go")].map(b => b.textContent);
  // how the rows' words stand on a phone: the longest ones, two lines at most; with text half as large again, nothing cut off
  const box = document.createElement("div"); box.style.cssText = "width:343px;font:14px/1.42 system-ui"; document.body.append(box);
- const tall = @TALL@.map(([k, a]) => {{ const r = creekRows.row(k, a); box.append(r); const s = r.querySelector(".sq-a"), h = s.getBoundingClientRect().height; r.style.fontSize = "21px"; const w = r.scrollWidth - r.clientWidth, h2 = r.querySelector("summary").scrollHeight - r.querySelector("summary").clientHeight; r.remove(); return [a.slice(1).join(" "), Math.round(h / 19), w, h2]; }});
+ const tall = @TALL@.map(([k, a]) => {{ const r = creekRows.row(k, a); box.append(r); const s = r.querySelector(".sq-a"), h = s.getBoundingClientRect().height; r.style.fontSize = "21px"; const w = r.scrollWidth - r.clientWidth, h2 = r.querySelector("summary").scrollHeight - r.querySelector("summary").clientHeight; r.style.fontSize = "";
+   // (and at any width the arrow has a word before it on its line)
+   let alone = 0; for (let x = 288; x < 344; x += 5) {{ box.style.width = x + "px"; if (r.querySelector(".sq-m").getBoundingClientRect().left < s.getBoundingClientRect().left + 9) alone++; }} box.style.width = "343px"; r.remove(); return [a.slice(1).join(" "), Math.round(h / 19), w, h2, alone]; }});
  out.textContent = JSON.stringify({{got, rest, rows, high, links, order: order.map(c => c.className), tall}});
 }} catch (e) {{ out.textContent = JSON.stringify({{error: String(e) + " " + (e.stack || "")}}); }}</script>"""
 
@@ -194,7 +196,7 @@ else:
     assert [r[0] for r in g["rows"]] == ["Trout?", "Can I fish it?", "This season?", "How far?"]
     o = g["order"]; i = o.index("sq-rows"); assert o[0] == "sh-hd" and o[i + 1] == "td-ask" and o[i + 2] == "sh-acts" and o[i + 3] == "sh-way", o
     assert g["rows"][2][2] == "Poor. Cold water; late morning into the afternoon is best\u00a0›" and g["high"].startswith("Poor.") and len(g["links"]) >= 3, (g["rows"], g["high"], g["links"])
-    over = [x for x in g["tall"] if x[1] > 2 or x[2] > 0 or x[3] > 0]
-    assert len(g["tall"]) > 200 and not over, f"{len(over)} of {len(g['tall'])} rows over two lines, or cut off with larger text: {over[:8]}"
+    over = [x for x in g["tall"] if x[1] > 2 or x[2] > 0 or x[3] > 0 or x[4]]
+    assert len(g["tall"]) > 200 and not over, f"{len(over)} of {len(g['tall'])} rows over two lines, cut off with larger text, or with the arrow alone on a line: {over[:8]}"
 assert '"map_rows.js"' in read("scripts/pages.py") and "docs/creek-card.md" in rows_js
 print(f"test_creek_card: ok ({len(ROWS) + len(REST)} lines on the list)")

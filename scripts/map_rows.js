@@ -164,7 +164,11 @@ window.creekRows = (function () {
   // ---- on the card ----
   const Q = {trout: "Trout?", fish: "Can I fish it?", season: "This season?", far: "How far?"}, DOTS = ["yes", "maybe", "no", "unknown"];
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const say = a => `<i class="sq-d ${DOTS.includes(a[0]) ? a[0] : "unknown"}" aria-hidden="true"></i><b>${esc(a[1])}</b>${a[2] ? " " + esc(a[2]) : ""}`;
+  // (its last word holds the arrow, which else could stand on a line of its own)
+  const say = a => {
+    const cut = t => /^([^]*?)(\S*)$/.exec(t).slice(1).map(esc), end = w => `<span class="sq-e">${w}&nbsp;<span class="sq-m" aria-hidden="true">›</span></span>`, [b, bw] = cut(a[1]), [t, tw] = cut(a[2] || "");
+    return `<i class="sq-d ${DOTS.includes(a[0]) ? a[0] : "unknown"}" aria-hidden="true"></i>` + (a[2] ? `<b>${esc(a[1])}</b> ${t}${end(tw)}` : `<b>${b}</b>${end(`<b>${bw}</b>`)}`);
+  };
   // a row, closed: its question, its answer, and in .sq-b (map_shell.js fills it) what the card says of it in full
   function row(k, a) {
     const d = document.createElement("details");
@@ -174,7 +178,7 @@ window.creekRows = (function () {
     return d;
   }
   function set(d, a) {
-    d.querySelector(".sq-a").innerHTML = say(a) + `&nbsp;<span class="sq-m" aria-hidden="true">›</span>`;
+    d.querySelector(".sq-a").innerHTML = say(a);
     d.classList.toggle("stop", a[0] === "no" && d.dataset.q === "fish");
   }
   // (sizes in em: with iPhone's larger text the answer goes under its question, and nothing is cut off)
@@ -183,7 +187,7 @@ window.creekRows = (function () {
 .sq-q{flex:0 0 6.35em;font-weight:600;color:#495057}.sq-a{flex:1 1 13em;min-width:0;overflow-wrap:break-word}
 .sq-d{display:inline-block;box-sizing:border-box;width:.66em;height:.66em;border-radius:50%;margin-right:.38em;background:#2b8a3e}
 .sq-d.maybe{background:#e67700}.sq-d.no{background:#c92a2a}.sq-d.unknown{background:none;border:.16em solid #868e96}
-.sq-m{display:inline-block;color:#1864ab;font-weight:600;transition:transform .15s}.sq[open] .sq-m{transform:rotate(90deg)}
+.sq-e{white-space:nowrap}.sq-m{display:inline-block;color:#1864ab;font-weight:600;transition:transform .15s}.sq[open] .sq-m{transform:rotate(90deg)}
 .sq.stop{background:#fff0f0;margin:0 -8px;padding:0 8px}.sq.stop .sq-a b{color:#a51111}
 .sq-b{padding:0 0 11px}.sq-b>:first-child{margin-top:0!important}
 .sq-note{margin-top:8px;color:#495057;font-size:13px}.sh-card .sh-hurt{margin:8px 0 0;font-size:13px}
