@@ -84,6 +84,13 @@ s, = one("Alder Creek", short)
 assert set(s.kind) == {"stocking (fish in a VA DWR survey)"} and s.somewhere.all() and s.label.iat[0] == "stocked trout caught in 2022: brown trout (VA DWR boat electrofishing)"
 assert one("Bear Creek", long_) == []
 
+# salmon and whitefish go to the species line, the latest year of each, on a long creek too
+T._sal_ev.clear()
+assert T._on_creeks([T._creek_row("b", long_, "Bear Creek", y, sp, "USFWS", "redd survey") for y, sp in ((2021, ["atlantic salmon"]), (2024, ["atlantic salmon"]), (2019, ["mountain whitefish", "white sucker"]))]) == []
+got = pd.concat(T._sal_ev).drop_duplicates("label")
+assert list(got.label) == ["USFWS redd survey 2024: atlantic salmon", "USFWS redd survey 2019: mountain whitefish"] and set(got.kind) == {T.ON_CREEK} and not got.lake.any(), got.label.tolist()
+T._sal_ev.clear()
+
 # ---- the card's words
 card = lambda near=None, **k: M.fish(NS(**({"near": near} | k)))
 c = {"creek": (2022, "IDFG")}
