@@ -6,6 +6,10 @@ op=~z["closed"]; sure=z["sure"]; n=len(la); own=op&(np.isfinite(low))      # pla
 have=op&g&np.isfinite(T).all(1); wy=np.clip(np.nan_to_num(z["years"])/10,.3,1); wl=np.where(g,wy,np.clip(z["n"]/8,.15,.8)*np.where(z["old"]==1,.7,1)); rh_=dict(zip(*np.unique(r[~g],return_counts=True))); wl=np.where(g,wl,wl/np.array([rh_.get(x,1) for x in r]));      # places by hand: a river counts once (t8_w.py)
 R=np.unique(r[own]); f=dict(zip(np.random.default_rng(3).permutation(R),np.arange(len(R))%10)); fold=np.array([f.get(x,-1) for x in r]); ZH=np.array([0]*12+[.7,.8,1,1,1,1,.9,.8]+[0]*4)
 H=np.arange(24); hx=(H-.5)/2; a0=np.floor(hx).astype(int); fr=hx-a0; up=lambda P:P[:,a0%12]*(1-fr)+P[:,(a0+1)%12]*fr
+def torows(A):      # a table grown on the rows of p_v4 (before the short records came in), brought to today's rows
+    if len(A)==len(z["site"]): return A
+    o_=np.load("out/p_v4.npz"); key=lambda q:[f"{a}|{b if not c else ''}|{c}" for a,b,c in zip(q["site"],q["map"],q["gauge"])]; at={k:i for i,k in enumerate(key(o_))}; j=np.array([at.get(k,-1) for k in key(z)]); return np.where(j.reshape(-1,*[1]*(A.ndim-1))>=0,A[j],np.nan)
+O={k_:torows(v_) if k_=="O" else v_ for k_,v_ in dict(O).items()}
 oc=[i for i,c in enumerate(on) if c[:2] not in("nf","qa") and "bfi" not in c and "runoff" not in c]; SETS={"X":na(X),"XL":na(np.c_[X,L]),"O":na(O["O"][:,oc]),"XLO":na(np.c_[X,L,O["O"][:,[i for i in oc if not on[i].startswith("sc_") and on[i] not in("la","lat","lon")]]])}
 lnl=list(z["lnames"]); PLACE=["elev_m","gradient_pct","strahler","canopy_pct"]; SETS["XP"]=na(np.c_[X,L[:,[lnl.index(x) for x in PLACE]]])      # what every map has of its stretches: height, slope, order, shade (t11_drop.py: our rock, springs and basin heights add nothing on top)
 def grp(tr,k,s): fr_={x:i%k for i,x in enumerate(np.random.default_rng(s).permutation(np.unique(r[tr])))}; return np.array([fr_[x] for x in r[tr]])
@@ -37,6 +41,7 @@ def load(names):
     P={t:np.load(f"out/h1_{t}.npz")["P"] for t in names if t not in("around","around_t")}
     if "around_t" in names: P["around_t"]=np.nanmean([np.load(f"out/h1_aroundt_{m}.npz")["P"] for m in MAPS],0)
     if "around" in names: P["around"]=np.nanmean([np.load(f"out/h1_around_{m}.npz")["P"] for m in MAPS],0)
+    P={t:torows(v) for t,v in P.items()}
     return P
 def final(): P=load(["xl_g","x_g","around_t"]); return np.nanmean([P["xl_g"],P["x_g"],P["around_t"]],0)      # the chosen blend: near places with and without our maps' own descriptions (the gauges' leftover spread), and the country within 150 miles
 def show(P,names):
