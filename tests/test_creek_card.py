@@ -198,5 +198,7 @@ else:
     assert g["rows"][2][2] == "Poor. Cold water; late morning into the afternoon is best\u00a0›" and g["high"].startswith("Poor.") and len(g["links"]) >= 3, (g["rows"], g["high"], g["links"])
     over = [x for x in g["tall"] if x[1] > 2 or x[2] > 0 or x[3] > 0 or x[4]]
     assert len(g["tall"]) > 200 and not over, f"{len(over)} of {len(g['tall'])} rows over two lines, cut off with larger text, or with the arrow alone on a line: {over[:8]}"
+# the stocking's rows in the stocked score's table: words that wrap, not points on one line that ran off the phone (map_score.js .fsb td:last-child)
+assert ".shell .sh-pop .sh-sec .fsb td:nth-child(2){white-space:normal;text-align:left" in shell
 assert '"map_rows.js"' in read("scripts/pages.py") and "docs/creek-card.md" in rows_js
 print(f"test_creek_card: ok ({len(ROWS) + len(REST)} lines on the list)")

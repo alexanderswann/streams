@@ -193,6 +193,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .sh-card .sh-sec td{padding:3px 10px 3px 0}
 .shell .sh-pop .sh-sec .fsb{display:block!important;position:static!important;box-shadow:none!important;border:0!important;padding:0!important;margin:0!important;background:none!important}
 .shell .sh-pop .sh-sec .fsb .fsh{display:none}
+/* (the stocking's own rows stand in the score's table of three columns: theirs are two, and the second is words, not points) */
+.shell .sh-pop .sh-sec .fsb td:nth-child(2){white-space:normal;text-align:left;overflow-wrap:anywhere}
+/* (larger text leaves a narrower page: the labels may take two lines) */
+@media (max-width:300px){.shell .sh-pop .sh-sec td:first-child{white-space:normal}.shell .sh-pop .sh-sec td{overflow-wrap:anywhere}}
 .shell .sh-pop .sh-sec td.calc{border-top:0;padding-top:0}
 .shell .sh-pop .sh-sec .calh{display:none}
 .shell .sh-pop .lkb{font-size:13px}
