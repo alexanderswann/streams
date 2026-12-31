@@ -6,6 +6,12 @@ def add(s,d,src):
     y=d.date.dt.year.values-Y0; mo=d.date.dt.month.values-1; k=(y*24+mo*2+(d.date.dt.day.values>15)); t=pd.DataFrame(dict(k=k,v=d.cfs.values)).groupby("k").v.agg(["median","size"]); t=t[t["size"]>=12]; h=np.full(NY*24,np.nan,"f4"); h[t.index.values]=np.log(np.maximum(t["median"].values,.01)); t=pd.DataFrame(dict(k=y*12+mo,v=d.cfs.values)).groupby("k").v.agg(["mean","size"]); t=t[t["size"]>=27]; m=np.full(NY*12,np.nan,"f4"); m[t.index.values]=np.log(np.maximum(t["mean"].values,.01)); q=np.full(ND,np.nan,"f4"); i=np.array([(x-d0).days for x in d.date.dt.date]); v=(i>=0)&(i<ND); q[i[v]]=np.log(np.maximum(d.cfs.values[v],.01)); S.append(s); H.append(h.reshape(NY,24)); M.append(m.reshape(NY,12)); D.append(q); O.append(src)
 if not HELD:
     for f in sorted(glob.glob("raw/usgs/daily/*.csv.gz")): add(os.path.basename(f)[:-7],pd.read_csv(f,parse_dates=["date"]),"fetched")
+if not HELD:      # MACH (Zenodo 18686475, CC BY 4.0): USGS's daily means 1980 to 2023 of 1,014 gauges, in one file
+    import zipfile,io; zf=zipfile.ZipFile("raw/bulk/mach/discharge_cfs.zip")
+    for f in sorted(zf.namelist()):
+        s=f[-12:-4]
+        if f.endswith(".csv") and s in want and s not in S:
+            q=pd.read_csv(io.BytesIO(zf.read(f)),dtype={"site_no":str},usecols=["dateTime","X_00060_00003"]); q=pd.DataFrame(dict(date=pd.to_datetime(q.dateTime.astype(str).str[:10]),cfs=pd.to_numeric(q.X_00060_00003,errors="coerce"))).dropna(); add(s,q,"mach")
 for f in sorted(glob.glob("/Users/mac/Fishing/data/raw/*/_shared/flow/short_daily.csv.gz")):
     q=pd.read_csv(f,dtype={"site_no":str}); q=q[q.site_no.isin(want)]; q["date"]=pd.to_datetime(q.date,errors="coerce"); q["cfs"]=pd.to_numeric(q.cfs,errors="coerce")
     for s,v in q.dropna(subset=["date","cfs"]).groupby("site_no"): add(s,v,"short")

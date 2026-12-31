@@ -2,7 +2,10 @@
 
     f = Flow("data/today", "lexington_va")
     f.at("maury:s120", "2026-08-14", {"02021500": 95.0, ...})
-    -> {"cfs": 3.1, "low": 1.9, "high": 5.2, "how": "estimated", "why": "...", "figure": True}
+    -> {"cfs": 3.1, "low": 1.9, "high": 5.2, "how": "estimated", "why": "...", "figure": True,
+        "usual": 4.0, "share": 0.78, "share_low": 0.55, "share_high": 1.12, "rise": None}
+share: today's flow over the creek's own usual for the date, much surer than the cfs (its usual need not be known); None where
+nobody can tell: below a dam, or no live gauges near. rise: what the share was multiplied by since yesterday (`before`).
 
 The usual flow of the stretch for the date (learned from the country's gauges: tools/flow_model) x the news of the live
 gauges around: how far each stands from its own usual, blended by distance, by drainage and by how alike the two basins are
@@ -69,14 +72,24 @@ class Flow:
             self._held = {key: (np.array(k, int), r, w)}
         return self._held[key]
 
-    def at(self, sid, day, live=None, hide=()):
-        """hide: gauges to leave out (tests)"""
+    def at(self, sid, day, live=None, hide=(), before=None):
+        """before: yesterday's live gauges, for `rise`; hide: gauges to leave out (tests)"""
+        v = self._at(sid, day, live, hide)
+        if before is not None and v["share"] is not None:
+            y = self._at(sid, (day if isinstance(day, dt.date) else dt.date.fromisoformat(str(day)[:10])) - dt.timedelta(1), before, hide)
+            if y["share"] is not None and y["how"] == v["how"]:
+                v["rise"] = v["share"] / max(y["share"], 1e-6)
+        return v
+
+    def _at(self, sid, day, live, hide):
         live = {s: v for s, v in (live or {}).items() if s not in hide}
-        z, none = self.t.loc[sid] if sid in self.t.index else None, dict(cfs=None, low=None, high=None, figure=False)
+        z, none = self.t.loc[sid] if sid in self.t.index else None, dict(cfs=None, low=None, high=None, figure=False, usual=None, share=None, share_low=None, share_high=None, rise=None)
         i = self.own.get(sid)
         if i is not None and self.site[i] in live and live[self.site[i]] is not None:
             v = float(live[self.site[i]])
-            return dict(cfs=v, low=v, high=v, how="measured", why=f"USGS gauge {self.site[i]} on this stretch", figure=True)
+            u = float(np.exp(between(self.usual_g[i], place(day))))
+            q = max(v, .01) / u
+            return dict(none, cfs=v, low=v, high=v, how="measured", why=f"USGS gauge {self.site[i]} on this stretch", figure=True, usual=u, share=q, share_low=q, share_high=q)
         if z is None:
             return dict(none, how="none", why="not a stretch of this map")
         if z.x == 1 or not np.isfinite(z.l):
@@ -100,4 +113,9 @@ class Flow:
         good = lambda q: (q or {}).get("gauges", 0) >= 8 and ((q or {}).get("within50") or 0) >= 60
         figure = bool(good(t) and (sq >= 15 or good(t.get("small"))))
         why = f"from {len(k)} live gauges, the nearest {near[0]:.0f} mi" if told else "the usual flow for the date: no live gauges near"
-        return dict(cfs=v, low=lo, high=hi, how="estimated", why=why, figure=figure)
+        part, t = dict(usual=float(np.exp(usual))), self.j.get("share")
+        if told and t:
+            a, b = t["range"][int(np.searchsorted(t["sq_mi"], sq, "right"))][season][0 if n < t["water"][0] else 2 if n > t["water"][1] else 1][int(np.searchsorted(t["third"], near[2], "right"))]
+            q = float(np.exp(n))
+            part.update(share=q, share_low=q * a, share_high=q * b)
+        return {**none, **dict(cfs=v, low=lo, high=hi, how="estimated", why=why, figure=figure), **part}

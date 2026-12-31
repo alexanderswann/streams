@@ -4,7 +4,7 @@ How: the shipped path trained without any closed river: a gauge in the box is re
 What: days within 25 and 50 % (or both under 0.1 cfs), a gauge's share first, then the mean of the gauges; by season and by size; the share of days inside the range; the same for the usual flow the page had before where RESULTS-11's model could be regrown; redraws of the rivers.
 The bar: 60 of 100 July-October days within 50 % at 8 gauges or more (cfs_ok). It is not moved, whatever comes out."""
 import sys,os; 
-mode=(sys.argv+[""])[1]; VAULT,FILES,OUT=("rehearsal.csv","out/reh","out/reh.npz") if mode=="rehearse" else ("closed_rivers.csv","out/today","out/blind.npz")      # rehearse: open rivers drawn by lot play the closed ones (m13_rehearse.py)
+mode=(sys.argv+[""])[1]; VAULT,FILES,OUT=("rehearsal.csv","out/reh","out/reh.npz") if mode=="rehearse" else ("closed_rivers_2.csv","out/today","out/blind.npz")      # rehearse: open rivers drawn by lot play the closed ones (m13_rehearse.py)
 if mode not in("open","rehearse"): sys.exit("closed: run with 'open' once, when the model is frozen")
 if mode=="open" and os.path.exists(OUT): sys.exit("opened already: out/blind.npz")
 sys.path[:0]=["prod","code"]; import json,csv,datetime as dt,numpy as np,flowlearn as FL,flowest

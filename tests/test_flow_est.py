@@ -22,7 +22,7 @@ def made(tmp, **more):
     gauge = lambda lat, lon, sid="", river=0, warm=10.0, rain=7.0: [lat, lon, 4.0, warm, rain, sid, year, river]
     cell = [[[.5, 1.8], [.6, 1.6], [.5, 2.]]] * 2
     j = dict(shapes=[[0] * 24], range=[[cell] * 4] * 2, still=[[[[[.2, 5.]] * 3] * 2] * 4] * 2, sq_mi=[5, 15, 100], water=[-.25, .25], like=LIKE,
-             test=dict(gauges=12, within50=70), gauges={"01": gauge(38.0, -79.0, "m:s0", 1), "02": gauge(38.1, -79.1, "", 2), "03": gauge(38.2, -79.0), "04": gauge(37.9, -79.1)}, **more)
+             share=dict(range=[[[[[.7, 1.4]] * 3] * 3] * 2] * 3, sq_mi=[15, 100], water=[-.25, .25], third=[25, 50]), test=dict(gauges=12, within50=70), gauges={"01": gauge(38.0, -79.0, "m:s0", 1), "02": gauge(38.1, -79.1, "", 2), "03": gauge(38.2, -79.0), "04": gauge(37.9, -79.1)}, **more)
     json.dump(j, open(tmp / "made_flow.json", "w"))
     (tmp / "made_flow.csv.gz.b64").write_text(base64.b64encode(gzip.compress(ROWS.encode())).decode())
     return flowest.Flow(str(tmp), "made")
@@ -92,6 +92,21 @@ def test_a_hidden_gauge_is_not_heard(tmp_path):
     loud = dict(LIVE, **{"01": 500.0})
     assert f.at("m:s0", "2026-08-14", loud, hide=("01",))["how"] == "estimated"
     assert abs(f.at("m:s0", "2026-08-14", loud, hide=("01",))["cfs"] - f.at("m:s0", "2026-08-14", LIVE, hide=("01",))["cfs"]) < 1e-9
+
+
+def test_the_share_of_the_usual_and_whether_it_rises(tmp_path):
+    f = made(tmp_path)
+    v = f.at("m:s1", "2026-08-14", {k: 40.0 for k in LIVE}, before=LIVE)
+    assert 1.8 < v["share"] < 2.1 and v["share_low"] < v["share"] < v["share_high"] and v["rise"] > 1.8
+    assert abs(v["cfs"] / v["usual"] - v["share"]) < 1e-6
+    assert abs(f.at("m:s0", "2026-08-14", {k: 40.0 for k in LIVE})["share"] - 2) < .05          # its own gauge
+
+
+def test_not_known_is_none(tmp_path):
+    f = made(tmp_path)
+    for v in (f.at("m:s2", "2026-08-14", LIVE), f.at("m:s1", "2026-08-14", {})):                 # below a dam; no live gauge answers
+        assert v["share"] is None and v["share_low"] is None and v["rise"] is None
+    assert f.at("m:s1", "2026-08-14", {})["usual"] > 0
 
 
 def test_place_is_whole_at_the_middle_of_each_half_month():

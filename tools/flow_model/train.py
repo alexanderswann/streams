@@ -101,9 +101,10 @@ def write(folder, area, s, X, Q, spread, no, G, river, R, test=None, about="tool
     if os.path.exists(p):
         extra = {k: v for k, v in json.load(open(p)).items() if k in ("big", "river")}
     wide = (test or {}).get("wide", 1.0)       # a map whose hidden gauges fall out of the common range too often: drawn out
-    drawn = lambda v: np.round(np.clip(np.array(v) ** wide, .01, 99), 2).tolist() if wide > 1 else v
+    drawn = lambda v, f: np.round(np.clip(np.array(v) ** f, .01, 99), 2).tolist() if f > 1 else v
+    share = dict(R["share"], range=drawn(R["share"]["range"], ((test or {}).get("share") or {}).get("wide", 1.0)))
     j = dict(about=f"the usual flow of each stretch through the year, learned from the country's natural gauges and the places measured by hand, and how sure a day's figure is: {about}",
-             shapes=np.round(100 * c).astype(int).tolist(), range=drawn(R["range"]), still=drawn(R["still"]), sq_mi=R["sq_mi"], water=R["water"], spread=R["spread"], inside=R["inside"],
+             shapes=np.round(100 * c).astype(int).tolist(), range=drawn(R["range"], wide), still=drawn(R["still"], wide), share=share, sq_mi=R["sq_mi"], water=R["water"], spread=R["spread"], inside=R["inside"],
              like=FITTED, gauges=G, test=test, **extra)
     json.dump(j, open(p, "w"), separators=(",", ":"))
     return d
