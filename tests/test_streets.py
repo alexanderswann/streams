@@ -60,4 +60,19 @@ assert late.index('"" 06_map') < late.index('"" 11i_streets') < late.index('"" 0
 M3, JS = read("scripts/map3d.html"), read("scripts/map_streets.js")
 assert M3.index("streets.roads();") < M3.index('id: "streams-lo"') < M3.index("streets.names();") < M3.index('id: "creek-names"'), "lines under the creeks, names under the creeks' names"
 assert "window.streetTiles" in read("scripts/web/lib/streams/map_tiles.js") and set(re.findall(r"^\s*(?:const SIGN = \{)?([iusfc]): \[", JS, re.M)) | set(re.findall(r"([iusfc]): \[\"#", JS)) == set("iusfc")
+
+# ---- each name once: Esri's street names are in its gray picture (from its level 15, zoom 13.5), so a strip in its ground colour takes them off the roads
+# we draw: as wide as the letters at every zoom, under the shading, only over that picture. Esri's town names end where ours begin ----
+stops = [float(v) for v in re.search(r"UNDER = \[([^\]]+)\]", JS)[1].split(",")]; stops = list(zip(stops[::2], stops[1::2]))
+def strip(z):
+    for (a, v), (b, w) in zip(stops, stops[1:]):
+        if a <= z <= b:
+            return v + (w - v) * (2 ** (z - a) - 1) / (2 ** (b - a) - 1)
+for i in range(135, 190):
+    z = i / 10; letters = 10 * 2 ** (z + 1 - min(16, int(z + 1.5)))                  # (10 px high with their halo in a tile; MapLibre rounds a picture's level)
+    assert 0.95 * letters <= strip(z) <= 1.4 * letters, (z, letters, strip(z))
+assert 'below("hillshade")' in JS and JS.index('id: "streets-under"') < JS.index('line("streets-edge"') and 'below("labels-ref")' in JS
+assert '"streets-under", ' in re.search(r"ids = \[([^\]]+)\]", JS)[1] and 'l !== "streets-under" || !r || r.value === "gray"' in M3
+ends = float(re.search(r"window\.streetsMaplibre \? \[13\.98, 1, ([\d.]+), 0\]", M3)[1])
+assert ends == float(re.search(r'id: "towns-near"[^}]*?minzoom: ([\d.]+)', M3)[1]), ends
 print("test_streets: ok")

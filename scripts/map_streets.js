@@ -27,12 +27,19 @@
   window.streetsMaplibre = function (map, D) {
     if (!(window.StreamsTiles && StreamsTiles.archive)) return null;
     map.addSource("streets", {type: "vector", url: StreamsTiles.archive(streetTiles), attribution: "Roads: © OpenStreetMap contributors"});
-    const lab = {"text-font": ["Noto Sans Medium"], "text-padding": 4}, C = ["get", "c"], ids = ["streets-edge", "streets-line", "streets-names", "streets-signs"];
+    const lab = {"text-font": ["Noto Sans Medium"], "text-padding": 4}, C = ["get", "c"], ids = ["streets-under", "streets-edge", "streets-line", "streets-names", "streets-signs"];
     const wide = more => ["interpolate", ["exponential", 1.6], ["zoom"], ...[[6, [0.9, 0.7, 0.5, 0.4, 0.3, 0.2]], [10, [2, 1.7, 1.3, 1, 0.7, 0.3]], [13, [4, 3.6, 3, 2.5, 2, 1.3]], [16, [10, 9, 8, 7, 6.5, 5.5]]]
       .flatMap(([z, w]) => [z, ["+", more, ["match", C, 1, w[0], 2, w[1], 3, w[2], 4, w[3], 5, w[4], w[5]]]])];
+    // Esri's gray picture has the streets' names in it from its level 15 on (zoom 13.5), each on its road: our lines cut them in half, and ours
+    // stood beside the rest. A strip in the picture's own ground colour takes them off the roads we draw, under the terrain's shading; the
+    // names of lanes, parks and creeks we don't draw stay. As wide as the letters: they grow with the picture, and start small again at its next level
+    const below = id => map.getLayer(id) ? id : undefined, UNDER = [13.4, 7.5, 14.49, 15.5, 14.5, 7.8, 20, 350];
     function roads() {
+      map.addLayer({id: "streets-under", type: "line", source: "streets", "source-layer": "st", minzoom: UNDER[0], layout: {"line-cap": "square", "line-join": "round"},
+        paint: {"line-color": "#ececec", "line-width": ["interpolate", ["exponential", 2], ["zoom"], ...UNDER]}}, below("hillshade"));
       const line = (id, color, more) => map.addLayer({id, type: "line", source: "streets", "source-layer": "st", layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["-", 0, C]},
-        paint: {"line-color": color, "line-width": wide(more), "line-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 12, 0.95]}});
+        paint: {"line-color": color, "line-width": wide(more), "line-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 12, 0.95]}},
+        below("labels-ref"));                              // (under Esri's towns and hamlets, which our lines would cut)
       line("streets-edge", ["match", C, 1, "#b08d57", 2, "#b7a27c", "#b4b9be"], 1.2);
       line("streets-line", ["match", C, 1, "#f6dcae", 2, "#fbecc8", "#ffffff"], 0);
     }
@@ -41,7 +48,8 @@
       const len = ["length", ["get", "r"]];
       map.addLayer({id: "streets-names", type: "symbol", source: "streets", "source-layer": "st", minzoom: 10.8,
         filter: ["all", ["has", "n"], [">=", ["zoom"], ["match", C, [1, 2, 3], 10.8, 4, 11.4, 5, 12.2, 13]]],
-        layout: {...lab, "text-field": ["get", "n"], "symbol-placement": "line", "symbol-spacing": 320, "symbol-sort-key": C, "text-max-angle": 35,
+        layout: {...lab, "text-field": ["get", "n"], "symbol-placement": "line", "symbol-sort-key": C, "text-max-angle": 35,
+                 "symbol-spacing": ["step", ["zoom"], 320, 13, 120], "text-padding": ["step", ["zoom"], 4, 13, 2],        // (closer from 13 on: a village street is short)
                  "text-size": ["interpolate", ["linear"], ["zoom"], 11, 10, 14, ["match", C, [1, 2, 3], 12.5, 11.5], 17, 14]},
         paint: {"text-color": "#3f474e", "text-halo-color": "#ffffff", "text-halo-width": 1.6}});
       map.addLayer({id: "streets-signs", type: "symbol", source: "streets", "source-layer": "sh", minzoom: 7,
