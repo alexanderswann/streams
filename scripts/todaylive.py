@@ -38,6 +38,7 @@ FIRST_YEAR, MIN_DAYS, WIN = 1991, 3000, 15
 DAM_DAYS = 30                  # upstream storage (NID normal storage) over the mean flow, in days
 CELL = 0.04                    # deg: about 2.5 miles; the blends change over 60
 SPRING_RUN = 4                 # cfs a square mile and more over the year: a spring's run, not what the land gives (big_water())
+RUN_SQ = 1                     # ... on a drainage under so many sq mi: a creek of 20 that carries as much has its snow's melt or a valley's ground water, and is big water
 NEAR = 0.85                    # an estimate from here to the line may as well be over it (big_water())
 BIG_RIGHT, BIG_FOUND = 80, 95    # big_ok(): of 100 half-months, really over the line where the estimate is; found from its "near" on
 CFS_GAUGES, CFS_WITHIN50 = 8, 60       # cfs_ok(): what a map's hidden gauges must show before its cards say a flow in cfs
@@ -267,7 +268,10 @@ def big_water(path, about, sid, n0, km2, own, G, held):
     The usual flow: the reach's own gauge's, else the estimate; below a dam, where there is none, that of a gauge on the same
     river by the square mile (g, q: rivergauge.py), at twice the line where the gauge's drainage is over 1.5 times apart. A
     lake's water has no words, and a spring's run that carries far more than its land gives (over SPRING_RUN cfs a square
-    mile) isn't big water: the line is for a usual creek of that size. With each river hidden, the real usual flow was over the
+    mile, on under RUN_SQ sq mi) isn't big water: the line is for a usual creek of that size. (Until 2026-12-30 at any size: 44 miles
+    of Jackson's Fish, Teton, Berry and Darby Creeks and others said nothing at up to 7.9 times the line.)
+    A warning that an earlier table gave goes only where a measurement backs the lower figure: the flow file's keep, keepq
+    (tools/today_test/flow_model/keepwords.py), the half-months, bit 0 early January, in which the words, or the quiet line, stay. With each river hidden, the real usual flow was over the
     line in 93 of 100 half-months where the estimate is (59 of Lexington's gauges), in 45 where it is at 0.85 to 1 of the line
     (67), in 9 at 0.7 to 0.85 (81), in 2 at 0.5 to 0.7 and in none below."""
     if not (os.path.exists(path) and os.path.exists(about)):
@@ -295,10 +299,11 @@ def big_water(path, about, sid, n0, km2, own, G, held):
             use[i], sure[i] = med[g], 1
     line = PAR["wade"][1] * sq ** PAR["wade"][2]
     dry, known = np.arange(n) < n0, np.isfinite(use).all(1)                      # (dry: no lake's water)
-    creek = dry & ~(np.where(known[:, None], use, 0).mean(1) > SPRING_RUN * sq)
+    creek = dry & ~((np.where(known[:, None], use, 0).mean(1) > SPRING_RUN * sq) & (sq < RUN_SQ))
+    kept = [(pd.to_numeric(col(c, 0.0), errors="coerce").fillna(0).values.astype(int)[:, None] >> np.arange(24) & 1 > 0) & dry[:, None] for c in ("keep", "keepq")]
     with np.errstate(invalid="ignore"):
-        big = (use >= (line * far)[:, None]) & creek[:, None]
-        near = (use >= near_ * line[:, None]) & ~big & (creek & has & (sure == 0))[:, None]
+        big = (use >= (line * far)[:, None]) & creek[:, None] | kept[0]
+        near = ((use >= near_ * line[:, None]) & (creek & has & (sure == 0))[:, None] | kept[1]) & ~big
     why, held = col("w", None).values, np.asarray(held, bool)
     size = sq[big.any(1)].min() if big.any() else np.inf
     large = dry & (sq >= size)
@@ -537,8 +542,8 @@ PAR = dict(
     # hidden (11.2 and 30.3, rounded down). High water under the first line: 2,237 visits, none over 10, crews waded 98.5 %;
     # between: 3,837, 2.6 % over 10, a quarter over 6.5, waded 93 %; over the second: waded 32 % (tools/today_test/wading.py)
     wade=[10.5, 30.0, 0.37],
-    # a spring's run that carries over this many cfs a square mile has no quiet "wade only with care" line (map_today.js careLine())
-    care=SPRING_RUN,
+    # a spring's run that carries over this many cfs a square mile, on under `run` sq mi, has no quiet "wade only with care" line (map_today.js careLine())
+    care=SPRING_RUN, run=RUN_SQ,
     stop=[65, 68], margin=2,     # deg F: brook, brown and rainbow trout; an estimate warns 2 deg sooner (94 % of 68+ readings caught)
     # a spring creek's flow (limestone): the share of the neighbours' news let through: of the last weeks, the months before,
     # a year and longer; one share for all where the slow parts aren't known; and the share of the season's own swing. Each
