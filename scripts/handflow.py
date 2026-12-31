@@ -724,6 +724,37 @@ def its_line(path, ln_ka, down, up, lake):
     return a, b, t
 
 
+SAME = np.log(1.05)         # from a reach to the next with less drainage than this between them the model has no reason for a step
+
+
+def evened(y, ln_ka, dam, up, down, path, gauges):
+    """ln of the model's flow per drainage with its own steps taken out: where it changes from a reach to the next of one
+    creek with the same drainage (SAME) and no dam or diversion between, one NHDPlus line fitted to a gauge ends there,
+    or another creek's begins (Meadow River: 14.8 cfs, 35.7 on the next stretch). The two sides meet at the step and come back to
+    their own figures over HERE of drainage; the one with a gauge on it (gauges: path, ka) stays the more the nearer that
+    is, and without one each goes half way."""
+    g = {p: np.sort(np.log(v.to_numpy(float))) for p, v in gauges.dropna(subset=["path", "ka"]).groupby("path").ka}
+    none = np.log(TIED[2])              # (as far as a gauge's fit goes)
+    y, out = np.asarray(y, float), np.array(y, float)
+    j = np.flatnonzero(up >= 0)
+    i = up[j]
+    step = y[j] - y[i]
+    k = (np.abs(ln_ka[j] - ln_ka[i]) < SAME) & (dam[i] == dam[j]) & np.isfinite(step) & (np.abs(step) > np.log(1.1))
+    for i, j, d in zip(i[k], j[k], step[k]):
+        above, below = (ln_ka[i] - x for x in (g.get(path[i], np.zeros(0)), g.get(path[j], np.zeros(0))))
+        above = min(above[above >= 0].min(initial=none), none) + 0.01
+        below = min(-below[below < 0].max(initial=-none), none) + 0.01
+        for at, to, by in ((i, up, d * above / (above + below)), (j, down, -d * below / (above + below))):
+            start, was, n = ln_ka[at], at, 0
+            while at >= 0 and n < 400 and (to is up or n == 0 or up[at] == was) and dam[at] == dam[i]:
+                left = 1 - abs(ln_ka[at] - start) / HERE
+                if left <= 0:
+                    break
+                out[at] += by * left
+                was, at, n = at, to[at], n + 1
+    return out
+
+
 def features(s, paths, gauges):
     """What the correction reads of the reaches s (metric CRS; sid, area_full_km2, area_km2, dry_cfs, comid, flow_src,
     below_dam, carb_ws, water_class, flow_from): x, y (m, the reach's middle), ka, ln_ka, ours (ln cfs), carb, path (NaN: its
@@ -748,13 +779,14 @@ def features(s, paths, gauges):
     a, b, t = its_line(r.path.to_numpy(float), r.ln_ka.to_numpy(float), r.down.to_numpy(int), r.up.to_numpy(int),
                        r.dam.str.startswith("in:").to_numpy(bool))
     of = a != np.arange(len(r))
-    if of.any():
-        with np.errstate(invalid="ignore", divide="ignore"):
-            q = np.log(np.where(r.cfs > 0, r.cfs / ka, np.nan))
-        q = np.where(np.isfinite(q[a]) & np.isfinite(q[b]), (1 - t) * q[a] + t * q[b], np.where(np.isfinite(q[a]), q[a], q[b]))
-        r["cfs"] = np.where(of & np.isfinite(q), np.exp(q) * ka, r.cfs)
-        r["path"] = r.path.to_numpy(float)[a]
-        r["dam"] = np.where(of, r.dam.str.removeprefix("in:").to_numpy(object)[a], r.dam)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        y = np.log(np.where(r.cfs > 0, r.cfs / ka, np.nan))
+    y = np.where(np.isfinite(y[a]) & np.isfinite(y[b]), (1 - t) * y[a] + t * y[b], np.where(np.isfinite(y[a]), y[a], y[b]))
+    r["path"] = r.path.to_numpy(float)[a]
+    r["dam"] = np.where(of, r.dam.str.removeprefix("in:").to_numpy(object)[a], r.dam)
+    y = evened(y, r.ln_ka.to_numpy(float), r.dam.to_numpy(object), r.up.to_numpy(int), r.down.to_numpy(int),
+               r.path.to_numpy(float), gauges)
+    r["cfs"] = np.where(np.isfinite(y) & (r.cfs > 0), np.exp(y) * ka, r.cfs)
     r["ours"] = np.log(np.maximum(r.cfs, FLOOR))
     r["keep"] = np.max([tie(r.path.to_numpy(float), r.ln_ka.to_numpy(float), gauges),
                         np.clip((r.carb - LIMY[0]) / (LIMY[1] - LIMY[0]), 0, 1),
@@ -1016,7 +1048,7 @@ def _at(q):
 
 
 def stretch(q, r, which):
-    """(i, j) per row i of r that has any: the rows j of q (of `which`, bool) that were measured on it, else on its river line
+    """(i, j) per row i of r that has any: the rows j of q (of `which`, bool) that were measured on it, or on its river line
     with no dam between."""
     by = {}
     for j in np.flatnonzero(which):
@@ -1027,7 +1059,7 @@ def stretch(q, r, which):
     ours_too = _same_water(q, r)
     sid = r.sid.astype(str).str.split("+").str[0] if "sid" in r else [None] * len(r)
     for i, (s_, path, dam, ok) in enumerate(zip(sid, r.path, r.dam, r.ok)):
-        j = (by.get(("sid", s_)) or by.get((path, dam))) if ok else None
+        j = sorted({*by.get(("sid", s_), ()), *by.get((path, dam), ())}) if ok else ()
         j = ours_too(np.array(j, int), i) if j else []
         if len(j):
             yield i, j
@@ -1068,9 +1100,11 @@ def told(r, q, at):
     out, sid = np.array(at, int), r.sid.astype(str).str.split("+").str[0].to_numpy(object)
     at, days, a = _at(q), q.days.to_numpy(float), r.ln_ka.to_numpy(float)
     for i, j in stretch(q, r, q.ok.to_numpy(bool)):
+        own = j[q.sid.to_numpy(object)[j] == sid[i]]
+        j = own if len(own) else j
         gap = np.abs(at[j] - a[i])
         k = np.argmin(gap / HERE - 0.5 * days[j] / (days[j] + 1))
-        if out[i] < 0 and (gap[k] < HERE or q.sid.iat[j[k]] == sid[i]):
+        if out[i] < 0 and (gap[k] < HERE or len(own)):
             out[i] = j[k]
     return out
 
