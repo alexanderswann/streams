@@ -100,8 +100,10 @@ def write(folder, area, s, X, Q, spread, no, G, river, R, test=None, about="tool
     p, extra = f"{folder}/{area}_flow.json", {}
     if os.path.exists(p):
         extra = {k: v for k, v in json.load(open(p)).items() if k in ("big", "river")}
+    wide = (test or {}).get("wide", 1.0)       # a map whose hidden gauges fall out of the common range too often: drawn out
+    drawn = lambda v: np.round(np.clip(np.array(v) ** wide, .01, 99), 2).tolist() if wide > 1 else v
     j = dict(about=f"the usual flow of each stretch through the year, learned from the country's natural gauges and the places measured by hand, and how sure a day's figure is: {about}",
-             shapes=np.round(100 * c).astype(int).tolist(), range=R["range"], still=R["still"], sq_mi=R["sq_mi"], water=R["water"], spread=R["spread"], inside=R["inside"],
+             shapes=np.round(100 * c).astype(int).tolist(), range=drawn(R["range"]), still=drawn(R["still"]), sq_mi=R["sq_mi"], water=R["water"], spread=R["spread"], inside=R["inside"],
              like=FITTED, gauges=G, test=test, **extra)
     json.dump(j, open(p, "w"), separators=(",", ":"))
     return d
@@ -134,7 +136,7 @@ def main():
     if os.path.exists(f):                    # where the page's own steps say why a stretch has no figure, that stands
         old = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f).read())))).drop_duplicates("sid").set_index("sid").reindex(s.sid)
         no = (old.x == 1).values if "x" in old else no
-    d = write(o.out, o.area, s, X, Q, spread, no, G, river, R, json.load(open(p))[o.area] if os.path.exists(p := f"{HERE}/tests.json") else None)
+    d = write(o.out, o.area, s, X, Q, spread, no, G, river, R, json.load(open(p)).get(o.area) if os.path.exists(p := f"{HERE}/tests.json") else None)
     np.savez_compressed(f"{o.keep}/filled_{o.area}.npz", sid=s.sid.values.astype(str), Q=Q.astype("f4"), spread=spread, fixed=fixed, km2=s.km2.values)
     print(f"{len(G)} live gauges; no figure on {int(d.x.sum()):,} stretches; {os.path.getsize(f) / 1e6:.2f} MB ({time.time() - t0:.0f} s)")
 

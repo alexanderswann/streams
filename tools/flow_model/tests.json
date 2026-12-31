@@ -1,0 +1,226 @@
+{
+ "central_pa": {
+  "inside": 82,
+  "wide": 1.0,
+  "gauges": 32,
+  "within50": 77,
+  "open": {
+   "gauges": 32,
+   "within50": 77,
+   "within25": 44
+  },
+  "blind": null,
+  "small": {
+   "gauges": 2,
+   "within50": 58
+  }
+ },
+ "central_vt": {
+  "inside": 85,
+  "wide": 1.0,
+  "gauges": 14,
+  "within50": 72,
+  "open": {
+   "gauges": 14,
+   "within50": 72,
+   "within25": 41
+  },
+  "blind": null,
+  "small": {
+   "gauges": 4,
+   "within50": 63
+  }
+ },
+ "feather_yuba": {
+  "inside": 83,
+  "wide": 1.0,
+  "gauges": 16,
+  "within50": 47,
+  "open": {
+   "gauges": 16,
+   "within50": 47,
+   "within25": 29
+  },
+  "blind": null,
+  "small": {
+   "gauges": 11,
+   "within50": 39
+  }
+ },
+ "jackson": {
+  "inside": 82,
+  "wide": 1.0,
+  "gauges": 5,
+  "within50": 67,
+  "open": {
+   "gauges": 5,
+   "within50": 67,
+   "within25": 39
+  },
+  "blind": null,
+  "small": {
+   "gauges": 1,
+   "within50": 97
+  }
+ },
+ "la": {
+  "inside": 44,
+  "wide": 2.2,
+  "gauges": 32,
+  "within50": 25,
+  "open": {
+   "gauges": 32,
+   "within50": 25,
+   "within25": 19
+  },
+  "blind": null,
+  "small": {
+   "gauges": 14,
+   "within50": 33
+  }
+ },
+ "lexington_va": {
+  "inside": 86,
+  "wide": 1.0,
+  "gauges": 45,
+  "within50": 73,
+  "open": {
+   "gauges": 45,
+   "within50": 73,
+   "within25": 41
+  },
+  "blind": null,
+  "small": {
+   "gauges": 2,
+   "within50": 68
+  }
+ },
+ "n_georgia": {
+  "inside": 84,
+  "wide": 1.0,
+  "gauges": 43,
+  "within50": 79,
+  "open": {
+   "gauges": 43,
+   "within50": 79,
+   "within25": 52
+  },
+  "blind": null,
+  "small": {
+   "gauges": 9,
+   "within50": 58
+  }
+ },
+ "ne_ct": {
+  "inside": 87,
+  "wide": 1.0,
+  "gauges": 12,
+  "within50": 77,
+  "open": {
+   "gauges": 12,
+   "within50": 77,
+   "within25": 49
+  },
+  "blind": null,
+  "small": {
+   "gauges": 1,
+   "within50": 28
+  }
+ },
+ "or_cascades": {
+  "inside": 78,
+  "wide": 1.05,
+  "gauges": 28,
+  "within50": 63,
+  "open": {
+   "gauges": 28,
+   "within50": 63,
+   "within25": 34
+  },
+  "blind": null,
+  "small": {
+   "gauges": 7,
+   "within50": 39
+  }
+ },
+ "s_sierra": {
+  "inside": 77,
+  "wide": 1.1,
+  "gauges": 14,
+  "within50": 44,
+  "open": {
+   "gauges": 14,
+   "within50": 44,
+   "within25": 23
+  },
+  "blind": null,
+  "small": {
+   "gauges": 2,
+   "within50": 8
+  }
+ },
+ "se_pa": {
+  "inside": 87,
+  "wide": 1.0,
+  "gauges": 44,
+  "within50": 76,
+  "open": {
+   "gauges": 44,
+   "within50": 76,
+   "within25": 45
+  },
+  "blind": null,
+  "small": {
+   "gauges": 15,
+   "within50": 75
+  }
+ },
+ "shasta_lassen": {
+  "inside": 79,
+  "wide": 1.0,
+  "gauges": 3,
+  "within50": 29,
+  "open": {
+   "gauges": 3,
+   "within50": 29,
+   "within25": 7
+  },
+  "blind": null,
+  "small": {
+   "gauges": 0,
+   "within50": null
+  }
+ },
+ "smokies": {
+  "inside": 87,
+  "wide": 1.0,
+  "gauges": 9,
+  "within50": 83,
+  "open": {
+   "gauges": 9,
+   "within50": 83,
+   "within25": 56
+  },
+  "blind": null,
+  "small": {
+   "gauges": 0,
+   "within50": null
+  }
+ },
+ "w_nc": {
+  "inside": 91,
+  "wide": 1.0,
+  "gauges": 33,
+  "within50": 84,
+  "open": {
+   "gauges": 33,
+   "within50": 84,
+   "within25": 61
+  },
+  "blind": null,
+  "small": {
+   "gauges": 8,
+   "within50": 67
+  }
+ }
+}

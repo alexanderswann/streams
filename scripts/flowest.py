@@ -96,7 +96,8 @@ class Flow:
         v = float(np.exp(usual + n))
         least = float(z.f) / 100 if "f" in z else 0.
         v, lo, hi = max(v, least), max(v * lo, least), max(v * hi, least)
-        ok = self.j.get("test") or {}
-        figure = bool(ok.get("gauges", 0) >= 8 and ok.get("within50", 0) >= 60 and (sq >= 15 or (self.j.get("small") or {}).get("ok")))
+        t = self.j.get("test") or {}             # the creeks under 15 sq mi stand their own test
+        good = lambda q: (q or {}).get("gauges", 0) >= 8 and ((q or {}).get("within50") or 0) >= 60
+        figure = bool(good(t) and (sq >= 15 or good(t.get("small"))))
         why = f"from {len(k)} live gauges, the nearest {near[0]:.0f} mi" if told else "the usual flow for the date: no live gauges near"
         return dict(cfs=v, low=lo, high=hi, how="estimated", why=why, figure=figure)

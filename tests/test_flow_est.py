@@ -81,6 +81,8 @@ def test_no_figure_on_a_small_creek_or_an_untested_map(tmp_path):
     f = made(tmp_path)
     assert f.at("m:s1", "2026-08-14", LIVE)["figure"] is True          # 21 sq mi
     assert f.at("m:s3", "2026-08-14", LIVE)["figure"] is False         # under 1
+    f.j["test"]["small"] = dict(gauges=8, within50=60)
+    assert f.at("m:s3", "2026-08-14", LIVE)["figure"] is True          # small creeks that stood their own test
     f.j["test"] = dict(gauges=12, within50=59)
     assert f.at("m:s1", "2026-08-14", LIVE)["figure"] is False
 
