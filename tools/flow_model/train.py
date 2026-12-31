@@ -53,6 +53,15 @@ def fill(P, s, X, four, box, out, area):
     return y + np.log(km)[:, None], q[:, 1] - q[:, 0], fixed, moved
 
 
+def before(folder, area, s):
+    """ln cfs of the table the map had before, stretch by stretch at the 24 half-months; nan where it had none"""
+    d = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f"{folder}/{area}_flow.csv.gz.b64").read()))), dtype={"g": str}).drop_duplicates("sid").set_index("sid").reindex(s.sid)
+    c = np.array(json.load(open(f"{folder}/{area}_flow.json"))["shapes"], float) / 100
+    if d.l.notna().mean() < .9:
+        raise SystemExit(f"{area}: the table before knows {d.l.notna().mean():.0%} of the stretches: another build's numbers")
+    return d.l.values[:, None] / 100 + c[d.s.fillna(0).astype(int)]
+
+
 def shapes(Q):
     from scipy.cluster.vq import kmeans2, vq
     mid = Q.mean(1)
@@ -114,6 +123,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("area"), a.add_argument("--built", required=True), a.add_argument("--out", required=True)
     a.add_argument("--keep", required=True), a.add_argument("--prism", required=True), a.add_argument("--range", default=f"{HERE}/range.json")
+    a.add_argument("--before", default="", help="a folder with the map's table before this model: where the hidden rivers show the new usual flow worse (tests.json: usual = before), it stands (none: the new one all the same)")
     a.add_argument("--places", default=f"{HERE}/places.npz"), a.add_argument("--hide", default="")
     o, t0 = a.parse_args(), time.time()
     describe.PRISM = o.prism
@@ -137,13 +147,21 @@ def main():
     Q, spread, fixed, moved = fill(P, s, X.values, four, box, out, o.area)
     no = (s.below_dam.notna() & (s.below_dam.astype(str) != "False")).values | s.below_div.notna().values if "below_dam" in s else np.zeros(len(s), bool)
     print(f"filled: {int(fixed.sum())} stretches with a gauge's own year, {int(moved.sum())} lifted by what flows in ({time.time() - t0:.0f} s)")
+    test = (json.load(open(f"{HERE}/tests.json")) if os.path.exists(f"{HERE}/tests.json") else {}).get(o.area)
+    if (test or {}).get("usual") == "before" and o.before != "none":
+        if not o.before:
+            raise SystemExit(f"{o.area}: the hidden rivers show the usual flow before is the better one here: give its folder (--before)")
+        q = before(o.before, o.area, s)
+        k = np.isfinite(q).all(1) & ~fixed
+        Q[k] = q[k]
+        print(f"the usual flow the map had before stands on {int(k.sum()):,} stretches")
     river, G = gauges(P, s, o.area, box, out)
     R = json.load(open(o.range))
     f = f"{o.out}/{o.area}_flow.csv.gz.b64"
     if os.path.exists(f):                    # where the page's own steps say why a stretch has no figure, that stands
         old = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f).read())))).drop_duplicates("sid").set_index("sid").reindex(s.sid)
         no = (old.x == 1).values if "x" in old else no
-    d = write(o.out, o.area, s, X, Q, spread, no, G, river, R, json.load(open(p)).get(o.area) if os.path.exists(p := f"{HERE}/tests.json") else None)
+    d = write(o.out, o.area, s, X, Q, spread, no, G, river, R, test)
     np.savez_compressed(f"{o.keep}/filled_{o.area}.npz", sid=s.sid.values.astype(str), Q=Q.astype("f4"), spread=spread, fixed=fixed, km2=s.km2.values)
     print(f"{len(G)} live gauges; no figure on {int(d.x.sum()):,} stretches; {os.path.getsize(f) / 1e6:.2f} MB ({time.time() - t0:.0f} s)")
 

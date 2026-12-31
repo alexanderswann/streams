@@ -4,8 +4,9 @@ dz=dict(np.load("out/days.npz")); site={s:i for i,s in enumerate(dz["site"])}; i
 DQ=dz["q"]; day0=dt.date(2010,10,1)
 if os.environ.get("WIN"): i0=(dt.date(2019,10,1)-day0).days; DQ=DQ[i0:(dt.date(2024,9,30)-day0).days+1]; day0=dt.date(2019,10,1)      # the five years with rain
 ND=DQ.shape[0]; days=[day0+dt.timedelta(i) for i in range(ND)]; mo=np.array([d.month for d in days]); hx=np.array([(d.month-1)*2+(d.day-8)/15 for d in days]); hi=np.floor(hx).astype(int); hf=hx-hi; onday=lambda U:U[...,hi%24]*(1-hf)+U[...,(hi+1)%24]*hf
-last={s:2025 if v>=5357 else 0 for s,v in zip(dz["site"],dz["last"])}
+last={s:2025 if v>=5357 or 4800<=v<=4850 else 0 for s,v in zip(dz["site"],dz["last"])}
 rows=np.array([i for i in np.flatnonzero(g) if z["site"][i] in site and np.isfinite(T[i]).all()]); Q=np.array([DQ[:,site[z["site"][i]]] for i in rows]).astype("f8"); own_=onday(T[rows])+la[rows][:,None]; Z=Q-own_; live=np.array([last.get(z["site"][i],0)>=2025 for i in rows]); opn=op[rows]
+BX14=[[float(q_[c_]) for c_ in "wsen"] for q_ in csv.DictReader(open("raw/boxes.csv"))]; NEAR14=np.min([np.hypot(*(XY[rows]-np.c_[tuple(xy(np.clip(z["lat"][rows],b_[1],b_[3]),np.clip(z["lon"][rows],b_[0],b_[2])).T)]).T) for b_ in BX14],0)      # miles to the nearest of the 14 maps: what is told of the maps isn't learned in deserts far away
 SEA={"Jan-Mar":np.isin(mo,[1,2,3]),"Apr-Jun":np.isin(mo,[4,5,6]),"Jul-Oct":np.isin(mo,[7,8,9,10]),"Nov-Dec":np.isin(mo,[11,12])}
 _f=lambda c:np.where(np.isfinite(X[:,nm.index(c)]),X[:,nm.index(c)],np.nanmedian(X[:,nm.index(c)])).astype(float); LIKE=[] if os.environ.get("PAGEK") else [(_f("tmean9120")[rows],3.1),(_f("precip9120")[rows],.36)]; REACH=100 if os.environ.get("PAGEK") else 150      # likeness of basins in yearly warmth (C) and rain (ln): e7_tune.py
 def news(i,use,L=60.,S=6*np.log(10),nug=.08,M=4.,reach=REACH,V=Z):

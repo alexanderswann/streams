@@ -1,6 +1,6 @@
 """how sure today's flow is AS A SHARE OF THE CREEK'S USUAL (the live score reads that, not cfs): the miss of the news alone at hidden gauges whose usual is known; 80 days in 100 inside, by drainage, season, low/usual/high water and how far the nearest live gauges are -> out/ratio.json. Told on rivers left out"""
 import os,sys,json; sys.path.insert(0,"code"); sys.argv=["x"]; from e1_daily import *; import pandas as pd
-use=live&opn; G=np.flatnonzero(opn&(np.isfinite(Q).sum(1)>300)); N=np.array(Parallel(3)(delayed(news)(i,use) for i in G)); rg=np.random.default_rng(0); O=[]
+use=live&opn; G=np.flatnonzero(opn&(NEAR14<=150)&(np.isfinite(Q).sum(1)>300)); N=np.array(Parallel(3)(delayed(news)(i,use) for i in G)); rg=np.random.default_rng(0); O=[]
 for a,i in enumerate(G):
     e=Z[i]-N[a]; t=np.flatnonzero(np.isfinite(e)&(Z[i]>-20)); t=rg.choice(t,min(600,len(t)),replace=False); d=np.hypot(*(XY[rows]-XY[rows[i]]).T); d=np.sort(d[use&(r[rows]!=r[rows[i]])]); O.append(pd.DataFrame(dict(i=i,e=e[t],nw=N[a][t],mo=mo[t],mi=z["km2"][rows[i]]/2.59,d3=d[2],riv=r[rows[i]],map=z["map"][rows[i]])))
 D=pd.concat(O,ignore_index=True); D["z"]=np.digitize(D.mi,[15,100]); D["s"]=D.mo.isin([7,8,9,10]).astype(int); D["wt"]=np.where(D.nw<-.25,0,np.where(D.nw>.25,2,1)); D["far"]=np.digitize(D.d3,[25,50]); D["w"]=1/D.groupby("i").i.transform("size"); C=["z","s","wt","far"]

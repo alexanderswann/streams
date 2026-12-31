@@ -7,6 +7,10 @@ import sys,os;
 mode=(sys.argv+[""])[1]; VAULT,FILES,OUT=("rehearsal.csv","out/reh","out/reh.npz") if mode=="rehearse" else ("closed_rivers_2.csv","out/today","out/blind.npz")      # rehearse: open rivers drawn by lot play the closed ones (m13_rehearse.py)
 if mode not in("open","rehearse"): sys.exit("closed: run with 'open' once, when the model is frozen")
 if mode=="open" and os.path.exists(OUT): sys.exit("opened already: out/blind.npz")
+if mode=="open":      # only what was frozen is tested
+    sys.path[:0]=["code"]; import json,freeze; J_=json.load(open("out/FROZEN.json")); bad=[f for f,h in J_["sha256"].items() if freeze.sha(f)!=h]+(["PASS-LINE.md"] if freeze.sha(freeze.NOTES+"/PASS-LINE.md")!=J_["pass_line"]["sha256"] else [])
+    if bad: sys.exit(f"changed since it was frozen: {bad}")
+    print("frozen",J_["frozen"],"| opened",freeze.now())
 sys.path[:0]=["prod","code"]; import json,csv,datetime as dt,numpy as np,flowlearn as FL,flowest
 P=FL.Places("prod/places.npz"); vault=set(q["site"] for q in csv.DictReader(open(VAULT))); P.closed=P.closed|np.isin(P.river,np.unique(P.river[np.isin(P.site,list(vault))])); R=json.load(open("prod/range.json")); MAPS=["central_vt","lexington_va","jackson"]; BX={q["map"]:(float(q["w"]),float(q["s"]),float(q["e"]),float(q["n"])) for q in csv.DictReader(open("raw/boxes.csv"))}
 D=dict(np.load("out/days.npz" if os.path.exists("out/days.npz") else "/Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/day.npz")); si={s:i for i,s in enumerate(D["site"])}; Q=D["q"]; d0=dt.date(2010,10,1); ND=len(Q); days=[d0+dt.timedelta(i) for i in range(ND)]; mo=np.array([d.month for d in days]); hx=np.array([(d.month-1)*2+(d.day-8)/15 for d in days]); hi=np.floor(hx).astype(int); hf=hx-hi; onday=lambda U:U[...,hi%24]*(1-hf)+U[...,(hi+1)%24]*hf
@@ -18,6 +22,7 @@ def news(lat,lon,size,w,r_,box,page=False):      # page: weighed as the page doe
         if len(j)>=3: out[:,t]=c[:,j]@np.linalg.solve(C[np.ix_(j,j)],Z[np.ix_(j,t)])
     return out
 z_=np.load("out/p.npz"); assert (z_["site"].astype("U15")==P.site.astype("U15")).all(); CARB=np.fmax(np.nan_to_num(P.x[:,nm.index("carbresid")]),100*np.nan_to_num(z_["L"][:,list(z_["lnames"]).index("carb_ws")]))      # limestone: StreamCat's or the map's own bedrock, whichever sees more
+CHOICE=json.load(open("out/choice.json"))
 OLD=dict(np.load("out/old_reh.npz" if mode=="rehearse" else "out/old_closed.npz")); wm={m:(json.load(open("prod/tests.json")).get(m) or {}).get("wide",1.) for m in MAPS}
 SEA={"Jan-Mar":[1,2,3],"Apr-Jun":[4,5,6],"Jul-Oct":[7,8,9,10],"Nov-Dec":[11,12]}; save={}
 for m in MAPS:
@@ -25,24 +30,27 @@ for m in MAPS:
     F=flowest.Flow(FILES,m); assert not set(F.site)&set(P.site[P.closed]),"a closed gauge is in the map's file"; X,four,lat,lon,km=P.x[i].copy(),P.four[i].copy(),P.lat[i].astype(float),P.lon[i].astype(float),P.km2[i].astype(float); inbox=np.array([P.map[a]==m and P.sid[a] in F.t.index for a in i]); warm_,rain_=X[:,nm.index("tmean9120")].astype(float),X[:,nm.index("precip9120")].astype(float)
     y,sh=FL.usual(P,X,four,lat,lon,km,BX[m],P.closed); la=np.log(km)
     for q in np.flatnonzero(inbox): t=F.t.loc[P.sid[i[q]]]; lat[q],lon[q],la[q],warm_[q],rain_[q]=t.y,t.o,t.a/100,t.t/10,t.p/100; y[q]=t.l/100+np.array(F.j["shapes"][int(t.s)])/100-la[q]; w_=F.j["spread"]; sh[q]=0,[0,*w_][int(t.k)]+1e-6
+    ot=OLD["map"]==m; at={(s_,bool(g_)):a for s_,g_,a in zip(OLD["site"][ot],OLD["gauge"][ot],OLD["K"][ot])}; yo=np.array([at.get((P.site[a],True),np.full(24,np.nan)) for a in i]); keeps=CHOICE[m]["usual"]=="before"      # a map that keeps the usual flow it had: that one, grown without the closed rivers, x the new news
+    if keeps: v_=np.isfinite(yo).all(1); y[v_]=yo[v_]; print(m,"keeps the usual flow it had before:",v_.sum(),"of",len(i),"gauges read by it")
     N=news(lat,lon,la,warm_,rain_,BX[m]); E=onday(y.astype(float))+la[:,None]+N; real=Q[:,day[i]].T; mi=km/2.59
     ok=lambda by,v,c:np.nanmean(np.nanmean(np.where(np.isfinite(E[v])&np.isfinite(real[v]),(abs(np.exp(E[v]-real[v])-1)<=by)|((E[v]<np.log(.1))&(real[v]<np.log(.1))),np.nan)[:,np.isin(mo,c)],1))*100 if v.any() else np.nan
     worst=[]
-    for q in np.flatnonzero(inbox):      # the shipped function gives the same number
+    for q in np.flatnonzero(inbox&~keeps):      # the shipped function gives the same number
         for d in np.random.default_rng(q).choice(np.flatnonzero(np.isfinite(E[q])),40,replace=False):
             live={s_:float(np.exp(Q[d,si[s_]])) for s_ in F.site if s_ in si and np.isfinite(Q[d,si[s_]])}; a=F.at(P.sid[i[q]],days[d],live)["cfs"]
             if a is not None: worst.append((abs(np.log(a)-E[q,d]),P.site[i[q]],str(days[d]),round(a,2),round(float(np.exp(E[q,d])),2),len(live)))
-    worst.sort(reverse=True); print("  the shipped function against the wide sum:",len(worst),"days, middle difference",round(float(np.median([w[0] for w in worst])),4),"largest",worst[:3])
+    worst.sort(reverse=True)
+    if worst: print("  the shipped function against the wide sum:",len(worst),"days, middle difference",round(float(np.median([w[0] for w in worst])),4),"largest",worst[:3])
     k=np.searchsorted(R["spread"],sh[:,1]-sh[:,0],"right"); z=np.searchsorted(R["sq_mi"],mi,"right"); T=np.array(R["range"])**wm[m]; s2=np.isin(mo,[7,8,9,10]).astype(int); wt=np.where(N<R["water"][0],0,np.where(N>R["water"][1],2,1)); rg=T[k[:,None],z[:,None],s2[None],wt]; ins=np.where(np.isfinite(E)&np.isfinite(real),(real>=E+np.log(rg[...,0]))&(real<=E+np.log(rg[...,1]))|((real<np.log(.1))&(E<np.log(.1))),np.nan)
     print(f"\n{m}: {len(i)} closed gauges on {len(set(P.river[i]))} rivers, {inbox.sum()} in the box")
     for t,v in (("all",np.ones(len(i),bool)),("in the box",inbox),("around",~inbox),*((f"{a}-{b:.0f} sq mi",(mi>=a)&(mi<b)) for a,b in ((0,5),(5,15),(15,100),(100,1e9)))):
         if v.any(): print(f"  {t:16s} {v.sum():3d} | "+" ".join(f"{c} {ok(.25,v,SEA[c]):.0f}/{ok(.5,v,SEA[c]):.0f}" for c in SEA)+" | inside the range "+" ".join(f"{100*np.nanmean(np.nanmean(ins[v][:,np.isin(mo,SEA[c])],1)):.0f}" for c in SEA))
     a=np.array([ok(.5,np.arange(len(i))==q,SEA["Jul-Oct"]) for q in range(len(i))]); rv=P.river[i]; u=np.unique(rv); rn=np.random.default_rng(0); print("  July-October within 50 %, rivers drawn again:",np.nanpercentile([np.nanmean(np.concatenate([a[rv==x] for x in rn.choice(u,len(u))])) for _ in range(1000)],[10,90]).round(0)); save.update({m+"_w50":a/100,m+"_i":i,m+"_E":E.astype("f4"),m+"_y":y,m+"_ins":ins.astype("f4")})
     # THE PASS LINE (PASS-LINE.md, written before the opening): against the old model grown without the closed rivers, on the same places
-    ot=OLD["map"]==m; at={(s_,bool(g_)):a for s_,g_,a in zip(OLD["site"][ot],OLD["gauge"][ot],OLD["K"][ot])}; yo=np.array([at.get((P.site[a],True),np.full(24,np.nan)) for a in i]); Eo=onday(yo.astype(float))+la[:,None]+news(lat,lon,la,warm_,rain_,BX[m],page=True); c4=np.isin(mo,SEA["Jul-Oct"])
+    Eo=onday(yo.astype(float))+la[:,None]+news(lat,lon,la,warm_,rain_,BX[m],page=True); c4=np.isin(mo,SEA["Jul-Oct"])
     both=np.isfinite(yo).all(1); day_=lambda e,v:np.nanmean(np.nanmean(np.minimum(abs(e-real),1.5)[v][:,c4],1)); w50=lambda e,v:100*np.nanmean(np.nanmean(np.where(np.isfinite(e)&np.isfinite(real)&np.isfinite(Eo),(abs(np.exp(np.minimum(e-real,9))-1)<=.5)|((e<np.log(.1))&(real<np.log(.1))),np.nan)[v][:,c4],1))
     print(f"  PASS 1: same {both.sum()} gauges, July-October within 50 %: old {w50(Eo,both):.1f}, new {w50(E,both):.1f} ->",w50(E,both)>w50(Eo,both))
-    h=np.flatnonzero(P.closed&~P.gauge&(P.map==m)&P.known); h=np.array([a for a in h if P.sid[a] in F.t.index and (P.site[a],False) in at],int); t=F.t.loc[list(P.sid[h])] if len(h) else None; newh=np.array([l/100+(np.array(F.j["shapes"][int(sh_)])/100)[12:20].min() for l,sh_ in zip(t.l,t.s)]) if len(h) else np.zeros(0); oldh=np.array([at[P.site[a],False][12:20].min()+P.size[a] for a in h]); realh=P.low[h]+P.size[h]
+    h=np.flatnonzero(P.closed&~P.gauge&(P.map==m)&P.known); h=np.array([a for a in h if P.sid[a] in F.t.index and (P.site[a],False) in at],int); t=F.t.loc[list(P.sid[h])] if len(h) else None; newh=np.array([l/100+(np.array(F.j["shapes"][int(sh_)])/100)[12:20].min() for l,sh_ in zip(t.l,t.s)]) if len(h) else np.zeros(0); oldh=np.array([at[P.site[a],False][12:20].min()+P.size[a] for a in h]); realh=P.low[h]+P.size[h]; newh=oldh if keeps else newh
     kg=both&np.isfinite(P.low[i]); al=lambda a,b:np.concatenate([a,b]); en,eo=al((y[kg][:,12:20].min(1)-P.low[i[kg]]),newh-realh),al((yo[kg][:,12:20].min(1)-P.low[i[kg]]),oldh-realh); who=al(i[kg],h).astype(int); rn_,c_=np.unique(P.river[who],return_inverse=True); wr=1/np.bincount(c_)[c_] if len(who) else np.zeros(0); mm=lambda e,v:np.average(np.minimum(abs(e[v]),1.5),weights=wr[v]); carb=CARB[who]; 
     for t_,v,vg in (("under 25 sq mi",P.km2[who]/2.59<25,both&(mi<25)),("limestone, a fifth of the basin or more",carb>=20,both&(CARB[i]>=20)),("all",np.ones(len(who),bool),both)):
         print(f"  PASS 2 {t_}: {v.sum()} places, mean miss of the late-summer low old {mm(eo,v):.3f} new {mm(en,v):.3f} -> {mm(en,v)<=mm(eo,v)+.03 if v.sum()>=5 else 'under 5 places: the open rivers decide'}" if v.any() else f"  PASS 2 {t_}: none",(f"| July-October days, {vg.sum()} gauges, old {day_(Eo,vg):.3f} new {day_(E,vg):.3f} -> {day_(E,vg)<=day_(Eo,vg)+.03}") if vg.any() else "")
