@@ -1939,7 +1939,8 @@ props = pd.DataFrame({
 print(f"cards that say what the creek flows into: {props.nw.notna().sum():,} of {len(props):,}")
 props["_lk"] = s_show.lk_.values
 # the few words beside the card's folded sections Water and Trout (map_shell.js), where they are not what most cards say
-_known = pd.DataFrame({"hw": [measuredwords.label(measuredwords.flow(r) if summer_flow(r) else "", measuredwords.temperature(r)) for r in s_show.itertuples()],
+_known = pd.DataFrame({"hw": [measuredwords.label(measuredwords.flow(r) if summer_flow(r) else "", measuredwords.temperature(r),
+                                                         measuredwords.may_be_less(r.low_note)) for r in s_show.itertuples()],
                        "hf": [measuredwords.fish_label(r) for r in s_show.itertuples()]}, index=props.index)
 LBL["known"] = measuredwords.COMMON
 for c_ in _known:
@@ -2586,7 +2587,7 @@ for r in kp_ll.rename(columns={"pass": "pass_n"}).itertuples():   # "pass" is a 
                if r.pass_n == 2 else "") +
             f"Drainage {sqmi(r.area_km2)} · "
             + (f"summer: {r.water_class}" + (f" ({dam_words(r.flow_dam)})" if r.flow_from == "dam" else
-                                               f" ({'about ' if r.flow_from != 'gauge' else 'measured '}{cfs(r.low_cfs)} cfs typical low flow)"
+                                               f" ({'about ' if r.flow_from != 'gauge' else 'measured '}{cfs(r.low_cfs)} cfs typical low flow{', but an old gauge found almost none' if getattr(r, 'low_less', False) == True else ''})"
                                                if pd.notna(r.low_cfs) else "")
                if isinstance(r.water_class, str) and r.water_class != "no data" else f"NHD {r.flow}")
             + f" · elev {ft(r.elev_m)}<br>"

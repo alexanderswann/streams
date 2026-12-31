@@ -8,12 +8,17 @@ Creek near Moran 52, 161 and 52 cfs within three miles, because handflow.py's co
                  times as much): the creek ends there. Told, for the drainage is wrong, not the flow
   dam            a dam, a reservoir or a diversion parts them (below_dam, below_div)
   measured       both go by measurements, at two places: a spring, a sinking stream, a ditch nobody mapped
+  at a gauge     a USGS gauge stands on one of the two and the other doesn't go by it: a gauge named for the dam or diversion it
+                 stands below holds from there down, and so does one that found its creek dry (handflow.side())
+  known          one of the places audit/flow_steps_known.json names with the reason: that creek, within KNOWN_M, and no more than half as
+                 steep again as written there. It doesn't count, and no other step can stand in for it
   unexplained    none of these
 
 A map with more than LIMIT unexplained ones fails. With the repair nine of the ten maps outside California have none and one has 1
 (the East Branch Perkiomen); without it Jackson had 34, Lexington 11, central Pennsylvania 8 and the Oregon Cascades 4
 (this check on the same maps' tables). So 2 leaves room for one odd creek and none for a rule that breaks creeks again.
-The four California maps have more (audit/flow_steps_known.json holds how many: they fail over that): their figures below dams and
+The four California maps have more (audit/flow_steps_known.json holds how many, "most", and the places settled by name: they fail
+over that many others): their figures below dams and
 beside gauges come from cardflow.py, and some of the steps are real there (Rising River's springs) with no list of ours that
 says so. Whoever settles them takes the number down.
     flow_steps.py [area ...]        tables: TABLES_DIR, else output/  ->  audit/tables/flow_steps.csv
@@ -24,6 +29,7 @@ import numpy as np, pandas as pd, geopandas as gpd, shapely
 LIMIT = 2
 APART, SAME, LEAST_KM2, LEAST_CFS = 2.0, np.log(1.03), 5.2, 0.5     # (the larger of the two flows is LEAST_CFS or more)
 JOIN_M = 2.0
+KNOWN_M, STEEPER = 400.0, 1.5
 KNOWN = f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/flow_steps_known.json"
 RIVER = 0.3                 # handflow.RIVER
 MEASURED = ("gauge", "hand", "short", "state", "stat")
@@ -59,11 +65,28 @@ def steps(t, geoms, line_km2=None):
     dam = text("below_dam") + "|" + text("below_div")
     by, note = np.isin(text("low_from"), MEASURED) | (text("flow_from") == "gauge"), text("low_note")
     where = np.array([re.sub(r"[\d.]+ mi (?:up|down) this creek ?|\bhere ?", "", x) for x in note], object)       # (the place, without how far off it is)
+    here = np.array([x.startswith("the USGS gauge here") for x in note], bool) & by
     kind = np.where(river[i] | river[j], "in a river", np.where(dam[i] != dam[j], "dam", np.where(
-        by[i] & by[j] & (where[i] != where[j]), "measured", "unexplained")))
+        by[i] & by[j] & (where[i] != where[j]), "measured", np.where((here[i] | here[j]) & (where[i] != where[j]), "at a gauge", "unexplained"))))
     col = lambda c: t[c].to_numpy() if c in t else np.full(len(t), None, object)
     return pd.DataFrame(dict(sid=col("sid")[i], sid_below=col("sid")[j], name=col("name")[i], lat=col("lat")[j], lon=col("lon")[j],
                              km2=ka[i].round(1), cfs=low[i], cfs_below=low[j], kind=kind)), n
+
+
+def named(d, places):
+    """Per step of d (steps()) the reason written for it (None: none), and the places with no step left. places: dicts of name,
+    lat, lon (where the lower stretch begins), cfs [above, below], why. Each stands for one step."""
+    why, left = np.full(len(d), None, object), []
+    steep = lambda a, b: abs(np.log(max(a, 0.05) / max(b, 0.05)))
+    for p in places:
+        off = np.hypot((d.lat - p["lat"]) * 111200, (d.lon - p["lon"]) * 111200 * np.cos(np.radians(p["lat"]))).to_numpy(float)
+        ok = (d["kind"].eq("unexplained") & d["name"].eq(p["name"])).to_numpy(bool) & (off <= KNOWN_M) & np.equal(why, None)
+        ok &= np.array([steep(a, b) <= steep(*p["cfs"]) + np.log(STEEPER) for a, b in zip(d.cfs, d.cfs_below)], bool)
+        if ok.any():
+            why[np.flatnonzero(ok)[np.argmin(off[ok])]] = p["why"]
+        else:
+            left.append(p)
+    return why, left
 
 
 def read(area, base, root):
@@ -93,12 +116,19 @@ def main(areas):
             print(f"{a}: NOT JUDGED, its table has no low flows")
             continue
         d, n = steps(t, g, line)
-        k, most = d.kind.value_counts(), max(LIMIT, known.get(a, 0))
+        its = known.get(a, {})
+        why, left = named(d, its.get("places", []))
+        d["kind"], d["why"] = d.kind.where(pd.isna(pd.Series(why, index=d.index, dtype=object)), "known"), why
+        k, most = d.kind.value_counts(), max(LIMIT, its.get("most", 0))
         out.append(d.assign(area=a))
         print(f"flow_steps {a}: {k.get('unexplained', 0)} unexplained steps over {APART:.0f} times between {n:,} neighbours of one drainage (at most {most}); "
-              f"{k.get('dam', 0)} at a dam or diversion, {k.get('measured', 0)} between two measured places, {k.get('in a river', 0)} where a creek ends in a river")
+              f"{k.get('dam', 0)} at a dam or diversion, {k.get('measured', 0)} between two measured places, {k.get('at a gauge', 0)} beside a gauge, {k.get('in a river', 0)} where a creek ends in a river")
         for r in d[d.kind.eq("unexplained")].sort_values("km2", ascending=False).head(10).itertuples():
             print(f"    {r.name if isinstance(r.name, str) else 'unnamed'} ({r.km2 / 2.58999:.1f} sq mi, {r.lat:.4f}, {r.lon:.4f}): {r.cfs:g} cfs, then {r.cfs_below:g}")
+        for r in d[d.kind.eq("known")].itertuples():
+            print(f"    known: {r.name} ({r.lat:.4f}, {r.lon:.4f}): {r.cfs:g} cfs, then {r.cfs_below:g}: {r.why}")
+        for p in left:
+            print(f"    NOTE: no step left at {p['name']} ({p['lat']}, {p['lon']}): take it out of {os.path.basename(KNOWN)}")
         if k.get("unexplained", 0) > most:
             bad.append(a)
     if out:

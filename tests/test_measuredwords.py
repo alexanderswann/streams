@@ -68,6 +68,31 @@ for name, r in dict(dam=reach(flow_from="dam", low_cfs=np.nan, low_cfs_dry=np.na
                     none=reach(water_rule="no estimate", dry_cfs=np.nan, low_cfs=np.nan)).items():
     said = page["flow_row"](r)
     assert M.flow(r) == M.NONE and not said.startswith(("measured", "estimated")), (name, said)
+# an old gauge that found its creek dry is told of beside an estimate, and measures nothing of it (handflow.once_dry())
+old = types.SimpleNamespace(kind="gauge", y0=1917, y1=1961, summers=(1954, 1960))
+for away, low, how in itertools.product((0.0, 0.8), (22.2, 0.02), (None, "map", "like")):
+    note = handflow.once_dry(old, away, False, low)
+    r = reach(low_note=note, low_from=how, low_cfs=low)
+    said = page["flow_row"](r)
+    assert M.flow(r) == M.GUESS and said.startswith("estimated from ") and note in said and said.count("low flow about") == 1, said
+    assert said.index(note) < 330, "the gauge's words come late in the row: " + said
+    assert M.may_be_less(note) == (low > 1) == ("far smaller than this estimate" in said), said
+r = reach(low_note=handflow.once_dry(old, 0.0, True, 22.2), gauge_name="BIG R NR TOWN CA", gauge_share=0.1, gauge_years="1954–1960")
+assert "kept flowing 10% of summers in 1954–1960; the low flow told here is the flow model's" in page["flow_row"](r), page["flow_row"](r)
+r = reach(low_note=handflow.once_dry(old, 0.0, True, 22.2) + "; " + handflow.words(p("hand", days=1)), low_from="map")
+assert M.flow(r) == M.HERE and page["flow_row"](r).startswith("measured here · "), page["flow_row"](r)
+assert M.label(M.GUESS, M.GUESS, True) == "summer flow estimated, may be far less · temp. estimated" and M.label(M.NONE, M.GUESS, True) == M.label(M.NONE, M.GUESS)
+# ... and where the low flow stands first: the closed Water section, and a drop's own popup (06_map.py's two statements, run as they stand)
+s_show = pd.DataFrame([vars(reach(water_aug=17.0, tailwater=None, sid=i, low_note=n)) for i, n in enumerate((None, handflow.once_dry(old, 0.0, True, 22.2)))])
+known = src[src.index("_known = pd.DataFrame("):]
+env = dict(pd=pd, measuredwords=types.SimpleNamespace(**{**vars(M), "fish_label": lambda r: ""}), s_show=s_show, summer_flow=page["summer_flow"], props=s_show)
+exec(known[:known.index("LBL[")], env)
+assert env["_known"].hw.tolist() == [M.COMMON["hw"], "summer flow estimated, may be far less · temp. estimated"], env["_known"].hw.tolist()
+drop = src[src.index('(f"summer: {r.water_class}"'):]
+drop = "lambda r: " + drop[:drop.index("if isinstance(r.water_class, str)")] + ")"
+say = eval(drop, dict(page, pd=pd))
+assert say(reach(low_cfs=22.2, low_less=True)) == "summer: year-round (about 22 cfs typical low flow, but an old gauge found almost none)", say(reach(low_cfs=22.2, low_less=True))
+assert say(reach(low_cfs=22.2)) == say(reach(low_cfs=22.2, low_less=False)) == "summer: year-round (about 22 cfs typical low flow)"
 print("flow, every kind of measurement, on the stretch and off it: OK")
 
 # ---- the summer water temperature

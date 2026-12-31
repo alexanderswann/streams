@@ -1,6 +1,48 @@
 {
- "feather_yuba": 6,
- "la": 18,
- "s_sierra": 5,
- "shasta_lassen": 4
+ "feather_yuba": {
+  "most": 5
+ },
+ "la": {
+  "most": 17,
+  "places": [
+   {
+    "name": "Santa Clara River",
+    "lat": 34.4029,
+    "lon": -118.716,
+    "cfs": [
+     0.4,
+     1.05
+    ],
+    "why": "below the river's diversions. USGS's five visits downstream of Camulos Ranch hold the stretches from there down to about 1 cfs or more; the short one above has the flow model's 0.4 and no measurement"
+   },
+   {
+    "name": "Oso Creek",
+    "lat": 33.5657,
+    "lon": -117.6731,
+    "cfs": [
+     0.0,
+     0.64
+    ],
+    "why": "a city creek. The gauge at Crown Valley Parkway (0.9 cfs) speaks for the creek up to here; the flow model has no flow at all on the stretch above, so no correction reaches it"
+   }
+  ]
+ },
+ "s_sierra": {
+  "most": 4
+ },
+ "shasta_lassen": {
+  "most": 4,
+  "places": [
+   {
+    "name": "Pit River",
+    "lat": 40.986,
+    "lon": -121.2658,
+    "cfs": [
+     231,
+     104
+    ],
+    "why": "the gauge at Fall River Mills (78 cfs) speaks for its river line up to here; the stretches above have no line of NHDPlus's, so nothing measured reaches them and they keep the flow model's 231"
+   }
+  ]
+ }
 }
