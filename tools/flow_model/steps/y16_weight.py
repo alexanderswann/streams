@@ -1,0 +1,9 @@
+"""how much of the card's figure should be mine (brought to the cards' reading) off the measured rivers: 0, half (as built), three quarters, all; hidden rivers, the cards' quantity; and wet creeks told dry"""
+import numpy as np,pandas as pd,glob; a=pd.concat([pd.read_pickle(f) for f in glob.glob("out/h13g_*.pkl")+glob.glob("out/h13_*.pkl")]).drop_duplicates(["m","riv","est","sq"]).reset_index(drop=True); cold=pd.read_csv("out/y4.csv",low_memory=False); c0=cold.assign(k=cold.m+cold.y.round(4).astype(str)).drop_duplicates("k").set_index("k").cold; a["cold"]=(a.m+a.est.round(4).astype(str)).map(c0).fillna(0); W=(0,.5,.75,1); rng=np.random.default_rng(3); L=np.log(a.sq*2.59)
+for w in W: a[w]=(1-w)*a.now+w*a.mine
+def row(n,p):
+    if len(p)<4: return
+    E={k:np.minimum(abs(p.est-p[k]),1.5).groupby(p.m+p.riv.astype(str)).mean().values for k in W}; k=rng.integers(0,len(E[0]),(1000,len(E[0]))); l=L[p.index]; over=lambda c:int(((p[c]+l<np.log(.095))&(p.est+l>=np.log(.1))).sum()); third=lambda c:int((p[c]<p.est-np.log(3)).sum()); up=lambda c:int((p[c]>p.est+np.log(3)).sum())
+    print(f"{n:28s} {len(p):5d} | "+" ".join(f"{E[w].mean():.3f}" for w in W)+f" | 3/4 over half {100*np.mean((E[.5]-E[.75])[k].mean(1)>0):.0f}, all over half {100*np.mean((E[.5]-E[1])[k].mean(1)>0):.0f} of 100 | wet told under .1: "+" ".join(str(over(w)) for w in W)+" | told under a third: "+" ".join(str(third(w)) for w in W)+" | over three times: "+" ".join(str(up(w)) for w in W))
+print(" "*36+"none, half, 3/4, all mine"); row("all 14 maps",a); on=a[a.on]; row("maps that take it",on); row("  under 25",on[on.sq<25]); row("  limestone",on[on.c>=.2]); va=a[a.m=="lexington_va"]; row("Virginia",va); row("Virginia under 25",va[va.sq<25]); row("  gauges under 25",va[(va.sq<25)&~va.hand]); row("  limestone",va[va.c>=.2]); row("  no thermometer",va[(va.c>=.2)&(va.cold==0)])
+for m,p in a.groupby("m"): row(m+(" *" if p.on.any() else ""),p)

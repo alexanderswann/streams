@@ -1,0 +1,6 @@
+"""tools/learned_low/places.py reads the finished table's yearly mean too: do its places change with the mean the cards' step has? argv: map"""
+import sys,os; m=os.environ["AREA"]; sys.path[:0]=["wt-state/scripts","wt-state/audit/scripts"]; import numpy as np,pandas as pd,geopandas as gpd,handflow as H,state_flows as S; from config import CRS as crs
+P=f"/Users/mac/Fishing/local/test5-{m}"; flow=f"{P}/data/raw/{m}/_shared/flow"; s=S.reaches(P,m,crs); old=pd.read_csv(f"{P}/output/{m}/stream_reaches_ranked.csv",usecols=["sid","q_ann_cfs"],low_memory=False).drop_duplicates("sid").set_index("sid").q_ann_cfs.reindex(s.sid).to_numpy(); v2=gpd.read_file(f"{flow}/nhdplus_v2.gpkg").to_crs(crs); path=pd.read_csv(f"{flow}/nhdplus_v2_paths.csv").drop_duplicates("comid").set_index("comid").levelpathi; o=[]
+for t in (s.assign(q_ann_cfs=old),s):
+    p=S.all_places(H,flow,v2,crs,t); q=H.on_reaches(p,H.features(t,path,p[p.kind.eq("gauge")]),t.geometry.values); o.append(q[q.use&~q.aside].set_index("site").est)
+a,b=o; k=a.index.intersection(b.index); print(m,"places the trees learn from, finished table's mean / the step's:",len(a),len(b),"| only in one:",len(a.index.symmetric_difference(b.index)),"| another low by over 2 %:",int((abs(a[~a.index.duplicated()].reindex(k.unique())-b[~b.index.duplicated()].reindex(k.unique()))>.02).sum()))

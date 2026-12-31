@@ -1,0 +1,3 @@
+# before and after, one map: today's code (trees/before = wt-state) and the same with the flow model in the cards' step. $1 map, $2 project of the build
+cd /Users/mac/Fishing/local/work.noindex/flow-model || exit 1; export AREA=$1 OMP_NUM_THREADS=2; V="nice /Users/mac/Fishing/.venv/bin/python -W ignore"
+${=V} code/x3_score.py $PWD/wt-state $2 $PWD/out/x5_before_$1.pkl > out/x5_before_$1.txt 2>&1; FLOW_MODEL_KEEP=$PWD/raw/keep ${=V} code/x3_score.py $PWD/trees/after $2 $PWD/out/x5_after_$1.pkl > out/x5_after_$1.txt 2>&1; tail -qn1 out/x5_before_$1.txt out/x5_after_$1.txt | cut -c1-200; grep -h "second figure\|flow model" out/x5_after_$1.txt | cut -c1-200

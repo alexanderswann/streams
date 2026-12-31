@@ -1,6 +1,6 @@
---- a/scripts/handflow.py	2026-12-31 09:28:59
-+++ b/scripts/handflow.py	2026-12-31 11:45:40
-@@ -960,7 +960,12 @@
+--- a/scripts/handflow.py
++++ b/scripts/handflow.py
+@@ -1068,7 +1068,12 @@
  # One Gaussian process a map. Off the gauged lines a trend (a constant, the model's own low flow per sq mi, drainage, the
  # share of limestone, and places near by), and along one river line what its own gauges and measured places say. Variances
  # in ln2, fitted once on all maps' hidden places and the same for every map (2026-12-29)
@@ -14,7 +14,7 @@
  MOST = np.log(5.0)          # no figure moves by more than this, but where the stretch itself was measured
  # (Tried 2026-12-29 for Jackson's low foothill creeks, which the trend takes too far down, and not built: the reach's elevation in
  # the trend, or one river basin, each side of the Tetons its own. 572 places on 7 maps, rivers hidden: rms 0.921 as it is, 0.920 with
-@@ -984,6 +989,7 @@
+@@ -1092,6 +1097,7 @@
      k = (h["const"] + h["yld"] * np.outer(ya, yb) + h["area"] * np.outer(clip(ln_ka, "ln_ka"), clip(ln_kb, "ln_ka"))
           + h["lime"] * np.outer(a.carb.to_numpy(float), b.carb.to_numpy(float))
           + h["near"] * np.exp(-d / h["near_mi"]) * np.exp(-np.abs(ln_ka[:, None] - ln_kb) / h["near_ln"]))
@@ -22,12 +22,85 @@
      return k * np.outer(1 - a.keep.to_numpy(float), 1 - b.keep.to_numpy(float))
  
  
-@@ -1412,6 +1418,28 @@
-     here = np.where(q.kind.eq("state").to_numpy(bool), np.nan, here)
-     k = [f"{AREA}:{x}" for x in q.site]
+@@ -1286,6 +1292,7 @@
+ 
+ 
+ FOLDS, SEEDS, MIN_PLACES, SQUARE_M = 12, 3, 5, 40234.0
++MORE = (1.5, 2.0)            # three quarters of the learned figure, all of it: with_learned()
+ SURE, GAIN = 0.9, 0.98      # a part of the correction is used where this share of the places' resamples gain by it, and the
+                             # typical error falls by 2 % or more
+ 
+@@ -1327,6 +1334,14 @@
+     return bool((d[pick].sum(axis=1) > 0).mean() >= SURE)
+ 
+ 
++def surer(e0, e1, by):
++    """e1 over e0 once more: no larger typical error, and in SURE of the resamples of the groups by both a smaller rms and a smaller mean miss."""
++    f, same = pd.factorize(by)[0], np.random.default_rng(0)
++    d = [np.bincount(f, v(np.asarray(e0, float)) - v(np.asarray(e1, float))) for v in (lambda e: np.clip(e, -2.5, 2.5) ** 2, lambda e: np.minimum(np.abs(e), 1.5))]
++    pick = same.integers(0, len(d[0]), (2000, len(d[0])))
++    return errors(e1)[0] <= errors(e0)[0] and all((x[pick].sum(axis=1) > 0).mean() >= SURE for x in d)
++
++
+ def gate(q):
+     """Which parts of the correction this map uses, by its own places hidden: trend (off the gauged lines), with whole
+     river lines hidden and with 25-mile squares hidden, and as well with the places measured on one day only left out
+@@ -1369,7 +1384,7 @@
+ 
+ def with_learned(r, c, half=1.0):
+     """The correction c moved to the middle of itself and the learned figure (r.learned), as far as half_share() goes (half: 0 to 1,
+-    how much of that)."""
++    how much of that; 1.5, 2: three quarters of the way, or all of it, where a map's own places say so: MORE)."""
+     to = np.where(np.isfinite(r.learned.to_numpy(float)), r.learned.to_numpy(float) - r.ours.to_numpy(float), c)
+     return np.clip(c + half * half_share(r) * 0.5 * (to - c), -MOST, MOST)
+ 
+@@ -1388,7 +1403,7 @@
+     e = (q.est - q.ours).to_numpy(float)
+     river = q.path.where(q.path.notna(), -1.0 - np.arange(len(q))).to_numpy()
+     square = (q.x.floordiv(SQUARE_M) * 1e5 + q.y.floordiv(SQUARE_M)).to_numpy()
+-    out, rows = [], []
++    out, rows, tries = [], [], []
+     for by, group in (("river", river), ("whole square", square), ("alone", None)):
+         c = np.zeros(len(q))
+         if by == "alone" and (trend or line):
+@@ -1401,7 +1416,15 @@
+         a, b = errors(e0), errors(e1)
+         out.append(gains(e0, e1, group[free]) if by != "alone" else b[0] <= a[0] and b[2] <= a[2])
+         rows.append((by, int(free.sum()), a, b, out[-1]))
+-    return all(out), rows
++        tries.append((half, c, group))
++    share = float(all(out))
++    # (more than half of it only where the places gain by that again, by the same two tests)
++    for more in MORE if share else ():
++        if not all(surer((e - with_learned(t, c, share))[free], (e - with_learned(t, c, more))[free], g[free]) for t, c, g in tries[:2]):
++            break
++        share = more
++        rows.append((f"{more / 2:.0%} of it, river", int(free.sum()), rows[0][3], errors((e - with_learned(tries[0][0], tries[0][1], more))[free]), True))
++    return share, rows
+ 
+ 
+ # ---- the cards ----
+@@ -1450,14 +1473,14 @@
+     g = g or gate(now)
+     ok, open_ = r.ok.to_numpy(bool), r.open if "open" in r else r.free
+     c, floor = around(r, now, g)
+-    half, free = np.full(len(r), float(bool(g.get("learned")))), r.free.to_numpy(bool)
++    half, free = np.full(len(r), float(g.get("learned") or 0)), r.free.to_numpy(bool)
+     fed = r.springs.to_numpy(float) if g.get("springs") else np.zeros(len(r))
+     k = fed > 0
+     if k.any():                 # (as far as the marks go: 0 to 1)
+         c_, floor_ = around(r[k].assign(free=open_[k]), usgs_alone(now), g["springs"])
+         c[k] += fed[k] * (c_ - c[k])
+         floor[k] = np.where(np.isfinite(floor_), (1 - fed[k]) * np.where(np.isfinite(floor_), floor[k], 0.0) + fed[k] * np.where(np.isfinite(floor_), floor_, 0.0), floor_)
+-        half += fed * (float(bool(g["springs"].get("learned"))) - half)
++        half += fed * (float(g["springs"].get("learned") or 0) - half)
+         free = np.where(k, open_, free)
+     like = (half > 0) & ok & free & (np.isfinite(r.learned.to_numpy(float)) & (half_share(r) > 0) if half.any() else False)
+     if like.any():              # (none of it on a stretch that goes by its own measurement, and the less the nearer to one)
+@@ -1575,6 +1598,40 @@
      return q.assign(learned=learnedlow.hidden(k, here, t), learned_sq=learnedlow.hidden(k, here, t, "square"))
-+
-+
+ 
+ 
 +def flow_model(m, r, q, flow_dir):
 +    """The same from the flow model the live flows stand on (tools/flow_model/lows.py), so that a card's low flow and its flow today
 +    come from one place. None where the model or its descriptions of this map's creeks aren't there."""
@@ -39,19 +112,33 @@
 +        return None
 +    sys.path.append(here)
 +    import lows
++    if "strahler" not in m:             # (06_map.py joins the stream orders after its first call, the score's: both calls have to give one figure)
++        import glob
++        t = [pd.read_csv(f, usecols=["sid", "strahler"]) for f in glob.glob(f"{MAP_OUT}/*/stream_drainage.csv")]
++        if not t:
++            return None
++        m = m.assign(strahler=m.sid.map(pd.concat(t).drop_duplicates("sid").set_index("sid").strahler).to_numpy(float))
 +    low = lows.of_map(m, AREA, os.path.dirname(flow_dir.rstrip("/")), keep, f"{keep}/prism.npz", f"{MAP_OUT}/bedrock.gpkg", SPRINGS)
 +    if low is None:
 +        return None
-+    r["learned"] = low
 +    # (a place the model never learned from needs no hiding: what it says of the stretch there)
-+    row = q.row.to_numpy(int)
-+    here = low[row] + q.ln_ka.to_numpy(float) - r.ln_ka.to_numpy(float)[row] if len(q) else np.zeros(0)
-+    river, square = (np.where(np.isfinite(v), v, here) for v in lows.hidden([f"{AREA}:{x}" for x in q.site], q.ln_ka.to_numpy(float)))
-+    return q.assign(learned=river, learned_sq=square)
- 
- 
++    row, ln_ka = q.row.to_numpy(int), q.ln_ka.to_numpy(float)
++    here = low[row] + ln_ka - r.ln_ka.to_numpy(float)[row] if len(q) else np.zeros(0)
++    held = lows.hidden([f"{AREA}:{x}" for x in q.site], ln_ka)
++    # what it misses around here by this step's own reading of the places (lows.lean()): a place is told neither its own river's nor its square's
++    line = q.path.where(q.path.notna(), -1.0 - np.arange(len(q))).to_numpy()
++    square = (q.x.floordiv(SQUARE_M) * 1e5 + q.y.floordiv(SQUARE_M)).to_numpy()
++    k = (q.use & ~q.aside & q.kind.ne("state")).to_numpy(bool) & np.isfinite(held[0])
++    by = q[k].assign(group=line[k])
++    r["learned"] = low + lows.lean(r, by, by.est.to_numpy(float) - held[0][k])
++    out = [np.where(np.isfinite(v), v, here) + lows.lean(q, by, by.est.to_numpy(float) - v[k], g[:, None] == g[k][None]) for v, g in zip(held, (line, square))]
++    return q.assign(learned=out[0], learned_sq=out[1])
++
++
  def on_cards(s, flow_dir):
-@@ -1451,11 +1479,19 @@
+     """s (06_map.py's reaches after cardflow.on_cards()) with the low flow its cards show (low_cfs, low_cfs_dry) corrected by
+     the flows USGS measured, and COLS: low_from, low_note. The class, the score and what they read (dry_cfs) stay. A
+@@ -1612,11 +1669,19 @@
      r["free"] = r.ok
      r["open"], r["springs"] = r.free, springs(m, r.cfs, r.down.to_numpy(int))
      r["free"] &= ~spring_fed(r, q)

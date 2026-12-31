@@ -1,0 +1,11 @@
+"""the cards' step at hidden rivers: as it is, with my low flow, and with my low flow brought to the cards' reading (lows.lean); by the cards' own quantity. The three test maps by the repaired rule, the others by 188ca839"""
+import numpy as np,pandas as pd,glob; rd=lambda fs:pd.concat([pd.read_pickle(f) for f in fs]).reset_index(drop=True); T3=["central_vt","jackson","lexington_va"]
+old=rd(glob.glob("out/h13go_*.pkl")+glob.glob("out/h13_quantity/h13_*.pkl")); new=rd(glob.glob("out/h13g_*.pkl")+glob.glob("out/h13_*.pkl")); cold=pd.read_csv("out/y4.csv",low_memory=False); 
+K=["m","riv","est","sq"]; f=lambda d:d.assign(**{k:d[k].round(5) if d[k].dtype.kind=="f" else d[k] for k in K}).drop_duplicates(K)
+G=set(map(tuple,rd(glob.glob("out/h13g_*.pkl"))[["m"]].drop_duplicates().values)); old,new=f(old),f(new); a=new.merge(old[K+["now","mid","gated","mine","on"]],on=K,suffixes=("","_o")); c0=cold.assign(k=cold.m+cold.y.round(4).astype(str)).drop_duplicates("k").set_index("k").cold; a["cold"]=(a.m+a.est.round(4).astype(str)).map(c0).fillna(0); rng=np.random.default_rng(3)
+def row(n,p):
+    if len(p)<4: return
+    E={k:np.minimum(abs(p.est-p[k]),1.5).groupby(p.m+p.riv.astype(str)).mean() for k in ("now","gated_o","gated","mine_o","mine")}; k=rng.integers(0,len(E["now"]),(1000,len(E["now"]))); b=lambda x,y:f"{100*np.mean((E[x].values-E[y].values)[k].mean(1)>0):.0f}"; L=np.log(p.sq*2.59); dry=lambda c:int(((p[c]+L<np.log(.095))&(p.est+L>=np.log(.1))).sum())
+    print(f"{n:34s} {len(p):5d} | step alone {E['now'].mean():.3f} | with mine {E['gated_o'].mean():.3f} | with mine, brought to the reading {E['gated'].mean():.3f} (over the step {b('now','gated')}, over mine {b('gated_o','gated')} of 100) | mine alone {E['mine_o'].mean():.3f} -> {E['mine'].mean():.3f} | wet told under .1 cfs {dry('now')} {dry('gated_o')} {dry('gated')}")
+row("all 14 maps",a); row("under 25 sq mi",a[a.sq<25]); va=a[a.m=="lexington_va"]; row("Virginia",va); row("Virginia under 25",va[va.sq<25]); row("  its gauges under 25",va[(va.sq<25)&~va.hand]); row("Virginia limestone",va[va.c>=.2]); row("  no thermometer near",va[(va.c>=.2)&(va.cold==0)])
+for m,p in a.groupby("m"): row(m+(" *" if p.on.any() else "")+(" (*before)" if p.on_o.any() else ""),p)
