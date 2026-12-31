@@ -172,7 +172,7 @@ window.creekRows = (function () {
     return d;
   }
   function set(d, a) {
-    d.querySelector(".sq-a").innerHTML = say(a) + `<span class="sq-m" aria-hidden="true"> ›</span>`;
+    d.querySelector(".sq-a").innerHTML = say(a) + `&nbsp;<span class="sq-m" aria-hidden="true">›</span>`;
     d.classList.toggle("stop", a[0] === "no" && d.dataset.q === "fish");
   }
   // (sizes in em: with iPhone's larger text the answer goes under its question, and nothing is cut off)
@@ -181,7 +181,7 @@ window.creekRows = (function () {
 .sq-q{flex:0 0 6.35em;font-weight:600;color:#495057}.sq-a{flex:1 1 13em;min-width:0;overflow-wrap:break-word}
 .sq-d{display:inline-block;box-sizing:border-box;width:.66em;height:.66em;border-radius:50%;margin-right:.38em;background:#2b8a3e}
 .sq-d.maybe{background:#e67700}.sq-d.no{background:#c92a2a}.sq-d.unknown{background:none;border:.16em solid #868e96}
-.sq-m{color:#1864ab;font-weight:600;white-space:nowrap}.sq[open] .sq-m{display:inline-block;transform:rotate(90deg)}
+.sq-m{display:inline-block;color:#1864ab;font-weight:600;transition:transform .15s}.sq[open] .sq-m{transform:rotate(90deg)}
 .sq.stop{background:#fff0f0;margin:0 -8px;padding:0 8px}.sq.stop .sq-a b{color:#a51111}
 .sq-b{padding:0 0 11px}.sq-b>:first-child{margin-top:0!important}
 .sq-note{margin-top:8px;color:#495057;font-size:13px}.sh-card .sh-hurt{margin:8px 0 0;font-size:13px}

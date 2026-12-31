@@ -193,7 +193,7 @@ else:
     assert "over the answers" not in g["rest"]["FRTEXT"] + g["rest"]["ORDER"] and all(not r[3] for r in g["rows"])
     assert [r[0] for r in g["rows"]] == ["Trout?", "Can I fish it?", "This season?", "How far?"]
     o = g["order"]; i = o.index("sq-rows"); assert o[0] == "sh-hd" and o[i + 1] == "td-ask" and o[i + 2] == "sh-acts" and o[i + 3] == "sh-way", o
-    assert g["rows"][2][2] == "Poor. Cold water; late morning into the afternoon is best ›" and g["high"].startswith("Poor.") and len(g["links"]) >= 3, (g["rows"], g["high"], g["links"])
+    assert g["rows"][2][2] == "Poor. Cold water; late morning into the afternoon is best\u00a0›" and g["high"].startswith("Poor.") and len(g["links"]) >= 3, (g["rows"], g["high"], g["links"])
     over = [x for x in g["tall"] if x[1] > 2 or x[2] > 0 or x[3] > 0]
     assert len(g["tall"]) > 200 and not over, f"{len(over)} of {len(g['tall'])} rows over two lines, or cut off with larger text: {over[:8]}"
 assert '"map_rows.js"' in read("scripts/pages.py") and "docs/creek-card.md" in rows_js
