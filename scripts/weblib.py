@@ -69,9 +69,9 @@ def head(up):
 # approach_routes.py routes_data.js, 12_profiles.py profiles_data.js, 11c_land.py land_data.js and
 # 11d_parcels.py parcels_data.js (map_land.js loads those two), 11e_coverage.py coverage_data.js (map_coverage.js),
 # tiles.py map3d_core.js and index.js (the tile pages: map3d.html, lib/streams/map_tiles.js) and names.js (the
-# search, map_search.js), todaylive.py today_data.js (the "Today" fish score, map_today.js: the maps with data/today/<area>.json), and 12b_facts.py facts.js (map_facts.js).
+# search, map_search.js), todaylive.py today_data.js (the "Today" fish score, map_today.js: the maps with data/today/<area>.json), 11h_public.py public_core.js (map_public.js), and 12b_facts.py facts.js (map_facts.js).
 GZ = ("map3d_data.js", "stream_map.js", "map3d_layers.js", "routes_data.js", "profiles_data.js", "land_data.js",
-      "parcels_data.js", "coverage_data.js", "map3d_core.js", "index.js", "land_core.js", "names.js", "today_data.js", "facts.js", exportdata.FILE)
+      "parcels_data.js", "coverage_data.js", "map3d_core.js", "index.js", "land_core.js", "names.js", "today_data.js", "facts.js", "public_core.js", exportdata.FILE)
 # and 12_profiles.py's profiles_index.js and profiles_<range>.js (profilefiles.py; profiles_data.js until 2026-12-01)
 GZ_PAT = re.compile(r"^profiles_[a-z0-9_]+\.js$")
 packed = lambda name: name in GZ or bool(GZ_PAT.match(name))
@@ -147,6 +147,54 @@ def prune(site, keep, days=30):
 _SRC = re.compile(r"""<script\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']""", re.I)
 
 
+MARKS = re.compile(r'<script id="streams-files"[^>]*>.*?</script>\n?', re.S)
+_LOAD = re.compile(r'<script\b[^>]*?\bsrc="(?:\.\./)?' + re.escape(LOADER) + r'(?:\?v=\w+)?"')
+_LIB = re.compile(r'(<script\b[^>]*?\bsrc="\.\./(lib/streams/\w+\.js))(?:\?v=\w+)?"')
+HEAD = 16384                       # what pmtiles reads of a tile file first: its header and root directory (onemap.js)
+
+
+def mark(path):
+    """A file's mark: the first 16 hex digits of the SHA-256 of its bytes (offline.json's hash); a tile file's, which the
+    pages read by ranges: those of its first 16 KB, then 8 of the whole file's."""
+    if path.endswith(".pmtiles"):
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read(HEAD)).hexdigest()[:16] + _hash(path)[:8]
+    return _hash(path)
+
+
+def marks(site, area):
+    """The marks of an area folder's data and tile files, written into each of its pages before the first <script> that
+    loads load.js, which reads them (lib/streams/load.js, "A page and its files are one build": a page never runs another
+    build's files, whose creeks have other line numbers). The code of lib/streams/ the pages name gets its own in the
+    address. Returns {file: mark}. Written again it is the same."""
+    folder = os.path.join(site, area)
+    m = {f: mark(os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith((".js.gz", ".json.gz", ".pmtiles"))}
+    tag = '<script id="streams-files" type="application/json">' + json.dumps(m, separators=(",", ":")) + "</script>\n"
+    lib = {}
+    for f in sorted(os.listdir(folder)):
+        if not f.endswith(".html"):
+            continue
+        p = os.path.join(folder, f)
+        with open(p, encoding="utf-8", newline="") as h:
+            old = h.read()
+        new = MARKS.sub("", old)
+        at = _LOAD.search(new)
+        if not at:
+            continue
+        new = new[:at.start()] + tag + new[at.start():]
+
+        def named(x):
+            q = os.path.join(site, x.group(2))
+            if x.group(2) not in lib:
+                lib[x.group(2)] = mark(q) if os.path.isfile(q) else None
+            return f'{x.group(1)}?v={lib[x.group(2)]}"' if lib[x.group(2)] else x.group(0)
+        new = _LIB.sub(named, new)
+        if new != old:
+            with open(p, "w", encoding="utf-8", newline="") as h:
+                h.write(new)
+    return m
+
+
 def pack(site, keep=None):
     """Each area folder's whole data files replaced by export_data.json (slim, above), then every GZ file of the folder
     by <name>.gz; a summary per kind of file. A folder packed before is left as it is. Two settings in the environment:
@@ -170,8 +218,15 @@ def pack(site, keep=None):
             slim(folder, keep, leave=os.environ.get("KEEP_OLD_DATA") == "1")
     paths = [os.path.join(site, k, f) for k in areas for f in sorted(os.listdir(os.path.join(site, k)))
              if packed(f) and os.path.isfile(os.path.join(site, k, f))]
+    fresh = {os.path.basename(os.path.dirname(p)) for p in paths}
     with concurrent.futures.ThreadPoolExecutor(4) as ex:   # zlib lets go of the GIL while it compresses
         done = list(ex.map(_pack_one, paths))
+    # the pages say which files are theirs (marks, above). A map packed before (publish_site.sh put it back as it is on the
+    # live site) keeps its pages as they are, unless they have marks already: those are written anew, for its files as they are now
+    for k in areas:
+        page = os.path.join(site, k, "stream_map.html")
+        if k in fresh or MARKS.search(open(page, encoding="utf-8", errors="replace").read()):
+            print(f"  {k}: {len(marks(site, k))} files marked")
     kinds = {}
     for name, a, b in done:
         k = kinds.setdefault(name, [0, 0, 0])

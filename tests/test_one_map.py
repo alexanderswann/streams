@@ -114,7 +114,7 @@ def test_worker():
     sw = read("scripts/web/sw.js")
     assert '"?one-map"' in sw and 'get("one-map")' in sw and "overview.pmtiles" in sw
     one = read("scripts/web/lib/streams/onemap.js")
-    assert '"?one-map"' in one and '"?one-map="' in one
+    assert '"?one-map"' in one and 'searchParams.set("one-map", k)' in one
 
 
 if __name__ == "__main__":

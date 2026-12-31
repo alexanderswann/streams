@@ -47,7 +47,11 @@
   // that ("Server returned no content-length header or content-length exceeding request"), and for the file's header it lost
   // the file's creeks for that load (2026-12-02). sw.js does the same for the pages it answers; this covers a page it
   // doesn't (the first load after the publish that brings it, the kill switch).
+  // A tile file is of the page's own build too (load.js, "A page and its files are one build"): its address carries the mark, and
+  // its first 16 KB (the header and the root directory, which pmtiles reads first and again whenever the file's ETag has
+  // changed) must have the hash the mark names. Another build's: the page loads again, no tile of it is drawn.
   let Ranged = null, proto = null;
+  const HEAD = 16384;
   const files = new Map();
   // job: a save for offline use (offline.js), which reads by itself, apart from the map's (job.bytes, where it has one)
   function tileFile(url, job) {
@@ -55,23 +59,49 @@
     if (!Ranged) Ranged = class extends pmtiles.FetchSource {
       async getBytes(offset, length, signal, etag) {
         if (this.all) return {data: this.all.slice(offset, offset + length), etag};
-        const r = this.job && this.job.bytes ? await this.job.bytes(this.getKey(), offset, length) : null;
-        if (r && !(etag && r.etag && r.etag !== etag)) return r;
-        try { return await super.getBytes(offset, length, signal, etag); }
+        const L = window.StreamsLoad, mine = L && L.markOf ? L.markOf(this.at) : null;
+        this.url = mine ? L.marked(this.at) : this.at;
+        const r = this.job && this.job.bytes ? await this.job.bytes(this.at, offset, length) : null;
+        if (r && !(etag && r.etag && r.etag !== etag)) return offset === 0 && length === HEAD ? this.mine(r, signal) : r;
+        try {
+          const b = await super.getBytes(offset, length, signal, etag);
+          return offset === 0 && length === HEAD ? await this.mine(b, signal) : b;
+        }
         catch (e) {
           // a read that failed (no connection) would stay failed: pmtiles keeps the answer to a header or a directory,
           // an error too, and the page now lives on from region to region. Forgotten, it is asked for again
           if (!(e && e.name === "AbortError")) setTimeout(() => { const c = this.file && this.file.cache; if (c && c.cache) c.cache.clear(); });
-          if (this.mustReload || !/content-length/.test(String(e && e.message))) throw e;
+          if (e && e.other || this.mustReload || !/content-length/.test(String(e && e.message))) throw e;
           this.mustReload = true;
           return super.getBytes(offset, length, signal, etag);
         }
       }
+      getKey() { return this.at; }                    // the file's plain address, whatever mark it is asked for with
+      // the header b, if it is the page's own build's; else once more past the caches, then the page loads again
+      async mine(b, signal) {
+        const L = window.StreamsLoad, want = L && L.markOf ? L.markOf(this.at) : null;
+        this.head = L && L.digest ? await L.digest(b.data) : null;
+        if (!want || !this.head || want.startsWith(this.head)) return b;
+        const was = this.mustReload;
+        this.mustReload = true;
+        try { b = await super.getBytes(0, HEAD, signal); } finally { this.mustReload = was; }
+        this.head = await L.digest(b.data);
+        if (want.startsWith(this.head)) return b;
+        L.changed(this.at);
+        throw Object.assign(new Error(this.at.replace(/^.*\//, "") + ": the site has another build's"), {other: true});
+      }
     };
     const src = new Ranged(url), f = new pmtiles.PMTiles(src);
-    src.job = job; src.file = f;
+    src.at = url; src.job = job; src.file = f;
     if (!job) files.set(url, f);
     return f;
+  }
+  // a region's tile file opened before its page was here to say which build is its own (prepare): read again if it isn't
+  async function settle(url) {
+    const f = files.get(url), L = window.StreamsLoad, want = L && L.markOf ? L.markOf(url) : null;
+    if (!f || !want || !f.source.head || want.startsWith(f.source.head)) return;
+    f.cache.cache.clear();
+    await f.getHeader();
   }
   // a small file (the country's, 0.8 MB) read whole once there is time: its next tiles then come at once, and a flight
   // from region to region doesn't cross an empty country. Only the file its header was read from (a publish in between)
@@ -1001,10 +1031,10 @@
       await sleep(ms);
     }
   }
-  const ask = url => tries(async () => {
+  const ask = (url, how) => tries(async () => {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 25000);
     try {
-      const r = await fetch(url, {signal: stop.signal});
+      const r = await fetch(url, {signal: stop.signal, ...how});
       if (!r.ok) throw Object.assign(new Error(`${r.status} for ${url}`), {final: r.status < 500 && r.status !== 429 && r.status !== 408});
       return await r.text();
     } catch (e) { if (stop.signal.aborted) e = Object.assign(new Error(`nothing came for 25 s: ${url}`), {final: true}); throw e; }
@@ -1019,7 +1049,8 @@
     const data = L.ready ? L.ready(["map3d_core.js"], base) : L.prefetch(["map3d_core.js"], base);
     const head = tries(() => tileFile(base + "map.pmtiles").getHeader()).catch(e => { if (navigator.onLine && !offline()) throw e; });
     const p = (async () => {
-      let t = await ask(page(k) + "?one-map");
+      // (the site's page, not one the browser kept from before a publish: "no-cache" asks whether it is still current)
+      let t = await ask(page(k) + "?one-map", {cache: "no-cache"});
       if (!t.includes(` data-one="${ONE}"`)) return null;      // a page made for another onemap.js (or none): opened as a page
       t = t.replace(/<!--site-mark-(\w+)-->[\s\S]*?<!--\/site-mark-\1-->/g, "");      // the test site's bar and storage: here already
       const d = new DOMParser().parseFromString(t, "text/html"), code = [];
@@ -1028,9 +1059,14 @@
         // (what makes a page the 2D one is this file's to say: enter)
         if (!src) { if ((!s.type || /javascript/.test(s.type)) && !/^\s*window\.MAP_FLAT = 1;\s*$/.test(s.textContent)) code.push(s.textContent); continue; }
         if (/(maplibre-gl|pmtiles|offline|load|onemap)\.js/.test(src)) continue;           // here once for all
-        code.push(await ask(new URL(src, base).href + "?one-map=" + k));
+        const u = new URL(src, base);
+        u.searchParams.set("one-map", k);
+        code.push(await ask(u.href));
       }
+      const own = d.getElementById("streams-files");
+      if (L.marks) L.marks(base, own ? JSON.parse(own.textContent) : {});
       await data; await head;
+      await settle(base + "map.pmtiles");
       return {title: d.title, css: [...d.querySelectorAll("style")].map(e => e.textContent), code: code.join("\n;\n"),
               nodes: [...d.body.children].filter(e => e.id !== "map" && !/^(SCRIPT|STYLE)$/.test(e.tagName))};
     })();
