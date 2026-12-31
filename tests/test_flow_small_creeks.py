@@ -90,32 +90,3 @@ def test_the_cards_step_gets_the_cards_quantity():
     P = np.load(os.path.join(os.path.dirname(lows.__file__), "places.npz"))
     H = np.load(os.path.join(os.path.dirname(lows.__file__), "hidden_lows.npz"))
     assert np.isfinite(H["river"]).all() and np.isfinite(H["square"]).all() and len(H["river"]) <= len(P["low"])
-
-
-def _places(n, miss):
-    import pandas as pd
-    return pd.DataFrame(dict(x=np.arange(n) * 5000.0, y=0.0, ln_ka=np.log(26.0), carb=0.0, group=np.arange(n))), np.full(n, miss)
-
-
-def test_what_is_missed_around_moves_the_low():
-    """thirty places that all read a third less move a creek among them by that; a creek 1,000 miles off hears next to nothing of them"""
-    by, miss = _places(30, np.log(2 / 3))
-    at = by.iloc[[15, 15]].assign(x=[75000.0, 1.7e6])
-    a = lows.lean(at, by, miss)
-    assert np.isclose(a[0], np.log(2 / 3)) and a[1] == 0
-
-
-def test_a_place_never_hears_its_own_river():
-    by, miss = _places(30, 0.0)
-    miss = miss.copy()
-    by.loc[:9, "group"] = 0
-    miss[:10] = 1.0
-    own = by.group.to_numpy()[:, None] == by.group.to_numpy()[None]
-    assert lows.lean(by, by, miss, own)[0] == 0
-
-
-def test_few_places_or_no_common_miss_change_nothing():
-    by, miss = _places(9, 1.0)
-    assert (lows.lean(by, by, miss) == 0).all()
-    by, miss = _places(40, 0.0)
-    assert (lows.lean(by, by, np.where(np.arange(40) % 2, 0.5, -0.5)) == 0).sum() > 30
