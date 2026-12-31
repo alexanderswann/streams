@@ -537,8 +537,10 @@
   const HIGHCOL = "#d00000";
   const tooHigh = R => { if (!R || R.unk) return false; const V = R.mine ? null : riverOf(R), G = R.mine ? R : V && !V.warn ? V.R : null;
     return !!G && K().lin(X.P.high, G.ratio) < 0.92 && (!!bigAt(R.i, halfOf(R.day), null, R) || wadeRisk(G) === 2); };
-  // ... and the most such a river fishes, in % (null: no cap, its own sum). One place: the card, the map and the list all ask for it here
-  const CAP = null, fishes = R => CAP !== null && tooHigh(R) ? Math.min(R.rating, CAP) : R.rating;
+  // ... and such a river fishes at most CAP % (the overview, 2026-12-30), so that its score today is always under 15, where the map's colours and
+  // the word "poor" begin. The sum itself counts fish, water and mud, not the danger: over that line USGS's own crews waded on 32 of 100 visits,
+  // under it on 93 and more (tools/today_test/wading.py). One place: the card, the map and the list all ask for it here
+  const CAP = 14, fishes = R => tooHigh(R) ? Math.min(R.rating, CAP) : R.rating;
   // big water: a reach whose usual flow for the date is itself over the second line (todaylive.big_water; window.TODAY_BIG, in the
   // page itself). It is said on the card before today's numbers are asked for, without them, and on a day of low water too:
   // 0 no, 1 by an estimated flow, 2 by a gauge on the river. Where the answer is not no but not known, a quiet line says so:
@@ -903,7 +905,7 @@
     if (!L) return `${asof ? "Today's numbers couldn't be loaded." : noLive()} <a href="#" class="td-again">Try again</a>`;
     const S = L.S, n = L.rows.length, m = L.wrows.length;
     const dots = L.none && L.none.size ? `<div class="td-kn"><i></i><span>Not known today. ${DAM}${[...L.none].some(i => { const R = rate(i); return R && R.unk === 2; }) ? " Or the river was high at its last reading." : ""}</span></div>` : "";
-    const reds = L.high && L.high.size ? `<div class="td-kn td-kh"><i></i><span>Too high ${asof ? "that day" : "today"}, by the gauge on the river.</span></div>` : "";
+    const reds = L.high && L.high.size ? `<div class="td-kn td-kh"><i></i><span>Too high ${asof ? "that day" : "today"}, by the gauge on the river. Wading is dangerous there, so it gets at most ${CAP}% of its score.</span></div>` : "";
     const got = [n ? `${n} stream gauges` : "", m ? `${m} water thermometers` : "", S.wx ? "the weather" : ""].filter(Boolean);
     return (got.length ? `The score × how each creek fishes ${asof ? "that day" : "today"}: its flow against its own usual for the date, its water temperature, sun and mud. From ${got.join(", ")}${asof ? "" : ", " + clock(S.t)}.` +
         (n ? " Most creeks are estimates from nearby gauges; the card says which." : ` <b>${asof ? "No stream gauge numbers came." : noLive()} So high or low water doesn't show.</b>`) : `${asof ? "No live numbers came." : noLive()} ${usualFor()}`) +

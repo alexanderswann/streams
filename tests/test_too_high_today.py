@@ -14,7 +14,7 @@ assert "R.rating" not in re.sub(r"mayBeHot\(R\) && R\.rating >= 35", "", card), 
 assert '"too high to fish"' in card and '"qh"' in card and card.index("unk ? \"not known\"") < card.index('"too high to fish"')
 # the map: before every other colour, not on land closed to the public; wider than the best creek (4.0), not only red; the key says it
 assert 'highV = () => ["all", ["!", ["has", "shut"]], troutToday.highX]' in h and '["case", highV(), troutToday.HIGHCOL, noneV(), NONECOL,' in h and '["case", highV(), ["max", 5, ["+", 1.2, WO]], wX(calV())]' in h and '["case", highV(), 1, noneV(),' in h
-assert 'Too high ${asof ? "that day" : "today"}, by the gauge on the river.' in t and "${reds}${dots}" in t
+assert 'Too high ${asof ? "that day" : "today"}, by the gauge on the river. Wading is dangerous there, so it gets at most ${CAP}% of its score.' in t and "${reds}${dots}" in t
 reds = {x.lower() for x in re.findall(r"#[0-9a-fA-F]{6}\b", page("map_routes.js") + h)}
 col = re.search(r'const HIGHCOL = "(#\w{6})"', t).group(1)
 assert col not in reds, "the red of a way in or a closure"
@@ -29,16 +29,21 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
         halfOf = () => 23, bigAt = i => i === 9 ? 2 : 0, wadeRisk = R => R.risk; let V = null; const riverOf = () => V;
       """ + part + """
       const own = (ratio, risk, o) => { V = null; return tooHigh({i: 1, mine: {}, ratio, risk, rise: 0, ...o}); }, by = (ratio, risk, warn, o) => { V = {R: {ratio, risk, rise: 0}, warn}; return tooHigh({i: 1, src: "river", held: true, risk: 0, ratio: 1, ...o}); };
-      JSON.stringify([[own(5, 2), own(5, 1), own(1.1, 2), own(1.4, 2, {rise: 0.3}), own(5, 0, {i: 9}), own(5, 2, {unk: 2})], [by(5, 2, 0), by(5, 1, 0), by(1.1, 2, 0), by(5, 2, 1), by(5, 2, 0, {unk: 1})], (V = null, tooHigh({i: 1, src: "near", ratio: 8, risk: 2})), tooHigh(null), fishes({i: 1, mine: {}, ratio: 5, risk: 2, rating: 21})])"""
+      JSON.stringify([[own(5, 2), own(5, 1), own(1.1, 2), own(1.4, 2, {rise: 0.3}), own(5, 0, {i: 9}), own(5, 2, {unk: 2})], [by(5, 2, 0), by(5, 1, 0), by(1.1, 2, 0), by(5, 2, 1), by(5, 2, 0, {unk: 1})], (V = null, tooHigh({i: 1, src: "near", ratio: 8, risk: 2})), tooHigh(null), [21, 14.2, 3.7].map(rating => fishes({i: 1, mine: {}, ratio: 5, risk: 2, rating})), [fishes({i: 1, mine: {}, ratio: 5, risk: 1, rating: 40}), fishes({i: 1, src: "near", ratio: 8, risk: 2, rating: 40})]])"""
     got = run(js)
     #        high and dangerous; high, with care; June's usual; rising only; big water; an old reading
     assert got[0] == [True, False, False, False, True, False], got[0]
     #        by the river's gauge the same; one that only warns says nothing of this stretch; not known
     assert got[1] == [True, False, False, False, False], got[1]
     assert got[2:4] == [False, False], got                                  # an estimate: words, no red
-    cap = re.search(r"const CAP = (null|\d+),", t).group(1)
-    assert got[4] == (21 if cap == "null" else min(21, int(cap))), got
-    assert run(js.replace(f"const CAP = {cap},", "const CAP = 14,"))[4] == 14                 # the cap, where the overview decides on one
+    # the cap: no more than 14 %, less stays; a river that isn't too high, or only by an estimate, has its own sum
+    assert got[4] == [14, 14, 3.7] and got[5] == [40, 40], got
+    # the card's sum: score x percent is the number shown, for every whole score, and always under 15
+    words = cut(t, "  function sumWords(p, R, stocked) {", "  const gaugeName")
+    got = run("const window = {}, fishes = () => 14, X = {P: {out: 1}};\n" + words + " JSON.stringify(Array.from({length: 101}, (_, v) => sumWords({fs: v}, {h: 0}, false)))")
+    for v, w in enumerate(got):
+        a, b, c = map(int, re.fullmatch(r"Fish score (\d+) × (\d+)% = <b>(\d+)</b> today", w).groups())
+        assert a == v and b == 14 and c == int(v * 14 / 100 + 0.5) < 15, w
     # the list: last, however it is sorted; a creek's other stretch stands for it; marked
     got = run("""const F = [{fs: 90}, {fs: 40}, {fs: 80}, {fs: 50}, {fs: 95}].map(p => ({properties: p})), LEAST = 15, bad = [0, 2, 4], window = {troutToday: {on: () => true, high: i => bad.includes(i), scored: (s, i) => bad.includes(i) ? s * 0.9 : s / 2}},
       troutToday = window.troutToday, ground = () => 0, inside = () => true; let live, blank, sort;
