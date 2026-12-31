@@ -120,7 +120,11 @@ def main():
     assert list(X.columns) == list(P.names)
     print(f"{o.area}: {len(s):,} stretches; described by their segment's basin {np.mean(how == 0):.0%}, its own land {np.mean(how == 1):.0%}, neither fits {np.mean(how == 2):.1%} ({time.time() - t0:.0f} s)")
     box = (s.lon.min(), s.lat.min(), s.lon.max(), s.lat.max())
-    out = P.closed.copy() if o.hide == "closed" else np.zeros(P.n, bool)
+    out = np.zeros(P.n, bool)
+    if o.hide:                               # "closed": the rivers kept for the last test; or a table of sites (column site), and them too
+        out = P.closed.copy()
+        if o.hide != "closed":
+            out |= np.isin(P.river, np.unique(P.river[np.isin(P.site, pd.read_csv(o.hide, dtype={"site": str}).site)]))
     Q, spread, fixed, moved = fill(P, s, X.values, four, box, out, o.area)
     no = (s.below_dam.notna() & (s.below_dam.astype(str) != "False")).values | s.below_div.notna().values if "below_dam" in s else np.zeros(len(s), bool)
     print(f"filled: {int(fixed.sum())} stretches with a gauge's own year, {int(moved.sum())} lifted by what flows in ({time.time() - t0:.0f} s)")
