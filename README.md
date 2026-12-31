@@ -228,10 +228,11 @@ area (`FAILED`) and the driver goes on to the next area. Only one conditioning s
 chains: `run_base.sh` and `run_rebuild_a.sh` take `data/.hydro.lock` (`scripts/hydrolock.sh`). A driver that is
 stopped (Ctrl-C, `kill`, a closed terminal) stops its step and lets the lock go; after a `kill -9` the next chain
 takes the lock over once that driver and its step are gone.
-- `./run_base.sh <area> ...` (`base_<area>.log`): per range `01_download_dem.py`, `02_download_vectors.py` and `02i_gnis_names.py`;
+- `./run_base.sh <area> ...` (`base_<area>.log`): per range `01_download_dem.py` and `02_download_vectors.py`; per range
+  `02i_gnis_names.py` (a map whose downloads stand is routed again from here on: `./run_area.sh <area> 02i_gnis_names`);
   `03_hydrology.py` per range (one at a time across all chains, under `data/.hydro.lock`); `02b_download_flow.py`;
   `03b_stitch.py`; per range `04_knickpoints.py` and `04b_bigcreek_steps.py`.
-- `./run_mid.sh <area> ...` (`mid_<area>.log`): `02f_known_falls.py`; `02b_download_flow.py`; `05d_lakes.py` (if it
+- `./run_mid.sh <area> ...` (`mid_<area>.log`): `02i_gnis_names.py` per range; `02f_known_falls.py`; `02b_download_flow.py`; `05d_lakes.py` (if it
   fails, the last `lakes.gpkg` stays) and `lake_bathymetry.py` (a failure is a NOTE); `05_score.py` per range;
   `02g_greenness.py`; `05c_drainages.py` for every range, then `05b_flow.py` for every range; `02d_trails.py`;
   `02e_access.py`; `02c_pct.py` where the area has a long trail.

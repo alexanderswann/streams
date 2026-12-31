@@ -62,7 +62,10 @@ base() {
   # anything reads config.REGIONS; an area config.py gives every value for goes on with those if this can't download
   step "" 00_area || return 1
   ranges=($(AREA=$a $PY -c "import config; print(' '.join(config.REGIONS))"))
-  for r in $ranges; do step $r 01_download_dem || return 1; step $r 02_download_vectors || return 1; step $r 02i_gnis_names || return 1; done
+  for r in $ranges; do step $r 01_download_dem || return 1; step $r 02_download_vectors || return 1; done
+  # today's names on every box's lines before the routing, which follows the named lines first (flatlines.py). After all the downloads, so
+  # a map whose downloads stand starts here (run_area.sh <area> 02i_gnis_names) and no box's are asked for again
+  for r in $ranges; do step $r 02i_gnis_names || return 1; done
   for r in $ranges; do skipped $a $r 03_hydrology || locked $r 03_hydrology || return 1; done
   # the flow data before the routing is put together and before the drops: 03b_stitch.py asks NHDPlus's lines which
   # of a lake's outflow lines it drains by (2026-11-22), 04 and 04b count the water crossbox.py carries past dams (a
