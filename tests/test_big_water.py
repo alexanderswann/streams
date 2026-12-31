@@ -66,7 +66,7 @@ assert "often too deep or too fast to wade, even at its usual flow." in js and '
 assert "window.TODAY_BIG" in pages and "window.TODAY_BIG" in js, "the list is in the page itself"
 # on the card before today's numbers are asked for, while they come, when they don't, where there is no rating, when a sum fails
 # (at the card's head, which is only empty while the box of today's numbers is open)
-assert "return [bigBox(id, p) || careLine(id, null, p), 0];" in js and 'const head = full ? ["", red] : headBox(o.id, o.p);' in js
+assert 'return [(bigBox(id, p) || careLine(id, null, p)) + (!l && !asof && (missed || navigator.onLine === false) ? unseen() : ""), 0];' in js and 'const head = full ? ["", red] : headBox(o.id, o.p);' in js
 assert 'full = !!box.querySelector(".td-h")' in js and "couldn't be worked out here. Look before you wade." in js
 # a map without the list (Jackson before its flow files): by size and by the reach's own gauge, never a milder word on a big river
 import shutil, subprocess
