@@ -12,9 +12,16 @@
 show, until the map is built with this model's. A newer build that numbers its stretches anew needs nothing: gauges find their stretch.
 
 - `places.npz`: what it learns from. 6,188 natural gauges of the country with their usual flow by month, 1,461 of them by
-  half-month (624 from MACH, Zenodo 18686475, CC BY 4.0), and 1,150 places USGS measured by hand. Made by steps/ (a0 to c1, m1_pack.py).
+  half-month (624 from MACH, Zenodo 18686475, CC BY 4.0), and 2,000 places USGS and the states' crews measured by hand. Made by steps/all.sh.
 - `flowlearn.py`: the learners. `forest.py`: the forest that answers with the middle of like places, not their mean.
 - `describe.py`, `stretches.py`: what describes a creek, the same way at a gauge and at a stretch.
+- `visits.py`: the usual late-summer low from the days somebody measured a creek, in any month, dry beds too: each visit against that
+  day's news of the gauges around, with the creek's own swing learned from its visits (steps/w8_lows.py, w8b_read.py).
+- `rocks.py`: from the build's own layers: the share of shale under a creek and all that flows into it (output/<area>/bedrock.gpkg) and the
+  springs with a flow on record above it (data/spring_flows.csv.gz, or `--springs <file>`). `flowlearn.own()` says what they change.
+- `lows.py`, `hidden_lows.npz`: the model's usual low for the cards' low-flow step (scripts/handflow.py takes it by
+  patches/handflow-flow-model.patch): one figure behind the card and the live flow, on each map where the step's own test lets it in.
+  It reads StreamCat's rows and prism.npz from data/raw/<area>/_shared/flow/basins (or FLOW_MODEL_KEEP); without them the step is as before.
 - `range.json`: how far off a day's figure may be (steps/m3_hidden.py, m4_range.py, m4_fit.py): eight days in ten inside.
 - `steps/`: every test on the way, by the names the results give them. Not needed to train a map.
 

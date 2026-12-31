@@ -1,0 +1,10 @@
+"""no place learned from may lie on a river of the second blind test: by river line (NHDPlus levelpathi), by name within 40 miles, by standing within a mile with like drainage"""
+import sys,glob; sys.path[:0]=["code"]; import numpy as np,pandas as pd; from common import core,miles
+P=np.load("prod/places.npz"); s=pd.read_csv("out/second.csv",dtype={"site":str}) if sys.argv[1:]!=["all"] else pd.DataFrame(dict(site=P["site"][P["closed"]].astype(str),name=P["name"][P["closed"]].astype(str),lat=P["lat"][P["closed"]].astype(float),lon=P["lon"][P["closed"]].astype(float))); z=np.load("out/p.npz"); v8=np.load("out/w8.npz"); c8={a:b for a,b in zip(v8["site"],v8["comid"])}; learn=(np.isfinite(P["low"])|np.isfinite(P["y12"]).all(1))&~P["closed"]; new=np.isin(z["site"],v8["site"][v8["new"]])&~z["gauge"]
+print("test gauges",len(s),"columns",list(s.columns)); LP=pd.concat([pd.read_csv(f,usecols=["comid","levelpathi"]) for f in sorted(glob.glob("/Users/mac/Fishing/data/raw/*/_shared/flow/nhdplus_v2_paths.csv"))]).drop_duplicates("comid").set_index("comid").levelpathi
+g=pd.read_csv("raw/gauges.csv",dtype={"site":str}).drop_duplicates("site").set_index("site"); com=s.comid.values if "comid" in s else g.comid.reindex(s.site).values; c8s=np.array([c8.get(a,np.nan) for a in s.site]); lp=LP.reindex(np.where(np.isfinite(c8s),c8s,com)).values; hit=0
+nmP=np.array([core(x) for x in z["name"]]); pc=np.array([c8.get(a,np.nan) if n else np.nan for a,n in zip(z["site"],new)]); gc=g.comid.reindex(z["site"]).values; plp=LP.reindex(np.where(np.isfinite(pc),pc,gc)).values
+for k,r in enumerate(s.itertuples()):
+    nme=getattr(r,"name",None) or g.name.get(r.site,""); la,lo=(r.lat,r.lon) if hasattr(r,"lat") else (g.lat[r.site],g.lon[r.site]); d=miles(la,lo,z["lat"],z["lon"]); c=core(nme); a=learn&((np.isfinite(plp)&(plp==lp[k]))|((nmP==c)&(d<40)&(len(c)>2)&(not c.startswith("UNNAMED"))))
+    for i in np.flatnonzero(a): hit+=1; print(f"{r.site} {str(nme)[:34]:34s} <- {'NEW' if new[i] else 'old'} {z['site'][i]} {str(z['name'][i])[:40]} {d[i]:.0f} mi, {z['km2'][i]/2.59:.0f} sq mi",flush=True)
+print("places learned from on a test river:",hit)

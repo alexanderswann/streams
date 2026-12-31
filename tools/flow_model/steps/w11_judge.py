@@ -12,9 +12,9 @@ ea,eb=(np.mean([np.minimum(abs(low-k[:,12:20].min(1)),1.5) for k in K],0) for K 
 def row(t,s,x,y):
     if s.sum()<8: return
     u,ix=np.unique(R[s],return_inverse=True); W=w0[s]; c=np.bincount(ix,W); p,q=np.bincount(ix,W*x[s])/c,np.bincount(ix,W*y[s])/c; h=np.sqrt(np.minimum(c,1)); k=rng.integers(0,len(u),(2000,len(u))); print(f"  {t:36s} {s.sum():4d} on {len(u):4d} rivers  {np.average(p,weights=h):.3f} -> {np.average(q,weights=h):.3f}  better in {100*np.mean(((p-q)*h)[k].sum(1)>0):.0f} of 100")
-va=M=="lexington_va"; li=carb>=20
+PP=np.load("prod/places.npz"); PS,PQ=(PP[k] if k in PP.files and len(PP["site"])==n else np.zeros(n) for k in ("shale","spring")); va=M=="lexington_va"; li=carb>=20
 print("late-summer low, gauges and hand places")
-for t,s in (("Virginia",va),("Virginia under 25 sq mi",va&(mi<25)),("Virginia under 5",va&(mi<5)),("Virginia, limestone",va&li),("Virginia, limestone, no thermometer",va&li&(V==0)),("Vermont",M=="central_vt"),("Jackson",M=="jackson"),("East",E),("East under 25",E&(mi<25)),("East under 5",E&(mi<5)),("East, limestone",E&li),("West",~E),("West under 25",~E&(mi<25))): row(t,ok&s,ea,eb)
+for t,s in (("Virginia",va),("Virginia under 25 sq mi",va&(mi<25)),("Virginia under 5",va&(mi<5)),("Virginia, limestone",va&li),("Virginia, limestone, no thermometer",va&li&(V==0)),("Vermont",M=="central_vt"),("Jackson",M=="jackson"),("East",E),("East under 25",E&(mi<25)),("East under 5",E&(mi<5)),("East, limestone",E&li),("East, shale over .3",E&(PS>.3)),("East, shale, under 25",E&(PS>.3)&(mi<25)),("below a spring on record",PQ>0),("... under 25",(PQ>0)&(mi<25)),("West",~E),("West under 25",~E&(mi<25))): row(t,ok&s,ea,eb)
 print("gauges alone, late-summer low")
 for t,s in (("Virginia",va),("Virginia under 25",va&(mi<25)),("Virginia, limestone",va&li),("East",E),("East under 25",E&(mi<25)),("West",~E),("West under 25",~E&(mi<25))): row(t,ok&g&s,ea,eb)
 print("gauges, July-October half-months")

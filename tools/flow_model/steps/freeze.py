@@ -1,6 +1,6 @@
 """the model as it stands, written down before the closed rivers are opened: sha256 of every file the answer comes from, the settings, the pass line -> out/FROZEN.json and the notes. The blind test opens only where they still match"""
 import hashlib,json,sys,datetime as dt,os,shutil; sys.path[:0]=["prod"]; NOTES="/Users/mac/Library/Application Support/Claude/side-session-notes/local_e3cdfffb-0b65-41f5-9ffa-1ded44d9d362/flow-model"
-FILES=[f"prod/{f}" for f in ("train.py","flowlearn.py","forest.py","describe.py","stretches.py","flowest.py","places.npz","range.json","tests.json")]+["code/m13_blind.py","code/old_closed.py","closed_rivers_2.csv","out/old_closed.npz","out/days.npz","out/p.npz","out/choice.json"]+[f"out/today/{m}_flow.{e}" for m in ("central_vt","lexington_va","jackson") for e in ("json","csv.gz.b64")]
+FILES=[f"prod/{f}" for f in ("train.py","flowlearn.py","forest.py","describe.py","stretches.py","rocks.py","visits.py","flowest.py","places.npz","range.json","tests.json")]+["code/m13_blind.py","code/old_closed.py","closed_rivers_2.csv","out/old_closed.npz","out/days.npz","out/p.npz","out/choice.json"]+[f"out/today/{m}_flow.{e}" for m in ("central_vt","lexington_va","jackson") for e in ("json","csv.gz.b64")]
 sha=lambda f:hashlib.sha256(open(f,"rb").read()).hexdigest(); now=lambda:dt.datetime.now(dt.timezone(dt.timedelta(hours=-8))).strftime("%b %d, %Y, %H:%M Pacific")
 if __name__=="__main__":
     if "two" in sys.argv:      # before the second blind test (m13_blind.py second, m62_second_low.py open)

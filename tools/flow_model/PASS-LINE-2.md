@@ -19,3 +19,6 @@ The improved model takes the place of the Dec 30 version on a map when all of th
 4. For a number in cfs on a card: 60 of 100 July-October days within 50 % at 8 gauges or more. Not moved. Vermont has only 6 here: its open rivers and these count together, as in tests.json.
 A map that fails 1 or 2 keeps the Dec 30 version. One that fails 3 gets a wider range and its rivers are used up. One that fails 4 shows a range alone.
 Whatever is changed after the opening can't be proven on these rivers any more; it is said so.
+
+---
+Added Dec 31, 2026, 11 am PT, still before any of these rivers was opened. **The line above (1 to 4) is unchanged.** Only the model that is tested has moved on; it now also has: every measured visit in any month read with the creek's own swing, 589 more measured places on creeks no map draws (none on a river of this test: steps/w31_blindcheck.py), shale (small eastern creeks on it carry less), and a third of the water of springs with a flow on record. The shale and the springs need the map's own rock and spring layers: in this test they are known only for the gauges inside the maps' boxes (10 in Virginia, 4 in Vermont); for the others the model answers without them.

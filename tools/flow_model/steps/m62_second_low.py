@@ -9,7 +9,7 @@ def who(P,m,reh):
 if mode in("ask","ask_reh"):
     d,maps=sys.argv[2],sys.argv[3:]; sys.path.insert(0,d); import flowlearn as FL; P=FL.Places(f"{d}/places.npz"); o={}
     for m in maps:
-        i,out=who(P,m,mode=="ask_reh"); more=[P.rock[i],P.cold[i]] if hasattr(P,"cold") else []      # (Dec 30's knew neither)
+        i,out=who(P,m,mode=="ask_reh"); more=([P.rock[i],P.cold[i]] if hasattr(P,"cold") else [])+([P.shale[i],P.spring[i]] if hasattr(P,"shale") else [])      # (Dec 30's knew neither)
         y,_=FL.usual(P,P.x[i],P.four[i],P.lat[i].astype(float),P.lon[i].astype(float),P.km2[i].astype(float),BX[m],out,*more); o[m+"_site"]=P.site[i].astype(str); o[m+"_y"]=y; print(d,m,"asked for",len(i))
     np.savez_compressed(f"out/second_{d}{'_reh' if mode=='ask_reh' else ''}.npz",**o); sys.exit()
 maps=sys.argv[2:]; reh="" if mode=="open" else "_reh"

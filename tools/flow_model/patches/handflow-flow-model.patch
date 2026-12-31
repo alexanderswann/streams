@@ -1,0 +1,78 @@
+--- a/scripts/handflow.py	2026-12-31 09:28:59
++++ b/scripts/handflow.py	2026-12-31 11:45:40
+@@ -960,7 +960,12 @@
+ # One Gaussian process a map. Off the gauged lines a trend (a constant, the model's own low flow per sq mi, drainage, the
+ # share of limestone, and places near by), and along one river line what its own gauges and measured places say. Variances
+ # in ln2, fitted once on all maps' hidden places and the same for every map (2026-12-29)
+-HP = dict(const=.5, yld=.15, area=.05, lime=.5, near=.3, near_mi=15.0, near_ln=1.5, line=.30, line_ln=1.5, own=.05, visit=.30)
++HP = dict(const=.5, yld=.15, area=.05, lime=.5, near=.3, near_mi=15.0, near_ln=1.5, line=.30, line_ln=1.5, own=.05, visit=.30, rock=.3)
++# (rock, 2026-12-31: a place teaches a creek the less, the further their shares of limestone lie apart, exp(-difference / rock): neighbours
++# on other rock pulled spring creeks down and their neighbours up. With whole rivers hidden, on the 7 maps with a trend, 1,112
++# places on 657 rivers: mean miss, ln held at 1.5, 0.576 -> 0.567, better in 100 of 100 redraws of the rivers; 2-20 % limestone
++# 0.680 -> 0.647, 20-40 % 0.538 -> 0.527; Vermont 0.647 -> 0.615, Virginia 0.619 -> 0.612, Pennsylvania 0.482 -> 0.451, Jackson the
++# same, the Smokies 0.418 -> 0.426. Widths of 0.1 to 0.5 do the same: tools/flow_model/steps/h4_rock.py)
+ MOST = np.log(5.0)          # no figure moves by more than this, but where the stretch itself was measured
+ # (Tried 2026-12-29 for Jackson's low foothill creeks, which the trend takes too far down, and not built: the reach's elevation in
+ # the trend, or one river basin, each side of the Tetons its own. 572 places on 7 maps, rivers hidden: rms 0.921 as it is, 0.920 with
+@@ -984,6 +989,7 @@
+     k = (h["const"] + h["yld"] * np.outer(ya, yb) + h["area"] * np.outer(clip(ln_ka, "ln_ka"), clip(ln_kb, "ln_ka"))
+          + h["lime"] * np.outer(a.carb.to_numpy(float), b.carb.to_numpy(float))
+          + h["near"] * np.exp(-d / h["near_mi"]) * np.exp(-np.abs(ln_ka[:, None] - ln_kb) / h["near_ln"]))
++    k = k * np.exp(-np.abs(a.carb.to_numpy(float)[:, None] - b.carb.to_numpy(float)) / h["rock"])
+     return k * np.outer(1 - a.keep.to_numpy(float), 1 - b.keep.to_numpy(float))
+ 
+ 
+@@ -1412,6 +1418,28 @@
+     here = np.where(q.kind.eq("state").to_numpy(bool), np.nan, here)
+     k = [f"{AREA}:{x}" for x in q.site]
+     return q.assign(learned=learnedlow.hidden(k, here, t), learned_sq=learnedlow.hidden(k, here, t, "square"))
++
++
++def flow_model(m, r, q, flow_dir):
++    """The same from the flow model the live flows stand on (tools/flow_model/lows.py), so that a card's low flow and its flow today
++    come from one place. None where the model or its descriptions of this map's creeks aren't there."""
++    import sys
++    from config import AREA, MAP_OUT
++    here = f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/tools/flow_model"
++    keep = os.environ.get("FLOW_MODEL_KEEP") or f"{flow_dir}/basins"          # (tools/flow_model/README.md: EPA's words for each creek's basin)
++    if not os.path.exists(f"{here}/hidden_lows.npz") or not os.path.isdir(keep):
++        return None
++    sys.path.append(here)
++    import lows
++    low = lows.of_map(m, AREA, os.path.dirname(flow_dir.rstrip("/")), keep, f"{keep}/prism.npz", f"{MAP_OUT}/bedrock.gpkg", SPRINGS)
++    if low is None:
++        return None
++    r["learned"] = low
++    # (a place the model never learned from needs no hiding: what it says of the stretch there)
++    row = q.row.to_numpy(int)
++    here = low[row] + q.ln_ka.to_numpy(float) - r.ln_ka.to_numpy(float)[row] if len(q) else np.zeros(0)
++    river, square = (np.where(np.isfinite(v), v, here) for v in lows.hidden([f"{AREA}:{x}" for x in q.site], q.ln_ka.to_numpy(float)))
++    return q.assign(learned=river, learned_sq=square)
+ 
+ 
+ def on_cards(s, flow_dir):
+@@ -1451,11 +1479,19 @@
+     r["free"] = r.ok
+     r["open"], r["springs"] = r.free, springs(m, r.cfs, r.down.to_numpy(int))
+     r["free"] &= ~spring_fed(r, q)
+-    q = learned(m, r, q, flow_dir)
+-    now = q[q.use & ~q.aside].reset_index(drop=True)
+-    g = gate(now)
+-    if (r.springs > 0).any() and (now.kind.eq("state") | now.fed).any():
+-        g["springs"] = gate(usgs_alone(now))
++    # (the flow model's low flow where this map's own places gain by it, else what the trees learned, by the same test)
++    for second in (flow_model, learned):
++        t = second(m, r, q, flow_dir)
++        if t is None:
++            continue
++        now = t[t.use & ~t.aside].reset_index(drop=True)
++        g = gate(now)
++        if (r.springs > 0).any() and (now.kind.eq("state") | now.fed).any():
++            g["springs"] = gate(usgs_alone(now))
++        if g["learned"] or second is learned:
++            print(f"cards' low flows: the second figure is {'the flow model' if second is flow_model else 'the trees'}'s: {'taken' if g['learned'] else 'not taken'}")
++            break
++    q = t
+     f = correct(r, q, g)
+     as_was = lake & ~f.low_from.isin(["gauge", "short", "hand", "state", "stat"]).to_numpy(bool)
+     f.loc[as_was, "at"], f.loc[as_was, "low_from"] = -1, None
