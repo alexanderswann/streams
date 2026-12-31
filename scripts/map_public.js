@@ -22,14 +22,8 @@
   function load() {
     if (!P && window.PUBLIC) P = window.PUBLIC;
     if (P) return Promise.resolve(P);
-    // (a plain <script>: the file isn't one of weblib.py's packed ones, so there is no .gz to look for)
-    return wait || (wait = new Promise((ok, no) => {
-      const el = document.createElement("script");
-      el.src = "public_core.js";
-      el.onload = () => ok(P = window.PUBLIC || null);
-      el.onerror = () => { el.remove(); wait = null; no(new Error("public_core.js did not load")); };
-      document.head.appendChild(el);
-    }));
+    // (through load.js since 2026-12-31: its words go by a creek's line number, so only this page's own build's file may run)
+    return wait || (wait = StreamsLoad.script("public_core.js").then(() => P = window.PUBLIC || null, e => { wait = null; throw e; }));
   }
   const line = (c, dash, w = 3) => `<svg width="26" height="13" viewBox="0 0 26 13" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;flex:none">` +
     `<path d="M0 6.5H26" stroke="#2a6fc0" stroke-width="3"/>` + (dash === "bank" || dash === "bankq"

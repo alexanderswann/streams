@@ -1659,6 +1659,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       }
       return area;
     };
+    // A tap that waits for its creek says so where the finger was (openAt and the next tap take it away). Every tap on a creek
+    // ends in its card or in words (2026-12-31: on a slow connection one ended in nothing)
+    const opening = (ll, s, text, ms) => setTimeout(() => {
+      if (s === openSeq) tip.setLngLat(ll).setHTML(`<div class="opening">${text || "Opening this creek…"}</div>`).addTo(map);
+    }, ms === undefined ? 500 : ms);
     let openSeq = 0;     // the popup asked for last (openAt): a record that comes in after a newer tap is dropped
     map.on("click", e => {
       pending = null; tip.remove(); setHover(null);
@@ -1688,15 +1693,34 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
         if (lo && (!fl || lo.d2 < fl.d2)) {
           const s = openSeq, ll = map.unproject([lo.x, lo.y]), d = lo.q.properties.d, o = lo.q.properties.o;
           map.easeTo({center: ll, zoom: 11, duration: 700});
-          map.once("moveend", () => map.once("idle", () => {
-            if (s !== openSeq) return;                       // tapped again since
-            const pt = map.project(ll), r = 24;
+          opening(ll, s, "", 0);
+          // as soon as the creeks of the spot are here. It used to wait for the map's "idle": every hillshade, name and photo
+          // tile of the view, 28 s where each took 1.5 s, and it never came while another was still on its way
+          const t0 = Date.now();
+          let rest = 0;
+          // (a hand that moves the map meanwhile has given the creek up)
+          const moved = m => { if (m.originalEvent) { over(); if (s === openSeq) { openSeq++; tip.remove(); } } };
+          const over = () => map.off("movestart", moved);
+          map.on("movestart", moved);
+          const look = () => {
+            if (s !== openSeq) return over();                // tapped again since
+            const ms = Date.now();
+            if (map.isMoving()) { rest = 0; return void setTimeout(look, 100); }
+            rest = rest || ms;
+            const pt = map.project(ll), r = 24, here = map.isSourceLoaded("vt");
             // the creek of its drainage nearest the spot, one of its order first (at a confluence, not the river it joins)
             const cs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], {layers: ["streams"]})
               .filter(q => q.properties.d === d);
-            const g = nearestOn(cs.filter(q => q.properties.o === o), pt) || nearestOn(cs, pt);
-            if (g) openAt(ll, pt, "streams", g.q.properties, g.q.id);
-          }));
+            const g1 = nearestOn(cs.filter(q => q.properties.o === o), pt), g = g1 || nearestOn(cs, pt);
+            // (before all the creeks' tiles are in: only one of its own order, and not at once, for the zoom before's lines stand in)
+            if (g && (here || g1 && ms - rest > 3000)) { over(); return openAt(ll, pt, "streams", g.q.properties, g.q.id); }
+            if (here && ms - rest > 4000 || ms - t0 > 30000) {
+              over();
+              return void opening(ll, s, here ? "Tap the creek once more." : "This creek didn't load (a slow connection?). Tap it again.", 0);
+            }
+            setTimeout(look, 120);
+          };
+          setTimeout(look, 100);
           return;
         }
       }
@@ -1722,8 +1746,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       // had (no connection, not saved) opens a short popup that says so; it did nothing but log the error.
       if (tl && !p.__full) {
         const s = ++openSeq;
+        opening(lngLat, s, id === "streams" ? "" : "Opening…");
+        // (no answer at all in 25 s, a bar of signal and no data: the card says that it couldn't be loaded)
+        const late = new Promise((ok, no) => setTimeout(() => no(new Error("nothing came for 25 s")), 25000));
         // (with the words of "Who can fish here", loaded with the first creek: map_public.js; without them if they can't be)
-        Promise.all([StreamsTiles.full(tl, p, fid), id === "streams" && window.publicLoad ? publicLoad().catch(() => null) : null]).then(([q]) => { if (s === openSeq) openAt(lngLat, point, id, Object.assign(q, {__full: 1}), fid); },
+        Promise.race([Promise.all([StreamsTiles.full(tl, p, fid), id === "streams" && window.publicLoad ? publicLoad().catch(() => null) : null]), late]).then(([q]) => { if (s === openSeq) openAt(lngLat, point, id, Object.assign(q, {__full: 1}), fid); },
           e => { console.error(e); if (s === openSeq) openAt(lngLat, point, id, Object.assign({}, p, {__full: 1, __err: 1}), fid); });
         return;
       }

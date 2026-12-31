@@ -195,5 +195,7 @@ Signed: ____________________   Date: ____________
 #sv .tl-again{margin:6px 0 12px;border:0;padding:0}#sv .tl-again[hidden]{display:none}
 .tl-sec>div{display:flex;flex-wrap:wrap;gap:8px}`;
   document.head.appendChild(st);
+  // a trip begun, or a letter with anything in it, lives in this page alone, its panel open or not: the page doesn't load itself again over it
+  if (window.StreamsLoad && StreamsLoad.hold) StreamsLoad.hold("fishLog", () => !!draft || !!L.own || FIELDS.some(([k]) => !!L[k]));
   window.fishLog = {trips, clean, letter};
 })();

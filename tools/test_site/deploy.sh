@@ -324,6 +324,11 @@ EOF
   if [[ -f $ROOT/audit/scripts/label_glyphs.py ]]; then
     (cd $ROOT && SITE_DIR=$DOCS .venv/bin/python audit/scripts/label_glyphs.py $MAPS) > $H/logs/label_glyphs.txt 2>&1 || { cat $H/logs/label_glyphs.txt; die "a label's character has no font file (lib/glyphs)"; }
   fi
+  # the pages' marks are those of their files (weblib.marks): a page never runs a file with another
+  if grep -q 'def marks' $ROOT/scripts/weblib.py; then
+    (cd $ROOT && .venv/bin/python audit/scripts/site_files.py $DOCS marks) > $H/logs/site_files.txt 2>&1 || { cat $H/logs/site_files.txt; die "a page and its files don't go together"; }
+    say "   $(tail -1 $H/logs/site_files.txt)"
+  fi
   say "4. site: $(du -sh $DOCS | cut -f1) in $DOCS"
 }
 push_site() {    # the site's one commit to GitHub. GitHub out of reach (2026-12-30: the Mac looked up no names for some minutes, after an hour's
