@@ -11,8 +11,8 @@ lows = [round(0.05 * 1.13 ** i, 3) for i in range(60)]
 import math
 
 
-def table(ids, f=0, figures=dict(stretches=60, without=1)):
-    rows = "sid,l,s,k,x,f,w\n" + "".join(f"{s},{round(100 * math.log(v))},0,0,0,{f},\n" for s, v in zip(ids, lows))
+def table(ids, f=0, figures=dict(stretches=60, without=1), keep=True):
+    rows = "sid,l,s,k,x,f,w" + ",keep,keepq" * keep + "\n" + "".join(f"{s},{round(100 * math.log(v))},0,0,0,{f},{',0,0' * keep}\n" for s, v in zip(ids, lows))
     open(f"{d}/x_flow.csv.gz.b64", "w").write(base64.b64encode(gzip.compress(rows.encode())).decode())
     json.dump(dict(shapes=[[0] * 24], **({"figures": figures} if figures else {})), open(f"{d}/x_flow.json", "w"))
 
@@ -36,6 +36,10 @@ ok, say = fitcheck.check("x", d, d)
 assert not ok and "SOIL FIGURES WERE MISSING on 59 of 60" in say, say
 table(ids, figures=None)
 assert not fitcheck.check("x", d, d)[0]
+# nor one that lost sight of the earlier warnings: a warning on big water goes only where a gauge backs the lower figure (keepwords.py)
+table(ids, keep=False)
+ok, say = fitcheck.check("x", d, d)
+assert not ok and "earlier warnings" in say, say
 half = [v if i % 5 else v * 1.6 for i, v in enumerate(lows)]      # a card in five with another late-summer flow: it belongs, and it is said
 table(ids)
 open(f"{d}/stream_reaches_ranked.csv", "w").write("sid,low_cfs\n" + "".join(f"{s},{v}\n" for s, v in zip(ids, half)))
@@ -49,6 +53,8 @@ F = f"{HERE}/../"
 for p in glob.glob(f"{F}data/today/*_flow.json"):
     g = json.load(open(p)).get("figures")
     assert g and g["without"] <= fitcheck.LACK * g["stretches"], (p, g)
+    head = gzip.decompress(base64.b64decode(open(p.replace(".json", ".csv.gz.b64")).read())).decode().split("\n")[0].split(",")
+    assert {"keep", "keepq"} <= set(head), (p, head)
 s = open(f"{F}tools/today_test/flow_model/lexuse.py").read()
 assert s.index("STOP: {len(lack)} figures") < s.index("without=int(") < s.index("late-summer usual cfs per sq mi"), "stops before the table, and counts"
 print("flow_fitcheck: ok")
