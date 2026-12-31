@@ -6,6 +6,7 @@ $V fitmap.py $m $W/flow2/old/$m ftx_$m.csv $R F.csv $D || { echo "STOP: not fitt
 $V claymap.py $m $D/ftx_$m.csv $R/stream_reaches_ranked.csv $D/clay_$m.csv || exit 1
 zsh /Users/mac/Fishing/scripts/buildslot.sh run zsh $FM/lexfit.sh $m $D || exit 1
 zsh fitpack.sh $m $D $R $W/wt11/scripts $D/out || { echo "STOP: not packed"; exit 1; }
+$V damgap.py $m $R $D/out || { echo "STOP: the reaches below dams"; exit 1; }
 # a warning that stands on the site now goes only where a measurement backs the lower figure (words/<map>.json: savewords.py, from the pages online and the map they were built from)
 [[ -s $W/flow2/words/$m.json ]] || { echo "STOP: no words/$m.json (savewords.py)"; exit 1; }
 $V keepwords.py $m $W/flow2/words/$m.json $W/flow2/old/$m $R $D/out || { echo "STOP: the earlier warnings aren't kept"; exit 1; }
