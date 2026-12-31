@@ -253,6 +253,32 @@ def side_arms(path, sid):
     return np.flatnonzero((z.w == "s").reindex(sid).fillna(False).values.astype(bool)).tolist() if "w" in z else []
 
 
+def dam_gaps(feats, lines, dam, natural):
+    """the reaches, up to three in a row, between two of one river that are below a dam (each 0.8 times the next one's drainage or more),
+    without a natural gauge of their own: below it too (tools/today_test/flow_model/damgap.py does the same for the flow)"""
+    key, start, more = lambda c: (round(c[0], 5), round(c[1], 5)), {}, set()
+    for i, c in enumerate(lines):
+        q = start.get(key(c[0]))
+        if q is None or feats[i]["a"] > feats[q]["a"]:
+            start[key(c[0])] = i
+    for u in dam:
+        run, q, v = [], u, start.get(key(lines[u][-1]))
+        while v is not None and v not in dam and v not in natural and v not in run and len(run) < 3 and feats[q]["a"] >= 0.8 * feats[v]["a"]:
+            run.append(v)
+            q, v = v, start.get(key(lines[v][-1]))
+        if run and v in dam and feats[q]["a"] >= 0.8 * feats[v]["a"]:
+            more |= set(run)
+    return more
+
+
+def below_dam(path, sid):
+    """the reaches the flow file marks as below a dam (its w: d)"""
+    if not os.path.exists(path):
+        return []
+    z = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read())))).drop_duplicates("sid").set_index("sid")
+    return np.flatnonzero((z.w == "d").reindex(sid).fillna(False).values.astype(bool)).tolist() if "w" in z else []
+
+
 ARM = (re.compile(r"^a side channel of .*?, which drains ([\d,.]+) sq mi beside it"),
        re.compile(r"^a second outlet of [^·]*?; it is scored on the size[^·]*?\(([\d,.]+) sq mi\)"))       # 06_map.side_text
 
@@ -596,7 +622,27 @@ def write(map_out, shared, temp_file, out=None):
     # the reaches
     x, y = np.array([p["x"] for p in feats]), np.array([p["y"] for p in feats])
     rp = gpd.GeoDataFrame({"i": range(len(feats))}, geometry=gpd.points_from_xy(x, y), crs=4326).to_crs(5070)
-    dam = on_held(rp, np.array([max(p["a"], 0.05) for p in feats]), 120)
+    km2_ = np.array([max(p["a"], 0.05) for p in feats])
+    dam = on_held(rp, km2_, 120)
+    # (a braided river's line on the map can lie further from the national one: the Snake's by 195 m on 23 miles, which so had a number
+    # from ordinary creeks near, 2026-12-30. Up to 600 m off the nearest national line of the stretch's own size says it, from 50 sq mi
+    # on: beside a small creek another of its size runs that near)
+    off = np.array(sorted(i for i in on_held(rp, km2_, 600) - dam if km2_[i] >= 130), int)
+    if len(off):
+        j = gpd.sjoin(gpd.GeoDataFrame({"i": off}, geometry=rp.geometry.values[off].buffer(600), crs=5070), v2[["totdasqkm", "days", "geometry"]])
+        j = j[np.abs(np.log(j.totdasqkm.clip(lower=0.05) / km2_[j.i])) < 0.5]
+        j["far"] = gpd.GeoSeries(rp.geometry.values[j.i], crs=5070).distance(gpd.GeoSeries(v2.geometry.reindex(j.index_right).values, crs=5070)).values
+        j = j.sort_values("far").drop_duplicates("i")
+        dam |= set(j.i[j.days >= DAM_DAYS].astype(int))
+    # (where no national line of its size lies at a stretch, this measure can't say: then the flow file's own mark counts)
+    sid = reach_ids(feats, map_out) if any(os.path.exists(p) for p in more_files(temp_file)) else None
+    told = np.array(sorted(set(below_dam(flow_files(temp_file)[0], sid)) - dam), int) if sid is not None else np.array([], int)
+    if len(told):
+        j = gpd.sjoin(gpd.GeoDataFrame({"i": told}, geometry=rp.geometry.values[told].buffer(np.where(km2_[told] >= 130, 600, 120)), crs=5070), v2[["totdasqkm", "geometry"]])
+        dam |= set(told.tolist()) - set(j.i[np.abs(np.log(j.totdasqkm.clip(lower=0.05) / km2_[j.i])) < 0.5].astype(int))
+    more = dam_gaps(feats, lines, dam, {i for i, p in enumerate(feats) if p.get("g") in U and p["g"] not in {live[q] for q in reg}})
+    print(f"below a dam though off the national line: {len(dam & set(off.tolist()))} reaches; by the flow file alone: {len(dam & set(told.tolist()))}; between two such: {len(more)}")
+    dam |= more
     lon0, lat0 = math.floor(x.min() / CELL) * CELL, math.floor(y.min() / CELL) * CELL
     nx = int((x.max() - lon0) / CELL) + 1
     ny = int((y.max() - lat0) / CELL) + 1
@@ -652,7 +698,6 @@ def write(map_out, shared, temp_file, out=None):
     wx = TF["air"]                       # the weather's points, each with its usual mean air temperature by half-month
     data = dict(v=1, made=str(dt.date.today()), pc=PC, g=G, w=W, wx=wx, d=names, n0=n0, n=len(feats), decl=DECL,
                 cell=[round(lat0, 4), round(lon0, 4), round(cell, 4), nx], own=own, par=dict(PAR, out=stocked.OUT_OF_SEASON), cols={k: "".join(v) for k, v in cols.items()})
-    sid = reach_ids(feats, map_out) if any(os.path.exists(p) for p in more_files(temp_file)) else None
     for i in side_arms(flow_files(temp_file)[0], sid) if sid is not None else []:
         own.pop(i, None)                    # (data["own"] too: the river's gauge says nothing of its side arm)
     if TF.get("off"):                       # how far off its water temperature is by hand readings (tools/today_test/hand_temps.py),
