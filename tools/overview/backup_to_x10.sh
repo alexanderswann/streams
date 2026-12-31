@@ -30,16 +30,20 @@ gone() {
 (( $(freegb) >= MIN_FREE_GB )) || { echo "STOP: only $(freegb) GB free on the drive (need $MIN_FREE_GB)"; exit 1; }
 # Run one rsync at background priority; stop it if the drive runs low. Files over 1 MB don't go through rsync: it wrote
 # zeros over the end of 387 of them (2026-12-29 to 31, see check_backup.py). A dry run with the same options lists them, our
-# own checked copy brings them over, and rsync then finds them there and does the rest.
+# own checked copy brings them over, and rsync does the rest with --max-size (it still deletes what is gone, big or small).
+BIGLEFT=0
 guarded() {
   local todo=$(mktemp $OS_TMP/fishing-backup-list.XXXXXX) b
   mkdir -p "${@[-1]}"
-  os_bg /usr/bin/rsync -n -i "$@" > $todo 2>> $LOG
+  os_bg /usr/bin/rsync -n -i "$@" > $todo 2> $todo.err
+  # a file rsync can't open is missing from the list, and its status 23 also means "links skipped": so its words count
+  if grep -q 'error:' $todo.err; then BIGLEFT=1; sed 's/^/NOT COPIED: /' $todo.err | grep 'error:' | tee -a $LOG; fi
   os_bg python3 -I $T/tools/overview/check_backup.py "${@[-2]}" "${@[-1]}" --big $todo --stop-gb $STOP_GB 2>&1 | tee -a $LOG; b=${pipestatus[1]}
-  rm -f $todo
+  rm -f $todo $todo.err
   gone && exit 2
   (( b == 99 )) && return 99
-  os_bg /usr/bin/rsync "$@" >> $LOG 2>&1 &
+  (( b == 0 )) || BIGLEFT=1
+  os_bg /usr/bin/rsync --max-size=1048576 "$@" >> $LOG 2>&1 &
   local rp=$!
   while kill -0 $rp 2>/dev/null; do
     if gone; then
@@ -118,6 +122,7 @@ done
 echo "done $(date '+%F %T') project rc=$r1 notes rc=$r2 (rc 23 = some links skipped: expected on exFAT; 99 = stopped, drive low) free $(freegb) GB" | tee -a $LOG
 gone && exit 2
 [[ $r1 == 99 || $r2 == 99 ]] && exit 1
+(( BIGLEFT == 0 )) || { echo "NOT COMPLETE: some files were not copied (NOT COPIED in $LOG)"; exit 1; }
 (( c == 0 )) || { echo "NOT COMPLETE: the content check found files that stay wrong (see $LOG)"; exit 1; }
 # 23: some links skipped (exFAT holds none), all else copied; any other status is a copy that did not go through
 for r in $r1 $r2; do [[ $r == (0|23) ]] || { echo "NOT COMPLETE: a copy ended with status $r (see $LOG)"; exit 1; }; done

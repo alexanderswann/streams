@@ -3,7 +3,7 @@
 
 macOS's own rsync wrote zeros over the end of 387 files on the exFAT drive (Dec 29-31, 2026): right size, right date, so
 rsync itself never looks at them again. Every one was over 1.5 MB. A check right after the copying passed 13 of them
-that a later reading found damaged, so (1) rsync gets no file over 1 MB any more, and (2) the check comes last and first
+that a later reading found damaged, so (1) rsync gets no file over 1 MB any more (--max-size), and (2) the check comes last and first
 drops what macOS still holds of a file in memory, so that it reads the drive.
 
 Every copy made here is written past the memory cache beside the old file, forced onto the drive, read back, compared by
@@ -22,6 +22,7 @@ import fcntl
 import hashlib
 import mmap
 import os
+import re
 import shutil
 import sys
 
@@ -117,10 +118,11 @@ def again(src, dst):
 
 
 def big(src, dst, listed, stop_gb, gone):
-    """the files over 1 MB that rsync would copy; what can't be copied here is left to rsync and to the check"""
+    """the files over 1 MB that rsync would copy; rsync itself runs with --max-size and never touches them"""
     n = size = left = 0
-    with open(listed, errors="surrogateescape") as f:
-        names = [x.rstrip("\n").split(" ", 1)[1] for x in f if x.startswith(">f") and " " in x]
+    with open(listed, "rb") as f:                  # rsync prints a special byte as \\#ooo (octal)
+        names = [os.fsdecode(re.sub(rb"\\#([0-7]{3})", lambda m: bytes([int(m[1], 8)]), x.rstrip(b"\n").split(b" ", 1)[1]))
+                 for x in f if x.startswith(b">f") and b" " in x]
     for k in names:
         o, p = os.path.join(src, k), os.path.join(dst, k)
         try:
@@ -131,21 +133,21 @@ def big(src, dst, listed, stop_gb, gone):
                 print(f"STOP: {k} would leave the drive under {stop_gb} GB free")
                 return 99
             os.makedirs(os.path.dirname(p), exist_ok=True)
-            if again(o, p):
+            if any(again(o, p) for _ in range(3)):  # a file that is being written: up to three tries
                 n += 1
                 size += z
             else:
                 left += 1
-                print("changed while copying or read back wrong, left to rsync:", k)
+                print("NOT COPIED, changing all the time or read back wrong (its older copy stays):", k)
         except OSError as e:
             if gone():
                 print("NOT COMPLETE: the external drive went away while copying", k)
                 return 2
             left += 1
-            print("can't be copied here, left to rsync:", k, e)
+            print("NOT COPIED:", k, e)
     if n or left:
-        print(f"big files: {n} copied and read back right ({size / 1e9:.2f} GB), {left} left to rsync")
-    return 0
+        print(f"big files: {n} copied and read back right ({size / 1e9:.2f} GB), {left} not copied")
+    return 1 if left else 0
 
 
 def main():
