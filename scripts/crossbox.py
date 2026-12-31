@@ -1005,6 +1005,24 @@ def crossings():
     return [tuple(e) for e in _data().get("cross", [])]
 
 
+def _same_key(a, b):
+    """Is it the same key, whatever folder the project stands in? The files are named by their whole path, and copying
+    rounds their times to whole seconds: in a copy of a built map (a map the build machine made, received here) the key
+    never fitted, and the table was made again from the files as the last steps leave them. Rivers from outside then
+    came in a cell off, so that the cell a reach starts on no longer matched, and a few creeks were drawn otherwise
+    (Vermont, 2026-12-31: 5 pieces)."""
+    def bare(k):
+        out = {}
+        for f, v in (k or {}).items():
+            f = f.replace(os.sep, "/")
+            out["data/" + f.rsplit("/data/", 1)[1] if "/data/" in f else f] = v
+        return out
+    a, b = bare(a), bare(b)
+    if not a or set(a) != set(b) or a.get("version") != b.get("version"):
+        return False
+    return all(a[f][1] == b[f][1] and abs(a[f][0] - b[f][0]) < 1.0 for f in a if f != "version")
+
+
 def _data():
     regions = [r for r in REGIONS if os.path.exists(fdir_path(r))]
     key = _key(regions)
@@ -1012,7 +1030,7 @@ def _data():
     if os.path.exists(CACHE):
         with open(CACHE) as f:
             data = json.load(f)
-        if data.get("key") != key:
+        if not _same_key(data.get("key"), key):
             data = None
     if data is None:
         data = {"key": key, **_build(regions)}
