@@ -24,6 +24,10 @@ show, until the map is built with this model's. A newer build that numbers its s
   It reads StreamCat's rows and prism.npz from data/raw/<area>/_shared/flow/basins (or FLOW_MODEL_KEEP); without them the step is as before.
 - `range.json`: how far off a day's figure may be (steps/m3_hidden.py, m4_range.py, m4_fit.py): eight days in ten inside.
 - `steps/`: every test on the way, by the names the results give them. Not needed to train a map.
+- Two low flows: the card's is the average of each summer's driest month, the middle summer; the model's is the middle day of the lowest
+  half-month. In the East the first is 1.16 times the second (991 gauges, steps/w32_cardlow.py, w37_ratio.py). `lows.py` and
+  `hidden_lows.npz` hand the cards' step the card's quantity (as_card()); the table itself holds the model's. `shipped.json`: what a table
+  set on the card's low keeps of its accuracy (steps/w39_shipped.py).
 
 ## Before a page takes a new table
 `words.py <map> --page <folder of the page to be replaced> --old <its build> --built <the new build> --out <folder with the new table> ...` runs after `train.py`, every time: it makes the table's `keep` and `keepq` anew, the half-months in which a warning about big water stays although the new usual flow alone wouldn't give it (only a gauge may take one back). The rule is the page's own (`savewords.py`, `keepwords.py`). `steps/fill_page.sh` runs both.

@@ -15,6 +15,14 @@ HIDDEN = f"{HERE}/hidden_lows.npz"                 # place ("map:site"), river, 
 _made = {}
 
 
+def as_card(lon):
+    """ln of what lies between the two late-summer lows. The model's is the middle flow of the lowest half-month, July to October: what the day's
+    news is counted from. The card's is each summer's lowest monthly mean, the middle summer (handflow.usual_lows()): storms count in it, and
+    the driest month is another one each year. At 991 gauges the card's is 1.16 times the model's in the East (eight in ten between 0.88
+    and 1.62), the same in the West (Dec 31, 2026; steps/w32_cardlow.py, w37_ratio.py)"""
+    return np.where(np.asarray(lon, float) > -100, np.log(1.16), 0.0)
+
+
 def frame(s):
     """the reaches of the build (metric CRS; sid, geometry, area_full_km2, area_km2, comid, flow_src, FOUR, carb_ws) as
     stretches.table() has them from a finished map"""
@@ -43,7 +51,7 @@ def cold(d, raw):
 
 
 def of_map(s, area, raw, keep, prism, bedrock, spring_flows, places=f"{HERE}/places.npz"):
-    """ln cfs of the usual low per reach (the least of the half-months from July to October), measured places not laid on it: that is the
+    """ln cfs of the usual low per reach, in the card's quantity (as_card()), measured places not laid on it: that is the
     cards' own step's work. None where the map's descriptions aren't there"""
     if not (os.path.isdir(keep) and any(n.startswith(f"{area}_0") for n in os.listdir(keep))):
         return None
@@ -59,12 +67,12 @@ def of_map(s, area, raw, keep, prism, bedrock, spring_flows, places=f"{HERE}/pla
                     rocks.shale(d.line.to_numpy(), d.down.to_numpy(), d.km2.to_numpy(), bedrock),
                     rocks.fed_by(d.line.to_numpy(), d.down.to_numpy(), d.km2.to_numpy(), spring_flows))
     y, _ = FL.along(y, d.km2.to_numpy(), d.down.to_numpy(), np.zeros(len(d), bool))
-    _made[key] = y[:, FL.SUMMER].min(1) + np.log(d.km2.to_numpy())
+    _made[key] = y[:, FL.SUMMER].min(1) + np.log(d.km2.to_numpy()) + as_card(d.lon)
     return _made[key]
 
 
 def hidden(keys, ln_km2):
-    """(river hidden, 25-mile square hidden): ln cfs at measured places ("map:site"), brought to their drainage; nan where the
+    """(river hidden, 25-mile square hidden): ln cfs, the card's quantity too, at measured places ("map:site"), brought to their drainage; nan where the
     model holds no such place"""
     z = np.load(HIDDEN)
     at = {str(k): i for i, k in enumerate(z["place"])}

@@ -5,6 +5,7 @@ import sys
 import numpy as np
 sys.path.insert(0, f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/tools/flow_model")
 import flowlearn as FL
+import lows
 import rocks
 import visits
 
@@ -80,3 +81,12 @@ def test_shale_and_springs_run_down_the_creek(tmp_path):
     q = rocks.fed_by(line, down, km2, g)
     assert q.tolist() == [2.0, 0.0, 2.0]
     assert (rocks.fed_by(line, down, km2, None) == 0).all()
+
+
+def test_the_cards_step_gets_the_cards_quantity():
+    """the driest month's mean has its storms in it: over the model's own low in the East, the same in the West; never under it"""
+    a = np.exp(lows.as_card([-78.5, -72.7, -110.7, -121.0]))
+    assert np.allclose(a, [1.16, 1.16, 1, 1])
+    P = np.load(os.path.join(os.path.dirname(lows.__file__), "places.npz"))
+    H = np.load(os.path.join(os.path.dirname(lows.__file__), "hidden_lows.npz"))
+    assert np.isfinite(H["river"]).all() and np.isfinite(H["square"]).all() and len(H["river"]) <= len(P["low"])

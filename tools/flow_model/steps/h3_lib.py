@@ -1,5 +1,5 @@
 """the cards' low-flow step (handflow.py of claude/sources-water, 188ca839) with each measured place's whole river hidden (its river line and mine together), as it is and with the limestone lead in it, against my own low flow at the same places (m3*.npz: river hidden too). Closed gauges never opened are left out altogether. Late-summer low, ln, clipped at 1.5, each river counts once. argv: maps"""
-import sys,warnings; warnings.filterwarnings("ignore"); sys.path[:0]=["hf/scripts"]; import numpy as np,pandas as pd,os
+import sys,os,warnings; warnings.filterwarnings("ignore"); sys.path[:0]=[(os.environ.get("HF","hf")+"/scripts")]; import numpy as np,pandas as pd,os
 os.environ.setdefault("AREA","lexington_va"); import handflow as H
 N="/Users/mac/Library/Application Support/Claude/side-session-notes/local_e3cdfffb-0b65-41f5-9ffa-1ded44d9d362/flow-model"; z=dict(np.load("out/p.npz")); S=z["site"].astype(str); pos={(a,b):i for i,(a,b) in enumerate(zip(z["map"].astype(str),S))}; op=set(S[z["closed0"]&~z["closed"]]); shut=(set(pd.concat([pd.read_csv(f"{N}/{f}",dtype=str) for f in ("closed_rivers.csv","closed_rivers_2.csv")]).site)-op)|set(S[z["closed"]])
 KS=[]

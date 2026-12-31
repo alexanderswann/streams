@@ -1,0 +1,36 @@
+{
+ "central_vt": {
+  "card": {
+   "gauges": 21,
+   "within50": 63,
+   "within25": 41
+  },
+  "own": {
+   "gauges": 21,
+   "within50": 68,
+   "within25": 43
+  },
+  "middle": {
+   "gauges": 21,
+   "within50": 73,
+   "within25": 46
+  }
+ },
+ "lexington_va": {
+  "card": {
+   "gauges": 66,
+   "within50": 68,
+   "within25": 41
+  },
+  "own": {
+   "gauges": 66,
+   "within50": 72,
+   "within25": 42
+  },
+  "middle": {
+   "gauges": 66,
+   "within50": 72,
+   "within25": 43
+  }
+ }
+}

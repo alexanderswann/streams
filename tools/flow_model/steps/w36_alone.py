@@ -1,0 +1,5 @@
+"""the sixth's cards (handflow.py as it goes in, 188ca839) at every measured place with only itself (an eighth of the places) hidden: ln cfs a km2 -> out/w33_<map>.npz (i: row of p.npz, card). argv: maps"""
+import sys; exec(open("code/h3_lib.py").read()); src=open("code/h13_gate.py").read(); a=src.index("def run("); b=src.index("for m in sys.argv[1:]:"); exec(src[a:b])
+groups=lambda q:pd.factorize(q.site)[0]
+for m in sys.argv[1:]:
+    q=pd.read_pickle(f"out/hf_{m}.pkl"); q["site"]=q.site.astype(str); q=q[~q.site.isin(shut)].reset_index(drop=True); i=np.array([pos.get((m,s),-1) for s in q.site]); q["riv"]=np.where(i>=0,z["river"][i],-1); q["tied"]=q.keep>H.standing(q)+1e-9; q["mine"]=0.; q["keep"]=np.maximum(q.keep.where(q.tied,0),H.standing(q)); use=q[~q.aside&q.use].reset_index(drop=True); g0=H.gate(use); g0["springs"]=H.gate(H.usgs_alone(use)); out=run(q,g0,False)[0]; ok=i>=0; np.savez(f"out/w33alone_{m}.npz",i=i[ok],card=out[ok],est=(q.est-q.ln_ka).values[ok]); print(m,int(ok.sum()),flush=True)
