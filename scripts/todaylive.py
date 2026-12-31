@@ -715,6 +715,7 @@ def write(map_out, shared, temp_file, out=None):
         data["off"] = TF["off"]             # deg F, and under a square mile; without it Lexington's 3 and 4
     if TF.get("heat"):                      # ... and where it missed water of 68 and more: from which estimate on the card says so
         data["heat"] = TF["heat"]
+    data["cw"] = corps_gauges(temp_file, [g[0] for g in G])
     data.update(flows(*flow_files(temp_file), sid, n0))
     data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
                 rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G, arm) if sid is not None else [])
@@ -805,6 +806,17 @@ def flow_files(temp_file):
     return f"{b}_flow.csv.gz.b64", f"{b}_flow.json"
 
 
+def corps_gauges(temp_file, sites):
+    """{USGS gauge: the series of the same gauge at the US Army Corps of Engineers} for a map's gauges: what the page may ask for when USGS
+    doesn't answer (map_today.js corps()). data/today/corps_gauges.csv lists by USGS number those whose daily means were within 5 % of
+    USGS's on 95 of 100 days (Oct 2 to Nov 30, 2026: tools/today_test/gaps/corps2.py; at the same quarter hour: corps3.py)."""
+    p = os.path.join(os.path.dirname(temp_file), "corps_gauges.csv")
+    if not os.path.exists(p):
+        return {}
+    c = pd.read_csv(p, dtype=str).set_index("site").series
+    return {s: c[s] for s in sites if s in c.index}
+
+
 def more_files(temp_file):
     return spring_files(temp_file) + flow_files(temp_file)
 
@@ -813,7 +825,7 @@ def refresh(map_out, shared, temp_file):
     """write(), unless today_data.js is newer than all it reads (seconds saved on a page-only change)."""
     path = f"{map_out}/today_data.js"
     src = [f"{map_out}/map3d_data.js", temp_file, os.path.abspath(__file__), f"{shared}/flow/gauges_daily.csv.gz"]
-    src += [p for p in more_files(temp_file) if os.path.exists(p)]
+    src += [p for p in (*more_files(temp_file), os.path.join(os.path.dirname(temp_file), "corps_gauges.csv")) if os.path.exists(p)]
     if os.path.exists(path) and all(os.path.exists(p) and os.path.getmtime(p) <= os.path.getmtime(path) for p in src):
         return path
     return write(map_out, shared, temp_file)
