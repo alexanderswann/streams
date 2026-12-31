@@ -98,7 +98,17 @@ def test_browser():
         srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{srv.server_port}/aa/stream_map.html"
-        c = pagecheck.Chrome()
+
+        class Quick(pagecheck.Chrome):
+            def call(self, method, params=None, session=None, timeout=30):
+                """the answer as soon as it is there (pagecheck's own waits out its second each time: 2.3 minutes for this file)"""
+                i, end = self.send(method, params, session), time.time() + timeout
+                while time.time() < end:
+                    got = self.read(0.01)
+                    if i in got:
+                        return got[i]
+                raise SystemExit(f"no answer to {method}")
+        c = Quick()
         try:
             t0 = c.call("Target.createTarget", {"url": "about:blank"})["targetId"]
             s = c.call("Target.attachToTarget", {"targetId": t0, "flatten": True})["sessionId"]
@@ -136,13 +146,13 @@ def test_browser():
             visit("3"); js("localStorage.clear()"); js(tap)
             assert until("PAGE === '3' && localStorage.getItem('loads') === '1' && window.UP"), "once more by itself"
             assert js(tap) == "not run" and until("!!document.querySelector('[role=alert] button')", 5)
-            c.read(2.5)
+            c.read(1.2)
             assert js("localStorage.getItem('loads')") == "1", "and not again"
             assert not [x for x in ran() if "today" in x], ran()
             visit("0"); assert js(tap) == "ran", "a page without marks loads its files as before"
             # words being written are never lost: with a field in use, not empty, or changed in a closed panel it is left to a tap
             visit("1"); js("localStorage.clear(); sessionStorage.clear(); StreamsLoad.hold('log', () => true); 1"); Site.root[0] = f"{t}/s2"
-            assert js(tap) in ("not run", None); c.read(1.5); assert js("PAGE") == "1" and js("!!document.querySelector('[role=alert] button')"), "a trip begun in a closed panel"
+            assert js(tap) in ("not run", None); c.read(1); assert js("PAGE") == "1" and js("!!document.querySelector('[role=alert] button')"), "a trip begun in a closed panel"
             for field, held in (('<textarea>brook trout by the bridge</textarea>', 1), ('<input value="Bridge pool">', 1), ('<input type="date" value="2026-12-31">', 1),
                                 ('<div hidden><input id="x" value="old"></div>', 1), ('<input id="f">', 1), ('<div hidden><input value="old"></div>', 0), ('<input><input type="checkbox" checked>', 0)):
                 visit("1"); js("localStorage.clear(); sessionStorage.clear()")
@@ -150,7 +160,7 @@ def test_browser():
                 Site.root[0] = f"{t}/s2"
                 assert js(tap) in ("not run", None), field
                 if held:
-                    c.read(1.5)
+                    c.read(1)              # (it would load again after 0.4 s)
                     assert js("PAGE") == "1" and js("!!document.querySelector('[role=alert] button')") and "Finish what you are doing" in js("document.querySelector('[role=alert]').textContent"), field
                     js("document.querySelector('[role=alert] button').click()")
                 assert until("window.UP && PAGE === '2'"), field

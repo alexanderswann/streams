@@ -1219,14 +1219,15 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       const row = e.target.closest(".fl-r"); if (!row) return;
       const layer = row.dataset.l, i = +row.dataset.i, o = fItems().find(q => q.layer === layer && q.i === i);
       M.easeTo({center: [o.r[0], o.r[1]], zoom: Math.max(M.getZoom(), 13.5), duration: 700});
-      // its own record: drawn on the screen, else in the tiles loaded (its card then reads the rest, as a tap's does)
-      M.once("idle", () => {
-        const sl = layer === "unmapped" ? "unmapped" : "falls", ll = new maplibregl.LngLat(o.r[0], o.r[1]);
-        let f = M.queryRenderedFeatures({layers: [layer]}).find(q => q.id === i);
-        if (!f && M.getSource("vt")) f = M.querySourceFeatures("vt", {sourceLayer: sl}).find(q => q.id === i);
-        O.open(ll, M.project(ll), layer, f ? f.properties : {name: o.r[2], kind: layer === "unmapped" && o.r[3] === "possible" ? "Unmapped fall" : o.r[2],
+      // its own record: drawn on the screen, else in the tiles loaded (its card then reads the rest, as a tap's does); without
+      // it, what the list knows of it
+      const ll = new maplibregl.LngLat(o.r[0], o.r[1]), sl = layer === "unmapped" ? "unmapped" : "falls";
+      const card = f => O.open(ll, M.project(ll), layer, f ? f.properties : {name: o.r[2], kind: layer === "unmapped" && o.r[3] === "possible" ? "Unmapped fall" : o.r[2],
                ic: o.r[3], hm: o.r[4], hs: o.r[5], cr: o.r[6], akm: o.r[7], shut: o.r[10], ru: o.r[11]}, f ? f.id : i);
-      });
+      O.wait(ll, () => {
+        const f = M.queryRenderedFeatures({layers: [layer]}).find(q => q.id === i) || M.getSource("vt") && M.querySourceFeatures("vt", {sourceLayer: sl}).find(q => q.id === i);
+        return f ? () => card(f) : null;
+      }, {late: () => card(null)});
     });
     const sync = () => { flist.hidden = !fallsOn(); home.classList.toggle("fl-on", !flist.hidden); render(); setSheet(); };
     $("#layers").addEventListener("change", () => setTimeout(sync));

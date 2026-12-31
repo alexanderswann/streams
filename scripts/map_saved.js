@@ -319,7 +319,7 @@
   // ---- going to a saved place ----
   const OVER = {falls: "falls", unmapped: "falls", "poi-access": "poi-ac", "poi-boat": "poi-bt", "poi-boat-far": "poi-bt", "poi-trailhead": "poi-th", "poi-parking": "poi-pk"};
   const settled = fn => { let done = false; const go = () => { if (!done) { done = true; fn(); } }; M.once("idle", go); setTimeout(go, 3000); };
-  let going = 0;
+  let going = 0, wait = null;          // wait: map3d.html openWhen, one way of waiting for every card
   function show(s, stay) {
     if (narrow()) close();
     if (s.a && lbl.area && s.a !== lbl.area) {
@@ -330,14 +330,12 @@
     const was = cb && !cb.checked;
     if (was) cb.click();                         // its layer is off: on, as a tap on it would need
     if (!stay) M.easeTo({center: ll, zoom: Math.max(M.getZoom(), 14), offset: [0, narrow() ? -Math.round(window.innerHeight * 0.22) : 0], duration: 700});
-    const find = tries => {
-      if (me !== going) return;
-      const f = s.l && M.getLayer(s.l) ? drawnAt(s, ll) : null;
-      if (f) { mapShell.show(ll, s.l, f.properties, f.id); return; }
-      if (tries > 0 && s.l) { setTimeout(() => find(tries - 1), 500); return; }
-      spotCard(ll, s);                            // a spot of the visitor's own, or a thing this map no longer draws there
-    };
-    if (stay && !was) find(0); else settled(() => find(3));
+    if (!s.l || !wait) { if (stay) spotCard(ll, s); else settled(() => { if (me === going) spotCard(ll, s); }); return; }      // a spot of the visitor's own
+    wait(ll, (here, ms) => {
+      if (me !== going) return () => {};
+      const f = (here || ms > 3000) && M.getLayer(s.l) ? drawnAt(s, ll) : null;
+      return f ? () => mapShell.show(ll, s.l, f.properties, f.id) : null;
+    }, {what: s.g || s.n || "", late: () => { if (me === going) spotCard(ll, s); }});      // a thing this map no longer draws there, or that doesn't load
   }
   // the thing itself among what is drawn round its point: a creek's reach by its own point, else the same name, nearest
   function drawnAt(s, ll) {
@@ -538,7 +536,7 @@
 
   function mount(o) {
     if (M) return;
-    M = o.map; lbl = o.lbl || {};
+    M = o.map; lbl = o.lbl || {}; wait = o.wait || null;
     style();
     pressAndHold();
     drawPins();

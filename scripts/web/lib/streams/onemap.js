@@ -71,9 +71,14 @@
           // a read that failed (no connection) would stay failed: pmtiles keeps the answer to a header or a directory,
           // an error too, and the page now lives on from region to region. Forgotten, it is asked for again
           if (!(e && e.name === "AbortError")) setTimeout(() => { const c = this.file && this.file.cache; if (c && c.cache) c.cache.clear(); });
-          if (e && e.other || this.mustReload || !/content-length/.test(String(e && e.message))) throw e;
-          this.mustReload = true;
-          return super.getBytes(offset, length, signal, etag);
+          if (e && e.other || this.mustReload) throw e;
+          if (/content-length/.test(String(e && e.message))) { this.mustReload = true; return super.getBytes(offset, length, signal, etag); }
+          // the request itself failed with a connection there (2026-12-31: one piece of the country's file, over and over for some
+          // minutes after a publish, while every other came): once more, past the browser's copy
+          if (!(e instanceof TypeError) || navigator.onLine === false || signal && signal.aborted || this.job) throw e;
+          await new Promise(ok => setTimeout(ok, 300));
+          const again = Object.assign(new pmtiles.FetchSource(this.url), {mustReload: true}), b = await again.getBytes(offset, length, signal, etag);
+          return offset === 0 && length === HEAD ? this.mine(b, signal) : b;
         }
       }
       getKey() { return this.at; }                    // the file's plain address, whatever mark it is asked for with
