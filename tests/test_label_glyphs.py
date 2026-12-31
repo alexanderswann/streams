@@ -16,7 +16,9 @@ others = [f for d in ("", "web/lib/streams/") for f in os.listdir(f"{ROOT}/scrip
 assert not others, others
 
 G = g.ranges(f"{ROOT}/scripts/web/lib/glyphs")
-assert all({0, 256, 8192} <= v for v in G.values()), G
+assert all({0, 256, 768, 8192} <= v for v in G.values()), G
+# (the Shoshone names around Jackson: a and i with a line below, U+0331)
+assert all(g.lacking("Tupateheya Naokwa\u0331i\u0331de", G[f]) == set() for f in (g.MEDIUM, g.ITALIC))
 assert g.lacking("Smith’s Run\nabout 38 ft drop – Ōkami, ÿ", G[g.MEDIUM]) == set() and g.lacking("≈38 ft", G[g.MEDIUM]) == {"≈"}
 
 with tempfile.TemporaryDirectory() as d:
@@ -28,9 +30,9 @@ with tempfile.TemporaryDirectory() as d:
     ts.write_pmtiles(f"{d}/aa/map.pmtiles")
     open(f"{d}/aa/map3d_core.js", "w", encoding="utf-8").write("window.MAP3D=" + json.dumps(dict(
         towns=[["Łódź", 0, 0, 5, 1]], trail_labels=[dict(t="Trail ☃")], pct_labels=[], lbl=dict(long_trail="Appalachian Trail"),
-        drains=[dict(name="James River", forks=[dict(name="Ελλάς Fork")])]), ensure_ascii=False) + ";\n")
+        drains=[dict(name="James River", forks=[dict(name="Волга Fork")])]), ensure_ascii=False) + ";\n")
     r = g.of_map(f"{d}/aa", G)
-    assert {(c, w) for c, w, _ in r} == {("≈", "map.pmtiles drops"), ("☃", "trails' names")} | {(c, "drainages and forks") for c in set("Ελλάς" + "ΕΛΛΆΣ")}, r
+    assert {(c, w) for c, w, _ in r} == {("≈", "map.pmtiles drops"), ("☃", "trails' names")} | {(c, "drainages and forks") for c in set("Волга" + "ВОЛГА")}, r
     assert {s for c, w, s in r if c == "≈"} == {"Step ≈12 ft"}
     assert g.main(d, []) == 1
     # a map from before the change alone: told, not judged

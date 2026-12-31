@@ -319,6 +319,11 @@ EOF
   (cd $ROOT/scripts && ../.venv/bin/python weblib.py pack $DOCS && ../.venv/bin/python weblib.py lists $DOCS) > $H/logs/pack.log 2>&1 ||
     { tail -5 $H/logs/pack.log; die "weblib.py pack / lists failed"; }
   big=$(find $DOCS -type f -size +95M | head -1); [[ -z $big ]] || die "$big is over 95 MB"
+  # every character of a label has its font file: said here with the names, not by the page check minutes later as a 404 (Jackson's
+  # Shoshone names, 2026-12-31)
+  if [[ -f $ROOT/audit/scripts/label_glyphs.py ]]; then
+    (cd $ROOT && SITE_DIR=$DOCS .venv/bin/python audit/scripts/label_glyphs.py $MAPS) > $H/logs/label_glyphs.txt 2>&1 || { cat $H/logs/label_glyphs.txt; die "a label's character has no font file (lib/glyphs)"; }
+  fi
   say "4. site: $(du -sh $DOCS | cut -f1) in $DOCS"
 }
 push_site() {    # the site's one commit to GitHub. GitHub out of reach (2026-12-30: the Mac looked up no names for some minutes, after an hour's
