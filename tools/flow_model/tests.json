@@ -1,125 +1,196 @@
 {
  "central_pa": {
-  "inside": 82,
+  "usual": "new",
+  "worse": [],
+  "inside": 86,
   "wide": 1.0,
+  "judged": 32,
+  "share": {
+   "inside": 87,
+   "wide": 1.0,
+   "gauges": 32
+  },
   "gauges": 32,
-  "within50": 77,
+  "within50": 79,
   "open": {
    "gauges": 32,
-   "within50": 77,
-   "within25": 44
+   "within50": 79,
+   "within25": 48
   },
   "blind": null,
   "small": {
    "gauges": 2,
-   "within50": 58
+   "within50": 56
   }
  },
  "central_vt": {
-  "inside": 85,
+  "usual": "half",
+  "worse": [
+   "low flow, limestone"
+  ],
+  "inside": 86,
   "wide": 1.0,
-  "gauges": 14,
-  "within50": 72,
+  "judged": 17,
+  "share": {
+   "inside": 78,
+   "wide": 1.05,
+   "gauges": 17
+  },
+  "gauges": 17,
+  "within50": 65,
   "open": {
-   "gauges": 14,
-   "within50": 72,
-   "within25": 41
+   "gauges": 17,
+   "within50": 65,
+   "within25": 38
   },
   "blind": null,
   "small": {
-   "gauges": 4,
-   "within50": 63
+   "gauges": 5,
+   "within50": 51
   }
  },
  "feather_yuba": {
-  "inside": 83,
-  "wide": 1.0,
+  "usual": "new",
+  "worse": [],
+  "inside": 78,
+  "wide": 1.1,
+  "judged": 16,
+  "share": {
+   "inside": 71,
+   "wide": 1.3,
+   "gauges": 16
+  },
   "gauges": 16,
-  "within50": 47,
+  "within50": 51,
   "open": {
    "gauges": 16,
-   "within50": 47,
-   "within25": 29
+   "within50": 51,
+   "within25": 34
   },
   "blind": null,
   "small": {
    "gauges": 11,
-   "within50": 39
+   "within50": 45
   }
  },
  "jackson": {
-  "inside": 82,
+  "usual": "before",
+  "worse": [
+   "low flow, under 25 sq mi"
+  ],
+  "inside": 84,
   "wide": 1.0,
-  "gauges": 5,
-  "within50": 67,
+  "judged": 9,
+  "share": {
+   "inside": 89,
+   "wide": 1.0,
+   "gauges": 9
+  },
+  "gauges": 9,
+  "within50": 64,
   "open": {
-   "gauges": 5,
-   "within50": 67,
-   "within25": 39
+   "gauges": 9,
+   "within50": 64,
+   "within25": 36
   },
   "blind": null,
   "small": {
-   "gauges": 1,
-   "within50": 97
+   "gauges": 2,
+   "within50": 88
   }
  },
  "la": {
-  "inside": 44,
-  "wide": 2.2,
+  "usual": "before",
+  "worse": [
+   "low flow, under 25 sq mi",
+   "gauges, July-October"
+  ],
+  "inside": 47,
+  "wide": 2.4,
+  "judged": 32,
+  "share": {
+   "inside": 43,
+   "wide": 3.1,
+   "gauges": 32
+  },
   "gauges": 32,
-  "within50": 25,
+  "within50": 28,
   "open": {
    "gauges": 32,
-   "within50": 25,
+   "within50": 28,
    "within25": 19
   },
   "blind": null,
   "small": {
    "gauges": 14,
-   "within50": 33
+   "within50": 40
   }
  },
  "lexington_va": {
-  "inside": 86,
+  "usual": "new",
+  "worse": [],
+  "inside": 88,
   "wide": 1.0,
-  "gauges": 45,
-  "within50": 73,
+  "judged": 47,
+  "share": {
+   "inside": 81,
+   "wide": 1.0,
+   "gauges": 47
+  },
+  "gauges": 47,
+  "within50": 72,
   "open": {
-   "gauges": 45,
-   "within50": 73,
-   "within25": 41
+   "gauges": 47,
+   "within50": 72,
+   "within25": 40
   },
   "blind": null,
   "small": {
-   "gauges": 2,
-   "within50": 68
+   "gauges": 3,
+   "within50": 60
   }
  },
  "n_georgia": {
-  "inside": 84,
+  "usual": "new",
+  "worse": [],
+  "inside": 86,
   "wide": 1.0,
-  "gauges": 43,
-  "within50": 79,
+  "judged": 44,
+  "share": {
+   "inside": 84,
+   "wide": 1.0,
+   "gauges": 44
+  },
+  "gauges": 44,
+  "within50": 77,
   "open": {
-   "gauges": 43,
-   "within50": 79,
+   "gauges": 44,
+   "within50": 77,
    "within25": 52
   },
   "blind": null,
   "small": {
-   "gauges": 9,
-   "within50": 58
+   "gauges": 10,
+   "within50": 56
   }
  },
  "ne_ct": {
-  "inside": 87,
+  "usual": "new",
+  "worse": [],
+  "inside": 86,
   "wide": 1.0,
+  "judged": 12,
+  "share": {
+   "inside": 83,
+   "wide": 1.0,
+   "gauges": 12
+  },
   "gauges": 12,
-  "within50": 77,
+  "within50": 78,
   "open": {
    "gauges": 12,
-   "within50": 77,
-   "within25": 49
+   "within50": 78,
+   "within25": 46
   },
   "blind": null,
   "small": {
@@ -128,62 +199,94 @@
   }
  },
  "or_cascades": {
-  "inside": 78,
-  "wide": 1.05,
-  "gauges": 28,
-  "within50": 63,
+  "usual": "new",
+  "worse": [],
+  "inside": 84,
+  "wide": 1.0,
+  "judged": 32,
+  "share": {
+   "inside": 88,
+   "wide": 1.0,
+   "gauges": 32
+  },
+  "gauges": 32,
+  "within50": 65,
   "open": {
-   "gauges": 28,
-   "within50": 63,
-   "within25": 34
+   "gauges": 32,
+   "within50": 65,
+   "within25": 32
   },
   "blind": null,
   "small": {
-   "gauges": 7,
-   "within50": 39
+   "gauges": 9,
+   "within50": 48
   }
  },
  "s_sierra": {
-  "inside": 77,
-  "wide": 1.1,
+  "usual": "new",
+  "worse": [],
+  "inside": 72,
+  "wide": 1.25,
+  "judged": 14,
+  "share": {
+   "inside": 62,
+   "wide": 1.65,
+   "gauges": 14
+  },
   "gauges": 14,
-  "within50": 44,
+  "within50": 48,
   "open": {
    "gauges": 14,
-   "within50": 44,
-   "within25": 23
+   "within50": 48,
+   "within25": 24
   },
   "blind": null,
   "small": {
    "gauges": 2,
-   "within50": 8
+   "within50": 7
   }
  },
  "se_pa": {
-  "inside": 87,
+  "usual": "half",
+  "worse": [
+   "low flow, limestone"
+  ],
+  "inside": 86,
   "wide": 1.0,
-  "gauges": 44,
-  "within50": 76,
+  "judged": 46,
+  "share": {
+   "inside": 88,
+   "wide": 1.0,
+   "gauges": 46
+  },
+  "gauges": 46,
+  "within50": 75,
   "open": {
-   "gauges": 44,
-   "within50": 76,
-   "within25": 45
+   "gauges": 46,
+   "within50": 75,
+   "within25": 47
   },
   "blind": null,
   "small": {
    "gauges": 15,
-   "within50": 75
+   "within50": 69
   }
  },
  "shasta_lassen": {
-  "inside": 79,
-  "wide": 1.0,
+  "usual": "before",
+  "worse": [
+   "gauges, July-October"
+  ],
+  "inside": 61,
+  "wide": 1.45,
+  "judged": 12,
+  "share": null,
   "gauges": 3,
-  "within50": 29,
+  "within50": 11,
   "open": {
    "gauges": 3,
-   "within50": 29,
-   "within25": 7
+   "within50": 11,
+   "within25": 2
   },
   "blind": null,
   "small": {
@@ -192,13 +295,23 @@
   }
  },
  "smokies": {
-  "inside": 87,
+  "usual": "half",
+  "worse": [
+   "low flow, limestone"
+  ],
+  "inside": 84,
   "wide": 1.0,
+  "judged": 9,
+  "share": {
+   "inside": 86,
+   "wide": 1.0,
+   "gauges": 9
+  },
   "gauges": 9,
-  "within50": 83,
+  "within50": 86,
   "open": {
    "gauges": 9,
-   "within50": 83,
+   "within50": 86,
    "within25": 56
   },
   "blind": null,
@@ -208,19 +321,27 @@
   }
  },
  "w_nc": {
-  "inside": 91,
+  "usual": "new",
+  "worse": [],
+  "inside": 93,
   "wide": 1.0,
-  "gauges": 33,
+  "judged": 34,
+  "share": {
+   "inside": 92,
+   "wide": 1.0,
+   "gauges": 34
+  },
+  "gauges": 34,
   "within50": 84,
   "open": {
-   "gauges": 33,
+   "gauges": 34,
    "within50": 84,
-   "within25": 61
+   "within25": 62
   },
   "blind": null,
   "small": {
    "gauges": 8,
-   "within50": 67
+   "within50": 68
   }
  }
 }

@@ -1,4 +1,4 @@
-"""which usual flow each map ships, by PASS-LINE.md's rule on the open rivers, each hidden: the new one, unless it is worse than the one before by more than .03 (mean miss, a river's share at a time) on creeks under 25 sq mi, on limestone, or at the gauges in July to October (5 places or more). Then the one before stands there -> out/choice.json, and K in out/m3.npz is what ships (K_new the new one)"""
+"""which usual flow each map ships, by PASS-LINE.md's rule on the open rivers, each hidden: the new one, unless it is worse than the one before by more than .03 (mean miss, a river's share at a time) on creeks under 25 sq mi, on limestone, or at the gauges in July to October (5 places or more). Then the middle of the two, if that passes; else the one before stands -> out/choice.json, and K in out/m3.npz is what ships (K_new the new one)"""
 import sys,json; sys.path.insert(0,"code"); sys.argv=["x"]; from h1 import *
 import glob; K,QQ=np.full((n,24),np.nan),np.full((n,2),np.nan)
 for f_ in glob.glob("out/m3_[0-3].npz"): q_=np.load(f_); K[q_["i"]]=q_["y"]; QQ[q_["i"]]=q_["q"]
@@ -14,6 +14,6 @@ for m in sorted(set(mp)-{""}):
     for t,v,e in (("low flow, under 25 sq mi",s&np.isfinite(low)&(mi<25),lambda P:np.minimum(abs(lo(P)-low),1.5)),("low flow, limestone",s&np.isfinite(low)&(carb>=20),lambda P:np.minimum(abs(lo(P)-low),1.5)),("gauges, July-October",s&have,lambda P:np.minimum(abs(P-T),1.5)[:,12:20].mean(1))):
         if v.sum()<5: row[t]=dict(places=int(v.sum())); continue
         o,k,h=miss(e(old),v),np.mean([miss(e(k_),v&np.isfinite(k_).all(1)) for k_ in KS]),np.mean([miss(e((k_+old)/2),v&np.isfinite(k_).all(1)) for k_ in KS]); row[t]=dict(places=int(v.sum()),before=round(o,3),new=round(float(k),3),half=round(float(h),3)); w+=[t] if k>o+.03 else []
-    C[m]=dict(usual="before" if w else "new",worse=w,**row); print(f"{m:14s}",C[m]["usual"],"|"," | ".join(f"{t}: {v['places']} places "+(f"{v['before']:.3f} -> {v['new']:.3f} (half and half {v['half']:.3f})" if "new" in v else "") for t,v in row.items()))
-    if w: i=np.flatnonzero((mp==m)&np.isfinite(old).all(1)&np.isfinite(K).all(1)); ship[i]=old[i]
+    wh=[t for t,v in row.items() if "half" in v and v["half"]>v["before"]+.03]; C[m]=dict(usual="new" if not w else "half" if not wh else "before",worse=w,**row); print(f"{m:14s}",C[m]["usual"],"|"," | ".join(f"{t}: {v['places']} places "+(f"{v['before']:.3f} -> {v['new']:.3f} (half and half {v['half']:.3f})" if "new" in v else "") for t,v in row.items()))
+    if w: i=np.flatnonzero((mp==m)&np.isfinite(old).all(1)&np.isfinite(K).all(1)); ship[i]=old[i] if C[m]["usual"]=="before" else (K[i]+old[i])/2
 json.dump(C,open("out/choice.json","w"),indent=1); q["K_new"],q["K"]=K,ship; np.savez_compressed("out/m3.npz",**q)

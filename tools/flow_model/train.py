@@ -123,7 +123,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("area"), a.add_argument("--built", required=True), a.add_argument("--out", required=True)
     a.add_argument("--keep", required=True), a.add_argument("--prism", required=True), a.add_argument("--range", default=f"{HERE}/range.json")
-    a.add_argument("--before", default="", help="a folder with the map's table before this model: where the hidden rivers show the new usual flow worse (tests.json: usual = before), it stands (none: the new one all the same)")
+    a.add_argument("--before", default="", help="a folder with the map's table before this model: where the hidden rivers show the new usual flow worse (tests.json: usual = half, before), it counts half or stands (none: the new one all the same)")
     a.add_argument("--places", default=f"{HERE}/places.npz"), a.add_argument("--hide", default="")
     o, t0 = a.parse_args(), time.time()
     describe.PRISM = o.prism
@@ -148,13 +148,14 @@ def main():
     no = (s.below_dam.notna() & (s.below_dam.astype(str) != "False")).values | s.below_div.notna().values if "below_dam" in s else np.zeros(len(s), bool)
     print(f"filled: {int(fixed.sum())} stretches with a gauge's own year, {int(moved.sum())} lifted by what flows in ({time.time() - t0:.0f} s)")
     test = (json.load(open(f"{HERE}/tests.json")) if os.path.exists(f"{HERE}/tests.json") else {}).get(o.area)
-    if (test or {}).get("usual") == "before" and o.before != "none":
+    share = {"before": 1.0, "half": .5}.get((test or {}).get("usual"), 0)
+    if share and o.before != "none":
         if not o.before:
-            raise SystemExit(f"{o.area}: the hidden rivers show the usual flow before is the better one here: give its folder (--before)")
+            raise SystemExit(f"{o.area}: the hidden rivers show that the usual flow before counts here: give its folder (--before)")
         q = before(o.before, o.area, s)
         k = np.isfinite(q).all(1) & ~fixed
-        Q[k] = q[k]
-        print(f"the usual flow the map had before stands on {int(k.sum()):,} stretches")
+        Q[k] += share * (q[k] - Q[k])
+        print(f"the usual flow the map had before counts {share:.0%} on {int(k.sum()):,} stretches")
     river, G = gauges(P, s, o.area, box, out)
     R = json.load(open(o.range))
     f = f"{o.out}/{o.area}_flow.csv.gz.b64"
