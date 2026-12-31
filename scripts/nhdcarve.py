@@ -109,10 +109,10 @@ CAP_X, CAP_KM2 = 2.0, 1.0   # a cut gains no more water than this times NHDPlus 
                             # plus this (where HR has no line: OWN_KM2_PER_KM per km of line above) ...
 CAP_RUN = 10                # ... on this many of its cells (100 m), or another stream has taken it (a river beside a
                             # floodplain creek's trench) and the cut is undone
-HARM_R = 200                # cells (2 km): an NHD line this near a cut's cells counts for or against it ...
-HARM_SHARE = 0.5            # ... a piece of line carries its water where the routing puts at least this share of NHDPlus
-                            # HR's drainage within a cell of it on at least this share of its length
+HARM_SHARE = 0.5            # a piece of line carries its water where the routing puts at least this share of NHDPlus
+                            # HR's drainage on it (within NEAR) on at least this share of its length
 HARM_PIECE = 50             # samples (500 m): the pieces lines are weighed in
+BESIDE = [(r, c) for r in range(-NEAR, NEAR + 1) for c in range(-NEAR, NEAR + 1) if r * r + c * c <= NEAR * NEAR]   # on it
 HR_URL = "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer/3/query"
 HR_FIELDS = "OBJECTID,permanent_identifier,totdasqkm,divergence"
 WALK_FT = (460, 558, 334)          # StreamRiver, ArtificialPath, Connector
@@ -250,6 +250,21 @@ def hr_table():
     return dict(zip(t.permanent_identifier, zip(t.totdasqkm.astype(float), t.divergence.fillna(0).astype(int))))
 
 
+def year_round_water(bounds):
+    """NHD's year-round stream lines within bounds (this area's CRS) and NHDPlus HR's drainage of each, km2 (NaN where HR
+    has none, or marks the line a minor path of a split): (geometries, km2), for 05_score.py's size floor."""
+    box = tuple(gpd.GeoSeries([shapely.box(*bounds)], crs=CRS).to_crs(4269).total_bounds)
+    hr = {k: v[0] for k, v in hr_table().items() if v[1] != 2}
+    G, V = [], []
+    for hu in _hu4() if hr else []:
+        d = pyogrio.read_dataframe(f"{NATIONAL}/NHD_H_{hu}_HU4_GPKG.gpkg", layer="NHDFlowline", bbox=box,
+                                   columns=["permanent_identifier", "fcode"])
+        d.columns = [c.lower() if c != "geometry" else c for c in d.columns]
+        d = d[d.fcode.eq(PERENNIAL)].to_crs(CRS)
+        G.append(shapely.force_2d(d.geometry.values)); V.append(d.permanent_identifier.map(hr).to_numpy(float))
+    return (np.concatenate(G), np.concatenate(V)) if G else (np.array([], dtype=object), np.array([]))
+
+
 def downstream(i, succ, length, km):
     out, fr, seen = [i], [(i, 0.0)], {i}
     while fr:
@@ -372,6 +387,44 @@ def _follow(fd, near, poly, armmark, r, c, maxsteps, mark, pmark, stamp, astamp,
         else:
             on = 0
     return False, r, c, -1, n, arm
+
+
+@njit(cache=True)
+def _parting(fd, acc, other, r, c, maxsteps, DR, DC):
+    """Up the water a cell has here and lacks in the other routing (at every step the inflow that lacks the most) to the
+    last cell where most of it is still in both: row, col; or -1, -1."""
+    H, W = fd.shape
+    lack = acc[r, c] - other[r, c]
+    for _ in range(maxsteps):
+        a, b, less, u, v, most = -1, -1, 0, -1, -1, 0
+        for k in (64, 128, 1, 2, 4, 8, 16, 32):
+            r2, c2 = r - DR[k], c - DC[k]
+            if not (0 <= r2 < H and 0 <= c2 < W) or fd[r2, c2] != k:
+                continue
+            if acc[r2, c2] - other[r2, c2] > less:
+                a, b, less = r2, c2, acc[r2, c2] - other[r2, c2]
+            if acc[r2, c2] > most:
+                u, v, most = r2, c2, acc[r2, c2]
+        if 2 * less < lack:
+            return u, v
+        r, c = a, b
+    return -1, -1
+
+
+@njit(cache=True)
+def _first(fd, laid, r, c, maxsteps, DR, DC):
+    """The first cell below this one, on the water's way, that a cut lowers (laid): row, col; or -1, -1."""
+    H, W = fd.shape
+    for _ in range(maxsteps):
+        k = fd[r, c]
+        if k == 0:
+            break
+        r, c = r + DR[k], c + DC[k]
+        if not (0 <= r < H and 0 <= c < W):
+            break
+        if laid[r, c]:
+            return r, c
+    return -1, -1
 
 
 def _trace(fd, r, c, er, ec, n):
@@ -708,16 +761,15 @@ class Channels:
         return self._samples
 
     def carry(self, acc):
-        """For each piece of _line_samples(): the drainage (km2) the routing puts within a cell of it along HARM_SHARE
-        of its length (the median over its samples of the largest drainage in the 3 x 3 cells around each)."""
+        """For each piece of _line_samples(): the drainage (km2) the routing puts on it along HARM_SHARE of its length
+        (the median over its samples of the largest drainage within NEAR of each)."""
         inv_, R, C, ids, _ = self._line_samples()
         if not len(ids):
             return np.zeros(0)
         cell = abs(self.T.a * self.T.e) / 1e6
         m = np.zeros(len(R))
-        for dr in (-1, 0, 1):
-            for dc in (-1, 0, 1):
-                m = np.maximum(m, acc[R + dr, C + dc])
+        for dr, dc in BESIDE:
+            m = np.maximum(m, acc[np.clip(R + dr, 0, self.H - 1), np.clip(C + dc, 0, self.W - 1)])
         o = np.lexsort((m, inv_))
         start = np.r_[0, np.cumsum(np.bincount(inv_, None, len(ids)))[:-1]]
         n = np.bincount(inv_, None, len(ids)).astype(int)
@@ -733,6 +785,25 @@ class Channels:
         ref = np.minimum(self.hr_km2[ids], top[ids])
         ok = ref >= A_MIN
         return ok & (v0 >= HARM_SHARE * ref), ok & (v1 >= HARM_SHARE * ref), wt / self.hr_km2[ids] * ref
+
+    def whose(self, sel, fd, acc, other, now, owner):
+        """{cut: pieces of `sel`}: the cut that turned each piece's water, None for none. The piece has its water in the
+        routing (fd, acc) and not in the other one: up that water is the cell where the two part, and the cut is the
+        first one the water runs over from there on in the routing with the cuts (now)."""
+        inv_, R, C, ids, _ = self._line_samples()
+        laid, out = np.zeros(fd.shape, bool), {}
+        laid[tuple(np.array(list(owner)).T)] = True
+        order = np.argsort(inv_, kind="stable")
+        start = np.r_[0, np.cumsum(np.bincount(inv_, None, len(ids)))]
+        for p in np.flatnonzero(sel).tolist():
+            q = order[(start[p] + start[p + 1]) // 2]                      # its middle, where most of the water is missing
+            r, c = max(((min(max(R[q] + a, 0), self.H - 1), min(max(C[q] + b, 0), self.W - 1)) for a, b in BESIDE),
+                       key=lambda t: acc[t] - other[t])
+            r, c = _parting(fd, acc, other, r, c, BACK_STEPS, DR, DC)
+            r, c = _first(now, laid, r, c, BACK_STEPS, DR, DC) if r >= 0 else (-1, -1)
+            k = min(owner[(r, c)], key=owner[(r, c)].get) if r >= 0 else None       # the cut that lays the cell lowest
+            out.setdefault(k, []).append(p)
+        return out
 
     def _event(self, kind, i, r, c, **kw):
         x, y = self.T * (c + 0.5, r + 0.5)
@@ -870,15 +941,34 @@ class Channels:
         def same(d, t, last=False):
             return d[0] == t[0] and abs(d[1] - t[1]) <= STILL and abs(d[2] - t[2]) <= STILL and \
                 (last or at(d) - t[3] < MOVED_M)
+
+        def lift(rid, rows, cols):              # the ground without this cut (other cuts' cells stay); how many cells
+            n = 0
+            for a, b in set(zip(rows.tolist(), cols.tolist())):
+                o = owner.get((a, b))
+                if o is None or rid not in o:
+                    continue
+                del o[rid]
+                z[a, b] = min(o.values()) if o else z0[a, b]
+                if not o:
+                    del owner[(a, b)]
+                n += 1
+            return n
+
+        def lay(rid, rows, cols, vals):
+            for a, b, v in zip(rows.tolist(), cols.tolist(), vals.tolist()):
+                owner.setdefault((a, b), {})[rid] = v
+                if v < z[a, b]:
+                    z[a, b] = v
         carry0, fresh = None, False
         for rnd in range(ROUNDS + 1):
             fd, acc = route(res[0], nodata)
             if carry0 is None:
-                carry0 = self.carry(acc)
+                carry0, fd0 = self.carry(acc), fd
             fresh = True
             deps = self.departures(fd, acc)
             undone, taken = 0, 0
-            for rid, (i, r, c, p0, rows, cols, before) in list(active.items()):
+            for rid, (i, r, c, p0, rows, cols, before, _) in list(active.items()):
                 lid = self.near[rows, cols]
                 gain = (acc[rows, cols].astype(np.float64) - before) * cell
                 over = (lid >= 0) & (gain > self.cap[np.maximum(lid, 0)])
@@ -889,18 +979,13 @@ class Channels:
                     self._event("taken by another stream", i, rows[k], cols[k], cells_over=int(over.sum()),
                                 gain_km2=round(float(gain[k]), 1), cap_km2=round(float(self.cap[lid[k]]), 1),
                                 cap_line=self.hr.gnis_name.iat[lid[k]])
-                if took or any(same(d, (i, r, c, p0), rnd == ROUNDS) for d in deps):
+                still = next((d for d in deps if same(d, (i, r, c, p0), rnd == ROUNDS)), None)
+                if still is not None and not took:
+                    self._event("still leaves", i, r, c, dep_km2=round(float(still[3]), 2), round=rnd)
+                if took or still is not None:
                     del active[rid]
                     tried.append((i, r, c, p0))
-                    for a, b in set(zip(rows.tolist(), cols.tolist())):
-                        o = owner.get((a, b))
-                        if o is None or rid not in o:
-                            continue
-                        del o[rid]
-                        z[a, b] = min(o.values()) if o else z0[a, b]
-                        if not o:
-                            del owner[(a, b)]
-                        undone += 1
+                    undone += lift(rid, rows, cols)
             n_cut = 0
             if rnd < ROUNDS:
                 for d in deps:
@@ -912,66 +997,69 @@ class Channels:
                     if not len(rows):
                         continue
                     nid += 1
-                    active[nid] = (d[0], d[1], d[2], at(d), rows, cols, acc[rows, cols].astype(np.float64))
-                    for a, b, v in zip(rows.tolist(), cols.tolist(), vals.tolist()):
-                        owner.setdefault((a, b), {})[nid] = v
-                        if v < z[a, b]:
-                            z[a, b] = v
+                    active[nid] = (d[0], d[1], d[2], at(d), rows, cols, acc[rows, cols].astype(np.float64), vals)
+                    lay(nid, rows, cols, vals)
                     n_cut += len(rows)
-            del fd
             log(f"round {rnd + 1}: {len(deps)} places where a creek's water leaves NHD's channel; "
                 f"{undone:,} cells of cuts that didn't keep it undone ({taken} cuts another stream took), "
                 f"{n_cut:,} cells cut")
             if not undone and not n_cut:
                 break
-            del acc
+            del fd, acc
             res = None                              # one conditioning's arrays at a time
             res = condition(z)
             fresh = False
-        # no harm: a cut with more harm than help among the lines near it is undone
+        # no harm: a cut that takes more water off NHD's lines than it brings back to them is undone
         if active:
             if not fresh:
-                _, acc = route(res[0], nodata)
+                fd, acc = route(res[0], nodata)
             carry1 = self.carry(acc)
-            del acc
-            inv_, R, C, ids, _ = self._line_samples()
             c0_, c1_, wt = self.carried(carry0, carry1)
             harm, help_ = c0_ & ~c1_, ~c0_ & c1_
             if not harm.any():
                 log(f"no harm: no line lost its water ({int(help_.sum())} gained it)")
             else:
-                from scipy.spatial import cKDTree
-                rids = list(active)
-                cr = np.concatenate([active[k][4] for k in rids]); cc_ = np.concatenate([active[k][5] for k in rids])
-                cid = np.concatenate([np.full(len(active[k][4]), n_) for n_, k in enumerate(rids)])
-                tree = cKDTree(np.c_[cr, cc_])
-                sc = np.zeros((len(rids), 2))           # harm, help weight near each cut
-                for kind_, sel_ in ((0, harm), (1, help_)):
-                    for li in np.flatnonzero(sel_):
-                        s = np.flatnonzero(inv_ == li)[::10]           # every 100 m
-                        near = set()
-                        for hits in tree.query_ball_point(np.c_[R[s], C[s]], HARM_R):
-                            near.update(cid[hits].tolist())
-                        for n_ in near:
-                            sc[n_, kind_] += wt[li]
-                bad = [rids[n_] for n_ in np.flatnonzero(sc[:, 0] > sc[:, 1])]
-                for rid in bad:
-                    i, r, c, _, rows, cols, _ = active.pop(rid)
-                    k = rids.index(rid)
-                    self._event("no harm", i, r, c, harm=round(float(sc[k, 0]), 1), help=round(float(sc[k, 1]), 1))
-                    for a, b in set(zip(rows.tolist(), cols.tolist())):
-                        o = owner.get((a, b))
-                        if o is None or rid not in o:
-                            continue
-                        del o[rid]
-                        z[a, b] = min(o.values()) if o else z0[a, b]
-                        if not o:
-                            del owner[(a, b)]
-                log(f"no harm: {len(bad)} of {len(rids)} cuts undone (lines that lost their water near them "
-                    f"outweigh those they brought back: {int(harm.sum())} harmed, {int(help_.sum())} helped)")
+                acc0 = _accumulate(fd0, DR, DC)
+                took = self.whose(harm, fd0, acc0, acc, fd, owner)
+                gave = self.whose(help_, fd, acc, acc0, fd, owner)
+                del acc0
+                weigh = lambda pieces: float(wt[np.array(pieces, dtype=int)].sum())
+                inv_, R, C, ids, _ = self._line_samples()
+                for p in took.pop(None, []):               # its water runs over no cut: nothing to undo
+                    q = np.flatnonzero(inv_ == p)[0]
+                    self._event("lost, no cut on its way", ids[p], R[q], C[q], harm=round(float(wt[p]), 1))
+                bad = {k: active.pop(k) for k in sorted(took) if weigh(took[k]) > weigh(gave.get(k, []))}
+                for rid, (i, r, c, _, rows, cols, _, _) in bad.items():
+                    self._event("no harm", i, r, c, harm=round(weigh(took[rid]), 1),
+                                help=round(weigh(gave.get(rid, [])), 1))
+                    lift(rid, rows, cols)
+                log(f"no harm: {len(bad)} of {len(bad) + len(active)} cuts undone (they took more water off NHD's lines "
+                    f"than they brought back; in all {int(harm.sum())} pieces of line lost theirs, {int(help_.sum())} "
+                    f"gained it)")
                 if bad:
+                    del fd, acc
                     res = None
                     res = condition(z)
+                    # and it goes back in where that didn't bring back more than it cost
+                    acc = route(res[0], nodata)[1]
+                    carry2 = self.carry(acc)
+                    del acc
+                    again, still = self.carried(carry0, carry2)[1], self.carried(carry1, carry2)[1]
+                    back = 0
+                    for rid, cut in bad.items():
+                        won = weigh([p for p in took[rid] if again[p]])
+                        lost = weigh([p for p in gave.get(rid, []) if not still[p]])
+                        if won > lost:
+                            continue
+                        i, r, c, _, rows, cols, _, vals = active[rid] = cut
+                        self._event("put back", i, r, c, harm=round(won, 1), help=round(lost, 1))
+                        lay(rid, rows, cols, vals)
+                        back += 1
+                    log(f"no harm: {back} of those {len(bad)} cuts put back (without them the lines got back no more than "
+                        f"they lost)")
+                    if back:
+                        res = None
+                        res = condition(z)
         return z, res, len(owner)
 
 
@@ -996,7 +1084,7 @@ def save(region, z0, z1, core, events=()):
     x0, y0, x1, y1 = REGIONS[region]["bbox"]
     ev = pd.DataFrame([e for e in events if x0 <= e["x"] < x1 and y0 <= e["y"] < y1],
                       columns=["kind", "line", "name", "x", "y", "dep_km2", "run_m", "depth_m", "cells_over", "gain_km2",
-                               "cap_km2", "cap_line", "harm", "help", "bed_ours", "bed_nhd"])
+                               "cap_km2", "cap_line", "harm", "help", "bed_ours", "bed_nhd", "round"])
     ev.to_csv(f"{derived_dir(region)}/nhd_cuts_events.csv", index=False)
     d = (np.asarray(z1)[core] < np.asarray(z0)[core] - 1e-6)
     rr, cc = np.nonzero(d)
