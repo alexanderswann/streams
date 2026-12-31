@@ -925,7 +925,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     behind.far.push(...pp.querySelectorAll(":scope > .shut.way"));
     const warn = ["Heat", "Fire", "Notes"].map(l => rowOf(tbl, l)).filter(Boolean);
     // of the water's quality (chemistry.py card()) what is wrong with it; the reading alone is no warning: it's in "Water"
-    const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x));
+    const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x) && !/: poor stream life$/.test(x));          // (poor in insects and nothing else: said in "Water", no warning about trout)
     // each where it is asked: the heat by the season, the fire and the water by the trout, whose land and what kind by "Can I fish it?"
     const tell = (k, xs) => { if (xs.length) behind[k].push(make("div", "sh-warn", xs.map(x => `<div>${esc(x)}</div>`).join(""))); };
     const channel = x => /fish score ×/.test(x), quiet = xs => xs.filter(x => !HURT.test(x));

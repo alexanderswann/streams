@@ -65,6 +65,7 @@ def test_words():
     assert w("high") == "State's impaired list: pH too high" and "acid" not in w("high") + w("ph") + w("ph*")
     assert w("copper") == "State's impaired list: copper" and w("copper,iron,lead,zinc") == "State's impaired list: metals"
     assert w("copper,temp*") == "State's impaired list: copper · small creeks here as one group: too warm"
+    assert w("life") == "State's impaired list: poor stream life" and w("life,silt") == "State's impaired list: silt, poor stream life"
     assert w("temp*") == "State's impaired list (small creeks here as one group): too warm"
 
 
@@ -77,6 +78,7 @@ def test_state_words():
     assert c("Organic Enrichment/Low Dissolved Oxygen") == {"do"} == c("Oxygen, Dissolved") and c("Total Dissolved gas") == set()
     assert c("Copper Dissolved Chronic (Calcuated, AL, FW)") == {"copper"} and c("Iron (total)") == {"iron"} and c("METALS") == {"metals"}
     assert c("Sediment Bioassay") == set() == c("Sediment Toxicity") and c("NUTRIENTS, SEDIMENTATION/SILTATION") == {"silt"} == c("Fine Sediment")
+    assert c("CAUSE UNKNOWN - IMPAIRED BIOTA") == {"life"} == c("Benthos (Nar, AL, FW)") == c("Fish Community (Nar, AL, FW)") == c("BENTHIC MACROINVERTEBRATES BIOASSESSMENTS")
     for x in ("Bis(2ethylhexyl)phthalate (DEHP)", "PHOSPHORUS", "Pheophytin", "MERCURY IN FISH TISSUE", "Methylmercury", "PHYSICAL SUBSTRATE HABITAT ALTERATIONS"):
         assert c(x) == set(), x
     ca = waterlists.STATES["CA"][0]
@@ -110,7 +112,7 @@ def test_lists():
                 dict(properties=dict(AU_Number="1", AU_Name="A Creek", PARAMETER="Copper (7 µg/l, AL, FW)"), geometry=geo(35.1))]
     keep = waterlists._page, waterlists._read, netfetch.note
     try:
-        waterlists._page, waterlists._read, netfetch.note = fetch, lambda name, f, what: f(), said.append
+        waterlists._page, waterlists._read, netfetch.note = fetch, lambda name, f, what, also=(): f(), said.append
         down = False
         g = waterlists.lines((-84, 34, -83, 36), ("NC", "TN", "GA")).set_index("state")
         assert g.codes.to_dict() == {"NC": "acid,copper", "TN": "acid", "GA": "metals", "OR": "temp"} and g.group.to_dict()["OR"] and not said
