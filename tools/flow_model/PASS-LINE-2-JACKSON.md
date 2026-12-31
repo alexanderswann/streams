@@ -1,4 +1,4 @@
-# Beside PASS-LINE-2.md: Jackson's 16 closed gauges, what is known of them (Dec 31, 2026, 1:15 pm PT)
+# Beside PASS-LINE-2.md: Jackson's 16 closed gauges, what is known of them (Dec 31, 2026, 1:05 pm PT)
 
 PASS-LINE-2.md itself is unchanged (it is frozen by its checksum). None of the 16 is opened. Everything below was found by site numbers, file dates and counts of days; no flow of theirs was read for it.
 
