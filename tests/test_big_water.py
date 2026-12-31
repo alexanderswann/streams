@@ -22,17 +22,19 @@ rows = [("own", flat(5), 0, "", "", "", "", 500),          # the gauge is its ow
         ("dammed", 0, 1, "01", 100, "d", "", 500),         # below a dam, with a gauge on the river
         ("dammed far", 0, 1, "01", 40, "d", "", 200),      # ... 2.5 times smaller: 800 cfs, over twice the line
         ("dammed no", 0, 1, "", "", "d", "", 500),         # below a dam, no gauge: not known
-        ("pond", 0, 1, "", "", "d", "", 20),               # ... smaller than any that is ever big water: no
+        ("pond", 0, 1, "", "", "d", "", 15),               # ... smaller than any that is ever big water: no
         ("taken", 0, 1, "", "", "v", "", 500),             # below a diversion, no gauge
         ("side", flat(1200), 1, "", "", "s", 800, 0.1),    # an arm of a big river
-        ("side small", flat(30), 1, "", "", "s", 60, 0.1), # an arm of a creek
+        ("side small", flat(30), 1, "", "", "s", 15, 0.1), # an arm of a creek
         ("close", flat(230), 0, "", "", "", "", 300),      # an estimate at 0.93 of the line
         ("under", flat(180), 0, "", "", "", "", 300),      # ... at 0.73: no
         ("held", flat(100), 0, "", "", "", "", 400),       # below a dam by the page's own look at the dams
         ("spring", flat(26), 0, "", "", "", "", 0.06),     # a spring's run
+        ("snow", flat(130), 0, "", "", "", "", 20),        # as much for its size, but no spring's run: snow's melt, a valley's ground water
+        ("kept", flat(100), 0, "", "", "", "", 300),       # under the line by the new table; no measurement backs that (keep, keepq)
         ("lake", flat(900), 0, "", "", "", "", 300)]       # a lake's water (from n0 on)
 with tempfile.TemporaryDirectory() as d:
-    csv = "sid,l,s,k,x,f,g,q,w,r\n" + "".join(f"{s},{l},0,0,{x},0,{g},{k},{w},{float(r_) * KM if r_ else ''}\n" for s, l, x, g, k, w, r_, _ in rows)
+    csv = "sid,l,s,k,x,f,g,q,w,r,keep,keepq\n" + "".join(f"{s},{l},0,0,{x},0,{g},{k},{w},{float(r_) * KM if r_ else ''},{'192,768' if s == 'kept' else ','}\n" for s, l, x, g, k, w, r_, _ in rows)
     open(f"{d}/f.b64", "w").write(base64.b64encode(gzip.compress(csv.encode())).decode())
     json.dump(dict(shapes=[[0] * 24], range=[], sq_mi=[], test=dict(gauges=80, within50=70)), open(f"{d}/f.json", "w"))
     run = lambda: t.big_water(f"{d}/f.b64", f"{d}/f.json", np.array([r[0] for r in rows], object), len(rows) - 1, [r[7] * KM for r in rows], {0: "01"}, G,
@@ -45,7 +47,7 @@ with tempfile.TemporaryDirectory() as d:
     assert run() == out, "its own test of the line is enough, and near is never narrower than NEAR"
     big(near=.7)
     wide = {n for mask, code, ids in run() if code == 6 for n in [rows[int(v)][0] for v in np.cumsum([int(x, 36) for x in ids.split(",")])]}
-    assert wide == {"close", "under"}, wide          # (a map that is estimated too low says "may be" from further down)
+    assert wide == {"close", "under", "kept"}, wide          # (a map that is estimated too low says "may be" from further down)
     for bad in (dict(right=70), dict(found=80), dict(gauges=5)):
         big(**bad)
         assert run() == [], bad
@@ -59,7 +61,8 @@ year = (1 << 24) - 1
 wet = sum(1 << h for h in range(24) if not 12 <= h < 20)
 assert line(500) > 100 and 900 > line(300) and 800 > 2 * line(200) and t.NEAR * line(300) < 230 < line(300) and 180 < t.NEAR * line(300)
 assert got == {"own": {1: wet}, "river": {0: year}, "dammed": {1: wet, 3: year - wet}, "dammed far": {1: wet, 3: year - wet},
-               "dammed no": {2: year}, "taken": {5: year}, "side": {4: year}, "close": {6: year}, "held": {3: year}}, got
+               "dammed no": {2: year}, "taken": {5: year}, "side": {4: year}, "close": {6: year}, "held": {3: year},
+               "snow": {0: year}, "kept": {0: 192, 6: 768}}, got
 
 js, pages = open(f"{HERE}/../scripts/map_today.js").read(), open(f"{HERE}/../scripts/pages.py").read()
 assert "often too deep or too fast to wade, even at its usual flow." in js and 'k < 2 ? " This flow is a rough estimate." : ""' in js
@@ -97,12 +100,13 @@ if shutil.which("osascript"):
 if shutil.which("osascript"):
     code = """const halfOf = () => 20, place = () => 20, day0 = () => "2026-10-25"; let usual = 100, X = null; const usualCfs = () => usual;
 """ + js[js.index("  const water = p => "):].split("\n")[0] + "\n" + js[js.index("  const WIDE = 300;"):js.index("  function warnings(R, p) {")] + """
-    const at = (sq, o) => { o = o || {}; usual = o.u === undefined ? 100 : o.u; X = o.x === 0 ? null : {D: {n0: 10}, own: new Map([[1, "01"]]), P: {wade: [10.5, 30, 0.37], care: 20}, la: [0, 50]};
+    const at = (sq, o) => { o = o || {}; usual = o.u === undefined ? 100 : o.u; X = o.x === 0 ? null : {D: {n0: 10}, own: new Map([[1, "01"]]), P: {wade: [10.5, 30, 0.37], care: 20, run: 1}, la: [0, 50]};
       return careLine(o.i || 1, o.m == null ? null : {mine: {cfs: o.m}}, {a: sq / 0.386102, n: o.n || "Hoback River", fl: o.fl}).replace(/<[^>]*>/g, ""); };
-    JSON.stringify([at(563, {u: 184}), at(563, {u: 40}), at(563, {u: 184, m: 20}), at(563, {u: null}), at(563, {x: 0}), at(299, {u: 5}), at(8, {u: 1}), at(563, {i: 12, u: 184}), at(563, {x: 0, fl: "summer: reservoir"}), at(628, {u: 40, n: "Otter Creek"})])"""
+    JSON.stringify([at(563, {u: 184}), at(563, {u: 40}), at(563, {u: 184, m: 20}), at(563, {u: null}), at(563, {x: 0}), at(299, {u: 5}), at(8, {u: 1}), at(563, {i: 12, u: 184}), at(563, {x: 0, fl: "summer: reservoir"}), at(628, {u: 40, n: "Otter Creek"}),
+      at(20, {u: 500}), at(0.4, {u: 20})])"""      # (25 cfs a sq mi in the snow's melt: said; a spring's run of 50: not)
     got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", code], capture_output=True, text=True, timeout=60, check=True).stdout)
     least, care = "A big river, even when it is low: wade only with care.", "At its usual flow, wade only with care."
-    assert got == [care, least, least, least, least, "", "", "", "", least.replace("river", "creek")], got
+    assert got == [care, least, least, least, least, "", "", "", "", least.replace("river", "creek"), care, ""], got
 # below a dam, the gauge on the same river: the warning, the flow's row and the sum; not where the river's gauges read apart
 with tempfile.TemporaryDirectory() as d:
     f = pathlib.Path(d) / "x_flow.csv.gz.b64"

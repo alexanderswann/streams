@@ -589,7 +589,7 @@
     const least = !lake && sq >= WIDE ? `<div class="td-quiet">A big ${water(p)}, even when it is low: wade only with care.</div>` : "";
     if (!X || !X.P.care || lake) return least;
     const W = X.P.wade, u = usualCfs(i, place(day0())), m = R && (R.mine ? R.mine.cfs : R.cfs);
-    if (u == null || u < W[0] * sq ** W[2] || u > X.P.care * sq || m != null && m < W[0] * sq ** W[2]) return least;
+    if (u == null || u < W[0] * sq ** W[2] || u > X.P.care * sq && sq < X.P.run || m != null && m < W[0] * sq ** W[2]) return least;
     return `<div class="td-quiet">At its usual flow, wade only with care.${X.own.has(i) ? "" : " This flow is a rough estimate."}</div>`;
   }
   function warnings(R, p) {
