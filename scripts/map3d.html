@@ -1659,11 +1659,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       }
       return area;
     };
-    // A tap that waits for its creek says so where the finger was (after 0.6 s; openAt and the next tap take it away). Every tap
+    // A tap that waits for its creek says so where the finger was (after 1.2 s; openAt and the next tap take it away). Every tap
     // on a creek ends in its card or in words (2026-12-31: on a slow connection one ended in nothing)
     const opening = (ll, s, text, ms) => setTimeout(() => {
       if (s === openSeq) tip.setLngLat(ll).setHTML(`<div class="opening">${text || "Opening this creek…"}</div>`).addTo(map);
-    }, ms === undefined ? 600 : ms);
+    }, ms === undefined ? 1200 : ms);
     let openSeq = 0;     // the popup asked for last (openAt): a record that comes in after a newer tap is dropped
     map.on("click", e => {
       pending = null; tip.remove(); setHover(null);
