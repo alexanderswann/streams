@@ -4,28 +4,16 @@ VT-642a83bb; every other stream is cold water habitat by the same rule) against 
 The list, written out by hand from the rule as EPA posts it (read 2026-12-30): data/vt_warm_waters.csv (streams only; its lakes, ponds and wetlands are left out). A limit
 in the text (a dam, an outfall, a road) is a line of longitude or latitude there, good to about half a mile. "all waters west of Route 22A" is
 Dead Creek and East Creek, the two of a size to be fished. season: some are warm water habitat from June to September only.
-The label is a legal class, not a measurement: it shows where to look, and moves no score by itself.
+The label is a legal class, not a measurement. Since 2026-12-31 (the user: "Halve it") it halves the fish score where we hold no trout record
+(scripts/statewarm.py); this script shows the map's temperatures and scores there.
 """
 import os, sys
 import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, f"{HERE}/../../scripts")
+from statewarm import listed        # noqa: E402  (the score reads the same list since 2026-12-31)
 LIST = f"{HERE}/../../data/vt_warm_waters.csv"
-
-
-def listed(names, lon, lat, table):
-    """Per reach the row of the list it falls under (-1: none): its name, inside the row's limits. A row of season "none" is none."""
-    out = np.full(len(names), -1)
-    names, lon, lat = np.asarray(names, object), np.asarray(lon, float), np.asarray(lat, float)
-    for i, r in enumerate(table.itertuples()):
-        if r.season == "none":
-            continue
-        k = names == r.name
-        for v, lim, up in ((lon, r.west, True), (lat, r.south, True), (lon, r.east, False), (lat, r.north, False)):
-            if np.isfinite(lim):
-                k &= (v >= lim) if up else (v <= lim)
-        out[k] = i
-    return out
 
 
 def main(project):

@@ -159,6 +159,8 @@ import streamspecs
 _read["low_cfs"] = pd.to_numeric(handflow.on_cards(_read.assign(q_ann_cfs=streamspecs.mean_flow(
     _read["comid"].to_numpy() if "comid" in _read else np.full(len(_read), np.nan), _read.area_full_km2.fillna(_read.area_km2).to_numpy(float),
     streamspecs.nhdplus_flows(f"{SHARED}/flow"))), f"{SHARED}/flow").low_cfs, errors="coerce")
+import statewarm                      # (the streams a state's own rules call warm water; the user, 2026-12-31)
+_read["warm_list"] = statewarm.mark(_read)
 s_ll = score(_read, left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
 # what was read at a reach may not be lost under a column of the score's own (scoring.attach(): the fishing closures were)
 _lost = written_over(_read, s_ll)
@@ -880,7 +882,7 @@ print(f"ways in along roads closed to cars, private roads or past a gate: {sum(b
 kp_ll.drop(columns=["geometry", "oc", "wn", "th_left", "th_near"], errors="ignore").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
-    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes", "name_by", "valley") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", *[c_ for c_ in ("below_res", "tail_c", "tail_why") if c_ in s_ll], "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "class_lift", "none_alone", "acid_factor", "acid_ph", "acid_site", *chemistry.READING, "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
+    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes", "name_by", "valley") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", *[c_ for c_ in ("below_res", "tail_c", "tail_why") if c_ in s_ll], "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("warm_by", "none_factor", "barrier_factor", "class_lift", "none_alone", "acid_factor", "acid_ph", "acid_site", *chemistry.READING, "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
      "gradient_pct", "len_m", "approach_med_min", "bike_med_min", "shut"] + ACCESS + CONTEXT + [c_ for c_ in ("trout_water_2024", "brook_water_2024", "trout_water_own_2024", "brook_among", "brook_among_2024", "brook_list") if c_ in s_ll] + ["q_ann_cfs", *CARDF, "elev_low_m", "lat", "lon", "rock", "carb_ws", "carb_in"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 # from here on the brook trout patches in the cards' words, the 2024 edition's (brookpatches.py); the tables above keep what the score read
@@ -1311,10 +1313,12 @@ HOT = (tev[tev.trout.astype(bool) & ~tev.lake.astype(bool)].air_aug.max()
        if tev is not None and "air_aug" in tev else np.nan)
 
 
-def warm_line(w, k, how=None):
-    """The warm-water gate (scoring.warm_factor), for the popup's Heat row."""
+def warm_line(w, k, how=None, by=None):
+    """The warm-water gate (scoring.warm_factor), for the popup's Heat row. by: the state whose list of warm waters marks it down (statewarm.py)."""
     if not (pd.notna(k) and k < 1):
         return ""
+    if isinstance(by, str):
+        return f"warm water: {by} lists this stretch as warm-water habitat, and we have no record of trout here · fish score × {k:g}"
     return (f"warm water: summer water about {degf(w)} ({how or WT_HOW}), and no tailwater, trout survey or wild brook trout "
             f"water here · fish score × {k:g}")
 
@@ -1659,7 +1663,7 @@ def side_text(r, sd_, lk_):
 # water temperature (°C, one decimal, as the popup shows it); tree canopy and terrain shade (%); northness
 # (hundredths); the typical approach (min) and the minutes of it ridden. "-" is a value missing: score() then takes
 # canopy 0, terrain 20, northness 0, approach 0. Then flags: t trout evidence (x 1.2), b sized as wild brook trout
-# water (and its gradient best to 12 %, scoring.BROOK_GRAD_TOP), w tailwater, m its own summer water is measured (the temperature shown; with no w it is too warm for a tailwater), c built channel (x 0.2), x the warm-water gate (x 0.5, scoring.warm_factor), n and a year: that year's survey took every fish and found no trout, and none are on record (x 0.7, scoring.none_factor), f native trout above a waterfall (x 1.2), e above a waterfall with no trout on record there (x 0.5; both scoring.barrier_factor); and, where they apply, B burn, H heat gate, C the water-temperature part
+# water (and its gradient best to 12 %, scoring.BROOK_GRAD_TOP), w tailwater, m its own summer water is measured (the temperature shown; with no w it is too warm for a tailwater), c built channel (x 0.2), x the warm-water gate (x 0.5, scoring.warm_factor), v the same by the state's list (statewarm.py), n and a year: that year's survey took every fish and found no trout, and none are on record (x 0.7, scoring.none_factor), f native trout above a waterfall (x 1.2), e above a waterfall with no trout on record there (x 0.5; both scoring.barrier_factor); and, where they apply, B burn, H heat gate, C the water-temperature part
 # of the thermal term (where the temperature shown doesn't give it: 0 at 25 °C and up, 1 at 20 °C and under), A the
 # drainage the size term reads (where not the one shown), G the gradient (where not the one shown), N the northness
 # (where not in hundredths), P deep water's credit as cover where it beats the shade's (scoring.deep_cover) and D that
@@ -1701,6 +1705,7 @@ def fs_parts(s):
     why = (s["channel_why"].fillna("").astype(str).to_numpy() if "channel_why" in s else np.full(len(s), ""))
     K = col("warm_factor") if "warm_factor" in s else np.ones(len(s))
     K = np.where(np.isnan(K), 1.0, K)
+    KL = s["warm_by"].notna().to_numpy() if "warm_by" in s else np.zeros(len(s), bool)      # by the state's list, not by the temperature
     AC = col("acid_factor") if "acid_factor" in s else np.ones(len(s))      # chemistry.py: measured acid water
     AC = np.where(np.isnan(AC), 1.0, AC)
     NO = col("none_factor") if "none_factor" in s else np.ones(len(s))      # a survey took every fish, no trout on record
@@ -1726,7 +1731,7 @@ def fs_parts(s):
         k = int(round(nn * 100))
         flags = [f for f, on in (("t", T[i] == 1.2), ("b", brook[i]), ("w", tw[i]), ("c", CH[i] == 0.2 and why[i] not in ("nhd", "buried")),
                                  ("d", CH[i] == 0.2 and why[i] == "nhd"), ("u", CH[i] == 0.2 and why[i] == "buried"),
-                                 ("x", K[i] == 0.5), ("a", AC[i] == 0.2),
+                                 ("x", K[i] == 0.5 and not KL[i]), ("v", K[i] == 0.5 and KL[i]), ("a", AC[i] == 0.2),
                                  ("f", BA[i] == 1.2), ("e", BA[i] == 0.5)) if on]
         if NO[i] != 1:
             flags.append(f"n{int(NY[i])}")
@@ -1879,9 +1884,10 @@ props = pd.DataFrame({
                                                      pd.to_numeric(s_show.water_outlet), pd.to_numeric(s_show.outlet_m),
                                                      pd.to_numeric(s_show.carb_in), wt_how_all,
                                                      s_show["mark_why"] if "mark_why" in s_show else [None] * len(s_show))],
-    "ht": [" · ".join(x for x in (heat_line(a, f), warm_line(w, k, how)) if x)
-           for a, f, w, k, how in zip(pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
-                                          s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show), wt_how_all)],
+    "ht": [" · ".join(x for x in (heat_line(a, f), warm_line(w, k, how, by_)) if x)
+           for a, f, w, k, how, by_ in zip(pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
+                                          s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show), wt_how_all,
+                                          s_show["warm_by"] if "warm_by" in s_show else [None] * len(s_show))],
     "burn": [" · ".join(x for x in (
                  firelist.line(r_, b_), f"⚠ debris-flow hazard {r_.debris_flow}" if isinstance(r_.debris_flow, str) else "") if x)
              for r_, b_ in zip(s_show[["burn_fire", "burn_year", "burn_sev", "burn_fid", "debris_flow", *firelist.CARD]].itertuples(index=False),

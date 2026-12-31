@@ -102,6 +102,8 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              Stocking lists, iNaturalist sightings and designations alone don't exempt it: in north Georgia half the
              best water of 2026-11-25 (2,354 mi) lay below 1,600 ft at an estimated 70-75 °F, much of it designated
              trout water the state stocks or not at all (bluelining-bands-report.md)
+             The same factor, never twice, on a stream the state itself lists as warm water, with no trout on record of any
+             kind (statewarm.py; the user, 2026-12-31: "Halve it"; Vermont's list)
   heat       desert heat gate, only where the water is near-certainly too warm (when unsure, a possible trout
              stream stays in): 1 up to an August mean air temperature (PRISM 1991-2020 normal, 800 m) of HEAT_START,
              falling to HEAT_FLOOR at HEAT_FULL and above. No creek in these ranges with a trout record is above
@@ -135,7 +137,7 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
 Critical habitat, wilderness and non-Forest-Service land are flags, not score terms.
 """
 import datetime as dt, os, numpy as np, pandas as pd, geopandas as gpd
-import watertemp, brookpatches
+import watertemp, brookpatches, statewarm
 from config import has
 
 THIS_YEAR = dt.date.today().year
@@ -1177,6 +1179,9 @@ def score(s, left_out=None):
         mark_wt = wt.where(~just, plain)
     mark_wt = pd.Series(mark_wt, index=s.index).where(~past, tail.c - tail.sd)      # (the mark only where the dam's water is near certain to be that warm)
     warm_f, none_f = warm_factor(s, mark_wt, tw), none_factor(s, big)
+    # (a stream the state lists as warm water, with no trout on record: the same factor, never twice. A tailwater is cold whatever the list says)
+    by_list = statewarm.lowers(s) & (warm_f == 1.0) & tw.eq("").to_numpy()
+    warm_f = np.where(by_list, WARM_FACTOR, warm_f)
     none_f, barrier = one_lowering(none_f, barrier_factor(s))
     s = s.copy()
     s["model_class"] = model_class                 # the borrowed estimate's own class where the rules above lifted it
@@ -1216,6 +1221,8 @@ def score(s, left_out=None):
     s["channel_factor"] = chan
     s["channel_why"] = pd.Series(channel_why(s), index=s.index).where(lambda v: v.ne(""), None)
     s["warm_factor"] = warm_f
+    if "warm_list" in s:
+        s["warm_by"] = s["warm_list"].where(by_list, None)          # the state whose list, not the temperature, marks it down
     s["acid_factor"] = acid
     s["none_factor"], s["barrier_factor"] = none_f, barrier
     # a lake's second outlet on its creek's water (above), and the evidence behind it for the maps: its creek's, or the

@@ -1098,6 +1098,9 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   Appalachians): on the maps of 2026-11-25 half of north Georgia's best water lay below 1,600 ft at an estimated
   70–75 °F (`bluelining-bands-report.md` in the overview's notes). The popup's Heat row and the score's breakdown
   ("Warm water ×0.5") say so.
+  The same ×0.5, never twice, where the state itself lists the stream as warm-water habitat and no trout are on record
+  there, of any year or kind (the user, 2026-12-31: "Halve it"; `statewarm.py`, `data/vt_warm_waters.csv`: Vermont's
+  list so far, 147 miles on its map, of which 61 had scored 60 or more).
 - **waterfall (the user's choice, 2026-12-28):** ×1.2 where a trout native to the map's states was found above a natural
   barrier that fish can't pass (a waterfall or cascade an agency calls complete), on the reach's own creek: a survey, a
   sighting or a DNA test at its own place above the fall, with no later survey that found none; never a stocking list, and
