@@ -8,7 +8,7 @@
 A model's figure is of its NHDPlus V2 line at the place (within NEAR_M, of like drainage), brought to the place's own drainage. The
 map's figure is with the place itself hidden, as audit/scripts/wv_low_flow.py's. "Level right": after the model's own middle miss is
 taken off, so what is left is how well it orders the creeks.
-2026-12-30, typical miss at every place (the map's with the place hidden, the model's as published): jackson 43 places, the map x1.45, nwm x2.19,
+2026-12-30, typical miss at every place (the map's with the place hidden, the model's as published): jackson 43 places, the map x1.46, nwm x2.19,
 vic x1.95; central_vt 36, x1.43, x1.67, x1.56; lexington_va 480, x1.42, x1.90, x3.08 (its level right x1.67), and nss at 438 x1.69. No card takes
 a model's figure. A table of the places goes to audit/tables/flow_models_<map>.csv.
 """
