@@ -6,6 +6,13 @@ import sys,json,gzip,base64,io,os,numpy as np,pandas as pd,geopandas as gpd,shap
 for k in ("q","m"): d[k]=d[k].astype("Int64")
 rd=lambda f:pd.read_csv(f"{f}/stream_reaches_ranked.csv",usecols=["sid","name","len_m","area_full_km2"],low_memory=False).drop_duplicates("sid").set_index("sid"); a,b=rd(old),rd(new); g=lambda f,r:gpd.read_file(f"{f}/streams_drawn.gpkg").to_crs(5070).drop_duplicates("sid").set_index("sid").geometry.reindex(r.index).values; s=[k for k in w if k in a.index]; A,B=g(old,a.loc[s]),g(new,b)
 i,j=shapely.STRtree(B).query(shapely.line_interpolate_point(A,.5,normalized=True),predicate="dwithin",distance=30); x,y=a.loc[s].area_full_km2.values[i],b.area_full_km2.values[j]; k=(abs(np.log(x/y))<np.log(1.5))|~np.isfinite(x*y); M={}
+have=set(i[k]); un=np.array([q for q in range(len(s)) if q not in have],int); nm=lambda q,z:q["name"].reindex(z).fillna("").values      # a river drawn anew beside its old line (fitmap.py): the same name, its drainage within 1.3 times, all three points within 150 m
+if len(un):
+    c={}
+    for z in (.25,.5,.75):
+        u,v=shapely.STRtree(B).query(shapely.line_interpolate_point(A[un],z,normalized=True),predicate="dwithin",distance=150); g_=(abs(np.log(a.loc[s].area_full_km2.values[un[u]]/b.area_full_km2.values[v]))<np.log(1.3))&(nm(a,s)[un[u]]==b["name"].fillna("").values[v])
+        for u_,v_ in zip(un[u][g_],v[g_]): c.setdefault((u_,z),set()).add(v_)
+    more=[(q,v) for q in un if all((q,z) in c for z in (.25,.5,.75)) for v in c[(q,.5)]]; i,j,k=np.r_[i[k],[q for q,_ in more]].astype(int),np.r_[j[k],[v for _,v in more]].astype(int),slice(None); print(f"{m}: {len({q for q,_ in more})} more stretches with words found up to 500 ft beside their old line, of {len(un)}")
 for u,v in zip(i[k],j[k]): t=M.setdefault(b.index[v],[0,0]); t[0]|=w[s[u]][0]; t[1]|=w[s[u]][1]
 hit=len(set(i[k])); D=json.JSONDecoder().raw_decode(*(lambda t:(t,t.index("{")))(open(f"{new}/today_data.js").read()))[0]; med={q[0]:10**(q[5]+np.array(q[6]).reshape(24,-1)[:,D["pc"].index(50)]/100) for q in D["g"]}; F=pd.read_csv("F.csv",dtype={"site_no":str},low_memory=False); fit=os.path.join(O,"..","F.csv"); F=pd.read_csv(fit,dtype={"site_no":str},low_memory=False) if os.path.exists(fit) else F; pin=set(F[(F["map"]==m)&(F.yrs>=3)].sid)
 sq=b.area_full_km2.reindex(d.sid).values/2.59; line=30*np.maximum(sq,.01)**.37; U=np.exp((d.l.values[:,None]+C[d.s.values])/100); K=np.zeros((len(d),2),int); bits=lambda v:int(sum(1<<h for h in np.flatnonzero(v))); mask=lambda v:np.array([v>>h&1 for h in range(24)],bool); gone=0; stay=0; near=min(json.load(open(f"{O}/{m}_flow.json")).get("big",{}).get("near",.85),.85)
