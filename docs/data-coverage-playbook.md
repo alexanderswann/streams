@@ -278,6 +278,14 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   county, else its own state's part of the map, never beyond (`troutdata._place_by_name`); so write the county whenever the document
   gives it. Without one, a name the document itself uses in several counties is not placed. "Unnamed tributary of Lost Bottom Creek" is a
   record of the tributary, never of Lost Bottom Creek (`waternames.side_stream`).
+- **A survey that names its creek and not its place is that creek's (2026-12-30).** Where the creek is at most 3.1 mi from end to end it is
+  a find like any other; on a longer one it is on every reach's card with its year and "place on this creek not given", and in no score
+  (`troutdata.ON_CREEK`, `_on_creeks`). It takes only the room the surveys made here leave (`finds.told`). The creek is known by the
+  state's own stream number (Idaho's LLID), by its county, or by a name that is one stream's in the state (the federal register).
+- **A reader that finds no rows in a file says so (2026-12-30).** Virginia's 2023 warmwater summary is a scan with no text: its empty list was
+  kept for good and nobody knew. A scan is read by eye into `data/seed/<state>/`, checked against a total the scan prints.
+- **A park's own fish list is a check, not a survey (2026-12-30).** `audit/scripts/park_fish.py` (in `run_all.sh`) holds each national park's list
+  (NPSpecies) against the maps' records inside it: a kind the list lacks may be a wrong name or place, one we have no record of is a gap.
 - **A record speaks for its own water only (2026-12-29).** A find goes 3.1 mi along its creek, but stops at a survey of the same year or
   later that found none (`finds.py`: Rock Run, Pennsylvania, has brook trout above a mine's drainage and no fish below it); DNA beside
   nets that caught nothing, and a catch known by its town alone, are told on the card and never scored. When a reader brings a new kind of
