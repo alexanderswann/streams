@@ -299,7 +299,7 @@ def tiers(reaches, records, dams=None, falls=None, net=None):
     rec["anchor"] = anchors(rec, reaches, down, sq)
     here, near, desc, walks, on = {}, {}, [], {}, {}
     # a survey that names its creek and no place on it: last, where no record with a place tells of the species, the newest one's
-    far = [(i, e) for i, e in enumerate(rec.itertuples()) if e.kind == ON_CREEK and e.anchor is not None and e.spp]
+    far = [(i, e) for i, e in enumerate(rec.itertuples()) if e.kind == ON_CREEK and pd.notna(e.anchor) and e.spp]
     name_ = reaches["name"].fillna("").map(_key).to_numpy() if far else None
     row = {sid: n for n, sid in enumerate(reaches.sid)} if far else {}
     for i, e in enumerate(rec.itertuples()):

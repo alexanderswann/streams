@@ -123,6 +123,8 @@ here, near, desc = spread.tiers(rs, rc)
 said = {k: {t.split(":")[0]: (desc[int(t.split(":")[1])], t.split(":")[2][0]) for t in v.split(",")} for k, v in near.items()}
 assert here == {"down": "rainbow 2016"}, here
 assert said["up"]["N"] == said["down"]["N"] == ("IDFG survey 2025, somewhere on this creek", "n") and "N" not in said.get("side", {}), said
+off = rc.iloc[[0]].assign(water="Far Creek", geometry=[at((90000, 0), (90001, 0)).centroid]).set_crs(T.CRS, allow_override=True)     # (one off every drawn reach, the reaches' ids numbers)
+assert [len(x) for x in spread.tiers(rs.assign(sid=[1, 2, 3]), gpd.GeoDataFrame(pd.concat([rc, off], ignore_index=True), crs=T.CRS))] == [1, 3, 3]
 assert said["up"]["R"][0] == "Idaho DEQ survey 2016, Bear Creek" and said["up"]["R"][1] in "ud", said
 
 # ---- the card's words
