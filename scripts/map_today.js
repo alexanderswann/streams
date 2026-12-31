@@ -501,7 +501,7 @@
   const maybeHigh = R => wade(R) || (M => !!M && wade(M))(withDam(R));
   // below a dam without a reading, while the creeks near run high (by a creek of its size there): no number, but a red line
   const nearHigh = R => { if (!R.held || !R.unk || R.k) return false; const T = cal(), P = X.P, lin = K().lin, c = X.cell[R.i], a = X.la[R.i], N = near(c, a);
-    return N.live && (Math.min(lin(P.high, 10 ** N.r), lin(P.big, 10 ** (N.r + lrAt(T, c, a, place(R.day))))) < 0.92 || (N.rise > 0.15 && pct(N.z) > 60)); };
+    return N.live && (Math.min(lin(P.high, 10 ** N.r), lin(P.big, 10 ** (N.r + lrAt(T, c, a, place(R.day))))) < 0.92 || (N.rise > 0.15 && pct(N.z) > 60) || R.ucfs != null && wadeMore({mine: {cfs: R.ucfs * 10 ** N.r}, ucfs: R.ucfs, sq: R.sq, hw: 1, rise: 0, pc: 50}) > 0); };
   const wade = R => R.hw < 0.92 || (R.rise > 0.15 && R.pc > 60);
   // ... high as it always is at this time of year (snowmelt), not high for the date: the same warning, and it says so
   const asEver = R => R.ratio <= 1.3 && R.rise <= 0.08, ever = R => asEver(R) ? `, as usual for ${part(R.day)}` : "";
@@ -678,7 +678,7 @@
     // (the river's nearer gauge is silent and the next one isn't high: on 2 to 20 of 100 stretch-days with a red line by the nearer one the
     // next one shows none, mostly at 1.05 to 1.35 times the usual)
     if (V && !big && silent(R)) return [0, `The gauge nearer by ${silent(R)}. The next one on this ${water(p)}, ${away(V.mi)}, isn't high, but here the water can differ, and the dam can raise it without warning. Look before you wade.`];
-    if (!V && nearHigh(R)) return [1, `${big ? bigWords(big, 0, p) + " And the" : "The"} creeks near here run high today, and we don't know how much water the dam lets down. Look before you wade.`];
+    if (!V && nearHigh(R)) return [1, `${big ? bigWords(big, 0, p) + " And the" : "The"} creeks near here run high today, and we don't know how much water the dam lets down: wading may be dangerous. Look before you wade.`];
     if (!V && wade(R)) { const k = big ? 2 : wadeRisk(R), up = R.rise > 0.08;
       if (!big && tiny(R, p)) return [1, `${R.hi < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""} for this brook${up ? ", and rising" : ""}: likely cloudy and hard to fish. Stay out of fast water.`];
       return [1, `${R.hw < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""}${ever(R)}${k ? up ? " and rising" : "" : ` for this creek${up ? ", and rising" : ""}`}${["", ": wade only with care, and keep children out", ": wading is dangerous"][k]}.`]; }

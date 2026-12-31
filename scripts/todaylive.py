@@ -36,6 +36,11 @@ ALPHA = "".join(chr(c) for c in range(35, 126) if c != 92)          # 90 charact
 PC = [5, 10, 25, 50, 75, 90, 95]
 FIRST_YEAR, MIN_DAYS, WIN = 1991, 3000, 15
 DAM_DAYS = 30                  # upstream storage (NID normal storage) over the mean flow, in days
+# ... and with 10 to 30 days on a drainage under 95 sq mi, where more than half of it lies behind dams that hold 3 days of their own creek or
+# more. Hidden gauges of the 14 maps (tools/today_test/gaps/t16b.py, t17r.py): with 3-10 or 30-90 days the gauges near were off by 1.05 times as
+# much as at an ordinary creek where up to half lies behind dams (73 gauges), 1.26 times where more does (36); under 95 sq mi 1.12 and 1.44,
+# and they missed 10 and 16 of 100 days of high water. Rivers over 95 sq mi with 10-30 days are as good as ordinary ones (41 gauges, 0.89)
+SOME_DAYS, SOME_SQ, SOME_SHARE, HOLDS = 10, 95, 0.5, 3
 CELL = 0.04                    # deg: about 2.5 miles; the blends change over 60
 SPRING_RUN = 4                 # cfs a square mile and more over the year: a spring's run, not what the land gives (big_water())
 RUN_SQ = 1                     # ... on a drainage under so many sq mi: a creek of 20 that carries as much has its snow's melt or a valley's ground water, and is big water
@@ -70,7 +75,8 @@ LAKE_ACRES, STORE = 20, 0.317             # a dam without a stated storage (held
 
 
 def held_back(flow, dams, lakes=None):
-    """(NHDPlus V2 lines with DAM_DAYS or more of their mean flow held behind dams upstream, all lines): each dam's normal
+    """(NHDPlus V2 lines with DAM_DAYS or more of their mean flow held behind dams upstream, or SOME_DAYS where most of a creek's drainage
+    lies behind them, all lines): each dam's normal
     storage put on the biggest line within 250 m (else the nearest within 1 km) and summed down the main path. A dam whose storage
     the list gives as 0 or not at all (139 of 935 on three maps, 32 of Vermont's 56, Waterbury Dam among them) and that makes a lake of
     LAKE_ACRES or more counts as a store of a size nobody states: at least DAM_DAYS of its river right below it, or height x lake x
@@ -104,14 +110,19 @@ def held_back(flow, dams, lakes=None):
             print(f"dams without a stated storage: {int((~(all_.st > 0)).sum())} of {len(all_)}, {len(e)} of them stores of a size nobody states")
     acc, said = (v.comid.map(o).fillna(0.0).to_numpy(float).copy() for o in (own, stated))
     at = {h: i for i, h in enumerate(v.hydroseq)}
+    km2, day, behind = v.totdasqkm.to_numpy(float), v.qe_ma.clip(lower=0.05).to_numpy(float) * 1.983471, np.zeros(len(v))      # behind: km2 behind dams
+    holds = acc / day >= HOLDS
     for i in np.argsort(-v.hydroseq.values):
+        behind[i] = km2[i] if holds[i] else min(behind[i], km2[i])
         k = at.get(v.dnhydroseq.values[i])
         if k is not None:
             acc[k] += acc[i]
             said[k] += said[i]
+            behind[k] += behind[i]
     v["days"] = acc / (v.qe_ma.clip(lower=0.05) * 1.983471)          # acre-feet over acre-feet a day
     v["said"] = said / (v.qe_ma.clip(lower=0.05) * 1.983471)         # ... by the storage the list states alone
-    return v[v.days >= DAM_DAYS], v
+    v["share"] = behind / np.maximum(km2, 0.01)
+    return v[(v.days >= DAM_DAYS) | (v.days >= SOME_DAYS) & (v.share > SOME_SHARE) & (km2 * 0.386102 < SOME_SQ)], v
 
 
 def temps(sites, get):

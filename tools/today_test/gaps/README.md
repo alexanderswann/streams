@@ -6,3 +6,4 @@ All in a phone page with stored answers (`tools/test_site/stored.py`): no live s
 4. `bothways.py`: the user's choice of Dec 30, a dash or a low number on a day of high water, as pictures.
 5. `build6.sh <code> <site> <map>=<root>`: a map's pages from a clean export of a commit, in a site folder of their own. `samenum.py`: one number on map, card and list, and the cap. `lostwords.py`: wading words lost or milder between two sites on 24 days; always run it.
 6. `oldq.py <site> <map> [hours]`: each ordinary gauge silent in turn, what the warnings say. `silentcard.py`: such a card as a picture. `wadepar.py`: the wading figure against the flow model's worked examples.
+7. `t16.py`, `t16b.py` (closed gauges too), `t16r.py`, `t16br.py`: below 10 to 30 days of storage, gauges of all 14 maps hidden with their river. `t17a.py`, `t17n.py`, `t17r.py`: the share of the drainage behind dams. `regcmp.py`: what a change in the dams does to a map's data.
