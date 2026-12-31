@@ -33,18 +33,18 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
 if shutil.which("osascript"):
     w = t[t.index("  const withDam = R =>"):t.index("  // ... high as it always is at this time of year")]
     f = t[t.index("  function waterWarn(R, p, glance) {"):t.index("  function warnBy(R, p, glance) {")]
-    r = run("""const P = {high: [[2, 1], [3, 0.8], [5, 0.5]], big: [[2.2, 1], [3.5, 0.65], [5, 0.4]]}, X = {P, cell: [0], la: [0]}, cal = () => 0, K = () => ({lin: (c, v) => v <= c[0][0] ? 1 : 0.5}), lrAt = () => 0, place = () => 0, pct = () => 50;
+    r = run("""const P = {high: [[2, 1], [3, 0.8], [5, 0.5]], big: [[2.2, 1], [3.5, 0.65], [5, 0.4]]}, X = {P, cell: [0], la: [0], own: new Map()}, cal = () => 0, K = () => ({lin: (c, v) => v <= c[0][0] ? 1 : 0.5}), lrAt = () => 0, place = () => 0, pct = () => 50;
       let L = null, N = {live: true, r: 0, rise: 0, z: 0}; const near = () => N, withL = (l, f) => { const was = L; L = l; try { return f(); } finally { L = was; } };
       const rate = () => ({i: 0, src: "near", hw: L.hw, rise: 0, pc: 50}), warnBy = R => wade(R) ? [1, "high"] : [0, "care"];
       """ + w + f + """
-      const one = (hw, all, src) => { L = {hw, all: all === null ? null : {hw: all, all: null}}; const R = {...rate(), src: src || "near"}; return [waterWarn(R)[0], maybeHigh(R)]; };
+      const one = (hw, all, src) => { L = {hw, own: new Map(), all: all === null ? null : {hw: all, all: null}}; const R = {...rate(), src: src || "near"}; return [waterWarn(R)[0], maybeHigh(R)]; };
       const dam = (r, live, o) => { N = {live, r, rise: 0, z: 0}; return nearHigh({i: 0, k: 0, held: true, unk: 1, day: "2026-12-30", ...o}); };
       JSON.stringify([one(1, null), one(1, 1), one(1, 0.5), one(0.5, 1), one(1, 0.5, "here"), dam(0.6, true), dam(0, true), dam(0.6, false), dam(0.6, true, {unk: 0}), dam(0.6, true, {held: false})])""")
     assert r[:5] == [[0, False], [0, False], [1, True], [1, True], [0, False]], r          # by the dam's gauge too: the warning; not where a gauge of its own reads
     assert r[5:] == [True, False, False, False, False], r
-assert "if (g.reg !== 1) (g.reg ? more : rows).push(" in t and "rows, own, iced, wrows, f: krige(rows)" in t         # the score: without it
+assert "if (g.reg !== 1) (s.aged ? late : g.reg ? more : rows).push(" in t and "rows, own, iced, wrows, f: krige(rows)" in t         # the score: without it
 assert "if (!V && nearHigh(R)) return [1," in t
-i, j, k = (t.index(q) for q in ("(g.reg ? more : rows).push(", "if (rows.length < 3) rows.push(...more.splice(0));", "L.all = more.length ?"))
+i, j, k = (t.index(q) for q in ("(s.aged ? late : g.reg ? more : rows).push(", "if (rows.length < 3) rows.push(...more.splice(0));", "L.all = more.length ||"))
 assert i < j < k                # in deep frost it is Vermont's third open gauge: without it no creek had an estimate on two half-months of the year
 # the reason "low water" only where it is low
 assert '[R.ratio < 0.95 ? R.low : 1, "low water"]' in t

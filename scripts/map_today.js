@@ -59,7 +59,7 @@
       X.cv = i => Array.from(c.subarray(24 * i, 24 * i + 24), v => 31 + 0.6 * v);
       X.g.forEach((g, i) => { g.k = D.gk[i]; g.slow = D.slow[1][i]; });
     }
-    if (D.ql) { X.ql = two(D.ql); X.qs = one(D.qs); X.qk = one(D.qk); X.fl = D.fl; X.qf = D.qf || {}; }      // the usual flow in cfs (todaylive.flows)
+    if (D.ql) { X.ql = two(D.ql); X.qs = one(D.qs); X.qk = one(D.qk); X.fl = D.fl; X.qf = D.qf || {}; X.qc = D.qc ? one(D.qc) : null; }      // the usual flow in cfs (todaylive.flows)
     X.cl = new Set(); if (D.cl) { let v = 0; D.cl.split(",").forEach(d => X.cl.add(v += parseInt(d, 36))); }      // on clay, not measured: no figure
     return X;
   }
@@ -122,10 +122,14 @@
   let L = null;
   function digest(S) {
     unpack();
-    const x = place(S.day), rows = [], more = [], own = new Map(), iced = [], sl = X.slow, n = sl ? (Date.parse(S.day) - Date.parse(sl[0])) / 864e5 : -1;
+    const x = place(S.day), rows = [], more = [], late = [], own = new Map(), iced = [], sl = X.slow, n = sl ? (Date.parse(S.day) - Date.parse(sl[0])) / 864e5 : -1;
     // each gauge's last month and last year, from the day they were worked out on to today: the days between count as halfway
     // from its standing then to today's (up to 60 days on it tests the same). A day before that has neither
     const roll = (g, r) => { if (!g.slow || n < 0) return [r, r]; const m = (g.slow[0] / 1000 + r) / 2, [a, b] = X.P.spring.half.map(h => 0.5 ** (n / h)); return [a * g.slow[1] / 1000 + (1 - a) * m, b * g.slow[2] / 1000 + (1 - b) * m]; };
+    // a reading counts for par.oldq hours: from there on the gauges near are as good on a day the creeks rise, and they see the high water
+    // (tools/today_test/gaps/oldread.py). Where fewer than three are that fresh (no signal since the morning, USGS silent) nothing is better
+    // than the old ones: par.old. An older one still warns (L.all)
+    const age = v => asof || !(v[1] > 0) ? 0 : (Date.now() - v[1]) / 3600e3, lim = X.g.filter(g => { const v = S.flow[g.s]; return v && !v[2] && v[0] != null && g.reg !== 1 && age(v) <= X.P.oldq; }).length < 3 ? X.P.old : X.P.oldq;
     X.g.forEach(g => {
       const v = S.flow[g.s];
       if (!v) return;
@@ -133,9 +137,9 @@
       if (v[0] == null) return;
       iced.push([g, 0]);
       const s = stand(g, v[0], x), b = v[3] == null ? null : stand(g, v[3], place(plus(S.day, -1)));
-      s.rise = b ? s.r - b.r : 0; s.cfs = v[0]; s.t = v[1];
+      s.rise = b ? s.r - b.r : 0; s.cfs = v[0]; s.t = v[1]; s.aged = age(v) > lim;
       own.set(g.s, s);
-      if (g.reg !== 1) (g.reg ? more : rows).push({y: g.y, x: g.x, a: g.a, s: g.s, k: g.k, v: [s.z, s.r, s.rise, ...(sl ? roll(g, s.r) : [])]});
+      if (g.reg !== 1) (s.aged ? late : g.reg ? more : rows).push({y: g.y, x: g.x, a: g.a, s: g.s, k: g.k, v: [s.z, s.r, s.rise, ...(sl ? roll(g, s.r) : [])]});
     });
     // (with fewer than three open there is no estimate at all: in deep frost such a gauge is the third in Vermont and speaks in full)
     if (rows.length < 3) rows.push(...more.splice(0));
@@ -145,7 +149,8 @@
     const W = S.wx;
     L.wx = !W ? null : W.p.map((p, i) => ({y: X.D.wx[i][0], x: X.D.wx[i][1], an: W.t.map((d, j) => p.a[j] == null ? null : p.a[j] - K().at(X.D.wx[i][2], place(d))), ...p}));
     L.d0 = W ? W.t.indexOf(S.day) : -1;
-    L.all = more.length ? {...L, rows: rows.concat(more), f: krige(rows.concat(more)), memo: new Map(), cells: new Map(), sizes: new Map(), all: null} : null;
+    more.push(...late);
+    L.all = more.length || [...own.values()].some(o => o.aged) ? {...L, rows: rows.concat(more), f: krige(rows.concat(more)), memo: new Map(), cells: new Map(), sizes: new Map(), late: 1, all: null} : null;
     return L;
   }
   // the weather at a cell: the points by distance (20 miles)
@@ -215,6 +220,8 @@
   // (there a reading counts for par.olddam hours, not for par.old: a dam can turn a river within the hour. A past day has none)
   const tooOld = o => !asof && o.t > 0 && Date.now() - o.t > X.P.olddam * 3600e3;
   const fresh_ = s => { const o = L.own.get(s); return o && !tooOld(o) ? o : null; };
+  // (an ordinary creek's own gauge: a reading that is over its hours gives way to the gauges near, where there are any)
+  const ownNow = (s, N) => { const o = L.own.get(s); return o && !(o.aged && N.live && !L.late) ? o : null; };
   // ---- one reach on a day (k days on from today): the calendar's sum with today's flow, water, sun and clearness ----
   // (as: the sum if its springs were of another kind than we think, for what-if below; alone: without the river's gauge)
   function rate(i, k, as, alone) {
@@ -222,7 +229,7 @@
     const T = cal(), C = K(), t0 = X.wt[i];
     if (!t0 || !L) return null;
     const day = plus(L.S.day, k), x = place(day), h = halfOf(day), f = X.f[i] % 8, brook = !!(f & 1), tw = !!(f & 2), held = !!(f & 4);
-    const c = X.cell[i], N = near(c, X.la[i]), w = weather(c), j = L.d0 + k, el = X.el[i] * 40, site = X.own.get(i), mine = site && (held ? fresh_(site) : L.own.get(site));
+    const c = X.cell[i], N = near(c, X.la[i]), w = weather(c), j = L.d0 + k, el = X.el[i] * 40, site = X.own.get(i), mine = site && (held ? fresh_(site) : ownNow(site, N));
     const at = (cv, y) => C.at(cv, y);
     // flow
     // (below a dam: the live gauge on the same river stands for the stretch, as todaylive.river_gauges lets it; else not known)
@@ -296,9 +303,12 @@
     // (no figure without a tested range: a creek whose own gauge is iced over, on a map without the flow files, has only its gauge's usual)
     const cfs = ucfs != null && fq && src === "near" ? Math.max(least, ucfs * 10 ** r) : null;
     // (the springs measured above it give at least this much on every day they were visited: least)
+    // (what the words on wading go by, never shown: the wider of two tops, the range's own and that of the table before it (fl.wade). A narrower
+    // range may be the truer one, but on creeks under 15 sq mi it found fewer of the days that were dangerous to wade: 85 of 100, not 88)
+    const wd = X.fl && X.fl.wade, top = cfs != null ? Math.max(fq[wk][1], wd && X.qc ? wd.top[X.qc[i]][wd.sq_mi.filter(v => sq >= v).length][h >= 12 && h < 20 ? 1 : 0][wk] : 0) : 0, cfw = cfs != null ? Math.max(least, top * cfs) : null;
     const cfr = cfs != null ? fq[wk].map(q => Math.max(least, q * cfs)) : null, ucfr = ucfs != null && !site && fq ? fq[1].map(q => Math.max(least, q * ucfs)) : null;
     const sure = {flow: kind && src === "near" ? X.P.sure[damp || kind !== "spring" ? kind : "ordinary"][wk].map(q => q * 10 ** r) : null, t: hs ? hs[Fq < 58 ? 0 : 1] : null};
-    return {i, k, unk, kind, damp, from, u, sure, rating: v, day, h, z, pc, r, ratio: 10 ** r, big: 10 ** (r + lyr), rise, src, site, mine, N, w, j, held, tw, brook, T: Tw, usT, tsrc, sT, sQ, low, hi, hw, sL, sun: sf, cfs, ucfs, cfr, ucfr,
+    return {i, k, unk, kind, damp, from, u, sure, rating: v, day, h, z, pc, r, ratio: 10 ** r, big: 10 ** (r + lyr), rise, src, site, mine, N, w, j, held, tw, brook, T: Tw, usT, tsrc, sT, sQ, low, hi, hw, sL, sun: sf, cfs, ucfs, cfr, cfw, ucfr,
             ntu, sC, ice, sI, ox, sO, sB, dry, yr, sq};
   }
   // the season's flow over the year's typical day, and the ice, as the calendar blends its gauges
@@ -478,14 +488,15 @@
   }
   const tell = () => { done(); say(); };
   // the gauge a stretch goes by, where it says nothing today
-  const silent = R => { const s = X.own.get(R.i) || (X.rv && X.rv.get(R.i) || [])[0]; if (!s || !X.gi.has(s) || (R.held ? fresh_(s) : L.own.get(s))) return "";
+  const silent = R => { const s = X.own.get(R.i) || (X.rv && X.rv.get(R.i) || [])[0]; if (!s || !X.gi.has(s) || (R.held ? fresh_(s) : R.mine)) return "";
     const o = L.own.get(s); if (o) return `has sent no reading since ${when(o.t)}`;
     return L.iced.some(([g, v]) => g.s === s && v) ? "is frozen" : asof ? "has no reading for that day" : "sends no reading right now"; };
 
   // ---- words ----
   const degf = c => Math.round(c * 9 / 5 + 32) + " °F", CLS = [[75, "best", "q4"], [55, "good", "q3"], [35, "fair", "q2"], [15, "poor", "q1"], [-1, "bad", "q0"]];
   // high water never reads "good" or "best": the word stops at "fair", the number stays
-  // (a gauge below a store of a size nobody states has no part in an ordinary creek's score, but its say in the warning: L.all)
+  // (a gauge below a store of a size nobody states has no part in an ordinary creek's score, but its say in the warning: L.all. So has a
+  // reading that is over its hours, on its own creek and for those around it)
   const withDam = R => R.more !== undefined ? R.more : (R.more = L.all && R.src === "near" ? withL(L.all, () => rate(R.i, R.k)) : null);
   const maybeHigh = R => wade(R) || (M => !!M && wade(M))(withDam(R));
   // below a dam without a reading, while the creeks near run high (by a creek of its size there): no number, but a red line
@@ -501,7 +512,7 @@
   const cls = R => CLS.find((k, i) => R.rating >= k[0] && (i > 1 || !(maybeHigh(R) || mayBeHigh(R) || riverHigh(R))));
   // high water against the creek's size (todaylive.py PAR.wade), by the high end of what it may carry, with the rise going on for as
   // long again: 0 high for this creek, 1 to wade with care, 2 dangerous. Without a flow in cfs it isn't known, so the card warns
-  const wadeRisk = R => { const q = R.mine ? R.mine.cfs : R.cfr ? R.cfr[1] : null, W = X.P.wade;
+  const wadeRisk = R => { const q = R.mine ? R.mine.cfs : R.cfw, W = X.P.wade;
     if (q == null || !(q >= 0) || !(R.sq > 0)) return 2;
     const v = q * 10 ** Math.max(R.rise || 0, 0) / R.sq ** W[2];
     return v >= W[1] ? 2 : v >= W[0] ? 1 : 0; };
@@ -646,13 +657,18 @@
     const w = R.T < 4 ? "cold, trout barely feed" : R.T < 7 ? "cold, trout are slow" : R.T < 10 ? "cool, trout are waking up" : R.sT < 0.95 ? "warm for trout" : blind(R) ? 0 : "good for trout";
     return `About <b>${Math.round(f)} °F</b> at the day's warmest${w ? ": " + w : ", but we can't tell here if it gets too warm for trout"}.` + (Math.abs(d) >= 2 ? ` ${Math.abs(d)}° ${d > 0 ? "warmer" : "colder"} than usual.` : "") +
       (R.sure.t && (R.tsrc === "near" || R.tsrc === "air") ? ` <span class="cdm">Likely ${Math.max(32, Math.round(f + R.sure.t[0]))} to ${Math.round(f + R.sure.t[1])} °F (${R.kind === "spring" ? 9 : 8} days in 10).</span>` : "") +
-      (nw ? ` It was ${Math.round(nw[0])} °F at ${clock(nw[1])}.` : "");
+      (nw ? ` It was ${Math.round(nw[0])} °F ${when(nw[1]).replace(/^\d/, "at $&")}.` : "");
   }
   // the water's own warning, one line, the strongest that holds: [1 today's water, 0 big water at its usual flow, the words]; null: none.
   // glance: before today's numbers are on the card, so no line may point at them
   function waterWarn(R, p, glance) {
-    const a = warnBy(R, p, glance), M = a && a[0] === 1 ? null : withDam(R), b = M && withL(L.all, () => warnBy(M, p, glance));
-    return b && b[0] === 1 ? b : a;
+    const a = warnBy(R, p, glance), red = !!a && a[0] === 1, was = !R.mine && !R.held && !R.k && (L.own.get(X.own.get(R.i)) || {}).aged, M = red && !was ? null : withDam(R), b = M && withL(L.all, () => warnBy(M, p, glance));
+    if (!b || b[0] !== 1) return a;
+    if (!was) return b;
+    // (its own gauge was high and has fallen silent: the card says when. The gauges near speak where they warn as strongly themselves)
+    const big = bigAt(R.i, halfOf(R.day), p, R), bad = Q => wade(Q) && (!!big || wadeRisk(Q) === 2);
+    if (red && (!bad(M) || bad(R))) return a;
+    return [1, `${big ? bigWords(big, 0, p) + " And the" : "The"} gauge on this ${water(p)} ${wade(M) ? "stood high" : "showed more water than usual"} at its last reading (${when(M.mine.t)})${bad(M) ? ", and wading was dangerous then" : ""}. It has sent none since. Look before you wade.`];
   }
   function warnBy(R, p, glance) {
     const big = bigAt(R.i, halfOf(R.day), p, R), V = riverOf(R), vk = !V ? -1 : wade(V.R) ? big ? 2 : wadeRisk(V.R) : wadeMore(V.R) && !big ? 1 : -1;
@@ -723,7 +739,7 @@
     const N = R.N, n = N.n, mi = v => Math.max(1, Math.round(v));
     // (the range, with each gauge's river hidden: about.inside, 0.76 to 0.79)
     const rng = R.cfs == null || vague(R) ? "" : " The usual flow is an estimate too. " + (R.sq < (X.fl.untested || 0) ? "The range is untested on a creek this small: no gauge stands on one here." : "The real flow is in the range about 3 days in 4.");
-    if (!R.kind) return `<span class="cdm">${n} within 30 mi, nearest ${mi(N.mi)} mi${rng && "." + rng}</span>`;
+    if (!R.kind) return `<span class="cdm">${n} gauge${n > 1 ? "s" : ""} within 30 mi, nearest ${mi(N.mi)} mi${rng && "." + rng}</span>`;
     const o = N.on("o"), s = N.on("s") + N.on("p"), u = n - o - s, a = (k, one, many) => k ? `${k} on ${k > 1 ? many : one}` : "";
     const on = [a(o, "an ordinary creek", "ordinary creeks"), s ? `${s} with springs` : "", u > 0 ? `${u} not known` : ""].filter(Boolean);
     const all = on.length === 1 && o ? ` on ${n > 1 ? "ordinary creeks" : "an ordinary creek"}` : "";
@@ -919,8 +935,14 @@
     return ["min", 100, ["case", ["==", ["feature-state", "td"], -1], -1, ["!=", ["feature-state", "td"], null], k === "s" ? ["*", now, ["number", ["feature-state", "tr"], 1]] : ["*", score, ["number", ["feature-state", "td"], 0]], small(), -1, ["*", now, m]]]; };
   // the zoomed-out lines of the water below dams: they have no number of their own, so they are known by all they carry
   // (todaylive.small_lines); all of them until today's numbers are on the map
-  const small = () => { const D = X && X.D.lo, K = D ? D.v.filter(([, q]) => !L || !L.none || q.some(i => L.none.has(i))).map(v => v[0]) : [];
-    return K.length ? ["in", ["concat", ...D.k.flatMap((k, n) => [n ? "|" : "", ["to-string", ["get", k]]])], ["literal", K]] : false; };
+  // (a map whose tiles name such a line's gauges in a field of its own, w: by that field alone (tiles.dam_groups); by all it carries only
+  // what those groups don't hold)
+  let groups = null;
+  const small = () => { const D = X && X.D.lo, no = i => !L || !L.none || L.none.has(i);
+    if (!groups && X) { const has = new Set(), g = (((window.MAP3D || {}).tiles || {}).lod || []).map(t => { let v = 0; return t.split(",").map(d => { has.add(v += parseInt(d, 36)); return v; }); }); groups = {g, has}; }
+    const W = groups ? groups.g.map((q, n) => q.some(no) ? n + 1 : 0).filter(Boolean) : [], K = D ? D.v.filter(([, q]) => q.some(i => !groups.has.has(i) && no(i))).map(v => v[0]) : [];
+    const byW = ["in", ["number", ["get", "w"], 0], ["literal", W]], byAll = K.length ? ["in", ["concat", ...D.k.flatMap((k, n) => [n ? "|" : "", ["to-string", ["get", k]]])], ["literal", K]] : false;
+    return !W.length ? byAll : byAll ? ["any", byW, byAll] : byW; };
   // ... as true or false, for the look of "not known today" (map3d.html)
   const none = () => !X ? true : ["any", ["==", ["feature-state", "td"], -1], ["all", ["==", ["feature-state", "td"], null], small()]];
 

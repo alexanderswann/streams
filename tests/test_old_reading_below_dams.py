@@ -1,4 +1,4 @@
-"""Below a dam a reading counts for 6 hours, elsewhere for 36 (the overview, 2026-12-30: Gathright Dam went from 200 to 2,657 cfs within a day). An older one gives no number; if it was high the red
+"""Below a dam a reading counts for 6 hours, elsewhere for 12 (test_old_reading_on_creeks.py; the overview, 2026-12-30: Gathright Dam went from 200 to 2,657 cfs within a day). An older one gives no number; if it was high the red
 line stays and says when it was read. Run: python tests/test_old_reading_below_dams.py"""
 import json, os, re, shutil, subprocess, sys
 S = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts")
@@ -28,7 +28,7 @@ if shutil.which("osascript"):
     assert o[7] == [True, False], o
     assert today.startswith("12:00") and before.startswith(day + ", "), (today, before)
 rate = js[js.index("  function rate(i, k, as, alone) {"):js.index("    // flow\n")]
-assert "mine = site && (held ? fresh_(site) : L.own.get(site))" in rate            # an ordinary creek's gauge: as before
+assert "mine = site && (held ? fresh_(site) : ownNow(site, N))" in rate             # an ordinary creek's gauge: test_old_reading_on_creeks.py
 assert "if (was) return [1, " in js and js.index("if (was) return [1, ") < js.index("if (V && !big && silent(R)) return [0,")
 assert "when(V.R.mine.t)" in js and "when(R.mine.t)" in js                         # the card names the hour, and another day
 print("old reading below dams: ok")
