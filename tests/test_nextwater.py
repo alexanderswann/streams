@@ -79,7 +79,7 @@ assert got["b:s1"] == ("Ocean Sound", nw.OFF) and got["b:s2"] == ("River", "") a
 # the line itself: one place makes it (map_specs.js), under the drainage's name on both pages and the phone file; the export keeps the field
 text = lambda p: open(os.path.join(R, p), encoding="utf-8").read()
 assert "Flows into ${esc(p.nw)}" in text("scripts/map_specs.js") and re.search(r"return \{row, text, vel, into,", text("scripts/map_specs.js"))
-for p in ("scripts/map3d.html", "scripts/map_drainages.js", "scripts/14_portable.py"):
+for p in ("scripts/map3d.html", "scripts/portable.html"):
     assert text(p).count("streamSpecs.into(p)") == 1, p
 import exportdata
 assert "nw" in exportdata.REACH and "Flows into ${val(p.nw)}" in text("scripts/web/lib/streams/export.js")

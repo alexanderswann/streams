@@ -18,7 +18,7 @@ better (nextwater.py; of 14,232 unnamed reaches where North Carolina's lines say
 import functools, gzip, json, os, re
 import numpy as np, shapely
 from gnisnames import offensive
-from waternames import one_creek
+from waternames import one_creek, same_water
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 # the set: its states; its lists, the most trusted first: (who, how near a reach runs on its lines, metres)
@@ -222,6 +222,12 @@ ON_M, JOIN_M = 300.0, 150.0      # a record lies on a creek this near; a creek's
 def given(s):
     """Which reaches of a table have their name from a state's lines alone (05_score.py's name_by)."""
     return s["name_by"].notna().to_numpy() if "name_by" in s else np.zeros(len(s), bool)
+
+
+def calls(name, by_state, water):
+    """Whether a reach's name is the water a record or a list names: waternames.same_water; a name that a state's lines alone give (by_state:
+    given()) is held to the letter (one_creek)."""
+    return (one_creek if by_state else same_water)(name, water)
 
 
 def lands(geoms, d, own, mapped, sel):

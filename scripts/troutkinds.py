@@ -170,9 +170,9 @@ def lists(s, waters):
     """{sid: {"kinds": {kind: the strongest word (LISTS)}, "wild": whether a list of wild trout streams has it whatever the kind,
     "ribbon": Wyoming's class, "said": the lists' own words, the best first}} for the reaches s (sid, name, geometry) by the designated
     waters (Name, Designation, geometry; the same projection). Each list is read on its own creek alone: a side creek that touches a
-    river's line at its mouth reads nothing of the river's."""
-    import shapely
-    from waternames import same_water
+    river's line at its mouth reads nothing of the river's. A name that only a state's lines give a reach (name_by) is held to the letter,
+    and keeps no list off it that it had without one."""
+    import shapely, statestreams
     w = waters[["Name", "Designation", "geometry"]].reset_index(drop=True)
     says = {d: listed(d) for d in w.Designation.unique()}
     rib = {d: ribbon(d) for d in says}
@@ -182,8 +182,9 @@ def lists(s, waters):
     s = s.reset_index(drop=True)
     i, j = w.sindex.query(s.geometry, predicate="dwithin", distance=NAME_M)
     line, zone = s.geometry.values[i], w.geometry.values[j]
-    named = np.array([isinstance(a, str) and isinstance(b, str) and same_water(a, b) for a, b in zip(s["name"].to_numpy(object)[i], w.Name.to_numpy(object)[j])], bool)
-    other = np.array([isinstance(a, str) and isinstance(b, str) and bool(b.strip()) for a, b in zip(s["name"].to_numpy(object)[i], w.Name.to_numpy(object)[j])], bool) & ~named
+    given = statestreams.given(s)[i]
+    named = np.array([isinstance(a, str) and isinstance(b, str) and statestreams.calls(a, q, b) for a, q, b in zip(s["name"].to_numpy(object)[i], given, w.Name.to_numpy(object)[j])], bool)
+    other = np.array([isinstance(a, str) and isinstance(b, str) and bool(b.strip()) for a, b in zip(s["name"].to_numpy(object)[i], w.Name.to_numpy(object)[j])], bool) & ~named & ~given
     share = np.zeros(len(i))
     ask = ~named
     share[ask] = shapely.length(shapely.intersection(line[ask], shapely.buffer(_clip(zone[ask], line[ask]), ON_M))) \
@@ -393,13 +394,12 @@ def add_samples(V, T, H, r, rows, crs):
 def place(V, s):
     """The reach each visit was made on (s: sid, name, geometry): its own creek's by name within PLACE_NAMED, else the nearest within
     PLACE_NEAR; None where neither is."""
-    import geopandas as gpd
-    from waternames import same_water
-    names, sid, geom, index, out = s["name"].to_numpy(object), s.sid.to_numpy(object), s.geometry, s.sindex, []
+    import geopandas as gpd, statestreams
+    names, given, sid, geom, index, out = s["name"].to_numpy(object), statestreams.given(s), s.sid.to_numpy(object), s.geometry, s.sindex, []
     for w, p in zip(V.water, gpd.points_from_xy(V.x, V.y)):
         i = index.query(p, predicate="dwithin", distance=PLACE_NAMED)
         d = geom.iloc[i].distance(p).to_numpy() if len(i) else np.array([])
-        same = np.array([bool(w) and isinstance(names[j], str) and same_water(names[j], w) for j in i], bool)
+        same = np.array([bool(w) and isinstance(names[j], str) and statestreams.calls(names[j], given[j], w) for j in i], bool)
         ok = same if same.any() else d <= PLACE_NEAR
         out.append(sid[i[ok][np.argmin(d[ok])]] if len(i) and ok.any() else None)
     return pd.Series(out, index=V.index, dtype=object)
@@ -658,8 +658,8 @@ def measured(r, rows):
     (data/trout_sizes.csv), on the reaches r (sid, name, creek, lat, lon, mx, my, area_full_km2). A site speaks for the stretches of its own
     creek within a mile; a section (to_lat, to_lon) for the river between its ends. A site whose creek the map does not find by name within
     300 m of it is left out; the latest year wins."""
-    from waternames import same_water
-    out = {}
+    import statestreams
+    out, given = {}, statestreams.given(r)
     if not len(rows):
         return out
     lat, lon, area = _num(r, "lat"), _num(r, "lon"), _num(r, "area_full_km2")
@@ -668,7 +668,7 @@ def measured(r, rows):
     far = lambda y, x: np.hypot((lat - y) * 111195, (lon - x) * 111195 * k)
     for w in rows.sort_values("year").itertuples():
         d = far(w.lat, w.lon)
-        near_ = [i for i in np.where(d <= 2000)[0] if isinstance(name[i], str) and isinstance(w.water, str) and same_water(name[i], w.water)] if isinstance(w.water, str) and w.water else []
+        near_ = [i for i in np.where(d <= 2000)[0] if isinstance(name[i], str) and isinstance(w.water, str) and statestreams.calls(name[i], given[i], w.water)] if isinstance(w.water, str) and w.water else []
         near_ = near_ or [i for i in np.where(d <= 60)[0] if not (isinstance(w.water, str) and w.water)]
         if not near_:
             continue
@@ -1038,7 +1038,7 @@ def on_map(s, folder, states, area=None, fed=None):
         z = pd.read_csv(SAMPLES)
         V, T, H = add_samples(V, T, H, r, z[z.state.isin(states)], CRS)
     w = f"{folder}/wild_trout_waters.gpkg"
-    said = lists(g[[c for c in ("sid", "name", "drainage", "geometry") if c in g]], gpd.read_file(w).to_crs(CRS)) if os.path.exists(w) else {}
+    said = lists(g[[c for c in ("sid", "name", "name_by", "drainage", "geometry") if c in g]], gpd.read_file(w).to_crs(CRS)) if os.path.exists(w) else {}
     big = pd.read_csv(SIZES, dtype={"water": str}) if os.path.exists(SIZES) else pd.DataFrame()
     big = measured(r, big[big.state.isin(states)]) if len(big) else {}
     out = for_map(r, V, T, H, other, said, states, model, fed=fed, state=state_at(m) if len(states) > 1 else None, area=area, sizes_=big)
