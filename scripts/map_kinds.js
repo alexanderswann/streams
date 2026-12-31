@@ -94,6 +94,9 @@ window.troutKinds = (function () {
   // the answer where the score chosen is about some kinds alone [dot, word, rest]: the likeliest of them, with what is on record; null: ask about all trout
   const RANK = "vlpux";
   function answer(p, k) {
+    const a = told(p, k); return a && window.creekRows ? [a[0], a[1], creekRows.kind(a[1], a[2])] : a;        // (two lines of a phone: map_rows.js)
+  }
+  function told(p, k) {
     if (!about_[k] || k !== "s" && !has(k)) return null;
     const it = k === "n" ? natives() : k === "g" ? bigs(0, "or") : k === "s" ? "stocked trout" : NAME[one(k)].toLowerCase(), cap = s => s[0].toUpperCase() + s.slice(1);
     const r = rows(p).filter(about_[k]).sort((a, b) => RANK.indexOf(a.w) - RANK.indexOf(b.w))[0];

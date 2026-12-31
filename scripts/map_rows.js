@@ -52,6 +52,11 @@ window.creekRows = (function () {
   }
   // of several ways to say it, the first that fits
   const best = (word, xs) => xs.find(x => word.length + 1 + x.length <= FULL) || xs[xs.length - 1];
+  // what is on record of one kind (map_kinds.js answer): a long name ("Wild Snake River cutthroat trout") goes without "trout", then the record in fewer words
+  function kind(word, t) {
+    const a = t.replace(/ trout(?=[:, ]|$)/, ""), b = a.replace("in the state's samples of 2001 to 2012", "state samples, 2001–2012").replace("no survey here names them", "not named here").replace("DNA in the water", "DNA here").replace(" by an angler", "").replace("last stocked in", "stocked").replace("which kind isn't known", "kind not known").replace("too little to go on", "little to go on").replace("on a list of wild streams", "on a list").replace(/none in a (\d{4}) survey/, "none in $1");
+    return best(word, [t, a, b, b.replace(/^Wild (.)/, (m, c) => c.toUpperCase()).replace("state samples", "samples")]);         // (that it is wild: the section behind the row says it)
+  }
 
   // ---- Trout? ----
   // Where the score chosen is about some kinds alone, map_kinds.js answer() says it; else this, from the records on file (x: map_shell.js
@@ -195,5 +200,5 @@ window.creekRows = (function () {
   if (typeof document !== "undefined" && document.head && !document.getElementById("sq-css")) {
     const st = document.createElement("style"); st.id = "sq-css"; st.textContent = css; document.head.appendChild(st);
   }
-  return {proof, fish, season, far, land, permitName, gist, best, row, set, Q, FULL};
+  return {proof, fish, season, far, land, permitName, gist, best, kind, row, set, Q, FULL};
 })();

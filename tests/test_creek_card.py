@@ -111,6 +111,10 @@ else:
              "Listed as closed to the public: the condors' sanctuary in the Fern National Forest, except four narrow corridors: along Moss Creek and Oak Creek. Check before you go."]
     acc = ["Drive 54 min (40 mi) from Fernvale → park at X → hike 14 min", "Drive 112 min (89 mi) from Fernvale → park at X → walk the bike 4 min → bike 64 min on fire roads → hike 36 min · 0.4 mi of the way is a road marked private (OpenStreetMap)",
            "Drive 9 min (3 mi) from Fernvale → park at X → hike 0 min", "No route from an open road", "Drive 100 min (3 mi) from Fernvale → park at X → bike 40 min (⚠ double-check bike access, 3 min of the ride: X) → hike 114 min · 2 mi of the drive is rough dirt, high clearance advised"]
+    # what map_kinds.js answer() can say of one kind, in its own words
+    kjs = cut(read("scripts/map_kinds.js"), "  function told(p, k) {", "\n  }\n")
+    kinds_say = [": " + re.sub(r"\$\{[^}]*\}", "2021", x or y) for x, y in re.findall(r'\? (?:`([^`]+)`|"([^"]+)")', kjs[kjs.index("const e = "):])] + [": by its water", " in 1998, none in 2005", " found, 2009"]
+    assert {": none in a 2021 survey", ": in the state's samples of 2001 to 2012", ": seen by an angler, 2021"} <= set(kinds_say) and len(kinds_say) >= 13, kinds_say
     js = "var window = globalThis; " + rows_js + parts + f"""
       window.streamFilter = {{speciesName: c => ({{B: "brook trout", N: "brown trout", R: "rainbow trout"}})[c] || ""}}; const R = window.creekRows, per = {json.dumps(per)}, care = {json.dumps(care)};
       const lines = {json.dumps(L)}.map(([la, v]) => [la, v, landWords({{la}}, v)[0]]), uniq = [...new Set(lines.map(x => x[2]))], fish = o => R.fish(Object.assign({{orders: [], permits: [], name: "Fern Run", flags: ""}}, o));
@@ -121,6 +125,8 @@ else:
         land: lines.map(x => [...x, fish({{line: x[2]}})]),
         permit: per.map(t => [t, R.permitName(t)]), both: uniq.flatMap(line => per.map(t => [line, t, fish({{line, permits: [[t]]}})])), three: uniq.map(line => fish({{line, permits: [[per[0]], [per[1]]], orders: [{{t: care[0], k: "care", now: true}}]}})),
         care: care.flatMap(t => ["Public land.", "Private land."].map(line => [t, fish({{line, orders: [{{t, k: "care", now: true}}]}})])),
+        kind: ["Very likely.", "Not known.", "Possible.", "Unlikely.", "Yes."].flatMap(w => ["Wild Snake River cutthroat trout", "Wild Yellowstone cutthroat trout", "Wild brook trout", "Brown, rainbow or cutthroat trout"].flatMap(n =>
+          {json.dumps(kinds_say)}.map(e => [w, n + e, R.kind(w, n + e)]))),
         stop: {json.dumps(stops)}.map(shut => fish({{shut, line: "Public land.", permits: [[per[0]]]}})), winter: fish({{line: "Public land.", orders: [{{t: "Winter range: closed to everyone from Dec 1 to May 1, except on the routes the forest names.", k: "in", now: true, to: "05-01"}}]}}),
         later: fish({{line: "Public land.", orders: [{{t: "Winter range: closed to everyone from Dec 1 to May 1.", k: "in", now: false}}]}}), range: fish({{line: "Public land.", orders: [{{t: "Winter range: travel is restricted from Dec 15 to Mar 30. Read the order before you go.", k: "care", now: true, to: "03-30"}}]}}),
         fr: ["Closed to fishing all year (Fern rule 7)", "No fishing here, Oct 1 to May 1", "Landowner permit required: an annual, no-cost permit"].map(fr => fish({{fr, line: "Public land."}})), listed: fish({{line: "Public land.", flags: "⚠ No Public Access"}}),
@@ -140,6 +146,10 @@ else:
         assert (a[1] == "Yes.") == ("f" in q and "x" not in q), (p, a)
         assert not re.match(r"No\b(?! survey)", a[1]) and ("x" not in q or q["x"] in t), (p, a)
         if not q and not p.get("sp"): assert a[1].startswith("No survey here") if not likely else a[1] == "Likely.", (p, a)
+    for w, t, a in say["kind"]:          # (shorter where it has to be: the kind, the year and what the record is stay)
+        assert a == t or len(w) + 1 + len(t) > say["FULL"], (w, t, a)
+        assert len(w) + 1 + len(a) <= say["FULL"] and re.findall(r"\b(?:19|20)\d\d\b", t) == re.findall(r"\b(?:19|20)\d\d\b", a), (w, t, a)
+        assert set(re.findall(r"(?i)snake river|yellowstone|brook|brown|rainbow|cutthroat|none|dna|stocked|found|seen|caught", t.lower())) <= set(re.findall(r"(?i)snake river|yellowstone|brook|brown|rainbow|cutthroat|none|dna|stocked|found|seen|caught", a.lower())), (w, t, a)
     assert ["unknown", "No survey here", "that we know of"] in [x[3] for x in say["proof"]]
     every = [x[-1] for k in ("proof", "land", "both", "care", "season", "far") for x in say[k]] + say["three"] + say["stop"] + say["fr"] + say["out"] + [say[k] for k in ("winter", "later", "range", "listed", "none", "away", "start")]
     for a in every:
