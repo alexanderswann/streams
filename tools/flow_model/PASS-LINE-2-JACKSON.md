@@ -17,6 +17,8 @@ It had 3 of the 16 among its gauges, read their 2026 flows from the map's own da
 - The old usual flow, which Jackson ships, learned from the same five on Dec 29. The answer grown without them is stored for all five (old_closed.npz) and is the one to compare with.
 - Three trial fills of Jackson this morning (7:31, 9:05 and 9:55 am) ran as for a finished map, with every gauge: four or five of the closed ones stand in them as live gauges, and the program learned from their rivers there. None shipped (Jackson's sixth is the page's own table, only moved). The hidden tests leave closed rivers out. The one in the shared notes folder (maps/trial-dec31) is taken out.
 
+- **Seen by me on Dec 31, about 2 pm PT, while checking the sixth's fill:** I printed the map cards' notes, which give the late-summer low at three closed gauges: Pacific Creek (13011500), the Gros Ventre (13014500, with the range at 13015000) and the Hoback (13019500). They are the three that count apart anyway. A summary of lost warnings had also told that the Pacific Creek and Gros Ventre gauges read under the wading line where a warning ends. The model was frozen at 11:03 am and nothing in it was changed. The list of lost warnings no longer reads closed gauges.
+
 ## How they will be judged, fixed now, before anything is opened
 1. The three count apart. Every table shows the 13 others, the three, and all 16.
 2. **A point is passed only if it holds on the 13 and on all 16.** So the three can stop the model, but never carry it.

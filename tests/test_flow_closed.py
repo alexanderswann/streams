@@ -110,3 +110,11 @@ def test_what_left_the_closed_set_says_so():
     first, second = ({q["site"] for q in r} for _, r in lists())
     assert first - second == {"13018350", "13051500"}
     assert all(e[s]["opened_on"] and "accident" in e[s]["why"] for s in first - second)
+
+
+def test_the_list_of_lost_warnings_never_reads_a_closed_gauge():
+    """It quotes what the river's gauge reads; on Pacific Creek and the Gros Ventre that gauge is closed (Dec 31, 2026)"""
+    t = open(f"{HERE}/steps/x8_lost.py").read()
+    drop = t.index("SHUT=closed.still()")
+    assert "if k not in SHUT}" in t[drop:drop + 120]
+    assert drop < t.index("say=med[g]")

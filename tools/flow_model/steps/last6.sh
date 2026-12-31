@@ -3,6 +3,7 @@
 # Vermont: its new usual flow (half), range and news. Virginia: the usual flow and range it had, the new news of the day. Jackson: the page's own table, only moved (moved6.py). The table before is carried over by place where the build numbers its stretches otherwise (carry.py; it stops under 95 of 100 miles).
 # LOW=own: the table is set on the card's low said in the table's own quantity (the middle flow of the lowest half-month, not the driest month's mean: / 1.16 in the East; middle6.py).
 # LOW=middle: the table is set on the middle of its own low and the card's, both the same quantity (middle6.py), instead of on the card's figure as it stands.
+# WINTER=keep (Jackson): a river that loses its water on the way down keeps the page's winter flow (moved6.py).
 # For a rehearsal: BEFORE=<folder with table/ and page/> TAG=<name>
 cd /Users/mac/Fishing/local/work.noindex/flow-model || exit 1; setopt null_glob; export OMP_NUM_THREADS=1; m=$1; B=$2; TAG=${TAG:-sixth}; R=${BEFORE:-raw/before6/$m}; O=out/six/$TAG/$m; V="nice /Users/mac/Fishing/.venv/bin/python -W ignore"; N="/Users/mac/Library/Application Support/Claude/side-session-notes/local_e3cdfffb-0b65-41f5-9ffa-1ded44d9d362/flow-model/maps/$TAG"
 for f in $B/stream_reaches_ranked.csv $B/streams_drawn.gpkg $R/table/${m}_flow.json $R/page/stream_map.html $R/page/streams_drawn.gpkg; do [ -f $f ] || { echo "STOP: missing $f"; exit 1; }; done
@@ -13,7 +14,7 @@ for d in $B/*/flow_streams.csv; do r=${d:h:t}; mkdir -p $O/built/$r; cp -c $d $O
 if ${=V} code/samebuild.py $m $R/page $B; then cp $R/table/${m}_flow.* $O/before/; else ${=V} prod6/carry.py $m --table $R/table --old $R/page --new $B --out $O/before || { echo "STOP: the table before can't be carried over"; exit 1; }; fi
 chmod u+w $O/before/*; cp $O/before/${m}_flow.* $O/table/
 K=raw/keep; if [ $m = jackson ]; then      # nothing of the new model has shown itself better there on hidden gauges: the page's own table, moved (the overview, Dec 31)
-  K=out/keep6; mkdir -p $K; ${=V} code/moved6.py $m $O/built $O/table $K || { echo "STOP: not moved"; exit 1; }
+  K=out/keep6${WINTER:+-winter}; mkdir -p $K; ${=V} code/moved6.py $m $O/built $O/table $K || { echo "STOP: not moved"; exit 1; }
 else BT=$O/built
   if [ "${LOW:-card}" = own ]; then BT=$O/built2; cp -cR $O/built $BT; chmod -R u+w $BT; ${=V} code/middle6.py $m $BT - || { echo "STOP: not translated"; exit 1; }
   elif [ "${LOW:-card}" = middle ]; then      # (the overview decides: LOW=card, as planned, or LOW=middle, middle6.py)
@@ -26,5 +27,5 @@ ${=V} prod6/words.py $m --page $R/page --old $R/page --built $O/built --out $O/t
 ${=V} theirs/fitcheck.py $m $O/built $O/table || [ "${LOW:-card}" != card ] || { echo "STOP: table and map don't fit"; exit 1; }
 OLDBUILD=$R/page ${=V} code/m41_page_words.py $m theirs/scripts $O/built $O/table | head -9; ${=V} code/m42_milder.py $m $O/built $O/before $O/table $([ $m = jackson ] && echo plain)
 python3 prod/closed.py check $m $O/table || exit 1      # (one list of the gauges kept closed for a test: prod/closed.py)
-mkdir -p "$N"; cp $O/table/${m}_flow.* "$N/"; OLDBUILD=$R/page ${=V} code/x8_lost.py $m theirs/scripts $O/built $O/table $([ $m = jackson ] || echo $O/before) > "$N/lost-warnings-$m.txt" || { echo "STOP: the lost warnings have no list"; exit 1; }; head -1 "$N/lost-warnings-$m.txt"
+mkdir -p "$N"; cp $O/table/${m}_flow.* "$N/"; OLDBUILD=$R/page ${=V} code/x8_lost.py $m theirs/scripts $O/built $O/table $O/before > "$N/lost-warnings-$m.txt" || { echo "STOP: the lost warnings have no list"; exit 1; }; head -1 "$N/lost-warnings-$m.txt"
 [ $m = jackson ] || ${=V} code/m14_parity.py "$N" $O/table $m || { echo "STOP: no worked examples"; exit 1; }; (cd "$N" && shasum -a 256 ${m}_flow.* parity_$m.json(N) | tee SHA256-$m.txt)      # (the page's own table has no news of its own in it: no worked days)
