@@ -4,6 +4,7 @@
     vic      the Forest Service's VIC flow metrics (US-69a64137): the least of July to October's long means
     nss      USGS's regional equations (StreamStats' NSS): the least week in two or ten years, brought to a usual low by handflow.STATS
     runoff   StreamCat's yearly runoff (US-04643792) against the measured yearly mean at gauges, beside the card's yearly mean
+    sdam     EPA's stream duration field sites (US-038afffc): a creek its crews found year-round, seasonal or wet by rain only, and our flow class
 A model's figure is of its NHDPlus V2 line at the place (within NEAR_M, of like drainage), brought to the place's own drainage. The
 map's figure is with the place itself hidden, as audit/scripts/wv_low_flow.py's. "Level right": after the model's own middle miss is
 taken off, so what is left is how well it orders the creeks.
@@ -68,6 +69,22 @@ def against(name, est, model, mine):
     print(f"  {name}: {int(k.sum())} places, {said(e)}\n    its level right: {said(e - np.median(e))}\n    the map's, the place hidden: {said(o)}; nearer: the map's {int((np.abs(o) < np.abs(e)).sum())} of {int(k.sum())}")
 
 
+def duration(x, s, crs):
+    """The field sites whose crew settled on a class, with the reach they stand on: within NEAR_M, of like drainage."""
+    import geopandas as gpd, shapely
+    x = x[x.raw_Determination_final.isin(["P", "I", "E"]) & (x.raw_DRNAREA_mi2 > 0)].drop_duplicates("src_id")
+    ka = np.log(np.maximum(s.area_full_km2.to_numpy(float), .01))
+    out, tree = [], shapely.STRtree(s.geometry.values)
+    for w, p in zip(x.itertuples(), gpd.GeoSeries(gpd.points_from_xy(x.lon, x.lat), crs=4326).to_crs(crs)):
+        j = tree.query(p, predicate="dwithin", distance=NEAR_M)
+        j = j[np.abs(ka[j] - np.log(w.raw_DRNAREA_mi2 * 2.58999)) < LIKE]
+        if len(j):
+            r = s.iloc[j[np.argmin(shapely.distance(s.geometry.values[j], p))]]
+            out.append(dict(site=w.src_id, sq_mi=w.raw_DRNAREA_mi2, found={"P": "year-round", "I": "seasonal", "E": "wet by rain only"}[w.raw_Determination_final],
+                            flow=r["flow"], name=r["name"] if isinstance(r["name"], str) else None, low_cfs=r.low_cfs))
+    return pd.DataFrame(out, columns=["site", "sq_mi", "found", "flow", "name", "low_cfs"])
+
+
 def main(project):
     import geopandas as gpd
     import handflow as H
@@ -113,6 +130,10 @@ def main(project):
         ours = pd.to_numeric(s.set_index("sid").q_ann_cfs).reindex(w.sid).to_numpy(float) if "q_ann_cfs" in s else np.full(len(w), np.nan)
         k = np.isfinite(ran) & (ran > 0) & (mean > 0) & (ours > 0)
         print(f"  runoff (the yearly mean at gauges): {int(k.sum())} places, {said(np.log(mean / ran)[k])}\n    the card's yearly mean (made from gauges too): {said(np.log(mean / ours)[k])}")
+    x = read(f"{flow}/permanence_sdam_nese.csv.gz")
+    if x is not None and len(x):
+        for w in duration(x, s, crs).itertuples():
+            print(f"  sdam, {w.sq_mi:.2f} sq mi, {w.found}: ours {w.flow} ({w.name or 'no name'}, low flow {w.low_cfs} cfs)")
     os.makedirs(f"{HERE}/../tables", exist_ok=True)
     t.to_csv(f"{HERE}/../tables/flow_models_{AREA}.csv", index=False)
 
