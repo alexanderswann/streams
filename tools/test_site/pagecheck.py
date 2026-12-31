@@ -2,15 +2,40 @@
     python pagecheck.py <url> [<url> ...]        env SIZES (default "375x812 1440x860"), WAIT (s after load, 10)
 For each page and size: uncaught exceptions, console.error / console.assert calls, and failed loads (the browser's
 own error log: 404s, blocked requests) of the page's own site. Failed loads of other hosts (basemap tiles, USGS live
-flows) are listed apart and don't fail it: they are the network's, not the page's. Exit 1 when a page has an error.
+flows) are listed apart and don't fail it: they are the network's, not the page's. Only map tiles of another host that
+fail in a second load too do. Exit 1 when a page has an error.
 Chrome is driven over --remote-debugging-pipe (DevTools protocol, JSON messages ending in NUL on fds 3 and 4), so no
 package is needed; WebGL through SwiftShader. Each run has a fresh profile: nothing of the user's Chrome is read."""
-import json, os, shutil, subprocess, sys, tempfile, time
+import json, os, re, shutil, subprocess, sys, tempfile, time
 from urllib.parse import urlparse
 
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 SIZES = [tuple(int(v) for v in s.split("x")) for s in os.environ.get("SIZES", "375x812 1440x860").split()]
 WAIT = float(os.environ.get("WAIT", "10"))
+
+
+# MapLibre writes a load that failed to the console too ("pt: AJAXError: Internal Server Error (500): https://...", the class's short name first)
+LOAD = re.compile(r"(?:\w+: )?AJAXError: [^\n]*? \(\d+\): (https?://\S+)\s*(?:\n\s+at [^\n]*)*\s*")
+
+
+def outside(said, own):
+    """The other host, where a console.error is nothing but a failed load from there (2026-12-30: one 500 of the elevation tiles stopped a
+    deploy); else "". Any other words in it, or a file of the site's own, and it is the page's error."""
+    m = LOAD.fullmatch(said)
+    host = urlparse(m[1]).netloc if m else ""
+    return "" if host == own else host
+
+
+def judge(load, again=20):
+    """load() -> (loaded, errors, other hosts' failures, the hosts whose map tiles failed). Where tiles of another host failed, the page is loaded
+    once more: a host that fails both times is gone, not hiccuping, and that is an error (the shading or the basemap would be missing for everybody)."""
+    ok, errs, other, lost = load()
+    if ok and not errs and lost:
+        time.sleep(again)
+        ok, errs, more, still = load()
+        other = sorted(set(other) | set(more))
+        errs = errs + [f"map tiles of {h} failed in two loads of the page, {again} s apart" for h in sorted(set(lost) & set(still))]
+    return ok, errs, other
 
 
 class Chrome:
@@ -93,7 +118,7 @@ def check(c, url, w, h):
         loaded = next((e for e in c.events if e.get("sessionId") == s and e["method"] == "Page.loadEventFired"), None)
     c.read(WAIT)
     own = urlparse(url).netloc
-    errs, other = [], []
+    errs, other, lost = [], [], set()
     reqs = {}
     for e in c.events:
         if e.get("sessionId") != s:
@@ -105,8 +130,10 @@ def check(c, url, w, h):
             d = p["exceptionDetails"]
             errs.append("uncaught: " + ((d.get("exception") or {}).get("description") or d.get("text", "")).split("\n")[0][:200])
         elif m == "Runtime.consoleAPICalled" and p.get("type") in ("error", "assert"):
-            errs.append("console." + p["type"] + ": " + " ".join(str(a.get("value", a.get("description", "")))
-                                                                for a in p.get("args", []))[:200])
+            said = " ".join(str(a.get("value", a.get("description", ""))) for a in p.get("args", []))
+            host = outside(said, own)
+            lost |= {host} - {""}
+            (other if host else errs).append("console." + p["type"] + ": " + said[:200])
         elif m == "Log.entryAdded" and p["entry"].get("level") == "error":
             u = p["entry"].get("url") or ""
             if u.endswith("/favicon.ico"):          # the browser's own ask, not the page's
@@ -118,7 +145,7 @@ def check(c, url, w, h):
             if p.get("errorText") != "net::ERR_ABORTED":
                 (errs if urlparse(u).netloc == own else other).append(f"load failed: {p.get('errorText')} {u[:140]}")
     c.call("Target.closeTarget", {"targetId": t})
-    return loaded is not None, sorted(set(errs)), sorted(set(other))
+    return loaded is not None, sorted(set(errs)), sorted(set(other)), lost
 
 
 def main():
@@ -130,7 +157,7 @@ def main():
         c.read(2)
         for u in urls:
             for w, h in SIZES:
-                ok, errs, other = check(c, u, w, h)
+                ok, errs, other = judge(lambda: check(c, u, w, h))
                 tag = "ok" if ok and not errs else "ERROR"
                 bad += tag != "ok"
                 print(f"{tag:5s} {w}x{h} {u}" + ("" if ok else " (no load event in 120 s)")
