@@ -69,7 +69,9 @@ with sync_playwright() as p:
             t = the_gauge() if first == "the gauge's card" else creek(0)
             ok(f"{first} first: it says so", WORDS in t, t[max(0, t.find(WORDS) - 10):][:190])
         n = len(usgs)
-        ok(f"{first} first: it asked, and only it", 1 <= n <= 4, f"{n} request(s)")
+        # (those that went out side by side before the first answer: the readings, and the daily numbers 40 gauges at a time)
+        most = g.evaluate("(X => X ? 1 + Math.ceil(X.g.length / 40) + Math.ceil(X.w.length / 40) : 2)(troutToday.core.X)")
+        ok(f"{first} first: it asked, and only it", 1 <= n <= max(2, most), f"{n} request(s), at most {max(2, most)}")
         # the others, each on a page loaded anew, and an "Update" tapped five times
         t = the_gauge()
         ok("   then the gauge's card", len(usgs) == n and WORDS in t, t[max(0, t.find(gauge[1][:12])):][:260])
