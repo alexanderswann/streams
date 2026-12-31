@@ -5,8 +5,10 @@ if os.path.exists("out/new_half.npz"):
     for j,s in enumerate(q["site"]):
         if s in ix: i=ix[s]; HF[i]=q["half"][j]; m=q["month"][j]; MO[i]=np.where(np.isfinite(m),m,MO[i]); n+=1
     print("fetched records in",n)
+_p=np.load("out/p.npz"); HUSH=np.isin(site,_p["site"][_p["closed"]&_p["gauge"]].astype("U15")); _c=pd.read_csv("closed_rivers_2.csv",dtype={"site":str}); _o=_p["site"][_p["gauge"]&~_p["closed"]].astype("U15"); HUSH|=np.isin(site,[x for x in _c.site if x not in set(_o)]); print("never opened, kept apart:",HUSH.sum())
 def usual(X,since=1996,need=12):
     P=X.shape[2]; R=slice(since-Y0,None); cnt=np.isfinite(X).sum(1).min(1); rec=np.isfinite(X[:,R]).sum(1).min(1); LONG=np.flatnonzero(rec>=need); A=np.nanmedian(X[LONG][:,R],1); E=X[LONG]-A[:,None]; U=np.full((len(X),P),np.nan); U[LONG]=A; isl=np.zeros(len(X),bool); isl[LONG]=True
+    k_=~HUSH[LONG]; LONG,E=LONG[k_],E[k_]      # the rivers never opened help no other gauge, not even with their years
     for j in np.flatnonzero(~isl&(cnt>0)):
         d=miles(la[j],lo[j],la[LONG],lo[LONG]); o=np.argsort(d)[:12]; w=np.exp(-d[o]/60)+1e-6; e=E[o]; f=np.isfinite(e); b=np.where(f.sum(0)>=3,(np.where(f,e,0)*w[:,None,None]).sum(0)/np.maximum((f*w[:,None,None]).sum(0),1e-9),0); v=X[j]-np.clip(b,-1.5,1.5); y=np.arange(len(v))+Y0; k=np.isfinite(v).any(1); v=v if (k&(y>=since)).sum()<5 else np.where((y>=since)[:,None],v,np.nan) if np.isfinite(v[y>=since]).sum(0).min()>=5 else v; U[j]=np.nanmedian(v,0)
     print(P,"parts: long",len(LONG),"brought by neighbours",int((~isl&(cnt>0)).sum())); return U,rec

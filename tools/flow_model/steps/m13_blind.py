@@ -2,14 +2,15 @@
 Who: every natural gauge on a closed river of each map's region (closed_rivers.csv) with a year or more of days since October 2010; those in the map's box told apart from those around it.
 How: the shipped path trained without any closed river: a gauge in the box is read off the map's own file (out/today, train.py --hide closed) at the stretch it stands on, and checked against scripts/flowest.py's answer on 40 days; one around the map by prod/flowlearn.py from its own basin's descriptions; the news from live gauges on open rivers alone (closed ones don't help each other: harder than on the page).
 What: days within 25 and 50 % (or both under 0.1 cfs), a gauge's share first, then the mean of the gauges; by season and by size; the share of days inside the range; the same for the usual flow the page had before where RESULTS-11's model could be regrown; redraws of the rivers.
-The bar: 60 of 100 July-October days within 50 % at 8 gauges or more (cfs_ok). It is not moved, whatever comes out."""
+The bar: 60 of 100 July-October days within 50 % at 8 gauges or more (cfs_ok). It is not moved, whatever comes out.
+THE SECOND ONE (argv "second", Dec 31, 2026 on): the rivers of which nobody ever saw a number (out/second.csv, m60_second.py), their days fetched from USGS that morning; the model of FROZEN2.json, the maps' files filled without them (out/today2). The old model is asked through the pages' tables of before (raw/old_tables): it never had these gauges, so it can only be asked inside the map's box. "rehearse2": the same way, with the rehearsal's open rivers."""
 import sys,os; 
-mode=(sys.argv+[""])[1]; ONLY=sys.argv[2:]; VAULT,FILES,OUT=("rehearsal.csv","out/reh","out/reh.npz") if mode=="rehearse" else ("closed_rivers_2.csv","out/today","out/blind.npz")      # rehearse: open rivers drawn by lot play the closed ones (m13_rehearse.py)
-if mode not in("open","rehearse"): sys.exit("closed: run with 'open' once, when the model is frozen")
-if mode=="open" and not ONLY: sys.exit("name the maps to open")
-if mode=="open" and any(os.path.exists(f"out/blind_{m}.npz") for m in ONLY): sys.exit("opened already")      # each map's closed rivers once
-if mode=="open":      # only what was frozen is tested
-    sys.path[:0]=["code"]; import json,freeze; J_=json.load(open("out/FROZEN.json")); bad=[f for f,h in J_["sha256"].items() if freeze.sha(f)!=h]+(["PASS-LINE.md"] if freeze.sha(freeze.NOTES+"/PASS-LINE.md")!=J_["pass_line"]["sha256"] else [])
+mode=(sys.argv+[""])[1]; ONLY=sys.argv[2:]; VAULT,FILES,OUT={"rehearse":("rehearsal.csv","out/reh","out/reh.npz"),"rehearse2":("rehearsal.csv","out/reh","out/reh2.npz"),"second":("out/second.csv","out/today2","")}.get(mode,("closed_rivers_2.csv","out/today","out/blind.npz")); TWO=mode in("second","rehearse2"); SHUT="blind2" if mode=="second" else "blind"      # rehearse: open rivers drawn by lot play the closed ones (m13_rehearse.py)
+if mode not in("open","rehearse","second","rehearse2"): sys.exit("closed: run with 'open' once, when the model is frozen")
+if mode in("open","second") and not ONLY: sys.exit("name the maps to open")
+if mode in("open","second") and any(os.path.exists(f"out/{SHUT}_{m}.npz") for m in ONLY): sys.exit("opened already")      # each map's closed rivers once
+if mode in("open","second"):      # only what was frozen is tested
+    sys.path[:0]=["code"]; import json,freeze; J_=json.load(open("out/FROZEN2.json" if TWO else "out/FROZEN.json")); bad=[f for f,h in J_["sha256"].items() if freeze.sha(f)!=h]+(["the pass line"] if freeze.sha(freeze.NOTES+"/"+J_["pass_line"]["file"])!=J_["pass_line"]["sha256"] else [])
     if bad: sys.exit(f"changed since it was frozen: {bad}")
     print("frozen",J_["frozen"],"| opened",freeze.now())
 sys.path[:0]=["prod","code"]; import json,csv,datetime as dt,numpy as np,flowlearn as FL,flowest
@@ -24,12 +25,22 @@ def news(lat,lon,size,w,r_,box,page=False):      # page: weighed as the page doe
     return out
 z_=np.load("out/p.npz"); assert (z_["site"].astype("U15")==P.site.astype("U15")).all(); CARB=np.fmax(np.nan_to_num(P.x[:,nm.index("carbresid")]),100*np.nan_to_num(z_["L"][:,list(z_["lnames"]).index("carb_ws")]))      # limestone: StreamCat's or the map's own bedrock, whichever sees more
 CHOICE=json.load(open("out/choice.json"))
-OLD=dict(np.load("out/old_reh.npz" if mode=="rehearse" else "out/old_closed.npz")); wm={m:(json.load(open("prod/tests.json")).get(m) or {}).get("wide",1.) for m in MAPS}
+OLD=None if TWO else dict(np.load("out/old_reh.npz" if mode=="rehearse" else "out/old_closed.npz")); wm={m:(json.load(open("prod/tests.json")).get(m) or {}).get("wide",1.) for m in MAPS}
 if ONLY: MAPS=[m for m in MAPS if m in ONLY]
 SEA={"Jan-Mar":[1,2,3],"Apr-Jun":[4,5,6],"Jul-Oct":[7,8,9,10],"Nov-Dec":[11,12]}; save={}
+def stand(m,F):
+    """the stretch each closed place in the box stands on: by place and drainage on the build the file was made for"""
+    import stretches as S,pandas as pd; s=S.table(f"/Users/mac/Fishing/local/{'test4' if m=='lexington_va' else 'test3'}-{m}/output/{m}"); assert set(s.sid)==set(F.t.index),"file and build differ"; b=BX[m]; k=np.flatnonzero(P.closed&(P.lon>=b[0])&(P.lon<=b[2])&(P.lat>=b[1])&(P.lat<=b[3])&np.where(P.gauge,True,P.map==m)); P.sid=P.sid.astype(object); P.map=P.map.astype(object); P.sid[k]=S.standing(s,s.line.values,P.lat[k],P.lon[k],P.km2[k],P.sid[k].astype(str)); on=k[P.sid[k]!=""]; P.map[on]=m
+    import gzip,base64,io; t=pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f"raw/old_tables/{m}_flow.csv.gz.b64").read())))).drop_duplicates("sid").set_index("sid").reindex(list(P.sid[on])); c=np.array(json.load(open(f"raw/old_tables/{m}_flow.json"))["shapes"],float)/100; K=t.l.values[:,None]/100+c[t.s.fillna(0).astype(int)]-np.log(s.set_index("sid").km2.reindex(list(P.sid[on])).values)[:,None];
+    O=dict(np.load("out/old_reh.npz" if mode=="rehearse2" else "out/old_closed.npz")); at={(str(a),bool(g_)):q for a,g_,q in zip(O["site"],O["gauge"],O["K"])}; FM="/Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/"; had=set(pd.read_csv(FM+"F.csv",dtype={"site_no":str},usecols=["site_no"]).site_no)|set(pd.read_csv(FM+"hand.csv",dtype={"site":str},usecols=["site"],low_memory=False).site)      # those the old model had learned from: its answer grown without them, or none
+    for a in range(len(on)):
+        k_=str(P.site[on[a]]),bool(P.gauge[on[a]])
+        if k_ in at: K[a]=at[k_]
+        elif k_[0] in had: K[a]=np.nan
+    print(m,"of them the old model had:",sum(str(x) in had for x in P.site[on]),"| asked anew without them",sum((str(P.site[a]),bool(P.gauge[a])) in at for a in on)); print(m,"closed places in the box",len(k),"stand on a stretch",len(on),"| the old table knows",int(np.isfinite(K).all(1).sum())); return dict(site=P.site[on],map=np.full(len(on),m),gauge=P.gauge[on],K=K)
 for m in MAPS:
     edge=FL.plane(np.clip(P.lat,BX[m][1],BX[m][3]),np.clip(P.lon,BX[m][0],BX[m][2])); dist=np.hypot(*(P.xy-edge).T); own=set(csv_["site"] for csv_ in csv.DictReader(open(VAULT)) if csv_["map"]==m); i=np.flatnonzero(P.closed&P.gauge&(dist<=150)&(day>=0)&np.isin(P.site,list(own))&P.full); i=i[np.isfinite(Q[:,day[i]]).sum(0)>=365]
-    F=flowest.Flow(FILES,m); assert not set(F.site)&set(P.site[P.closed]),"a closed gauge is in the map's file"; X,four,lat,lon,km=P.x[i].copy(),P.four[i].copy(),P.lat[i].astype(float),P.lon[i].astype(float),P.km2[i].astype(float); inbox=np.array([P.map[a]==m and P.sid[a] in F.t.index for a in i]); warm_,rain_=X[:,nm.index("tmean9120")].astype(float),X[:,nm.index("precip9120")].astype(float)
+    F=flowest.Flow(FILES,m); OLD=stand(m,F) if TWO else OLD; assert not set(F.site)&set(P.site[P.closed]),"a closed gauge is in the map's file"; X,four,lat,lon,km=P.x[i].copy(),P.four[i].copy(),P.lat[i].astype(float),P.lon[i].astype(float),P.km2[i].astype(float); inbox=np.array([P.map[a]==m and P.sid[a] in F.t.index for a in i]); warm_,rain_=X[:,nm.index("tmean9120")].astype(float),X[:,nm.index("precip9120")].astype(float)
     y,sh=FL.usual(P,X,four,lat,lon,km,BX[m],P.closed,P.rock[i],P.cold[i]); la=np.log(km)
     for q in np.flatnonzero(inbox): t=F.t.loc[P.sid[i[q]]]; lat[q],lon[q],la[q],warm_[q],rain_[q]=t.y,t.o,t.a/100,t.t/10,t.p/100; y[q]=t.l/100+np.array(F.j["shapes"][int(t.s)])/100-la[q]; w_=F.j["spread"]; sh[q]=0,[0,*w_][int(t.k)]+1e-6
     ot=OLD["map"]==m; at={(s_,bool(g_)):a for s_,g_,a in zip(OLD["site"][ot],OLD["gauge"][ot],OLD["K"][ot])}; yo=np.array([at.get((P.site[a],True),np.full(24,np.nan)) for a in i]); sh_o={"before":1.,"half":.5,"third":1/3}.get(CHOICE[m]["usual"],0.); keeps=sh_o>0      # a map that keeps the usual flow it had: that one, grown without the closed rivers, x the new news
@@ -58,6 +69,6 @@ for m in MAPS:
         print(f"  PASS 2 {t_}: {v.sum()} places, mean miss of the late-summer low old {mm(eo,v):.3f} new {mm(en,v):.3f} -> {mm(en,v)<=mm(eo,v)+.03 if v.sum()>=5 else 'under 5 places: the open rivers decide'}" if v.any() else f"  PASS 2 {t_}: none",(f"| July-October days, {vg.sum()} gauges, old {day_(Eo,vg):.3f} new {day_(E,vg):.3f} -> {day_(E,vg)<=day_(Eo,vg)+.03}") if vg.any() else "")
     inr=[100*np.nanmean(np.nanmean(ins[:,np.isin(mo,c)],1)) for c in (range(1,13),SEA["Jul-Oct"])]; print(f"  PASS 3: inside the range all year {inr[0]:.0f}, July-October {inr[1]:.0f} ->",min(inr)>=75); fin=np.isfinite(a); print(f"  PASS 4 (cfs on a card): {fin.sum()} gauges, {np.nanmean(a):.0f} of 100 ->",bool(fin.sum()>=8 and np.nanmean(a)>=60))
     save.update({m+"_Eo":Eo.astype("f4"),m+"_h":h,m+"_newh":newh,m+"_oldh":oldh})
-if mode=="rehearse": np.savez_compressed(OUT,**save)
+if OUT and mode!="open": np.savez_compressed(OUT,**save)
 else:
-    for m in MAPS: np.savez_compressed(f"out/blind_{m}.npz",**{k_:v_ for k_,v_ in save.items() if k_.startswith(m+"_")})
+    for m in MAPS: np.savez_compressed(f"out/{SHUT}_{m}.npz",**{k_:v_ for k_,v_ in save.items() if k_.startswith(m+"_")})

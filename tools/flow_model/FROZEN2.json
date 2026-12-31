@@ -1,0 +1,58 @@
+{
+ "frozen": "Dec 31, 2026, 09:54 Pacific",
+ "maps": [
+  "central_vt",
+  "lexington_va"
+ ],
+ "usual": {
+  "central_pa": "new",
+  "central_vt": "new",
+  "feather_yuba": "new",
+  "jackson": "before",
+  "la": "before",
+  "lexington_va": "new",
+  "n_georgia": "new",
+  "ne_ct": "new",
+  "or_cascades": "new",
+  "s_sierra": "new",
+  "se_pa": "third",
+  "shasta_lassen": "before",
+  "smokies": "new",
+  "w_nc": "new"
+ },
+ "pass_line": {
+  "file": "PASS-LINE-2.md",
+  "sha256": "08610360238c67058cf0226fadeab0699a40b8f5dcf6a36de6ec2ced8b40c4c9"
+ },
+ "sha256": {
+  "prod/train.py": "75a790e10eae7220fc1bb370f54737d31762b11eec07581df15574e3aff534a9",
+  "prod/flowlearn.py": "08d386b182d7fe5f913a450aba49d132b6f0950fa9f629e9935059c2dcaa2af7",
+  "prod/forest.py": "4b3dc95469606da33701dac5d1fa1e414a85682bf37ed3f3d3cb9c1e452d5853",
+  "prod/describe.py": "21f88f865c57dda6c917591062aec87e2797013c7ebea035e3f55a7010c93aa4",
+  "prod/stretches.py": "507c56cc074d463b0a13c578abab3c7b7f2438f95d8d3ff588b2ce98fce5bab9",
+  "prod/flowest.py": "27be7bc42ec8cba338af6ddea56afed9ab89c914e33af763a3ee2cebd8bf7180",
+  "prod/places.npz": "4a517ec21127f67edda1a83a29caf50fd61323a8892d8ebb58c9e07336a5db9a",
+  "prod/range.json": "c3618beb8ae1f5819cdea5b6a3508f8473d2ed9ad432bfde43a3cecb10403eb2",
+  "prod/tests.json": "03d81ffe1b0c0653c80f4344baff35c176d09324c01445177c01208758ceba65",
+  "code/m13_blind.py": "d88aa19fd738ccc72b83f75827dcc6b12ef2c0e028f1855cdd94c2ff1c6b5f7b",
+  "code/old_closed.py": "7ea2fd7b1259e480287b92b270dff8cafcdef5f39f42f58605e1ba43d664ebd6",
+  "closed_rivers_2.csv": "c6d05750280d79c0258484c1f468dafe22c4e43e97fa2a4e202e20a363f605a3",
+  "out/old_closed.npz": "9f2bf1b01a65e75c122da6e494f58d456270d18bb86843e231f2771b5599be9d",
+  "out/days.npz": "37c9e127775e78900ff1f292837b8af522d70cf3caf1a1a5942eb7970194e7ba",
+  "out/p.npz": "c1b62f87ecedd106b2552d01aadf88b41a6aef0dc4cab9d469871d2ec80215a1",
+  "out/choice.json": "82fd3cac7e337d3a872ad59221705262b6ada24c7f3961bbf18043680ccf41fc",
+  "prod/words.py": "0610d38077971f58bb41d02c50a8a6226f789076b3d1ea679840017b4ba02138",
+  "prod/carry.py": "fbdb26fcdacad7d87b2576e0b3806e0f640a56f0f45933f8f946626c5e675b31",
+  "prod6/flowlearn.py": "e257613c1f4246f4ad9bc80bfeb724a78df68977b2d68ac7a7ccffe39d03eaab",
+  "prod6/forest.py": "4b3dc95469606da33701dac5d1fa1e414a85682bf37ed3f3d3cb9c1e452d5853",
+  "prod6/places.npz": "e4a5cfca44ced7939cfcdb5492fd698da3dcdc5aa988a7c2c0b80ba0dd89bc27",
+  "code/m62_second_low.py": "3c46656adeeb18e2b7e4e751a60fdf0b9ce9646c3b7428b8d7a0d07d3ec44a2b",
+  "out/second.csv": "c46ba1c590bd817160884859ffa6bb04af5f93bf6e6b8bb8f01b1b2b1beab898",
+  "out/second_prod.npz": "a5dbff34792f2821318fc7649e5e63a0bbed2e5593938c6c84ef252fc30f3d43",
+  "out/second_prod6.npz": "d415827315d8e060c1ea3720283a09d822ea37ffee003b76ddc83507bf39c856",
+  "out/today2/central_vt_flow.json": "0a1bac7be1524b7e20b972fc489240d73db679fe046337cae5f4554b99c5c38e",
+  "out/today2/central_vt_flow.csv.gz.b64": "8a1e3cf838be0ac7f72d70e9126c3a010d5ff3b77e70403acc05ab3f9b4d8508",
+  "out/today2/lexington_va_flow.json": "9045605a1ede93e9a0d781a51ecaf6ec109306edb936adce35877477858b96c5",
+  "out/today2/lexington_va_flow.csv.gz.b64": "703633f87ce849870ad765382e378542e5e8af7564c0ce8f822fd1eb66617204"
+ }
+}
