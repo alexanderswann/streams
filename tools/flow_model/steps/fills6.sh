@@ -1,0 +1,3 @@
+# trial fills for the sixth version with the blind-tested model (prod6): Lexington and Jackson, the new news of the day on the usual flow and the range they had; each on its new build, with that build's own table and page
+cd /Users/mac/Fishing/local/work.noindex/flow-model || exit 1; D="/Users/mac/Library/Application Support/Claude/side-session-notes/local_e3cdfffb-0b65-41f5-9ffa-1ded44d9d362/live-score-gaps/dams-page-against-flow-model.csv"; L=/Users/mac/Fishing/local
+for m in ${=1:-jackson lexington_va}; do echo "== $m $(TZ=America/Los_Angeles date +%H:%M)"; zsh code/fill_page.sh $m $L/test5-$m/output/$m $L/test5-$m/data/today $L/test5-$m/output/$m "$D"; done; echo filled $(TZ=America/Los_Angeles date +%H:%M)

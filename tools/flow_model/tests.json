@@ -1,8 +1,10 @@
 {
  "central_pa": {
-  "usual": "new",
-  "worse": [],
-  "inside": 87,
+  "usual": "third",
+  "worse": [
+   "low flow, limestone"
+  ],
+  "inside": 86,
   "wide": 1.0,
   "judged": 32,
   "share": {
@@ -11,25 +13,23 @@
    "gauges": 32
   },
   "gauges": 32,
-  "within50": 79,
+  "within50": 80,
   "open": {
    "gauges": 32,
-   "within50": 79,
-   "within25": 48
+   "within50": 80,
+   "within25": 50
   },
   "blind": null,
+  "least": 5.2,
   "small": {
    "gauges": 2,
-   "within50": 56
-  },
-  "least": 5.2
+   "within50": 59
+  }
  },
  "central_vt": {
   "usual": "half",
-  "worse": [
-   "low flow, limestone"
-  ],
-  "inside": 87,
+  "worse": [],
+  "inside": 86,
   "wide": 1.0,
   "judged": 17,
   "share": {
@@ -42,27 +42,27 @@
   "open": {
    "gauges": 17,
    "within50": 65,
-   "within25": 38
+   "within25": 37
   },
   "blind": {
    "gauges": 10,
    "within50": 77
   },
+  "least": 3.8,
   "small": {
    "gauges": 5,
-   "within50": 51
-  },
-  "least": 3.8
+   "within50": 50
+  }
  },
  "feather_yuba": {
   "usual": "new",
   "worse": [],
-  "inside": 78,
-  "wide": 1.1,
+  "inside": 76,
+  "wide": 1.15,
   "judged": 16,
   "share": {
    "inside": 71,
-   "wide": 1.3,
+   "wide": 1.25,
    "gauges": 16
   },
   "gauges": 16,
@@ -70,41 +70,41 @@
   "open": {
    "gauges": 16,
    "within50": 51,
-   "within25": 34
+   "within25": 30
   },
   "blind": null,
+  "least": 0.6,
   "small": {
    "gauges": 11,
-   "within50": 45
-  },
-  "least": 0.6
+   "within50": 47
+  }
  },
  "jackson": {
   "usual": "before",
   "worse": [
    "low flow, under 25 sq mi"
   ],
-  "inside": 85,
-  "wide": 1.0,
+  "inside": 77,
+  "wide": 1.15,
   "judged": 9,
   "share": {
-   "inside": 89,
+   "inside": 91,
    "wide": 1.0,
    "gauges": 9
   },
   "gauges": 9,
-  "within50": 64,
+  "within50": 61,
   "open": {
    "gauges": 9,
-   "within50": 64,
-   "within25": 36
+   "within50": 61,
+   "within25": 33
   },
   "blind": null,
+  "least": 5.1,
   "small": {
    "gauges": 2,
-   "within50": 88
-  },
-  "least": 5.1
+   "within50": 55
+  }
  },
  "la": {
   "usual": "before",
@@ -112,32 +112,32 @@
    "low flow, under 25 sq mi",
    "gauges, July-October"
   ],
-  "inside": 48,
-  "wide": 2.3,
-  "judged": 32,
+  "inside": 49,
+  "wide": 2.25,
+  "judged": 33,
   "share": {
-   "inside": 43,
-   "wide": 3.1,
-   "gauges": 32
+   "inside": 41,
+   "wide": 3.05,
+   "gauges": 33
   },
-  "gauges": 32,
-  "within50": 28,
+  "gauges": 33,
+  "within50": 27,
   "open": {
-   "gauges": 32,
-   "within50": 28,
+   "gauges": 33,
+   "within50": 27,
    "within25": 19
   },
   "blind": null,
+  "least": 3.1,
   "small": {
-   "gauges": 14,
-   "within50": 40
-  },
-  "least": 3.1
+   "gauges": 15,
+   "within50": 37
+  }
  },
  "lexington_va": {
-  "usual": "before",
+  "usual": "third",
   "worse": [],
-  "inside": 88,
+  "inside": 86,
   "wide": 1.0,
   "judged": 47,
   "share": {
@@ -145,27 +145,27 @@
    "wide": 1.0,
    "gauges": 47
   },
-  "gauges": 21,
-  "within50": 72,
+  "gauges": 47,
+  "within50": 70,
   "open": {
    "gauges": 47,
-   "within50": 66,
-   "within25": 38
+   "within50": 70,
+   "within25": 40
   },
   "blind": {
    "gauges": 35,
    "within50": 77
   },
+  "least": 8.5,
   "small": {
    "gauges": 3,
-   "within50": 53
-  },
-  "least": 8.5
+   "within50": 52
+  }
  },
  "n_georgia": {
   "usual": "new",
   "worse": [],
-  "inside": 87,
+  "inside": 86,
   "wide": 1.0,
   "judged": 44,
   "share": {
@@ -181,11 +181,11 @@
    "within25": 52
   },
   "blind": null,
+  "least": 1.5,
   "small": {
    "gauges": 10,
-   "within50": 56
-  },
-  "least": 1.5
+   "within50": 55
+  }
  },
  "ne_ct": {
   "usual": "new",
@@ -194,7 +194,7 @@
   "wide": 1.0,
   "judged": 12,
   "share": {
-   "inside": 83,
+   "inside": 84,
    "wide": 1.0,
    "gauges": 12
   },
@@ -203,71 +203,71 @@
   "open": {
    "gauges": 12,
    "within50": 78,
-   "within25": 46
+   "within25": 48
   },
   "blind": null,
+  "least": 4.3,
   "small": {
    "gauges": 1,
    "within50": 28
-  },
-  "least": 4.3
+  }
  },
  "or_cascades": {
   "usual": "new",
   "worse": [],
-  "inside": 85,
+  "inside": 84,
   "wide": 1.0,
-  "judged": 32,
+  "judged": 33,
   "share": {
    "inside": 88,
    "wide": 1.0,
-   "gauges": 32
+   "gauges": 33
   },
-  "gauges": 32,
-  "within50": 65,
+  "gauges": 33,
+  "within50": 64,
   "open": {
-   "gauges": 32,
-   "within50": 65,
-   "within25": 32
+   "gauges": 33,
+   "within50": 64,
+   "within25": 35
   },
   "blind": null,
+  "least": 0.8,
   "small": {
    "gauges": 9,
-   "within50": 48
-  },
-  "least": 0.8
+   "within50": 47
+  }
  },
  "s_sierra": {
   "usual": "new",
   "worse": [],
-  "inside": 73,
-  "wide": 1.25,
+  "inside": 75,
+  "wide": 1.15,
   "judged": 14,
   "share": {
    "inside": 62,
-   "wide": 1.65,
+   "wide": 1.6,
    "gauges": 14
   },
   "gauges": 14,
-  "within50": 48,
+  "within50": 45,
   "open": {
    "gauges": 14,
-   "within50": 48,
-   "within25": 24
+   "within50": 45,
+   "within25": 22
   },
   "blind": null,
+  "least": 4.4,
   "small": {
    "gauges": 2,
-   "within50": 7
-  },
-  "least": 4.4
+   "within50": 9
+  }
  },
  "se_pa": {
-  "usual": "half",
+  "usual": "third",
   "worse": [
    "low flow, limestone"
   ],
-  "inside": 86,
+  "inside": 87,
   "wide": 1.0,
   "judged": 46,
   "share": {
@@ -276,26 +276,26 @@
    "gauges": 46
   },
   "gauges": 46,
-  "within50": 75,
+  "within50": 76,
   "open": {
    "gauges": 46,
-   "within50": 75,
+   "within50": 76,
    "within25": 47
   },
   "blind": null,
+  "least": 0.9,
   "small": {
    "gauges": 15,
-   "within50": 69
-  },
-  "least": 0.9
+   "within50": 70
+  }
  },
  "shasta_lassen": {
   "usual": "before",
   "worse": [
    "gauges, July-October"
   ],
-  "inside": 63,
-  "wide": 1.4,
+  "inside": 65,
+  "wide": 1.45,
   "judged": 12,
   "share": null,
   "gauges": 3,
@@ -306,14 +306,14 @@
    "within25": 2
   },
   "blind": null,
+  "least": 162.0,
   "small": {
    "gauges": 0,
    "within50": null
-  },
-  "least": 162.0
+  }
  },
  "smokies": {
-  "usual": "half",
+  "usual": "third",
   "worse": [
    "low flow, limestone"
   ],
@@ -333,16 +333,16 @@
    "within25": 56
   },
   "blind": null,
+  "least": 31.5,
   "small": {
    "gauges": 0,
    "within50": null
-  },
-  "least": 31.5
+  }
  },
  "w_nc": {
   "usual": "new",
   "worse": [],
-  "inside": 93,
+  "inside": 91,
   "wide": 1.0,
   "judged": 34,
   "share": {
@@ -351,17 +351,17 @@
    "gauges": 34
   },
   "gauges": 34,
-  "within50": 84,
+  "within50": 85,
   "open": {
    "gauges": 34,
-   "within50": 84,
-   "within25": 62
+   "within50": 85,
+   "within25": 60
   },
   "blind": null,
+  "least": 3.0,
   "small": {
    "gauges": 8,
-   "within50": 68
-  },
-  "least": 3.0
+   "within50": 66
+  }
  }
 }

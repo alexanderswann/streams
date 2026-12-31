@@ -1,7 +1,9 @@
 {
  "lexington_va": {
   "usual": "third",
-  "why": "Dec 31, 2026: chosen on the open rivers and the 8 closed ones opened on Dec 30 together (limestone, late-summer low: 0.62 against 0.72 for the one before); the closed gauges not yet opened decide"
+  "why": "Dec 31, 2026: chosen on the open rivers and the 8 closed ones opened on Dec 30 together (limestone, late-summer low: 0.62 against 0.72 for the one before); the closed gauges not yet opened decide. Told until then by the 47 open gauges, each river hidden: 70 of 100 days (74 at the 21 opened ones in the box)",
+  "gauges": 47,
+  "within50": 70
  },
  "central_vt": {
   "usual": "half",
