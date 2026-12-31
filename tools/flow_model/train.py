@@ -153,7 +153,7 @@ def write(folder, area, s, X, Q, spread, no, dam, G, river, R, wading, test=None
     if old is not None:
         for k in KEEP:
             if k in old:
-                d[k] = old[k].values
+                d[k] = old[k].fillna(0).values if k == "f" else old[k].values
     d["w"] = np.where(dam, "d", d.w.values if "w" in d else None)      # why no figure: d below a dam (s a side arm, c clay: the page's own steps)
     b = base64.b64encode(gzip.compress(d.to_csv(index=False).encode(), 9, mtime=1)).decode()
     os.makedirs(folder, exist_ok=True)
@@ -218,8 +218,9 @@ def main():
     if os.path.exists(f):                    # where the page's own steps say why a stretch has no figure, that stands
         old = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f).read())))).drop_duplicates("sid").set_index("sid").reindex(s.sid)
         if "x" in old:
-            no = (old.x == 1).values
-            dam = no & (old.w == "d").values if "w" in old else no
+            known = old.x.notna().values         # (a table carried over from another build has no row for a stretch it didn't find: the build's word there)
+            no = np.where(known, (old.x == 1).values, no)
+            dam = np.where(known, no & (old.w == "d").values, dam) if "w" in old else no
     if o.below:
         more = below(o.below, o.area, s)
         print(f"below a dam by the list given: {int((more & ~no).sum())} stretches more")

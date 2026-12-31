@@ -3,6 +3,7 @@ said as measured, nothing is estimated where the water is a man's choice, the ne
 estimate never says a creek is dry."""
 import base64, gzip, json, os, sys
 import numpy as np
+import pandas as pd
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import flowest
 
@@ -135,6 +136,23 @@ def test_the_wading_words_take_the_wider_top(tmp_path):
     w = made(tmp_path, wade=top(6.0)).at("m:s1", "2026-08-14", high)
     assert abs(w["wade"] - 6 * w["cfs"]) < 1e-6 and w["high"] == v["high"]      # the card's range stays as it was
     assert made(tmp_path, wade=top(1.0)).at("m:s1", "2026-08-14", high)["wade"] == v["high"]      # never milder than the range
+
+
+def test_a_table_goes_to_a_new_build_by_place_never_by_number(tmp_path):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "flow_model"))
+    import carry
+    import shapely
+    line = lambda x, y, n=1000: shapely.LineString([(x, y), (x + n, y)])
+    table = lambda rows: pd.DataFrame(rows, columns=["sid", "name", "area_full_km2", "len_m"])
+    old = table([("m:s0", "Mill Creek", 10., 1000), ("m:s1", "Big River", 900., 1000), ("m:s2", None, 2., 1000), ("m:s3", "Long Run", 30., 1000), ("m:s4", "Long Run", 31., 1000)])
+    ga = np.array([line(0, 0), line(0, 2000), line(0, 40), line(0, 5000), line(1000, 5000)])
+    new = table([("m:s0", "Big River", 902., 1000), ("m:s1", "Mill Creek", 10.1, 1000), ("m:s2", "Long Run", 30.5, 1000), ("m:s3", "Far Creek", 10., 1000), ("m:s4", "Mill Creek", 60., 1000)])
+    gb = np.array([line(0, 2600), line(0, 10), line(500, 5000), line(0, 9000), line(0, 5)])
+    m = carry.match((old, ga), (new, gb))
+    assert m[0] == 1                       # a big river drawn 2,000 ft beside its old line, the drainage the same
+    assert m[1] == 0                       # not the small creek 100 ft away, though that is near enough too
+    assert m[2] in (3, 4)                  # only the cut between two stretches moved
+    assert m[3] == m[4] == -1              # a creek nobody had; the same place but another size
 
 
 def test_the_cards_low_stands():
