@@ -791,10 +791,11 @@ GAUGE_KM = 4.0                       # a gauge's record stands for its creek thi
 GAUGE_SITE_M = 500                   # gauges this close together are one site (Whitewater River at Windy Point)
 # Station names of gauges that measure plumbing, not a creek (canals, conduits, powerhouses, spills, reservoirs),
 # as in the 2026-11-18 review of the flow model; "above the canal / reservoir / dam" is the creek upstream of it.
+# So is "above ... supplemental" (Granite Creek by Moose, Wyoming: 31 years at 8.7 cfs, and the card said 38.7 without it).
 PLUMBING = (r"(?:\bCN\b|CANAL|\bDIV\b|DIVERSION|FLUME|AQUEDUCT|SPILL|TUNNEL|PIPELINE|CONDUIT|\bCOND\b|COMBINED|\bPP\b|"
             r"\bPH\b|POWERHOUSE|FOREBAY|BYPASS|OVERFLOW|INFIL|BREEDLINE|BRLNE|RETURN FLOW|SUPP|QUALITY CONTROL|FLOODWAY|"
             r"\+|DITCH|\bDT\b|RACEWAY|TAILRACE|HEADRACE|OUTLET WORKS|RESERVOIR|\bRES\b|\bLAKE\b.*\bOUTLET\b|\bNR\b.*\bDAM\b)")
-ABOVE = r"\b(?:AB|ABOVE|ABV)\b\s+(?:[A-Z.]+\s+){0,3}(?:CANAL|RESERVOIR|RES|LAKE|LK|DIV|DIVERSION|DAM)\b"
+ABOVE = r"\b(?:AB|ABOVE|ABV)\b\s+(?:[A-Z.]+\s+){0,3}(?:CANAL|RESERVOIR|RES|LAKE|LK|DIV|DIVERSION|DAM|SUPP[A-Z.]*)\b"
 
 
 def green_path(box, year):
