@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory() as d:
 assert wo == [["01", "1,1", "3c", 0], ["02", "3", "1", 1]], wo
 assert rv == [["01", "1,1", "3c", 0]], rv       # (d's gauge isn't on the page, e is too far, f isn't below a dam, a store of water lies above a)
 rate = js[js.index("  function rate(i, k, as, alone) {"):js.index("  // the season's flow over the year's typical day")]
-assert "const rv = !mine && held && !alone ? gaugeOf(i) : null, rg = rv && !rv[2] ? L.own.get(rv[0]) : null" in rate and "riverOf" not in rate
+assert "const rv = !mine && held && !alone ? gaugeOf(i) : null, rg = rv && !rv[2] ? fresh_(rv[0]) : null" in rate and "riverOf" not in rate
 assert rate.count('src !== "usual" && src !== "river"') == 1 and 'if (R.held && (R.src !== "usual" || R.unk) || R.unk) rows.push(["Next", `<span class="cdm">Not known${R.held ? ": the dam sets its water" : ""}.' in js, "no forecast below a dam"
 assert "Not scored for today: at its usual flow it would be" in js and "rate(id, 0, null, true)" in js and "mayBeHigh(R) || riverHigh(R)" in js
 

@@ -726,6 +726,8 @@ def write(map_out, shared, temp_file, out=None):
 PAR = dict(
     gp=[60.0, 6.0, 0.08, 4.0],   # the blend of nearby gauges: miles, decades of drainage, noise, mean (hide-one test)
     reach=60, old=36, again=30,  # miles to the third gauge at most; a reading's age, hours; minutes between updates
+    olddam=6,                    # ... its age below a dam: Gathright went from 200 to 2,657 cfs within a day (2026-12-29). In 42 builds
+                                 # none of 26 such gauges' 130 readings was over 2 hours behind (tools/today_test/gaps/late.py)
     # flow. low: its ratio to the creek's own usual for the date -> 0..1. The user's rule (below its usual really bad,
     # about usual fine, a little above best), held to what studies show: harm to trout is clear by a quarter of the usual
     # flow and mixed near half (Hakala & Hartman 2004, WV; Harvey et al. 2006, CA). In the wet months, when a creek low

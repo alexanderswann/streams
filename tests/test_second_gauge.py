@@ -44,7 +44,7 @@ assert t.second_gauges(feats(), long, D, own, held, rv) == []                   
 js = open(f"{S}/map_today.js", encoding="utf-8").read()
 if shutil.which("osascript"):
     fn = next(l for l in js.split("\n") if l.startswith("  const gaugeOf = "))
-    code = "const X = {rv: new Map([[1, ['a', 5, 0]], [7, ['c', 3, 1]]]), rv2: new Map([[0, ['b', 15, 0]], [1, ['b', 10, 0]]]), own: new Map([[0, 'a']])}, L = {own: null};\n" + fn + """
+    code = "const X = {rv: new Map([[1, ['a', 5, 0]], [7, ['c', 3, 1]]]), rv2: new Map([[0, ['b', 15, 0]], [1, ['b', 10, 0]]]), own: new Map([[0, 'a']])}, L = {own: null}, fresh_ = s => L.own.get(s) || null;\n" + fn + """
       const go = (...on) => { L.own = new Map(on.map(s => [s, {}])); return [0, 1, 7, 9].map(i => (gaugeOf(i) || ['-'])[0]).join(''); };
       JSON.stringify([go('a', 'b'), go('b'), go('a'), go()])"""
     r = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", code], capture_output=True, text=True, timeout=60, check=True).stdout)
