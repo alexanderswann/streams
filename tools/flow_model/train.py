@@ -6,7 +6,7 @@ reads   the finished map (its stretches), places.npz (the country's natural gaug
         StreamCat for the map's segments (fetched once, kept in --keep), PRISM's grid (--prism), range.json (range.py)
 writes  <out>/<area>_flow.csv.gz.b64   a row a stretch: sid; l: 100 x ln cfs of the year's middle; s: which of the year's
                                        shapes; k: how sure (0 surest); x: 1 no figure; y, o, a, t, p: what the news of the
-                                       live gauges is weighed by (degrees, 100 x ln km2, warmth x 10, 100 x ln rain)
+                                       live gauges is weighed by (degrees, 100 x ln km2, warmth x 10, 100 x ln rain); v: the gauged river it lies on, 0 none
         <out>/<area>_flow.json         the shapes, the ranges, the live gauges with their usual flow, the test
 and keeps what other steps wrote there about dams, side arms and springs (w, r, g, q, m, f)."""
 import argparse, base64, glob, gzip, io, json, os, sys, time
@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE]
 import describe, flowlearn as FL, stretches as S
 
-SHAPES, FITTED = 90, dict(miles=60.0, size=6 * np.log(10), warmth=3.1, rain=.36, noise=.08, mean=4.0, reach=60.0)
+SHAPES, FITTED = 90, dict(miles=60.0, size=6 * np.log(10), warmth=3.1, rain=.36, noise=.08, mean=4.0, reach=60.0, river=.25, river_size=3.0)
 KEEP = ["w", "r", "g", "q", "m", "f"]
 
 
@@ -47,8 +47,7 @@ def fill(P, s, X, four, box, out, area):
     share = P.visits[i[h]] / (P.visits[i[h]] + 2)
     y[j[h]] += (share * (P.low[i[h]] - y[j[h]][:, FL.SUMMER].min(1)))[:, None] * FL.LATE
     g = P.full[i] & (P.years[i] >= 3)
-    ratio = np.log(km[j[g]] / P.km2[i[g]])
-    y[j[g]] = P.t24[i[g]] - ratio[:, None] * 0
+    y[j[g]] = P.t24[i[g]]                      # a square km carries what it does at the gauge
     fixed[j[g]] = True
     y, moved = FL.along(y, km, s.down.values, fixed)
     return y + np.log(km)[:, None], q[:, 1] - q[:, 0], fixed, moved
@@ -73,12 +72,15 @@ def gauges(P, s, area, box, out):
     nm = list(P.names)
     warm, rain = P.x[:, nm.index("tmean9120")], P.x[:, nm.index("precip9120")]
     k = k[np.isfinite(warm[k]) & np.isfinite(rain[k])]
-    mine = set(s.sid)
-    return {str(P.site[i]): [round(float(P.lat[i]), 4), round(float(P.lon[i]), 4), round(float(P.size[i]), 3), round(float(warm[i]), 2), round(float(rain[i]), 3),
-                             P.sid[i] if P.map[i] == area and P.sid[i] in mine else "", np.round(100 * (P.t24[i] + P.size[i])).astype(int).tolist()] for i in k}
+    mine = pd.Series(np.arange(len(s)), index=s.sid)
+    on = {i: mine[P.sid[i]] for i in k if P.map[i] == area and P.sid[i] in mine.index}
+    number = {r: n + 1 for n, r in enumerate(sorted({P.river[i] for i in k}))}
+    river = S.rivers(s.down.values, s.km2.values, list(on.values()), [number[P.river[i]] for i in on])
+    return river, {str(P.site[i]): [round(float(P.lat[i]), 4), round(float(P.lon[i]), 4), round(float(P.size[i]), 3), round(float(warm[i]), 2), round(float(rain[i]), 3),
+                             P.sid[i] if i in on else "", np.round(100 * (P.t24[i] + P.size[i])).astype(int).tolist(), number[P.river[i]]] for i in k}
 
 
-def write(folder, area, s, X, Q, spread, no, G, R, test=None, about="tools/flow_model"):
+def write(folder, area, s, X, Q, spread, no, G, river, R, test=None, about="tools/flow_model"):
     mid, at, c = shapes(Q)
     f, old = f"{folder}/{area}_flow.csv.gz.b64", None
     if os.path.exists(f):
@@ -87,6 +89,7 @@ def write(folder, area, s, X, Q, spread, no, G, R, test=None, about="tools/flow_
                           y=np.round(s.lat.astype(float), 3), o=np.round(s.lon.astype(float), 3), a=np.round(100 * np.log(s.km2)).astype(int),
                           t=np.round(10 * X.tmean9120.values), p=np.round(100 * X.precip9120.values)))
     d[["t", "p"]] = d[["t", "p"]].fillna(d[["t", "p"]].median()).astype(int)
+    d["v"] = river
     if old is not None:
         for k in KEEP:
             if k in old:
@@ -121,13 +124,13 @@ def main():
     Q, spread, fixed, moved = fill(P, s, X.values, four, box, out, o.area)
     no = (s.below_dam.notna() & (s.below_dam.astype(str) != "False")).values | s.below_div.notna().values if "below_dam" in s else np.zeros(len(s), bool)
     print(f"filled: {int(fixed.sum())} stretches with a gauge's own year, {int(moved.sum())} lifted by what flows in ({time.time() - t0:.0f} s)")
-    G = gauges(P, s, o.area, box, out)
+    river, G = gauges(P, s, o.area, box, out)
     R = json.load(open(o.range))
     f = f"{o.out}/{o.area}_flow.csv.gz.b64"
     if os.path.exists(f):                    # where the page's own steps say why a stretch has no figure, that stands
         old = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f).read())))).drop_duplicates("sid").set_index("sid").reindex(s.sid)
         no = (old.x == 1).values if "x" in old else no
-    d = write(o.out, o.area, s, X, Q, spread, no, G, R, json.load(open(p))[o.area] if os.path.exists(p := f"{HERE}/tests.json") else None)
+    d = write(o.out, o.area, s, X, Q, spread, no, G, river, R, json.load(open(p))[o.area] if os.path.exists(p := f"{HERE}/tests.json") else None)
     np.savez_compressed(f"{o.keep}/filled_{o.area}.npz", sid=s.sid.values.astype(str), Q=Q.astype("f4"), spread=spread, fixed=fixed, km2=s.km2.values)
     print(f"{len(G)} live gauges; no figure on {int(d.x.sum()):,} stretches; {os.path.getsize(f) / 1e6:.2f} MB ({time.time() - t0:.0f} s)")
 

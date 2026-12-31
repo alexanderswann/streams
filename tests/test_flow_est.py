@@ -6,22 +6,23 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import flowest
 
-LIKE = dict(miles=60.0, size=13.8, warmth=3.1, rain=.36, noise=.08, mean=4.0, reach=60.0)
-ROWS = """sid,l,s,k,x,y,o,a,t,p,w,f
-m:s0,300,0,0,0,38.00,-79.00,400,100,700,,0
-m:s1,300,0,1,0,38.01,-79.01,400,100,700,,0
-m:s2,300,0,0,1,38.02,-79.02,600,100,700,d,0
-m:s3,-900,0,1,0,38.03,-79.03,0,100,700,,0
-m:s4,0,0,1,0,38.04,-79.04,200,100,700,,250
+LIKE = dict(miles=60.0, size=13.8, warmth=3.1, rain=.36, noise=.08, mean=4.0, reach=60.0, river=.25, river_size=3.0)
+ROWS = """sid,l,s,k,x,y,o,a,t,p,v,w,f
+m:s0,300,0,0,0,38.00,-79.00,400,100,700,1,,0
+m:s1,300,0,1,0,38.01,-79.01,400,100,700,0,,0
+m:s2,300,0,0,1,38.02,-79.02,600,100,700,0,d,0
+m:s3,-900,0,1,0,38.03,-79.03,0,100,700,0,,0
+m:s4,0,0,1,0,38.04,-79.04,200,100,700,0,,250
+m:s5,300,0,1,0,38.05,-79.05,450,100,700,2,,0
 """
 
 
 def made(tmp, **more):
     year = [int(100 * np.log(20))] * 24
-    gauge = lambda lat, lon, sid="", warm=10.0, rain=7.0: [lat, lon, 4.0, warm, rain, sid, year]
+    gauge = lambda lat, lon, sid="", river=0, warm=10.0, rain=7.0: [lat, lon, 4.0, warm, rain, sid, year, river]
     cell = [[[.5, 1.8], [.6, 1.6], [.5, 2.]]] * 2
     j = dict(shapes=[[0] * 24], range=[[cell] * 4] * 2, still=[[[[[.2, 5.]] * 3] * 2] * 4] * 2, sq_mi=[5, 15, 100], water=[-.25, .25], like=LIKE,
-             test=dict(gauges=12, within50=70), gauges={"01": gauge(38.0, -79.0, "m:s0"), "02": gauge(38.1, -79.1), "03": gauge(38.2, -79.0), "04": gauge(37.9, -79.1)}, **more)
+             test=dict(gauges=12, within50=70), gauges={"01": gauge(38.0, -79.0, "m:s0", 1), "02": gauge(38.1, -79.1, "", 2), "03": gauge(38.2, -79.0), "04": gauge(37.9, -79.1)}, **more)
     json.dump(j, open(tmp / "made_flow.json", "w"))
     (tmp / "made_flow.csv.gz.b64").write_text(base64.b64encode(gzip.compress(ROWS.encode())).decode())
     return flowest.Flow(str(tmp), "made")
@@ -46,6 +47,12 @@ def test_the_neighbours_news_moves_it(tmp_path):
     dry, wet = ({k: q for k in LIVE} for q in (5.0, 80.0))
     a, b, c = (f.at("m:s1", "2026-08-14", v)["cfs"] for v in (dry, LIVE, wet))
     assert a < .4 * b and c > 2.5 * b
+
+
+def test_a_gauge_on_its_own_river_weighs_more(tmp_path):
+    f = made(tmp_path)
+    loud = lambda s: f.at("m:s5", "2026-08-14", dict(LIVE, **{s: 80.0}))["cfs"]
+    assert loud("02") > 1.1 * loud("03")
 
 
 def test_none_below_a_dam_and_it_says_why(tmp_path):

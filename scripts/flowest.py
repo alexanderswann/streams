@@ -42,20 +42,21 @@ class Flow:
         raw = gzip.decompress(base64.b64decode(open(os.path.join(folder, f"{area}_flow.csv.gz.b64")).read()))
         self.t = pd.read_csv(io.BytesIO(raw), dtype={"g": str}).drop_duplicates("sid").set_index("sid")
         self.j = json.load(open(os.path.join(folder, f"{area}_flow.json")))
-        g = self.j["gauges"]                     # {site: [lat, lon, ln km2, warmth, ln rain, the stretch it stands on, 24 x 100 ln cfs]}
+        g = self.j["gauges"]                     # {site: [lat, lon, ln km2, warmth, ln rain, the stretch it stands on, 24 x 100 ln cfs, its river]}
         self.site = list(g)
-        self.g = np.array([[*g[s][:5]] for s in self.site], float)
+        self.g = np.array([[*g[s][:5], g[s][7] if len(g[s]) > 7 else 0] for s in self.site], float)
         self.usual_g = np.array([g[s][6] for s in self.site], float) / 100
         self.own = {g[s][5]: k for k, s in enumerate(self.site) if g[s][5]}
         self._held = {}
 
     def like(self, a, b):
-        """how alike two sets of places are (0 to 1), by miles, drainage, warmth and rain"""
+        """how alike two sets of places are, by miles, drainage, warmth and rain (0 to 1), and by the river they share"""
         p = self.j["like"]
         off = miles(a[:, None, 0], a[:, None, 1], b[None, :, 0], b[None, :, 1]) / p["miles"]
         for k, name in ((2, "size"), (3, "warmth"), (4, "rain")):
             off = off + np.abs(a[:, None, k] - b[None, :, k]) / p[name]
-        return np.exp(-off)
+        one = (a[:, None, 5] == b[None, :, 5]) & (a[:, None, 5] > 0)
+        return np.exp(-off) + one * p.get("river", 0) * np.exp(-np.abs(a[:, None, 2] - b[None, :, 2]) / p.get("river_size", 1))
 
     def news(self, day, live):
         """the live gauges' standing against their own usual (ln), and the weights that carry it anywhere"""
@@ -83,7 +84,7 @@ class Flow:
         x = place(day)
         usual = z.l / 100 + between(np.array(self.j["shapes"][int(z.s)], float), x) / 100
         k, r, w = self.news(day, live)
-        me = np.array([[z.y, z.o, z.a / 100, z.t / 10, z.p / 100]], float)
+        me = np.array([[z.y, z.o, z.a / 100, z.t / 10, z.p / 100, z.get("v", 0)]], float)
         near = np.sort(miles(me[0, 0], me[0, 1], self.g[k, 0], self.g[k, 1])) if len(k) else np.array([])
         told = w is not None and near[2] <= self.j["like"]["reach"]
         n = float(((self.like(me, self.g[k]) + self.j["like"]["mean"]) @ w)[0]) if told else 0.

@@ -22,6 +22,27 @@ def network(first, last, km2):
     return down
 
 
+def rivers(down, km2, at, number):
+    """which gauged river a stretch lies on, 0: none. at: the gauges' stretches, number: their rivers' (from 1). From each
+    gauge up its largest inflow to the source, and down until the water joins a bigger one"""
+    n, big = len(km2), np.full(len(km2), -1)
+    for i in np.argsort(km2):
+        if down[i] >= 0:
+            big[down[i]] = i                   # the largest inflow, last written
+    out = np.zeros(n, int)
+    for a, r in sorted(zip(at, number), key=lambda q: km2[q[0]]):      # a bigger gauge's word stands last
+        path, i = [a], a
+        while down[i] >= 0 and big[down[i]] == i and len(path) < n:
+            i = down[i]
+            path.append(i)
+        i = a
+        while big[i] >= 0 and len(path) < n:
+            i = big[i]
+            path.append(i)
+        out[path] = r
+    return out
+
+
 def table(built):
     """built: the map's finished folder (output/<area>). One row a drawn stretch, in the ranked table's order"""
     s = pd.read_csv(f"{built}/stream_reaches_ranked.csv", low_memory=False).drop_duplicates("sid").set_index("sid")

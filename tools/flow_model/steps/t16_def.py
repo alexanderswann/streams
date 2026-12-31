@@ -1,0 +1,4 @@
+"""which 'usual' says the days best when both creek and donors use it: the table in use (mean of logs in a half-month) or the middle day (u7)"""
+import os,sys; sys.path.insert(0,"code"); sys.argv=["x"]; from e1_daily import *; q=np.load("out/u7.npz"); ix={s:i for i,s in enumerate(q["site"])}; T7=np.array([q["T24"][ix[s]] if s in ix else np.full(24,np.nan) for s in z["site"][rows]]); ok=np.isfinite(T7).all(1); G=np.flatnonzero(opn&ok&(np.isfinite(Q).sum(1)>300)); use=live&opn&ok; o7=onday(T7); Z7=Q-o7; J=SEA["Jul-Oct"]; sh=lambda P,by,c:100*np.nanmean(np.nanmean(right(P,Q[G],by)[:,c],1)); er=lambda P,c:np.nanmean(np.nanmean(np.minimum(abs(P-Q[G]),1.5)[:,c],1))
+A=np.array(Parallel(4)(delayed(news)(i,use) for i in G))+own_[G]; B=np.array(Parallel(4)(delayed(news)(i,use,V=Z7) for i in G))+o7[G]
+for t,P in (("mean of logs",A),("middle day",B)): print(t,len(G),"gauges",{c:f"{sh(P,.25,SEA[c]):.1f}/{sh(P,.5,SEA[c]):.1f} err {er(P,SEA[c]):.4f}" for c in SEA})

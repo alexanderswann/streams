@@ -1,0 +1,8 @@
+"""the simple rivals on the same hidden rivers and days: the nearest live gauge by area; five nearest; five most alike (distance, size, warmth, rain, height, rock); their place on their own year's curve carried to the creek's estimated one"""
+import os,sys; sys.path.insert(0,"code"); sys.argv=["x"]; from e1_daily import *; import e1_daily as E
+K=np.load("out/m3.npz")["K"]; use=live&opn; box=np.min([z["d_"+m] for m in MAPS],0)[rows]<=0; idx=np.flatnonzero(box&opn&np.isfinite(K[rows]).all(1)&(np.isfinite(Q).sum(1)>300)); Yd=Q-la[rows][:,None]; f=lambda c:E._f(c)[rows]; FE=[(f("tmean9120"),2.),(f("precip9120"),.25),(f("elev"),400.),(f("carbresid"),25.),(f("clay"),12.),(f("forest"),25.)]
+def donors(i,k,like):
+    d=np.hypot(*(XY[rows]-XY[rows[i]]).T); s=d/60+abs(la[rows]-la[rows[i]])/2+sum(abs(v-v[i])/w for v,w in FE) if like else d; j=np.flatnonzero(use&(r[rows]!=r[rows[i]])&(d<=150)); return j[np.argsort(s[j])][:k],s
+def by(i,k,like):
+    j,s=donors(i,k,like); w=np.exp(-s[j]/(1 if like else 30))[:,None]*np.isfinite(Yd[j]); return (np.nan_to_num(Yd[j])*w).sum(0)/np.where(w.sum(0)>0,w.sum(0),np.nan)+la[rows[i]]
+N=np.array(Parallel(4)(delayed(news)(i,use) for i in idx)); F={"nearest gauge by area":np.array([by(i,1,False) for i in idx]),"five nearest by area":np.array([by(i,5,False) for i in idx]),"five most alike by area":np.array([by(i,5,True) for i in idx]),"this model":onday(K[rows[idx]])+la[rows[idx]][:,None]+N}; F["half and half with alike"]=(F["this model"]+F["five most alike by area"])/2; F["3/4 1/4"]=.75*F["this model"]+.25*F["five most alike by area"]; table(F,Q,idx,list(F))
