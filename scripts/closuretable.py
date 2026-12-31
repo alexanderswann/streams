@@ -124,6 +124,15 @@ GATES = [
     E("Virginia State Parks gates", "VA", "https://services1.arcgis.com/PxUNqSbaWFvFgHnJ/arcgis/rest/services/Gates_AMGMT_phase2_VIEW/FeatureServer/42",
       "Status", lambda r: ("closed", "State park gate", "Gate normally closed (Virginia State Parks)")
       if _s(r.get("Status")) == "Normally Closed" else None, source="Virginia DCR"),
+    # Vermont's state forests and parks: the Agency's own classes of its roads. Only those it answers for: a town's road on the list is the
+    # town's to close (Notch Road, Stevensville Road). Its Notes hold people's names and lock codes: never asked for
+    E("Vermont ANR roads", "VT", "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFPR_WM_NOCACHE/MapServer/10",
+      "RoadName,RoadClass", lambda r: (
+          ("closed", _s(r.get("RoadName")) or "State land road", "State land road not generally open to public vehicles (Vermont ANR, Class C)")
+          if _s(r.get("RoadClass")) == "Class C" else
+          ("season", _s(r.get("RoadName")) or "State land road", f"State land road closed at certain times of the year (Vermont ANR, Class B), {SEASONS}")
+          if _s(r.get("RoadClass")) == "Class B" else None),
+      where="RoadClass IN ('Class B','Class C') AND Jurisdiction IN ('ANR','ANRshare') AND RouteType<>'Trail' AND Status='EX'", source="Vermont ANR"),
     E("WVDNR roads", "WV", "https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/WVDNR_Roads/FeatureServer/45",
       "RouteName_09,PublicMotorAccess_WVDNR", lambda r: (
           ("closed", _s(r.get("RouteName_09")) or "WMA road", "Not open to public motor vehicle use (WVDNR)")

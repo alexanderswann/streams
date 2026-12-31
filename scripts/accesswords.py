@@ -7,6 +7,8 @@ its own work, 06_map.py reads the file (accesssites.py) and joins it to the poin
            words. A code is decoded there (Washington's "CT", Oregon forestry's 1): an ArcGIS service answers GeoJSON with codes, not words
   pages    PAGES: an agency's page of closures with a table, read on each build (North Carolina's boating and fishing areas). It outranks the
            agency's own layer, which went on saying OPEN for all of them
+  parks    the National Park Service's alerts (closuresources.closed_places()): the trailheads, launches and lots an alert says are closed, for the
+           points of that name in the park whichever list they are from (two of Shenandoah's stood open through a closure, 2026-12-30)
   table    data/access_rules.csv: the pages in prose, read by hand, a row a place, in the columns of data/falls_rules.csv: kind, words, source,
            url, read, and ask_days after which audit/scripts/falls_rules.py lists it to be asked again. `until`: the day it ends by itself
 
@@ -485,6 +487,11 @@ def save(path, states, bb):
             netfetch.note(f"access words: {url} not read ({netfetch.reason(e)})")
             continue
         closed += [dict(src=src, name=n, county=c, w={**w, "u": url, "d": day}) for n, c, w in ncwrc_page(rows)]
+    try:          # the parks' alerts: a trailhead, a launch, a lot named there as closed, whoever's list has the point (accesssites.join(): inside the park)
+        import closuresources
+        closed += [dict(src="NPS", park=x["park"], name=x["name"], county=None, w=words(k="in", t=x["t"], u=x["u"], d=today, z=x["z"])) for x in closuresources.closed_places(bb, datetime.datetime.now())]
+    except Exception as e:
+        netfetch.note(f"access words: the parks' alerts not read ({netfetch.reason(e)})")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".tmp", "w", encoding="utf-8") as f:
         json.dump(dict(read=today, sites=sites, closed=closed), f, ensure_ascii=False, separators=(",", ":"))

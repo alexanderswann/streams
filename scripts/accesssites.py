@@ -17,6 +17,7 @@ import accesswords
 from placerules import NO_WAY, when
 
 JOIN_M, NAME_M, PAGE_M, ONE_M, SITE_M, SAME_M = 60, 400, 30000, 150, 300, 40      # words to their point; by its name; one mark within ONE_M (two lists' access points within SITE_M), any kinds within SAME_M
+PARK_M = 1000                     # a park's boundary trailhead lies on its edge, on either side of the line
 FAR_M = 900                       # two agencies' marks of one ramp: the Forest Service's points lie up to half a mile from the state's ("Astoria", "Sheep Gulch")
 BOAT, STILL = ("boat ramp", "hand launch"), re.compile(r"(?i)\b(?:lake|pond|reservoir)\b")
 START_M = 90                      # a start point this near a closed site starts at it
@@ -48,6 +49,18 @@ def core(name):
     n = re.sub(r"(?<=[a-z]{2} )[a-z] (?=[a-z]{2})", "", n)          # a middle initial: "Charles D. Owen Park"
     c = " ".join(_NOISE.sub(" ", n).split())
     return c or " ".join(n.split())
+
+
+_WHICH = {"lower": "lower", "boundary": "lower", "upper": "upper", "north": "north", "south": "south", "east": "east", "west": "west"}
+
+
+def same_spot(said, name):
+    """A park's alert and a point of one name: the words left of both (core()) are the same. "Lower Whiteoak Canyon Trailhead" is the list's
+    "Whiteoak Canyon Boundary Parking" and not "Whiteoak Canyon", the lot at the top; a name without such a word takes the point with one."""
+    w = [set(core(v).split()) - {"trail", "trailhead", "road", "rd", "lot", "campground", "picnic", "overlook"} for v in (said, name)]
+    a, b = ({_WHICH[x] for x in v if x in _WHICH} for v in w)
+    p, q = (v - set(_WHICH) for v in w)
+    return bool(p) and p == q and (not a or a == b)
 
 
 def src0(s):
@@ -181,7 +194,17 @@ def join(pk, said, crs, rules=None):
                 out[i] = merge(out[i], {k: v for k, v in w.items() if k in ("k", "t", "s", "u", "d", "z", "season")})
     like = []                                                 # a closed place's name that is nearly one of the map's: a person should look
     bare = lambda v: core(re.sub(r"\(.*?\)", " ", str(v or "")))
-    for x in (said or {}).get("closed") or []:                # an agency's page names its area, without a point: its own points of that name ("Red Hill (Hwy 197)")
+    parks = {}
+    for x in (said or {}).get("closed") or []:                # a park's alert names a place in the park: every list's points of that name there
+        if x.get("park"):
+            if x["park"] not in parks:
+                import closuresources
+                h = closuresources.homes("park").get(x["park"])
+                parks[x["park"]] = tree.query(gpd.GeoSeries([h[1]], crs=4326).to_crs(crs).iloc[0].buffer(PARK_M), predicate="intersects") if h else []
+            for i in parks[x["park"]]:
+                if same_spot(x["name"], pk["name"].iloc[i]):
+                    out[i] = merge({**x["w"], "s": "National Park Service, the park's alerts", "d": when(x["w"].get("d"))}, out[i])
+    for x in [c for c in (said or {}).get("closed") or [] if not c.get("park")]:          # an agency's page names its area, without a point: its own points of that name ("Red Hill (Hwy 197)")
         c, hit = bare(x["name"]), False
         for i in range(n):
             own = bare(pk["name"].iloc[i]) if c and x["src"] in srcs[i] else ""
@@ -434,7 +457,13 @@ def closed(pk, said, crs, rules=None):
     w = join(g, said, crs, rules)
     st = pk["status"] if "status" in pk else [None] * len(pk)
     w = [x if x.get("k") else _status(s, str(r), k) for x, s, r, k in zip(w, st, pk.source, pk.kind)]
-    return np.array([x.get("k") in NO_WAY and not re.search(r"(?i)\bseason|water levels?\b", x.get("t") or "") for x in w], bool)
+    return np.array([x.get("k") in NO_WAY and not re.search(r"(?i)\bseason|water levels?\b", x.get("t") or "") and not over_by_july(x.get("z")) for x in w], bool)
+
+
+def over_by_july(z, today=None):
+    """A closure whose last day comes before the next mid-July (07_road_closures.py's rule for roads: the times are a summer's)."""
+    d = today or datetime.date.today()
+    return bool(z) and str(z)[:10] < datetime.date(d.year + (d > datetime.date(d.year, 7, 15)), 7, 15).isoformat()
 
 
 def rule(w):
