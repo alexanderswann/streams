@@ -48,6 +48,8 @@ LAB = {
     "wwd": "World Waterfall Database",
     "usgs": "USGS waterfalls and rapids V2.0",
     "ga": "gawaterfalls.com (Mark Ozboyd)",
+    "wv_book": "West Virginia Waterfalls (R. Hartigan), mapped by WV DEP staff",
+    "riverbrain": "RiverBrain (paddlers' list)",
 }
 _B = "https://services.arcgis.com"
 SPEC = {   # key: (url, fields, where, states)
@@ -84,7 +86,7 @@ for _k, (_u, _f, _w, _s_) in SPEC.items():
     A.KEYLAB[_k] = _k
     A.LABEL[_k] = LAB[_k]
 A.LABEL["wwd"], A.LABEL["usgs"] = LAB["wwd"], LAB["usgs"]
-SRC_LABELS = {"NHD rapids": "USGS NHD", "NHD lines": "USGS NHD", "GA waterfalls list": LAB["ga"], "WWD": LAB["wwd"], "USGS falls V2.0": LAB["usgs"], **{k: LAB[k] for k in SPEC}}
+SRC_LABELS = {"NHD rapids": "USGS NHD", "NHD lines": "USGS NHD", "GA waterfalls list": LAB["ga"], "WV waterfalls book": LAB["wv_book"], "RiverBrain": LAB["riverbrain"], "WWD": LAB["wwd"], "USGS falls V2.0": LAB["usgs"], **{k: LAB[k] for k in SPEC}}
 
 
 _UNNAMED = re.compile(r"(?i)\s*(un-?named|no name|unknown)( (water)?falls?| cascades?| rapids?| swimming hole)?\s*")
@@ -257,6 +259,88 @@ def usgs_rows(bbox, kind_from_name):
                          note=" ".join(filter(None, [_hi(h) + ("," if h else ""), f"({LAB['usgs']}" + (f"; on {stream}" if _s(stream) else "") + ")"])),
                          url=None, lon=lon, lat=lat, ref=f"usgs2/{fid}", onstream=False))
     return _unnamed(rows), [f"USGS falls V2.0: {len(rows)} points, {sum(1 for r in rows if 'ft high' in r['note'])} with a height"]
+
+
+# ---- the falls of the guidebook "West Virginia Waterfalls" (R. Hartigan), put on a web map by a WV DEP hydrologist in 2018: name, basin, place.
+# Its points held inside the map: 18 of the 21 falls another list has lie within 430 ft of it (median 165 ft); the other three (Seneca Falls,
+# High Falls, Hills Creek) stand 0.3 to 4.5 miles off, so a fall of the same name near by keeps its own list's place (elsewhere())
+WV_BOOK = "https://www.arcgis.com/sharing/rest/content/items/2496a33dfbe14d34982f4cff06c017d1/data?f=json"
+NEAR_KM = 8.0
+
+
+def book_name(v):
+    """(name, what the note says): a creek's name is its falls' ("Mill Branch" -> "Mill Branch Falls"), a park's only says where the fall is."""
+    v = _s(v)
+    if re.search(r"(?i)\bstate (?:park|forest)\b", v):
+        return None, f"in {v}"
+    return (f"{v} Falls" if re.search(r"(?i)\b(?:run|branch|creek|fork|hollow)$", v) else v), ""
+
+
+def elsewhere(name, lon, lat, rows):
+    """True where another list has a fall of this name within NEAR_KM: "Seneca Falls" is "Upper Falls of Seneca Creek"."""
+    words = lambda v: set(re.sub(r"[^a-z0-9 ]", "", str(v or "").lower()).split()) - {"falls", "fall", "of", "the", "upper", "lower", "middle", "creek", "run", "branch", "fork", "waterfall", "waterfalls"}
+    w = words(name)
+    return bool(w) and any(words(r["name"]) == w and np.hypot((r["lon"] - lon) * 111.32 * np.cos(np.radians(lat)), (r["lat"] - lat) * 110.6) <= NEAR_KM for r in rows)
+
+
+def wv_rows(bbox, states, kind_from_name, cached, shared, others=()):
+    if "WV" not in states:
+        return [], []
+    import netfetch
+    W, S, E, N = bbox
+
+    def fetch():
+        netfetch.wait(1.0, "https://www.arcgis.com/")
+        r = netfetch.get(WV_BOOK, headers=_UA, timeout=120)
+        r.raise_for_status()
+        out = {}
+        for l in r.json()["operationalLayers"]:
+            for q in (l.get("featureCollection") or {}).get("layers", []):
+                for f in q["featureSet"]["features"]:
+                    a = f["attributes"]          # (four layers of the same points, some of them twice)
+                    lon, lat = a.get("Longitude"), a.get("Latitude")
+                    if isinstance(lon, (int, float)) and isinstance(lat, (int, float)) and W <= lon <= E and S <= lat <= N:
+                        out.setdefault((_s(a.get("Falls_name")), round(lat, 3), round(lon, 3)), [_s(a.get("Falls_name")), lon, lat])
+        return list(out.values())
+    pts = cached(f"{shared}/wv_waterfalls_book.json", 30, fetch, "West Virginia Waterfalls (the guidebook's list)") or []
+    rows, left = [], 0
+    for v, lon, lat in pts:
+        nm, where = book_name(v)
+        if nm and elsewhere(nm, lon, lat, others):
+            left += 1
+            continue
+        rows.append(dict(name=nm, alt=[], kind=kind_from_name(nm or "", "waterfall"), src="WV waterfalls book", precise=False, rank=5, nrank=4,
+                         note=f"({LAB['wv_book']}{'; ' + where if where else ''}; the place is approximate)", url=None, lon=lon, lat=lat, ref=f"wvbook/{v}", onstream=False))
+    return _unnamed(rows), [f"West Virginia Waterfalls: {len(rows)} points, {left} left to the lists that have them"]
+
+
+# ---- RiverBrain's rapids: the paddlers' names and classes of a map's big water (one request a map box), named rapids only
+CURATED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "known_falls_curated.csv")
+RAPIDS_URL = "https://riverbrain.com/map/markers"
+
+
+def rapids_rows(bbox, cached, shared):
+    import netfetch
+    W, S, E, N = bbox
+
+    def fetch():
+        netfetch.wait(1.0, "https://riverbrain.com/")
+        r = netfetch.get(RAPIDS_URL, headers=_UA, timeout=120, params=dict(sw_lat=S, sw_lng=W, ne_lat=N, ne_lng=E))
+        r.raise_for_status()
+        l = r.json()["layers"]["rapids"]
+        if l.get("capped"):
+            print(f"NOTE: RiverBrain gave the first {len(l['markers'])} rapids of the box, not all")
+        return [[m["id"], m.get("name"), m.get("detail"), (m.get("river") or {}).get("name"), m["lng"], m["lat"]] for m in l["markers"]]
+    with open(CURATED, encoding="utf-8") as f:          # (nine of the Chattooga's are in the curated table, with words of their own)
+        have = set(re.findall(r"riverbrain\.com/rapids/(\d+)", f.read()))
+    rows = []
+    for i, nm, cls, river, lon, lat in cached(f"{shared}/riverbrain_rapids.json", 30, fetch, "RiverBrain's rapids") or []:
+        nm = _s(nm)
+        if not nm or str(i) in have or re.search(r"(?i)\bsurf(?:ing)? wave\b|\bplay ?(?:park|spot)\b", nm):          # (a wave to surf is no rapid of the river's own)
+            continue
+        rows.append(dict(name=nm, alt=[], kind="rapids", src="RiverBrain", precise=False, rank=5, nrank=4, url=f"https://riverbrain.com/rapids/{i}", lon=lon, lat=lat, ref=f"riverbrain/{i}", onstream=False,
+                         note="(" + "; ".join(filter(None, [LAB["riverbrain"], _s(cls), f"on {_s(river)}" if _s(river) else ""])) + ")"))
+    return _unnamed(rows), [f"RiverBrain: {len(rows)} rapids"]
 
 
 # ---- Georgia's public and private waterfalls lists (gawaterfalls.com's data as ArcGIS Online CSV items: name, creek, county,

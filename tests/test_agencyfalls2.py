@@ -68,4 +68,18 @@ assert notes[0].startswith("Private land. ") and [bool(placerules.from_note(n)) 
 pts = [["Open Falls", "A Creek", "B", "20", "https://ga/o", -84.0, 34.5, A2.GA_ITEMS[0][:6]], ["Shut Falls", "A Creek", "B", "20", "https://ga/s", -84.0, 34.6, A2.GA_PRIVATE]]
 notes = [r["note"] for r in A2.ga_rows((-85, 34, -83, 35), {"GA"}, kfn, lambda *a: pts, "")[0]]
 assert [bool(placerules.from_note(n)) for n in notes] == [False, True] and placerules.GA_PRIVATE == A2.GA_PRIVATE, notes
+# ---- the West Virginia guidebook's falls and RiverBrain's rapids (2026-12-30) ----
+import re
+assert A2.book_name("Mill Branch") == ("Mill Branch Falls", "") and A2.book_name("Madam Creek Falls") == ("Madam Creek Falls", "") and A2.book_name("Bluestone State Park") == (None, "in Bluestone State Park")
+near = [dict(name="Upper Falls of Seneca Creek", lon=-79.55, lat=38.77), dict(name="HIGH FALLS", lon=-79.77, lat=38.77)]
+assert A2.elsewhere("Seneca Falls", -79.5499, 38.71166, near) and A2.elsewhere("High Falls", -79.75344, 38.74931, near) and not A2.elsewhere("Kates Branch Falls", -80.9, 37.7, near)
+assert not A2.elsewhere("Seneca Falls", -80.5, 38.7, near)                              # another county's
+keep = lambda path, days, fetch, what: [["Mill Branch", -80.9, 37.7], ["Seneca Falls", -79.5499, 38.71], ["Bluestone State Park", -80.91, 37.61]] if "West" in what else \
+    [[6, "Snaggletooth", "Class III+ to V-", "Greys River", -110.96, 43.14], [7, "Hoback Surf Wave", "Class III", "Hoback River", -110.7, 43.3], [1311, "Narrows", "Class IV", "Chattooga River", -83.2, 34.8]]
+rows, notes = A2.wv_rows((-81, 36, -77, 39), {"WV", "VA"}, lambda n, d: d, keep, "x", others=near)
+assert [(r["name"], r["src"]) for r in rows] == [("Mill Branch Falls", "WV waterfalls book"), (None, "WV waterfalls book")] and "1 left" in notes[0] and "in Bluestone State Park" in rows[1]["note"], rows
+assert A2.wv_rows((-81, 36, -77, 39), {"VA"}, lambda n, d: d, keep, "x")[0] == []          # (West Virginia's maps only)
+rows, _ = A2.rapids_rows((-111, 43, -110, 44), keep, "x")
+assert [(r["name"], r["kind"], r["url"]) for r in rows] == [("Snaggletooth", "rapids", "https://riverbrain.com/rapids/6")] and rows[0]["note"].endswith("Class III+ to V-; on Greys River)"), rows
+assert all(r["src"] in A2.SRC_LABELS for r in rows)
 print("test_agencyfalls2 ok")
