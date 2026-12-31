@@ -36,13 +36,14 @@ assert "cl" not in got(dict(gauges=64, within50=71)) and "alone" not in got(dict
 import shutil, subprocess
 if shutil.which("osascript"):
     m = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "map_today.js"), encoding="utf-8").read()
-    part = m[m.index("    const sq = 10 ** (X.la[i] * 0.08 - 2)"):m.index("    const sure = {flow: kind")]
+    part = m[m.index("    const sq = (X.D.sq || {})[i] || 10 ** (X.la[i] * 0.08 - 2)"):m.index("    const sure = {flow: kind")]
     js = """const f = (X, src) => { const i = 0, x = 23.5, h = 23, r = 0, wk = 1, site = "1", usualCfs = () => 50;
 """ + part + """    return [cfs, cfr, ucfs]; };
-    const R = [[[.5, 2], [.6, 1.5], [.5, 2]], [[.5, 2], [.6, 1.5], [.5, 2]]], fl = {sq_mi: [5, 25, 100], range: [[R, R, R, R]]};
-    JSON.stringify([f({la: [50]}, "near"), f({la: [50], ql: [1400], qk: [0], fl}, "near"), f({la: [50], ql: [1400], qk: [0], fl}, "here")])"""
+    const R = [[[.5, 2], [.6, 1.5], [.5, 2]], [[.5, 2], [.6, 1.5], [.5, 2]]], Q = R.map(h => h.map(() => [.1, 9])), fl = {sq_mi: [5, 25, 100], range: [[Q, R, R, R]]}, D = {};
+    // (the last: a creek of 4.73 sq mi whose step says 5.09 has the range of those under 5)
+    JSON.stringify([f({D, la: [50]}, "near"), f({D, la: [50], ql: [1400], qk: [0], fl}, "near"), f({D, la: [50], ql: [1400], qk: [0], fl}, "here"), f({D, la: [39], ql: [1400], qk: [0], fl}, "near"), f({D: {sq: {0: 4.73}}, la: [39], ql: [1400], qk: [0], fl}, "near")])"""
     got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
-    assert got == [[None, None, 50], [50, [30, 75], 50], [None, None, 50]], got
+    assert got == [[None, None, 50], [50, [30, 75], 50], [None, None, 50], [50, [30, 75], 50], [50, [5, 450], 50]], got
     # how a figure is said: a number and its range; the range alone where it is wide, and on a brook under fl.alone sq mi always. On clay
     # land no figure and why; with a gauge of its own the creek is as any other
     part = m[m.index("  const flo = v =>"):m.index("  // where today stands among the days of its date")]
