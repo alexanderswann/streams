@@ -1,0 +1,7 @@
+import sys, geopandas as gpd, pandas as pd, numpy as np
+WT="/Users/mac/Fishing/.claude/worktrees/live-score-gaps-da149c"; sys.path.insert(0, WT+"/scripts"); import todaylive as tl
+m, root = sys.argv[1:3]; F=f"/Users/mac/Fishing/data/raw/{m}/_shared/flow"; held, v = tl.held_back(F, f"{root}/output/{m}/context/nid_dams.gpkg"); d=pd.read_pickle(f"packs/{m}.pkl")
+p=gpd.GeoDataFrame({"km2":d.a.clip(lower=.05)},geometry=gpd.points_from_xy(d.x,d.y),crs=4326).to_crs(5070); v=v[v.days>=3]
+j=gpd.sjoin(gpd.GeoDataFrame(p[["km2"]],geometry=p.buffer(120),crs=5070),v[["totdasqkm","days","geometry"]]); j=j[np.abs(np.log(j.totdasqkm.clip(lower=.05)/j.km2))<.5]; d["days"]=j.groupby(level=0).days.max().reindex(d.index).fillna(0)
+d[["days"]].to_csv(f"out/rdays_{m}.csv"); T=pd.read_csv({"lexington_va":"out/lex_as.csv","jackson":"out/jac_as.csv","central_vt":"out/vt_as.csv"}[m],low_memory=False).set_index("i"); d=d.join(T[["src","rv","held","tw"]]); d["sq"]=d.a*.386102
+q=d[(d.lake_==0)&(d.held==1)&d.rv.isna()&(d.src=="usual")]; q=q.assign(c=pd.cut(q.days,[-1,.1,30,60,90,1e6],labels=["not found","under 30","30-60","60-90","over 90"])); print(m,"below a dam, no gauge on the river: miles, all / at 60 or more"); print(pd.concat([q.groupby("c",observed=True).mi.sum(),q[q.fs>=60].groupby("c",observed=True).mi.sum()],axis=1).round(0).to_string()); print(q[q.fs>=60].groupby([q.n.fillna("(no name)"),"c"],observed=True).agg(mi=("mi","sum"),days=("days","median"),sq=("sq","median")).sort_values("mi",ascending=False).head(26).round(1).to_string())
