@@ -1,0 +1,136 @@
+"""Train the flow model for one map and fill every stretch of it: one command, the same for every map.
+
+    <the project's Python> train.py <area> --built output/<area> --out data/today [--hide closed]
+
+reads   the finished map (its stretches), places.npz (the country's natural gauges and the places measured by hand), EPA
+        StreamCat for the map's segments (fetched once, kept in --keep), PRISM's grid (--prism), range.json (range.py)
+writes  <out>/<area>_flow.csv.gz.b64   a row a stretch: sid; l: 100 x ln cfs of the year's middle; s: which of the year's
+                                       shapes; k: how sure (0 surest); x: 1 no figure; y, o, a, t, p: what the news of the
+                                       live gauges is weighed by (degrees, 100 x ln km2, warmth x 10, 100 x ln rain)
+        <out>/<area>_flow.json         the shapes, the ranges, the live gauges with their usual flow, the test
+and keeps what other steps wrote there about dams, side arms and springs (w, r, g, q, m, f)."""
+import argparse, base64, glob, gzip, io, json, os, sys, time
+import numpy as np, pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE]
+import describe, flowlearn as FL, stretches as S
+
+SHAPES, FITTED = 90, dict(miles=60.0, size=6 * np.log(10), warmth=3.1, rain=.36, noise=.08, mean=4.0, reach=60.0)
+KEEP = ["w", "r", "g", "q", "m", "f"]
+
+
+def held(folder, name):
+    """StreamCat's rows kept by steps/a2_streamcat.py"""
+    f = sorted(glob.glob(f"{folder}/{name}_[0-9]*.pkl"))
+    d = pd.concat([pd.read_pickle(p) for p in f]).drop_duplicates("comid").set_index("comid")
+    return d[~d.index.duplicated()]
+
+
+def own_gauges(P, s, area, out):
+    """(place, stretch) of the map's natural gauges and hand-measured places, by the stretch each stands on"""
+    at = pd.Series(np.arange(len(s)), index=s.sid)
+    i = np.flatnonzero((P.map == area) & ~out & (P.sid != ""))
+    j = at.reindex(P.sid[i]).values
+    ok = np.isfinite(j)
+    return i[ok], j[ok].astype(int)
+
+
+def fill(P, s, X, four, box, out, area):
+    """ln cfs of every stretch at the 24 half-months, how sure (the spread of its like places), and which were measured"""
+    km = s.km2.values
+    y, q = FL.usual(P, X, four, s.lat, s.lon, km, box, out)
+    i, j = own_gauges(P, s, area, out)
+    fixed = np.zeros(len(s), bool)
+    # a place measured by hand brings its late-summer level, the more visits the more of it; a gauge its own year
+    h = ~P.gauge[i] & P.known[i]
+    share = P.visits[i[h]] / (P.visits[i[h]] + 2)
+    y[j[h]] += (share * (P.low[i[h]] - y[j[h]][:, FL.SUMMER].min(1)))[:, None] * FL.LATE
+    g = P.full[i] & (P.years[i] >= 3)
+    ratio = np.log(km[j[g]] / P.km2[i[g]])
+    y[j[g]] = P.t24[i[g]] - ratio[:, None] * 0
+    fixed[j[g]] = True
+    y, moved = FL.along(y, km, s.down.values, fixed)
+    return y + np.log(km)[:, None], q[:, 1] - q[:, 0], fixed, moved
+
+
+def shapes(Q):
+    from scipy.cluster.vq import kmeans2, vq
+    mid = Q.mean(1)
+    d = Q - mid[:, None]
+    some = np.random.default_rng(0).permutation(len(d))[:20000]
+    c, _ = kmeans2(d[some], min(SHAPES, len(some)), iter=40, minit="++", seed=1)
+    at = vq(d, c)[0]
+    c = np.array([np.median(d[at == k], 0) if (at == k).any() else c[k] for k in range(len(c))])
+    return mid, at, c
+
+
+def gauges(P, s, area, box, out):
+    """the gauges that still report within 150 miles, with what the news is weighed by and their own usual flow"""
+    w_, s_, e_, n_ = box
+    near = np.hypot(*(P.xy - FL.plane(np.clip(P.lat, s_, n_), np.clip(P.lon, w_, e_))).T) <= FL.REACH
+    k = np.flatnonzero(near & P.full & P.live & ~out)
+    nm = list(P.names)
+    warm, rain = P.x[:, nm.index("tmean9120")], P.x[:, nm.index("precip9120")]
+    k = k[np.isfinite(warm[k]) & np.isfinite(rain[k])]
+    mine = set(s.sid)
+    return {str(P.site[i]): [round(float(P.lat[i]), 4), round(float(P.lon[i]), 4), round(float(P.size[i]), 3), round(float(warm[i]), 2), round(float(rain[i]), 3),
+                             P.sid[i] if P.map[i] == area and P.sid[i] in mine else "", np.round(100 * (P.t24[i] + P.size[i])).astype(int).tolist()] for i in k}
+
+
+def write(folder, area, s, X, Q, spread, no, G, R, test=None, about="tools/flow_model"):
+    mid, at, c = shapes(Q)
+    f, old = f"{folder}/{area}_flow.csv.gz.b64", None
+    if os.path.exists(f):
+        old = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f).read()))), dtype={"g": str}).drop_duplicates("sid").set_index("sid").reindex(s.sid)
+    d = pd.DataFrame(dict(sid=s.sid, l=np.round(100 * mid).astype(int), s=at, k=np.searchsorted(R["spread"], spread, "right"), x=no.astype(int),
+                          y=np.round(s.lat.astype(float), 3), o=np.round(s.lon.astype(float), 3), a=np.round(100 * np.log(s.km2)).astype(int),
+                          t=np.round(10 * X.tmean9120.values), p=np.round(100 * X.precip9120.values)))
+    d[["t", "p"]] = d[["t", "p"]].fillna(d[["t", "p"]].median()).astype(int)
+    if old is not None:
+        for k in KEEP:
+            if k in old:
+                d[k] = old[k].values
+    b = base64.b64encode(gzip.compress(d.to_csv(index=False).encode(), 9, mtime=1)).decode()
+    os.makedirs(folder, exist_ok=True)
+    open(f, "w").write("\n".join(b[i:i + 100] for i in range(0, len(b), 100)) + "\n")
+    p, extra = f"{folder}/{area}_flow.json", {}
+    if os.path.exists(p):
+        extra = {k: v for k, v in json.load(open(p)).items() if k in ("big", "river")}
+    j = dict(about=f"the usual flow of each stretch through the year, learned from the country's natural gauges and the places measured by hand, and how sure a day's figure is: {about}",
+             shapes=np.round(100 * c).astype(int).tolist(), range=R["range"], still=R["still"], sq_mi=R["sq_mi"], water=R["water"], spread=R["spread"], inside=R["inside"],
+             like=FITTED, gauges=G, test=test, **extra)
+    json.dump(j, open(p, "w"), separators=(",", ":"))
+    return d
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("area"), a.add_argument("--built", required=True), a.add_argument("--out", required=True)
+    a.add_argument("--keep", required=True), a.add_argument("--prism", required=True), a.add_argument("--range", default=f"{HERE}/range.json")
+    a.add_argument("--places", default=f"{HERE}/places.npz"), a.add_argument("--hide", default="")
+    o, t0 = a.parse_args(), time.time()
+    describe.PRISM = o.prism
+    P = FL.Places(o.places)
+    s = S.table(o.built)
+    X, four, how = S.described(s, held(o.keep, o.area), held(o.keep, f"area_{o.area}"))
+    assert list(X.columns) == list(P.names)
+    print(f"{o.area}: {len(s):,} stretches; described by their segment's basin {np.mean(how == 0):.0%}, its own land {np.mean(how == 1):.0%}, neither fits {np.mean(how == 2):.1%} ({time.time() - t0:.0f} s)")
+    box = (s.lon.min(), s.lat.min(), s.lon.max(), s.lat.max())
+    out = P.closed.copy() if o.hide == "closed" else np.zeros(P.n, bool)
+    Q, spread, fixed, moved = fill(P, s, X.values, four, box, out, o.area)
+    no = (s.below_dam.notna() & (s.below_dam.astype(str) != "False")).values | s.below_div.notna().values if "below_dam" in s else np.zeros(len(s), bool)
+    print(f"filled: {int(fixed.sum())} stretches with a gauge's own year, {int(moved.sum())} lifted by what flows in ({time.time() - t0:.0f} s)")
+    G = gauges(P, s, o.area, box, out)
+    R = json.load(open(o.range))
+    f = f"{o.out}/{o.area}_flow.csv.gz.b64"
+    if os.path.exists(f):                    # where the page's own steps say why a stretch has no figure, that stands
+        old = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f).read())))).drop_duplicates("sid").set_index("sid").reindex(s.sid)
+        no = (old.x == 1).values if "x" in old else no
+    d = write(o.out, o.area, s, X, Q, spread, no, G, R, json.load(open(p))[o.area] if os.path.exists(p := f"{HERE}/tests.json") else None)
+    np.savez_compressed(f"{o.keep}/filled_{o.area}.npz", sid=s.sid.values.astype(str), Q=Q.astype("f4"), spread=spread, fixed=fixed, km2=s.km2.values)
+    print(f"{len(G)} live gauges; no figure on {int(d.x.sum()):,} stretches; {os.path.getsize(f) / 1e6:.2f} MB ({time.time() - t0:.0f} s)")
+
+
+if __name__ == "__main__":
+    main()

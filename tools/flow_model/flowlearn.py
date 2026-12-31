@@ -12,50 +12,12 @@ dragged down by the few creeks that sink into limestone (10 % more error at the 
            to the half-month's middle day
 The answer is two parts near, one part around."""
 import numpy as np
-from sklearn.ensemble import ExtraTreesRegressor
+from forest import Alike
 
 REACH = 150.0                                  # miles around a map: farther ones make Jackson worse (T1, 2026-12-30)
-TREES, LEAF, SHARE = 200, 2, 0.4
 LATE = np.array([0] * 12 + [.7, .8, 1, 1, 1, 1, .9, .8] + [0] * 4)      # how much of the late-summer level each half-month takes
 SUMMER = slice(12, 20)                         # July to October
 SILL, NEAR, SIZE, WIDE, FAR, NOISE = .05, 15.0, 1.5, .02, 150.0, .06    # the gauges' leftover: ln2, miles, ln drainage
-
-
-class Alike:
-    """a forest's like places: each leaf shares its weight among the places in it"""
-    def __init__(s, jobs=1, leaf=LEAF, trees=TREES):
-        s.m = ExtraTreesRegressor(trees, min_samples_leaf=leaf, max_features=SHARE, n_jobs=jobs, random_state=1)
-
-    def fit(s, x, y, w):
-        s.y, s.w = (y if y.ndim == 2 else y[:, None]), w
-        s.m.fit(x, y, w)
-        s.leaf = s.m.apply(x)
-        return s
-
-    def weights(s, x):
-        at, out = s.m.apply(x), np.zeros((len(x), len(s.w)), "f4")
-        for t in range(at.shape[1]):
-            a, b = s.leaf[:, t], at[:, t]
-            n = max(a.max(), b.max()) + 1
-            total, order = np.bincount(a, s.w, minlength=n), np.argsort(a, kind="stable")
-            start = np.searchsorted(a[order], np.arange(n + 1))
-            many = start[b + 1] - start[b]
-            i = np.repeat(np.arange(len(b)), many)
-            k = order[np.repeat(start[b] - np.r_[0, np.cumsum(many)[:-1]], many) + np.arange(many.sum())]
-            np.add.at(out, (i, k), (s.w[k] / total[b[i]]).astype("f4"))
-        return out / at.shape[1]
-
-    def middle(s, x, shares=(.5,), chunk=3000):
-        """the weighted middle (or other shares) of the like places: rows x columns of y x shares"""
-        out, order = np.zeros((len(x), s.y.shape[1], len(shares)), "f4"), np.argsort(s.y, 0, kind="stable")
-        for a in range(0, len(x), chunk):
-            w = s.weights(x[a:a + chunk])
-            for c in range(s.y.shape[1]):
-                total = np.cumsum(w[:, order[:, c]], 1)
-                total /= total[:, -1:]
-                for j, q in enumerate(shares):
-                    out[a:a + chunk, c, j] = s.y[order[:, c], c][np.argmax(total >= q - 1e-6, 1)]
-        return out
 
 
 def plane(lat, lon):
@@ -111,7 +73,7 @@ class Places:
 none = lambda a: np.nan_to_num(np.asarray(a, "f4"), nan=-99)
 
 
-def usual(P, x, four, lat, lon, km2, box, out, jobs=2, shares=(.1, .9)):
+def usual(P, x, four, lat, lon, km2, box, out, shares=(.1, .9)):
     """ln cfs a km2 at the 24 half-months, and the shares of the like places' late-summer lows (ln), for any stretches.
     x: the national descriptions (columns P.names), four: height, slope, order, shade; box: w, s, e, n of the map;
     out: the places not to learn from (True)"""
@@ -124,7 +86,7 @@ def usual(P, x, four, lat, lon, km2, box, out, jobs=2, shares=(.1, .9)):
 
     def pair(u, to, q=(.5,)):
         v = u[P.full[u]]
-        return (Alike(jobs).fit(A[v], P.t24[v], P.w[v]).middle(to)[:, :, 0], Alike(jobs).fit(A[u], P.low[u], P.w[u]).middle(to, q)[:, 0])
+        return (Alike().fit(A[v], P.t24[v], P.w[v]).middle(to)[:, :, 0], Alike().fit(A[u], P.low[u], P.w[u]).middle(to, q)[:, 0])
     level = lambda p, l: p + LATE * (l - p[:, SUMMER].min(1))[:, None]
     a, b = pair(tr, B, (.5, *shares))
     part, p, l = parts(P.river, tr, 5), np.zeros((len(tr), 24)), np.zeros(len(tr))
@@ -141,10 +103,10 @@ def usual(P, x, four, lat, lon, km2, box, out, jobs=2, shares=(.1, .9)):
     if len(r) < 40:
         return near, b[:, 1:]
     Ax, Bx = none(P.x), none(x)
-    m = Alike(jobs).fit(Ax[r], P.y12[r], P.w[r] * np.where(P.sure[r], 1, .33)).middle(Bx)[:, :, 0]
+    m = Alike().fit(Ax[r], P.y12[r], P.w[r] * np.where(P.sure[r], 1, .33)).middle(Bx)[:, :, 0]
     t = np.flatnonzero(P.full & P.month & keep)
     add = lambda z, y: np.c_[z, y, y - y.mean(1)[:, None]]
-    split = Alike(jobs, 4).fit(add(Ax[t], P.y12[t]), (P.t24 - halves(P.y12))[t], P.w[t]).middle(add(Bx, m))[:, :, 0]
+    split = Alike(leaf=4).fit(add(Ax[t], P.y12[t]), (P.t24 - halves(P.y12))[t], P.w[t]).middle(add(Bx, m))[:, :, 0]
     return (2 * near + halves(m) + split) / 3, b[:, 1:]
 
 
