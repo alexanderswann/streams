@@ -1071,8 +1071,22 @@ def shares(gap, w=1.0, days=1.0):
     from the one to the other (one took over from the other half way, and at HERE it was gone from one reach to the next:
     North Fork Shenandoah, 9 cfs and 22 on the two sides of one point)."""
     fade = w * np.clip(1 - (gap / HERE) ** 2, 0, None)
-    near = days * fade / (gap + 0.01)
+    near = days * fade / (gap + 0.01) ** 2          # (0.01: on the place's own reach it is all but alone)
     return fade * near / max(near.sum(), 1e-12)
+
+
+def _weights(p):
+    """What a place of a stretch weighs at most (shares()): n visits n / (n + 1) against the map's figure."""
+    w = p.n.to_numpy(float) / (p.n + per_visit(p) / HP["visit"]).to_numpy(float)
+    return np.where(p.off, 1.0, w) if "off" in p else w     # (where our drainage is off the model's figure is for another creek)
+
+
+def measured_share(p, r):
+    """Per row of r how much of its figure measured() takes from its stretch's places (0 to 1)."""
+    out, at, w, a = np.zeros(len(r)), _at(p), _weights(p), r.ln_ka.to_numpy(float)
+    for i, j in stretch(p, r, (p.n >= MIN_VISITS).to_numpy()):
+        out[i] = shares(np.abs(at[j] - a[i]), w[j]).sum()
+    return out
 
 
 def measured(p, r, c):
@@ -1081,9 +1095,7 @@ def measured(p, r, c):
     difference in drainage (shares()). Returns the new c, and the row of p each reach leans on: the one that weighs most,
     where they are MOSTLY its figure (-1: none)."""
     c, src = np.array(c, float), np.full(len(r), -1)
-    ln_ka, at, est, w = p.ln_ka.to_numpy(float), _at(p), p.est.to_numpy(float), p.n.to_numpy(float) / (p.n + per_visit(p) / HP["visit"]).to_numpy(float)
-    if "off" in p:              # (where our drainage is off the model's figure is for another creek: it weighs nothing)
-        w = np.where(p.off, 1.0, w)
+    ln_ka, at, est, w = p.ln_ka.to_numpy(float), _at(p), p.est.to_numpy(float), _weights(p)
     a, ours = r.ln_ka.to_numpy(float), r.ours.to_numpy(float)
     for i, j in stretch(p, r, (p.n >= MIN_VISITS).to_numpy()):
         share = shares(np.abs(at[j] - a[i]), w[j])
@@ -1301,7 +1313,8 @@ def correct(r, q, g=None):
         half += fed * (float(bool(g["springs"].get("learned"))) - half)
         free = np.where(k, open_, free)
     like = (half > 0) & ok & free & (np.isfinite(r.learned.to_numpy(float)) & (half_share(r) > 0) if half.any() else False)
-    if like.any():
+    if like.any():              # (none of it on a stretch that goes by its own measurement, and the less the nearer to one)
+        half = half * (1 - np.clip(measured_share(use, r) / MOSTLY, 0, 1))
         c = np.where(like, np.maximum(with_learned(r, c, half), floor), c)
     base = c
     c, at = measured(use, r, c)
@@ -1442,6 +1455,9 @@ def on_cards(s, flow_dir):
     as_was = lake & ~f.low_from.isin(["gauge", "short", "hand", "state", "stat"]).to_numpy(bool)
     f.loc[as_was, "at"], f.loc[as_was, "low_from"] = -1, None
     k = r.ok.to_numpy(bool) & ~as_was
+    # (the factor on what the model has here; its flow may have come from the creek's next stretch: features())
+    f["factor"] = (f.low / pd.to_numeric(m.dry_cfs)).where(pd.to_numeric(m.dry_cfs) > 0, f.factor)
+    f.loc[k & f.low_from.isna().to_numpy(bool) & (np.abs(np.log(f.factor.astype(float).clip(1e-9))) >= np.log(1.1)).to_numpy(bool), "low_from"] = "map"
     s.loc[k, "low_cfs"] = f.low[k].round(2)
     # (a drought year's figure is under DRY by the same reasons only: the model's own, or what was measured there)
     drought = pd.to_numeric(m.dry_cfs_drought)

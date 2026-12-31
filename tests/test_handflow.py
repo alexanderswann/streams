@@ -130,8 +130,8 @@ q.loc[q.site_no.eq("02000007"), "date"] = "1925" + q.date.str[4:]
 q.to_csv(f"{d}/{H.HAND}", index=False)
 z3, _ = cards(s3, d)
 low7 = z3[z3.sid.eq("a:c7")].iloc[0]
-assert low7.low_note is None and low7.low_cfs == low7.dry_cfs, (low7.low_note, low7.low_cfs, low7.dry_cfs)
-print("a record from before a dam says nothing below it: OK")
+assert low7.low_note is None and low7.low_from == "map", (low7.low_note, low7.low_from)
+print("a record from before a dam says nothing below it, and the creeks around still do: OK")
 
 # ---- a figure never contradicts what was measured on its own stretch (Duncan Creek, 2026-12-29: 0.4 cfs beside "5 summer
 # visits, 1947: 3.3 to 4.2 cfs", its watershed on limestone, where the trend stands back)
@@ -206,7 +206,7 @@ got = y[y.sid.eq("a:c31")].iloc[0]
 assert got.low_from == "short" and got.low_note.startswith("measured by a USGS gauge here, 1921–1932"), (got.low_from, got.low_note)
 assert abs(np.log(got.low_cfs / low0)) < np.log(1.3), f"the old gauge's stretch reads {got.low_cfs}, its usual low is {low0}"
 dam = y[y.sid.eq("a:c33")].iloc[0]
-assert dam.low_note is None and dam.low_cfs == dam.dry_cfs, "a gauge from before the dam speaks for the creek below it"
+assert dam.low_note is None and dam.low_from in ("map", None), "a gauge from before the dam speaks for the creek below it"
 others = ~y.sid.isin(["a:c31", "a:c33", "a:c7"])       # (c7: its visits of 1925 have gauges around them now)
 assert np.allclose(y.low_cfs[others], z0.low_cfs[others], rtol=0, atol=.021), "old gauges move creeks they never measured"
 v2 = gpd.read_file(f"{d6}/nhdplus_v2.gpkg").to_crs(CRS)
