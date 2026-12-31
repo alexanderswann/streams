@@ -6,6 +6,7 @@
         "usual": 4.0, "share": 0.78, "share_low": 0.55, "share_high": 1.12, "rise": None}
 share: today's flow over the creek's own usual for the date, much surer than the cfs (its usual need not be known); None where
 nobody can tell: below a dam, or no live gauge within 60 miles. rise: what the share was multiplied by since yesterday (`before`).
+wade: the cfs to hold against the line from which wading is dangerous, never under `high`: for the warning, not for the card's figure.
 
 The usual flow of the stretch for the date (learned from the country's gauges: tools/flow_model) x the news of the live
 gauges around: how far each stands from its own usual, blended by distance, by drainage and by how alike the two basins are
@@ -83,13 +84,13 @@ class Flow:
 
     def _at(self, sid, day, live, hide):
         live = {s: v for s, v in (live or {}).items() if s not in hide}
-        z, none = self.t.loc[sid] if sid in self.t.index else None, dict(cfs=None, low=None, high=None, figure=False, usual=None, share=None, share_low=None, share_high=None, rise=None)
+        z, none = self.t.loc[sid] if sid in self.t.index else None, dict(cfs=None, low=None, high=None, figure=False, usual=None, share=None, share_low=None, share_high=None, rise=None, wade=None)
         i = self.own.get(sid)
         if i is not None and self.site[i] in live and live[self.site[i]] is not None:
             v = float(live[self.site[i]])
             u = float(np.exp(between(self.usual_g[i], place(day))))
             q = max(v, .01) / u
-            return dict(none, cfs=v, low=v, high=v, how="measured", why=f"USGS gauge {self.site[i]} on this stretch", figure=True, usual=u, share=q, share_low=q, share_high=q)
+            return dict(none, cfs=v, low=v, high=v, how="measured", why=f"USGS gauge {self.site[i]} on this stretch", figure=True, usual=u, share=q, share_low=q, share_high=q, wade=v)
         if z is None:
             return dict(none, how="none", why="not a stretch of this map")
         if z.x == 1 or not np.isfinite(z.l):       # clay too: its share held on 67 of 100 days only at Vermont's gauges (steps/t28)
@@ -115,7 +116,11 @@ class Flow:
         good = lambda q: (q or {}).get("gauges", 0) >= 8 and ((q or {}).get("within50") or 0) >= 60
         figure = bool(good(t) and (sq >= 15 or good(t.get("small"))))
         why = f"from {len(k)} live gauge{'s' * (len(k) > 1)}, the nearest {near[0]:.0f} mi" if told or few else "the usual flow for the date: no live gauges near"
-        part, t = dict(usual=float(np.exp(usual))), self.j.get("share")
+        part, t = dict(usual=float(np.exp(usual)), wade=hi), self.j.get("wade")
+        if t:                                    # for the words about wading only: the wider of two tops (tools/flow_model/train.py wade())
+            top = t["top"][int(z.get("c", 0))][int(np.searchsorted(t["sq_mi"], sq, "right"))][season][water if told else 1]
+            part["wade"] = max(hi, float(np.exp(usual + n)) * top)
+        t = self.j.get("share")
         if (told or few) and t:
             a, b = t["range"][int(np.searchsorted(t["sq_mi"], sq, "right"))][season][0 if n < t["water"][0] else 2 if n > t["water"][1] else 1][int(np.searchsorted(t["third"], near[2], "right")) if told else -1]
             q = float(np.exp(n))

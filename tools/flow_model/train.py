@@ -62,6 +62,28 @@ def before(folder, area, s):
     return d.l.values[:, None] / 100 + c[d.s.fillna(0).astype(int)]
 
 
+def wade(folder, area, s, built, R):
+    """for the words about wading only: how many times its figure a creek may carry at the most (json wade: top[limestone][size]
+    [season][water]), and each stretch's limestone class (c). The range on the card is told on all days; on small creeks its top
+    finds fewer of the days on which wading was dangerous than the wider one before it did, and a warning goes only where a
+    measurement backs that. So the tops of the table to be replaced stay beside it (else the common ones, range.json), and the
+    wider of the two counts: at hidden gauges 90, 92 and 96 of 100 such days (under 5, 5 to 15, over 15 sq mi) against 88, 91
+    and 95 (steps/t30_wade.py)"""
+    f = f"{built}/stream_reaches_ranked.csv"
+    has = "carb_ws" in pd.read_csv(f, nrows=0).columns
+    c = (pd.read_csv(f, usecols=["sid", "carb_ws"], low_memory=False).drop_duplicates("sid").set_index("sid").carb_ws.reindex(s.sid).fillna(0).values >= .3 if has else np.zeros(len(s), bool)).astype(int)
+    if not (folder and folder != "none" and os.path.exists(f"{folder}/{area}_flow.json")):
+        return R["wade"], c
+    j = json.load(open(f"{folder}/{area}_flow.json"))
+    d = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f"{folder}/{area}_flow.csv.gz.b64").read())))).drop_duplicates("sid").set_index("sid").reindex(s.sid)
+    if "wade" in j:
+        return j["wade"], np.where(d.c.notna(), d.c.fillna(0), c).astype(int)
+    if len(j["range"]) != 2:
+        raise SystemExit(f"{area}: the table before has neither wade nor the two classes of limestone")
+    top = [[[[q[1] for q in w] for w in a] for a in k] for k in j["range"]]
+    return dict(sq_mi=j["sq_mi"], top=top), np.where(d.k.notna(), d.k.fillna(0), c).astype(int)
+
+
 def on_cards(Q, low, keep):
     """the late-summer low the cards show stands (one low flow on a card): the same cfs added or taken all year, never under
     that low. low: cfs, nan where a card has none; keep: stretches with a gauge's own year"""
@@ -118,7 +140,7 @@ def alone(test):
     return {**({} if good else dict(alone=15)), **({k: v for k, v in [("untested", t.get("least"))] if v})}
 
 
-def write(folder, area, s, X, Q, spread, no, dam, G, river, R, test=None, about="tools/flow_model"):
+def write(folder, area, s, X, Q, spread, no, dam, G, river, R, wading, test=None, about="tools/flow_model"):
     mid, at, c = shapes(Q)
     f, old = f"{folder}/{area}_flow.csv.gz.b64", None
     if os.path.exists(f):
@@ -127,7 +149,7 @@ def write(folder, area, s, X, Q, spread, no, dam, G, river, R, test=None, about=
                           y=np.round(s.lat.astype(float), 3), o=np.round(s.lon.astype(float), 3), a=np.round(100 * np.log(s.km2)).astype(int),
                           t=np.round(10 * X.tmean9120.values), p=np.round(100 * X.precip9120.values)))
     d[["t", "p"]] = d[["t", "p"]].fillna(d[["t", "p"]].median()).astype(int)
-    d["v"] = river
+    d["v"], d["c"] = river, wading[1]
     if old is not None:
         for k in KEEP:
             if k in old:
@@ -144,7 +166,7 @@ def write(folder, area, s, X, Q, spread, no, dam, G, river, R, test=None, about=
     share = dict(R["share"], range=drawn(R["share"]["range"], ((test or {}).get("share") or {}).get("wide", 1.0)))
     j = dict(about=f"the usual flow of each stretch through the year, learned from the country's natural gauges and the places measured by hand, and how sure a day's figure is: {about}",
              shapes=np.round(100 * c).astype(int).tolist(), range=drawn(R["range"], wide), still=drawn(R["still"], wide), share=share, sq_mi=R["sq_mi"], water=R["water"], spread=R["spread"], inside=R["inside"],
-             like=FITTED, gauges=G, test=test, **alone(test), **extra,
+             like=FITTED, gauges=G, test=test, **alone(test), **extra, wade=wading[0],
              figures=dict(stretches=len(s), without=int(X.isna().any(axis=1).sum())))      # how many are described without the soil and climate figures
     json.dump(j, open(p, "w"), separators=(",", ":"))
     return d
@@ -204,7 +226,7 @@ def main():
         no, dam = no | more, dam | more
     river, G = gauges(P, s, o.area, box, out, dam)
     R = json.load(open(o.range))
-    d = write(o.out, o.area, s, X, Q, spread, no, dam, G, river, R, test)
+    d = write(o.out, o.area, s, X, Q, spread, no, dam, G, river, R, wade(o.before, o.area, s, o.built, R), test)
     np.savez_compressed(f"{o.keep}/filled_{o.area}.npz", sid=np.array([str(x) for x in s.sid]), Q=Q.astype("f4"), spread=spread, fixed=fixed, km2=s.km2.values)
     print(f"{len(G)} live gauges; no figure on {int(d.x.sum()):,} stretches; {os.path.getsize(f) / 1e6:.2f} MB ({time.time() - t0:.0f} s)")
 

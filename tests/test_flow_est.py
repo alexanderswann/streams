@@ -127,6 +127,16 @@ def test_small_creeks_get_a_range_alone_until_their_own_test_is_good(tmp_path):
     assert train.alone(None) == dict(alone=15)                 # a map without a test of its own
 
 
+def test_the_wading_words_take_the_wider_top(tmp_path):
+    high = {k: 80.0 for k in LIVE}
+    v = made(tmp_path).at("m:s1", "2026-08-14", high)
+    assert v["wade"] == v["high"]                              # a table without wading tops: the range's own
+    top = lambda t: dict(sq_mi=[5, 25, 100], top=[[[[t] * 3] * 2] * 4] * 2)
+    w = made(tmp_path, wade=top(6.0)).at("m:s1", "2026-08-14", high)
+    assert abs(w["wade"] - 6 * w["cfs"]) < 1e-6 and w["high"] == v["high"]      # the card's range stays as it was
+    assert made(tmp_path, wade=top(1.0)).at("m:s1", "2026-08-14", high)["wade"] == v["high"]      # never milder than the range
+
+
 def test_the_cards_low_stands():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "flow_model"))
     import train
