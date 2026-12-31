@@ -1,8 +1,11 @@
 """day by day on hidden rivers: usual flow (several) x the news of the gauges that still report, blended as the page does; days within 25 and 50 % by season and size. Open gauges in the three boxes, October 2010 - December 2025"""
 import sys; sys.path.insert(0,"code"); A_=sys.argv; sys.argv=["x"]; from h1 import *; import datetime as dt,csv; from numpy.linalg import solve
-dz=np.load("/Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/day.npz"); site={s:i for i,s in enumerate(dz["site"])}; ND=dz["q"].shape[0]; day0=dt.date(2010,10,1); days=[day0+dt.timedelta(i) for i in range(ND)]; mo=np.array([d.month for d in days]); hx=np.array([(d.month-1)*2+(d.day-8)/15 for d in days]); hi=np.floor(hx).astype(int); hf=hx-hi; onday=lambda U:U[...,hi%24]*(1-hf)+U[...,(hi+1)%24]*hf
+dz=np.load("/Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/day.npz"); site={s:i for i,s in enumerate(dz["site"])}; import os
+DQ=dz["q"]; day0=dt.date(2010,10,1)
+if os.environ.get("WIN"): i0=(dt.date(2019,10,1)-day0).days; DQ=DQ[i0:(dt.date(2024,9,30)-day0).days+1]; day0=dt.date(2019,10,1)      # the five years with rain
+ND=DQ.shape[0]; days=[day0+dt.timedelta(i) for i in range(ND)]; mo=np.array([d.month for d in days]); hx=np.array([(d.month-1)*2+(d.day-8)/15 for d in days]); hi=np.floor(hx).astype(int); hf=hx-hi; onday=lambda U:U[...,hi%24]*(1-hf)+U[...,(hi+1)%24]*hf
 last={r_["site_no"]:float(r_["y1"] or 0) for r_ in csv.DictReader(open("/Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/F.csv"))}
-rows=np.array([i for i in np.flatnonzero(g) if z["site"][i] in site and np.isfinite(T[i]).all()]); Q=np.array([dz["q"][:,site[z["site"][i]]] for i in rows]).astype("f8"); own_=onday(T[rows])+la[rows][:,None]; Z=Q-own_; live=np.array([last.get(z["site"][i],0)>=2025 for i in rows]); opn=op[rows]
+rows=np.array([i for i in np.flatnonzero(g) if z["site"][i] in site and np.isfinite(T[i]).all()]); Q=np.array([DQ[:,site[z["site"][i]]] for i in rows]).astype("f8"); own_=onday(T[rows])+la[rows][:,None]; Z=Q-own_; live=np.array([last.get(z["site"][i],0)>=2025 for i in rows]); opn=op[rows]
 SEA={"Jan-Mar":np.isin(mo,[1,2,3]),"Apr-Jun":np.isin(mo,[4,5,6]),"Jul-Oct":np.isin(mo,[7,8,9,10]),"Nov-Dec":np.isin(mo,[11,12])}
 def news(i,use,L=60.,S=6*np.log(10),nug=.08,M=4.,reach=100,V=Z):
     """the day's news at rows[i] from the gauges in use: simple kriging with a mean, as the page's"""
