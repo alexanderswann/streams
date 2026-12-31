@@ -2,7 +2,7 @@
 import sys,glob; sys.path[:0]=["prod"]; import numpy as np,pandas as pd,stretches as S
 z=np.load("prod/places.npz"); DR={"Excessively drained":1,"Somewhat excessively drained":2,"Well drained":3,"Moderately well drained":4,"Somewhat poorly drained":5,"Poorly drained":6,"Very poorly drained":7,"Subaqueous":7}; NM=["drain","hsgA","hsgD","lnksat","wet","claysoil"]; NAMES=[a+"_own" for a in NM]+[a+"_up" for a in NM]; O=np.full((len(z["site"]),len(NAMES)),np.nan)
 def built(m):
-    for b in (f"/Users/mac/Fishing/local/test3-{m}/output/{m}",f"/Users/mac/Fishing/local/test4-{m}/output/{m}",f"/Users/mac/Fishing/output/{m}"):
+    for b in (f"/Users/mac/Fishing/local/test5-{m}/output/{m}",f"/Users/mac/Fishing/local/test5-{m}/output/{m}",f"/Users/mac/Fishing/output/{m}"):
         if glob.glob(f"{b}/*/soils_streams.csv"): return b
 for m in sys.argv[1:] or [x for x in np.unique(z["map"]) if x]:
     b=built(m); s=S.table(b); q=pd.concat([pd.read_csv(f) for f in glob.glob(f"{b}/*/soils_streams.csv")]).drop_duplicates("sid").set_index("sid").reindex(s.sid); t=q.soil_text.fillna("").astype(str); h=q.soil_hsg.fillna("").astype(str); has=h.str.len().gt(0).values

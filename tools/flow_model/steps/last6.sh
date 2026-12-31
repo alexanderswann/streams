@@ -1,6 +1,6 @@
 # a map's final table for the sixth version, after its build: everything from the table and page before to files with checksums, one command, about a minute. The model of the blind test (prod6)
 #   zsh /Users/mac/Fishing/scripts/buildslot.sh run zsh code/last6.sh <map> <the new build's output/map folder>      -> out/six/<map>/, notes folder maps/sixth/
-# Vermont: its new usual flow (half), range and news. Virginia and Jackson: the usual flow and range they had, the new news of the day. The table before is carried over by place where the build numbers its stretches otherwise (carry.py; it stops under 95 of 100 miles).
+# Vermont: its new usual flow (half), range and news. Virginia: the usual flow and range it had, the new news of the day. Jackson: the page's own table, only moved (moved6.py). The table before is carried over by place where the build numbers its stretches otherwise (carry.py; it stops under 95 of 100 miles).
 # For a rehearsal: BEFORE=<folder with table/ and page/> TAG=<name>
 cd /Users/mac/Fishing/local/work.noindex/flow-model || exit 1; setopt null_glob; export OMP_NUM_THREADS=1; m=$1; B=$2; TAG=${TAG:-sixth}; R=${BEFORE:-raw/before6/$m}; O=out/six/$TAG/$m; V="nice /Users/mac/Fishing/.venv/bin/python -W ignore"; N="/Users/mac/Library/Application Support/Claude/side-session-notes/local_e3cdfffb-0b65-41f5-9ffa-1ded44d9d362/flow-model/maps/$TAG"
 for f in $B/stream_reaches_ranked.csv $B/streams_drawn.gpkg $R/table/${m}_flow.json $R/page/stream_map.html $R/page/streams_drawn.gpkg; do [ -f $f ] || { echo "STOP: missing $f"; exit 1; }; done
@@ -9,9 +9,11 @@ for f in stream_reaches_ranked.csv streams_drawn.gpkg today_data.js; do cp -c $B
 for d in $B/*/flow_streams.csv; do r=${d:h:t}; mkdir -p $O/built/$r; cp -c $d $O/built/$r/; done
 if ${=V} code/samebuild.py $m $R/page $B; then cp $R/table/${m}_flow.* $O/before/; else ${=V} prod6/carry.py $m --table $R/table --old $R/page --new $B --out $O/before || { echo "STOP: the table before can't be carried over"; exit 1; }; fi
 chmod u+w $O/before/*; cp $O/before/${m}_flow.* $O/table/
-${=V} prod6/train.py $m --built $O/built --out $O/table --before $O/before --cards --below raw/before6/dams.csv --keep raw/keep --prism raw/prism.npz > $O/train.txt 2>&1 || { tail -5 $O/train.txt; echo "STOP: not filled"; exit 1; }; tail -4 $O/train.txt
-${=V} prod6/words.py $m --page $R/page --old $R/page --built $O/built --out $O/table --keep raw/keep --gauges /Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/F.csv --theirs theirs --scripts theirs/scripts --work out/words || { echo "STOP: the earlier warnings aren't kept"; exit 1; }
-${=V} code/known6.py $m $O/table || exit 1
+K=raw/keep; if [ $m = jackson ]; then      # nothing of the new model has shown itself better there on hidden gauges: the page's own table, moved (the overview, Dec 31)
+  K=out/keep6; mkdir -p $K; ${=V} code/moved6.py $m $O/built $O/table $K || { echo "STOP: not moved"; exit 1; }
+else ${=V} prod6/train.py $m --built $O/built --out $O/table --before $O/before --cards --below raw/before6/dams.csv --keep raw/keep --prism raw/prism.npz > $O/train.txt 2>&1 || { tail -5 $O/train.txt; echo "STOP: not filled"; exit 1; }; tail -4 $O/train.txt; fi
+${=V} prod6/words.py $m --page $R/page --old $R/page --built $O/built --out $O/table --keep $K --gauges /Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/F.csv --theirs theirs --scripts theirs/scripts --work out/words || { echo "STOP: the earlier warnings aren't kept"; exit 1; }
+[ $m = jackson ] || ${=V} code/known6.py $m $O/table || exit 1
 ${=V} theirs/fitcheck.py $m $O/built $O/table || { echo "STOP: table and map don't fit"; exit 1; }
-OLDBUILD=$R/page ${=V} code/m41_page_words.py $m theirs/scripts $O/built $O/table | head -9; ${=V} code/m42_milder.py $m $O/built $O/before $O/table
-mkdir -p "$N"; cp $O/table/${m}_flow.* "$N/"; ${=V} code/m14_parity.py "$N" $O/table $m || { echo "STOP: no worked examples"; exit 1; }; (cd "$N" && shasum -a 256 ${m}_flow.* parity_$m.json | tee SHA256-$m.txt)
+OLDBUILD=$R/page ${=V} code/m41_page_words.py $m theirs/scripts $O/built $O/table | head -9; ${=V} code/m42_milder.py $m $O/built $O/before $O/table $([ $m = jackson ] && echo plain)
+mkdir -p "$N"; cp $O/table/${m}_flow.* "$N/"; [ $m = jackson ] || ${=V} code/m14_parity.py "$N" $O/table $m || { echo "STOP: no worked examples"; exit 1; }; (cd "$N" && shasum -a 256 ${m}_flow.* parity_$m.json(N) | tee SHA256-$m.txt)      # (the page's own table has no news of its own in it: no worked days)

@@ -1,7 +1,7 @@
 """shared by the flow model's scripts: where things lie, rivers, sizes, seasons, scores"""
 import os, re, numpy as np, pandas as pd
 W="/Users/mac/Fishing/local/work.noindex/flow-model/"; RAW="/Users/mac/Fishing/data/raw/"; FM="/Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/"
-MAPS=["central_vt","lexington_va","jackson"]; BUILT=dict(central_vt="test3-central_vt",jackson="test3-jackson",lexington_va="test4-lexington_va")
+MAPS=["central_vt","lexington_va","jackson"]; BUILT=dict(central_vt="test5-central_vt",jackson="test5-jackson",lexington_va="test5-lexington_va")
 SIZES=[0,5,15,25,100,1e9]; SNAMES=["<5","5-15","15-25","25-100",">100"]; SEASON={**{m:"Jan-Mar" for m in(1,2,3)},**{m:"Apr-Jun" for m in(4,5,6)},**{m:"Jul-Oct" for m in(7,8,9,10)},**{m:"Nov-Dec" for m in(11,12)}}
 size=lambda km2: np.asarray(pd.cut(np.asarray(km2,float)/2.589988,SIZES,labels=SNAMES).astype(str))
 def miles(lat1,lon1,lat2,lon2):

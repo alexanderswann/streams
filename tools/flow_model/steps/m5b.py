@@ -1,4 +1,4 @@
 import sys; sys.path[:0]=["prod"]; import types; sys.modules["describe"]=types.ModuleType("describe"); import stretches as S,pandas as pd,numpy as np
-B=dict(jackson="test3-jackson",central_vt="test3-central_vt",lexington_va="test4-lexington_va"); m=sys.argv[1]
+B=dict(jackson="test5-jackson",central_vt="test5-central_vt",lexington_va="test5-lexington_va"); m=sys.argv[1]
 s=S.table(f"/Users/mac/Fishing/local/{B[m]}/output/{m}"); x=pd.read_pickle(f"/Users/mac/Fishing/local/work.noindex/live-score/flow2/sm10/x_{m}.pkl").drop_duplicates("sid").set_index("sid").reindex(s.sid); a,b=s.comid.values.astype(float),x.comid.values.astype(float); print(m,"mine none",np.isnan(a).mean().round(3),"theirs none",np.isnan(b).mean().round(3),"both there and differ",((a!=b)&np.isfinite(a)&np.isfinite(b)).mean().round(3),"mine only",(np.isfinite(a)&~np.isfinite(b)).mean().round(3),"theirs only",(~np.isfinite(a)&np.isfinite(b)).mean().round(3)); d=np.load(f"out/s_{m}.npz"); print("how in the test table",np.bincount(d["how"]))
 q=s[np.isfinite(a)&~np.isfinite(b)]; print(q[["sid","name","km2","comid"]].head(4).to_string())
