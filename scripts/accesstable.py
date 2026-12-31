@@ -54,10 +54,11 @@ def _closed(v):
 
 
 def S(key, state, url, kind, name, fields="*", where="1=1", atype=None, parking=None, water=None, link=None,
-      status=None, note=None, source=None, coded=()):
-    """`coded`: fields the layer answers with the codes of its domain; read() puts the domain's words in before the functions see them."""
+      status=None, note=None, source=None, coded=(), rough=False):
+    """`coded`: fields the layer answers with the codes of its domain; read() puts the domain's words in before the functions see them.
+    `rough`: some of its lots are marked in the middle of their park: 02e_access.py keeps those by a road only (rough())."""
     return dict(key=key, state=state, url=url, kind=kind, name=name, fields=fields, where=where, atype=atype,
-                parking=parking, water=water, link=link, status=status, note=note, source=source or key, coded=coded)
+                parking=parking, water=water, link=link, status=status, note=note, source=source or key, coded=coded, rough=rough)
 
 
 def domain(url, field):
@@ -165,6 +166,15 @@ def _wv_atype(r):
     t = " ".join(_s(r.get(f)) or "" for f in ("SiteType", "AccessType", "LaunchType"))
     return ("boat ramp" if re.search(r"(?i)ramp|trailer", t) else "hand launch" if re.search(r"(?i)canoe|kayak|carry|hand", t)
             else "fishing pier" if _y(r.get("Pier")) else "walk-in access")
+
+
+_VTM = "https://services1.arcgis.com/YiULsZbgRKmBtdZN/arcgis/rest/services/Vermont_Municipal_Recreation_Resources_Database_2025_WFL1/FeatureServer"
+
+
+def _vt_town(name):
+    """What a town's place at the water is, by its name (its layer says "Water Access" of each)."""
+    n = str(name or "").lower()
+    return "fishing pier" if "pier" in n and "boat" not in n else "hand launch" if "canoe" in n else "boat ramp" if re.search(r"\bboat (launch|access|ramp)", n) else "walk-in access"
 
 
 def _vt_lot(r):
@@ -389,6 +399,13 @@ SOURCES = [
       water=lambda r: re.sub(r"(?i)\s*streambank.*", "", _s(r.get("ANRUnit"))) if _vt_lot(r) == "access" else None,
       status=lambda r: _s(r.get("Access")).lower() if _s(r.get("Access")) in ("Seasonal", "Winter") else None),
     # (the Vermont River Conservancy's sites: vrcsites.py, its own list)
+    # the towns' own places by the water and at their trails, listed by the University of Vermont in 2025: of 29 at the water 20 are the agencies'
+    # (half within 119 ft of theirs), 9 nobody else has (Freemans Launch on the White River, Sycamore Park on the New Haven). "Free_Access" No: a
+    # place for a town's residents or members, or with a fee: left out
+    S("Vermont towns", "VT", f"{_VTM}/6", "access", lambda r: _first(r.get("Water_Access_Title")), fields="Water_Access_Title,Town_Name,Free_Access",
+      where="Free_Access='Yes' OR (Municipal='Yes' AND Free_Access IS NULL)", atype=lambda r: _vt_town(r.get("Water_Access_Title"))),
+    S("Vermont towns", "VT", f"{_VTM}/8", "parking", lambda r: _first(r.get("Trailhead_Title")), fields="Trailhead_Title,Town_Name,Free_Access",
+      where="Free_Access='Yes'", rough=True),
     # ---- Washington ----
     S("WA DNR", "WA", "https://gis.dnr.wa.gov/site2/rest/services/Recreation/DNR_Recreation_Sites/MapServer/0",
       _wa_dnr, lambda r: _first(r.get("NAME")), fields="NAME,SITE_TYPE,SITE_STATUS,WEBSITE",
@@ -442,6 +459,11 @@ SOURCES = [
       lambda r: _first(r.get("Name")), fields="Name,Type", atype="boat ramp", water=lambda r: "Snake River",
       link=lambda r: "https://www.nps.gov/grte/planyourvisit/floating.htm"),
 ]
+
+
+def rough():
+    """The sources whose lots are kept only where a road passes: Hunger Mountain's "trailhead" lies 1,856 ft up its trail, McKenzie Park's in a field."""
+    return {s["source"] for s in SOURCES if s["rough"]}
 
 
 def state_sources():

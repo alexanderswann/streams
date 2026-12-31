@@ -1896,6 +1896,10 @@ SOURCES = [
       "The Conservancy's own list of its sites (read at every build): fishing, swimming and paddlers' access, and which are not open to the public.",
       "Official access sites on the Vermont map.", ["acc:Vermont River Conservancy"], "No licence or terms stated on the data's own pages.", None, "Vermont River Conservancy",
       hosts=("vermontriverconservancy.org", "services6.arcgis.com/euMyfvImpzojNGVz")),
+    S("vt_towns", "trails", "Vermont Municipal Recreation Resources Database 2025", "University of Vermont",
+      "https://services1.arcgis.com/YiULsZbgRKmBtdZN/arcgis/rest/services/Vermont_Municipal_Recreation_Resources_Database_2025_WFL1/FeatureServer",
+      "The towns' places by the water and at their trails.", "Access sites and lots no agency lists, where free to all.", ["acc:Vermont towns"], NONE_STATED, None,
+      "University of Vermont", hosts=("services1.arcgis.com/YiULsZbgRKmBtdZN",)),
     S("wa_rec", "trails", "Washington's recreation sites, boat launches and Sno-Parks",
       "Washington DNR, Department of Ecology, State Parks and Recreation Commission",
       "https://www.dnr.wa.gov/Recreation", "DNR's recreation sites (trailheads, day-use areas), Ecology's lake boat "

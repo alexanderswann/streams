@@ -62,4 +62,10 @@ def down(*a):
 T.domain = down
 assert T.read(("VT",), None).name.tolist() == ["Bear Lot"]
 assert "Vermont F&W" in T.state_sources() and not {"FLTFI (FHWA)", "NPS", "USACE"} & T.state_sources()
+# the towns' places (UVM's list): what each is by its name, and only those free to all
+t = T._vt_town
+assert t("Freemans Launch") == "walk-in access" and t("Eagle Park Boat Launch") == "boat ramp" and t("Mill Pond Winooski Canoe Access") == "hand launch"
+assert t("Heinenberg Drive Fishing Pier") == "fishing pier" and t("Perkins Pier Boat access") == "boat ramp"
+assert all("Free_Access='Yes'" in s["where"] for s in T.SOURCES if s["source"] == "Vermont towns") and "Vermont towns" in T.state_sources()
+assert T.rough() == {"Vermont towns"}
 print("test_vt_access: ok")
