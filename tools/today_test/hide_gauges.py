@@ -14,6 +14,8 @@ import json, os, re, sys, urllib.request
 import numpy as np, pandas as pd
 from statistics import NormalDist
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "test_site"))
+import stored  # noqa: E402  (no check asks the live services)
 
 area, url, flow, cal = sys.argv[1:5]
 N = int(sys.argv[5]) if len(sys.argv) > 5 else 110
@@ -41,7 +43,7 @@ JS = """days => { const C = troutToday.core, X = C.X, out = [], [y0, x0, st, nx]
   }
   return {out, T: {g: X.D.g, par: X.D.par, pc: X.D.pc}}; }"""
 with sync_playwright() as p:
-    b = p.chromium.launch(channel="chromium", headless=True, args=["--use-angle=metal", "--ignore-gpu-blocklist"])
+    b = p.chromium.launch(channel="chromium", headless=True, args=["--use-angle=metal", "--ignore-gpu-blocklist", stored.ARG])
     g = b.new_page(viewport={"width": 900, "height": 700})
     for host in ("api.waterdata.usgs.gov", "waterservices.usgs.gov", "api.open-meteo.com", "archive-api.open-meteo.com"):
         g.route(f"**/{host}/**", lambda r: r.abort())

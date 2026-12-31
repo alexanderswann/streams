@@ -1,6 +1,8 @@
 """the page's own water temperature against hand readings (Water Quality Portal) on creeks, the thermometer on the creek itself left out"""
 import sys,json,time,subprocess,numpy as np,pandas as pd
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "test_site"))
+import stored  # noqa: E402  (no check asks the live services)
 W="/Users/mac/Fishing/local/work.noindex/live-score"; m,root=sys.argv[1:3]; C=f"/Users/mac/Fishing/data/raw/{m}/_shared/cache/"
 u=["ActivityStartDate","ActivityStartTime/Time","MonitoringLocationIdentifier","ResultMeasureValue","ResultMeasure/MeasureUnitCode"]
 t=pd.read_csv(C+"wqp_result_temp.csv",usecols=u,dtype=str)[u]; t.columns=["date","time","site","v","unit"]; t=t[(t.date>="2023-01-12")&(t.date<="2026-12-10")]; t["v"]=pd.to_numeric(t.v,errors="coerce"); t["F"]=np.where(t.unit.str.contains("F",na=False),t.v,t.v*9/5+32); t=t[(t.F>31)&(t.F<95)]
@@ -23,7 +25,7 @@ PORT=18996; srv=subprocess.Popen(["/Users/mac/miniconda3/bin/python3",f"{W}/wt9/
 try:
   time.sleep(1.5)
   with sync_playwright() as p:
-    b=p.chromium.launch(channel="chromium",headless=True,args=["--use-angle=metal","--ignore-gpu-blocklist"]); pg=b.new_page()
+    b=p.chromium.launch(channel="chromium",headless=True,args=["--use-angle=metal","--ignore-gpu-blocklist", stored.ARG]); pg=b.new_page()
     for h in ("api.waterdata.usgs.gov","waterservices.usgs.gov","api.open-meteo.com"): pg.route(f"**/{h}/**",lambda r:r.abort())
     pg.goto(f"http://127.0.0.1:{PORT}/{m}/stream_map.html#mode=fish&when=today",wait_until="domcontentloaded"); pg.wait_for_function("()=>window.troutToday&&troutToday.core.L&&troutToday.core.L.byDrain",timeout=60000)
     o=pg.evaluate("""D=>{const C=troutToday.core,X=C.X,o=[];for(const d of D)for(const [i,F,sq] of d.q){const T=Object.assign({},d.temp),s=X.own.get(i);if(s)delete T[s];C.digest({day:d.day,t:0,flow:{},temp:T,now:{},wx:d.wx,err:[]});const R=C.rate(i);if(R)o.push([d.day,i,F,sq,R.T*9/5+32,R.usT*9/5+32,R.tsrc])}return o}""",days); b.close()
