@@ -22,6 +22,8 @@ states it reaches into (STATES), so a new area needs no list.
   REGISTER  the states' own dam registers (Virginia, Connecticut, North Carolina, Georgia, South Carolina, West Virginia,
             Massachusetts, Oregon, California, Idaho, Vermont, Pennsylvania's parks and forests): dams the national inventory lacks,
             their names and heights, and which are breached, removed or no dam at all
+  TAKEN OUT data/dams_removed.csv: dams taken out this year that the registers and the national inventory still show, each
+            with the page that says so (Vermont's twelve of 2026, the seven with a known place); a state's new ones go there
   NBI       the National Bridge Inventory, only to tell a bridge from a culvert (bridges())
 Maryland's (2 dams on our maps) and Rhode Island's registers answered nothing on 2026-12-29.
 Not read (logged 2026-12-10): CDFW's North Coast fish inventory [ds9] and stream habitat [ds59] lie west of every map
@@ -121,6 +123,9 @@ REGISTER = {
 }
 for _k, (_a, _b, _u, _f) in REGISTER.items():
     L[_k] = (_u, ",".join(_f.values()), "1=1")
+# dams taken out that the registers and the national inventory still show (their next edition is a year away): a list with
+# the position, the year and the page that says so, for any state
+REMOVED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "dams_removed.csv")
 WDFW = "https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/FP_Sites/MapServer"
 # its layers' own descriptions: "only partially blocking", "completely blocks", "a barrier but not classified for percent
 # passable", diversions, "a naturally occurring fish passage barrier" checked in the field or not: how far a natural one
@@ -144,11 +149,11 @@ LABEL = {"SARP": "National Aquatic Barrier Inventory (SARP/USFWS)", "USFS": "USF
          "GA EPD": "Georgia EPD Safe Dams inventory", "SC DES": "South Carolina DES regulated dams", "WV DEP": "West Virginia DEP dam register",
          "MA ODS": "Massachusetts dam register", "OR WRD": "Oregon WRD dam register", "CA DWR": "California DWR jurisdictional dams",
          "ID WR": "Idaho DWR dam register", "PA DCNR": "Pennsylvania DCNR park and forest dams",
-         "VT ANR": "Vermont ANR dam inventory"}
+         "VT ANR": "Vermont ANR dam inventory", "TAKEN OUT": "Vermont Dam Task Force, dams removed in 2026"}
 # the order a barrier's status is taken in when its layers disagree: field surveys first, inventories last
-TRUST = ["USFS", "WDFW", "ODFW", "BLM OR", "CDFW", "MT FWP", "TU NC", "MD DNR", "SARP", "PA DEP", "MA DER", "MassDOT", "MA SXP", "NCDOT"] + [
+TRUST = ["TAKEN OUT", "USFS", "WDFW", "ODFW", "BLM OR", "CDFW", "MT FWP", "TU NC", "MD DNR", "SARP", "PA DEP", "MA DER", "MassDOT", "MA SXP", "NCDOT"] + [
     x for x in dict.fromkeys(r[0] for r in REGISTER.values())]
-REGISTERS = {r[0] for r in REGISTER.values()}
+REGISTERS = {r[0] for r in REGISTER.values()} | {"TAKEN OUT"}
 KNOWN = {"complete", "partial", "barrier", "passable", "removed", "breached"}
 GONE = {"removed", "breached"}                       # these block nothing
 SURVEYS = {"USFS", "WDFW", "ODFW", "BLM OR", "CDFW", "MT FWP", "TU NC"}   # fish passage surveys; the other layers are inventories
@@ -514,6 +519,13 @@ def read_all(bbox, states, shared):
                         "in the state's dam register" + (f": {word.lower()}" if word and word.lower() not in ("active in use", "active in used", "unknown", "impounding", "in service") else ""),
                         None, r.geometry, f"{key}/{v['id']}", nid=_s(v.get("nid")).upper())
         take(key, register)
+    if os.path.exists(REMOVED):
+        w, s, e, nn = bbox
+        r = pd.read_csv(REMOVED)
+        r = r[r.state.isin(states) & r.lon.between(w, e) & r.lat.between(s, nn)]
+        rows += [_row("TAKEN OUT", "dam", "removed", x.dam, x.stream, _num(x.height_ft), x.year, f"taken out in {x.year} ({x.source})",
+                      x.url, shapely.Point(x.lon, x.lat), f"out/{x.url}") for x in r.itertuples()]
+        n["removed"] = len(r)
     if _new:
         print("NOTE: words of the barrier inventories we don't know, read as not assessed: "
               + "; ".join(f"{a} {w!r} ({k})" for (a, w), k in sorted(_new.items())))

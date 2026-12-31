@@ -1642,6 +1642,10 @@ SOURCES = [
       None, "Southeast Aquatic Resources Partnership and U.S. Fish and Wildlife Service, National Aquatic Barrier "
       "Inventory & Prioritization Tool (aquaticbarriers.org)", hosts=("tool.aquaticbarriers.org", "services.arcgis.com/QVENGdaPbd4LUkLV",),
       also=("trout",)),
+    S("vt_dam_task", "falls", "Vermont dams removed in 2026", "Vermont Dam Task Force and the Vermont Natural Resources Council",
+      "https://freevermontrivers.org/projects/", "The dams taken out in Vermont, a page on each.",
+      "The dams taken out in 2026 that the inventories still show, as removed on the Fish barriers layer.", "st:VT",
+      NONE_STATED, None, "Vermont Dam Task Force (freevermontrivers.org)", hosts=("freevermontrivers.org",), also=("trout",)),
     S("tu_sarp_lidar", "falls", "Lidar waterfalls of the Nantahala and Pisgah", "Trout Unlimited and SARP",
       "https://www.tu.org/", "Drops of 15 ft or more on larger creeks found in lidar, each looked at on imagery.",
       "Those with a waterfall seen on imagery as known falls (lidar's drop given, not as the fall's height).",

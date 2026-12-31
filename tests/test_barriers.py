@@ -154,6 +154,19 @@ def test_registers():
     g = B.merge(d, 32610).set_index("name")
     assert g.status.to_dict() == {"Mill Pond Lower Dam": "complete", "Kingsbury": "breached", "Half Dam": "unknown", "Mill Pond Upper": "removed", "Gone Dam": "removed"}, g.status
     assert g.note["Half Dam"].endswith("breached (partial)") and "in service" not in g.note["Mill Pond Lower Dam"].lower()
+    # a dam taken out since: the list speaks before the inventory that still has it, at its own state only, and adds one no inventory has
+    was, B.REMOVED = B.REMOVED, None
+    with tempfile.TemporaryDirectory() as dd:
+        B.REMOVED = f"{dd}/x.csv"
+        dx = lambda m: P[0] + m / 111320 / np.cos(np.radians(P[1]))
+        pd.DataFrame([dict(state=st_, dam=nm, stream="Dog River", town="N", lat=P[1], lon=dx(m), height_ft=22, year=2026, source="Task Force", url="https://x/" + nm, read="2026-12-30")
+                      for st_, nm, m in (("VT", "Cross Bros.", 15), ("VT", "Morses Mill", 9000), ("NH", "Other Dam", 20000))]).to_csv(B.REMOVED, index=False)
+        s, d = st(sarp_bar=[dict(D, SARPID="c", Name="Cross Brothers Dam", Passability="Complete barrier")], states={"VT"})
+        g = B.merge(d, 32610)
+        assert sorted(zip(g.status, g.year)) == [("removed", 2026), ("removed", 2026)] and set(g["name"]) == {"Cross Bros.", "Morses Mill"}, g
+    B.REMOVED = was
+    r = pd.read_csv(was)
+    assert r.dam.notna().all() and r.year.between(2020, 2030).all() and r.url.str.startswith("https://").all() and not [c for c in r if "owner" in c.lower()]
     own = {f for r in B.REGISTER.values() for f in r[3].values() if "owner" in f.lower()}
     assert not own, own                                                       # (no owners' names are asked for)
     assert {r[0] for r in B.REGISTER.values()} <= set(B.LABEL)
