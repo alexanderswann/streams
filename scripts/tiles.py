@@ -69,7 +69,7 @@ TILED = {
 # the scores a choice colours the map by: the fish score, stocked, native, bigger, and one kind alone (troutkinds.py)
 SCORES = ["fs", "ss", "ns", "bs", "kb", "kn", "kr", "kc"]
 TILE_KEYS = ["n", "d", "k", "o", "c", *SCORES, "fl", "a", "q", "gr", "le", "sp", "ssp", "spn", "np", "g", "lk",
-             "shut", "dm"]                              # the drive in minutes (creekfacts.py), for the drive time filter
+             "shut", "dm", "va"]                        # the drive in minutes (creekfacts.py), for the drive time filter
 LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles below zoom 9 (the popup gets them from detail)
 # numbers kept as whole numbers in the tiles (smaller, and exact: x / scale gives the very double JSON did); the page
 # divides them back (map_tiles.js SCALE)

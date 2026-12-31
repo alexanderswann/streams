@@ -14,7 +14,7 @@ import os, re, numpy as np, pandas as pd, geopandas as gpd, rasterio, shapely
 from rasterio import features
 from config import *
 from crossbox import graph, jump, exit_points, inflows, dam_links, shared_edges, owns, D8
-import areaclip
+import areaclip, drainnames
 
 MAJOR_KM2 = 25   # outlet basins at least this big are named drainages
 FORK_KM2 = 35    # a tributary this big joining a drainage's trunk becomes its own fork...
@@ -433,6 +433,17 @@ def reach_cell(g):
 cells = np.array([reach_cell(g) for g in streams.geometry])
 streams["outlet"], streams["unit"], streams["root"] = outlet[cells], unit[cells], root[cells]
 
+# each reach's own channel cell, where 05_score.py measured its area: the link's second-to-last vertex, a cell corner (snapped back to
+# the 10 m grid after the lat/lon trip)
+if {"own_x", "own_y"} <= set(streams.columns):     # 05_score.py's own point (a piece cut at a shore may end off the grid)
+    end = streams[["own_x", "own_y"]].to_numpy(float)
+else:
+    end = np.array([g.coords[-2] if len(g.coords) >= 2 else g.coords[0] for g in streams.geometry])
+cc, rr = ~T * tuple(np.round(end / RES).T * RES)
+own = np.clip(np.rint(rr).astype(int), 0, H - 1) * W + np.clip(np.rint(cc).astype(int), 0, W - 1)
+streams["own_full"] = a_full[own]
+streams["own_card"] = np.maximum(a_full, a + extra_full + held_all)[own]    # (with what comes over dams: the drainage the cards give)
+
 def candidates(sub, share=0.5):
     """Names for a drainage/fork, best first: natural named reaches near its bottom (>= share of the biggest named
     area), most channel length first; then every other name by its biggest area. Length-weighting at the bottom
@@ -447,20 +458,58 @@ def candidates(sub, share=0.5):
     rest = [n for n in named.groupby("name").area_km2.max().sort_values(ascending=False).index if n not in first]
     return first + rest
 
+def natural(sub):
+    """The reaches' names a drainage may take, None for the others: no built channel's, nor a line's 03b laid lower along NHD's lines."""
+    ok = sub["name"].notna() & ~sub["name"].fillna("").str.contains(ARTIFICIAL)
+    if "low_channel" in sub:
+        ok &= pd.to_numeric(sub.low_channel, errors="coerce").fillna(0) == 0
+    return [tidy(n) if o_ else None for n, o_ in zip(sub["name"], ok)]
+
+
+def at_outlets(roots):
+    """{root: the name of NHDPlus's line where the drainage ends} (drainnames.nhdplus_names), without built channels."""
+    if not len(roots):
+        return {}
+    v2_ = gpd.read_file(f"{FLOW}/nhdplus_v2.gpkg").to_crs(CRS)
+    xs_, ys_ = T * (np.array(roots) % W + 0.5, np.array(roots) // W + 0.5)
+    names_ = drainnames.nhdplus_names(gpd.GeoSeries(gpd.points_from_xy(xs_, ys_), crs=CRS), [float(a_full[r_]) for r_ in roots], v2_)
+    return {int(r_): tidy(n) for r_, n in zip(roots, names_) if n and not ARTIFICIAL.search(n)}
+
+
+outlet_name = at_outlets([int(o) for o in major.index] + sorted(int(s_) for s_ in promoted))
+renamed = {}                                    # the drainages the outlet's line names otherwise than their biggest feeder would
+
+
 def name_roots():
-    """{root: name} for the outlets of major basins and the promoted tributaries. A promoted tributary needs a name
-    of its own, different from the river it joins; one without (-> None) goes back to being a fork."""
+    """{root: name} for the outlets of major basins and the promoted tributaries: the creek it drains, read on the line at its
+    outlet (drainnames.py), else the name of its biggest feeder. A promoted tributary needs a name of its own, different from
+    the river it joins (unless it is that river's own upper course); one without (-> None) goes back to being a fork."""
     dn = {}
+    below = {s_: next((c_ for c_ in chain[s_][1:] if c_ in promoted), int(outlet[s_])) for s_ in promoted}     # what each one joins
+    def named(r_, taken=(), parent=None):
+        sub = streams[streams.root == r_]
+        old = [fixed(NAME_FIX, tidy(n)) for n in candidates(sub, 0.8)]
+        old = next((n for n in old if n and n not in taken), None)
+        q = sub[sub.unit == r_]
+        if "low_channel" in q:
+            q = q[pd.to_numeric(q.low_channel, errors="coerce").fillna(0) == 0]
+        by_name = sub.assign(n_=natural(sub), m_=sub.length).dropna(subset=["n_"]).groupby("n_").agg(km2=("own_card", "max"), m=("m_", "sum"))
+        rows = drainnames.stem(q.geometry.values, natural(q), q.own_full.values, by_name.m.to_dict())
+        feeder = (old, *by_name.loc[old]) if old in by_name.index else None
+        whole = float(a_full[r_])
+        # (a basin of which the map draws no reach near the outlet and no named creek at all stays unnamed, as before)
+        own_ = whole - sum(float(a_full[s_]) for s_, b_ in below.items() if b_ == int(r_))
+        n = drainnames.pick(rows, whole, outlet_name.get(int(r_)), taken, parent, feeder, own_) if old or rows and rows[0][2] >= drainnames.WHOLE * whole else None
+        n = fixed(NAME_FIX, n) if n else old
+        if n != old:
+            renamed[int(r_)] = (old, n)
+        return n
     for o in major.index:
-        c = candidates(streams[streams.root == o], 0.8)
-        n = tidy(c[0]) if c else None
-        dn[int(o)] = fixed(NAME_FIX, n)
+        dn[int(o)] = named(int(o))
     for s_ in sorted(promoted, key=lambda v: -a_full[v]):           # bigger rivers pick first
-        below = chain[s_][1:]
-        parent = next((c_ for c_ in below if c_ in promoted), int(outlet[s_]))
+        parent = below[s_]
         taken = {dn.get(parent)} | {dn.get(q) for q in promoted if q != s_ and q in dn}
-        c = [fixed(NAME_FIX, tidy(n)) for n in candidates(streams[streams.root == s_], 0.8)]
-        dn[s_] = next((n for n in c if n and n not in taken), None)
+        dn[s_] = named(s_, taken - {None}, dn.get(parent))
     return dn
 
 
@@ -470,8 +519,12 @@ if nameless:                                                    # back to forks 
     promoted -= nameless
     unit, root = assign(promoted)
     streams["unit"], streams["root"] = unit[cells], root[cells]
+    renamed.clear()
     dname = name_roots()
 del first
+if renamed:
+    print("drainages named by the line at their outlet, not by a feeder (or a name they had none of):",
+          "; ".join(f"{b_} (was {a_}, {a_full[r_]:.0f} km2)" for r_, (a_, b_) in sorted(renamed.items(), key=lambda q: -a_full[q[0]])))
 if promoted:
     print(f"tributaries of {PROMOTE_KM2}+ km2 of a river of {PROMOTE_INTO_KM2}+ km2, drainages of their own:",
           ", ".join(f"{dname[s_]} {a_full[s_]:.0f}" for s_ in sorted(promoted, key=lambda v: -a_full[v])))
@@ -603,13 +656,7 @@ streams["basin_km2"] = basin_km2.reindex(o).values.round(2)
 
 # Each reach's drainage area with the water that reaches it from neighbouring boxes (edge: 05b_flow.py scales the
 # modelled flow with it) and also over dams (full: the fish score's creek size), added where 05_score.py measured
-# area_km2: the link's second-to-last vertex, a cell corner (snapped back to the 10 m grid after the lat/lon trip).
-if {"own_x", "own_y"} <= set(streams.columns):     # 05_score.py's own point (a piece cut at a shore may end off the grid)
-    end = streams[["own_x", "own_y"]].to_numpy(float)
-else:
-    end = np.array([g.coords[-2] if len(g.coords) >= 2 else g.coords[0] for g in streams.geometry])
-cc, rr = ~T * tuple(np.round(end / RES).T * RES)
-own = np.clip(np.rint(rr).astype(int), 0, H - 1) * W + np.clip(np.rint(cc).astype(int), 0, W - 1)
+# area_km2 (`own`, above).
 same = np.isclose((a - extra_edge)[own], streams.area_km2, atol=0.02).mean()
 streams["area_edge_km2"] = (streams.area_km2 + extra_edge[own]).round(2)
 # (full: also the water behind lakes' outlets, which 05_score.py's area_km2 leaves out as it always did)

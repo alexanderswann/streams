@@ -38,7 +38,7 @@ The pages work the score out from a short string per reach (sx, parts()), as map
 import datetime as dt
 import math, re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
-import troutcal
+import statestreams, troutcal
 
 HALF = troutcal.HALF
 RUNNING = r"(?i)\b(?:brook|river|creek|stream|run|branch|fork|outlet|prong)\b"     # a stream's name (troutdata.RUNNING)
@@ -429,13 +429,15 @@ def marked(s, rec, same_water, norm, CRS):
             has |= {i for i, *_ in new}
     pts = rec[pt]
     if len(pts):
+        given = statestreams.given(s)      # (a name from a state's lines alone: first as if the reach had none, then statestreams.lands)
+        called, names = names, names.where(~given)
         nm = names.fillna("").map(norm)
         for k, e in pts.iterrows():
             at = s.sindex.query(e.geometry, predicate="dwithin", distance=STOCK_PT_M)
             at = np.sort(at[~lake[at]])
             if not len(at):
                 continue
-            d = s.geometry.iloc[at].distance(e.geometry)
+            d, own = s.geometry.iloc[at].distance(e.geometry), None
             same = np.array([same_water(names.iat[a], e.Name) for a in at], dtype=bool)
             if same.any():
                 own = d[same]
@@ -446,10 +448,12 @@ def marked(s, rec, same_water, norm, CRS):
                         own = own[s.geometry.loc[own.index].intersects(its)]
             else:
                 j_ = d.idxmin()
-                if d[j_] > 300:
-                    continue
-                own = d[(d <= 1500) & (nm.loc[d.index] == nm[j_])] if nm[j_] else d.loc[[j_]]
-            out += [(i, k, 0.0, "creek") for i in own.index]
+                if d[j_] <= 300:
+                    own = d[(d <= 1500) & (nm.loc[d.index] == nm[j_])] if nm[j_] else d.loc[[j_]]
+            sel = None if own is None else np.isin(at, own.index)
+            sel = statestreams.lands(s.geometry.values[at], d, given[at] & np.array([statestreams.one_creek(called.iat[a], e.Name) for a in at], dtype=bool),
+                                     sel if same.any() else None, sel)
+            out += [(i, k, 0.0, "creek") for i in at[sel]] if sel is not None else []
     return pd.DataFrame(out, columns=["i", "k", "share", "where"])
 
 

@@ -524,16 +524,13 @@ def newest(cat, crs, boxes, points=None):
     return out
 
 
-def plan(cat, crs, windows, gap_fill_only=False):
-    """{url: blocks} the windows need (windows: (x0, y0, x1, y1) in crs). gap_fill_only: from the OPR and NOAA surveys
-    alone (for reaches the 1 m product left without ground: a gap inside its tiles)."""
+def plan(cat, crs, windows):
+    """{url: blocks} the windows need first (windows: (x0, y0, x1, y1) in crs): the newest survey over each and one spare,
+    by their outlines. Where neither has ground, Down goes on from there."""
     from rasterio.warp import transform_bounds
     tiles = cat.tiles.to_crs(crs)
     units = cat.units.to_crs(crs)
-    units = units[units.tiles_as.isin(set(tiles["project"]))]
-    if gap_fill_only:
-        units = units[units["src"] != "1m"]
-    units = units.reset_index(drop=True)
+    units = units[units.tiles_as.isin(set(tiles["project"]))].reset_index(drop=True)
     from concurrent.futures import ThreadPoolExecutor
     wins = {}                                                   # url -> the windows it serves
     # surveys_for(), window by window, on spatial indexes (the whole tables filtered for each window took an hour on
@@ -584,6 +581,88 @@ def plan(cat, crs, windows, gap_fill_only=False):
             sb = transform_bounds(here, meta[0], *w) if meta[0] != here else w
             need.setdefault(url, set()).update(blocks_for(meta, sb, bs=_bs(url)))
     return need
+
+
+class Down:
+    """Further down the list of surveys, for windows the ones planned first (plan()) left without ground (05e's reaches
+    with no lidar, 2026-12-29). plan() takes the first survey over a window and one spare behind it, by their outlines;
+    in the Oregon Cascades both were empty at 20 of 80 places, and the third, with ground, was never fetched (Canyon
+    Creek and the Oak Grove Fork by the Clackamas: DOGAMI's 2020 surveys, which begin 1 mile and more away, before the
+    flight of 2013 that is there).
+
+    down = Down(cat, crs, windows, shapes); then, until it gives nothing: need = down.next(); fetch need. next() reads
+    from the store what each window's surveys hold, in catalogue order as Lidar.read does, and gives {url: blocks} of the
+    first one not held for each window that still has a gap over GAP of its shape. One survey a window at a time: a
+    window is done with the first that fills it, and one full from the start asks for nothing. What a fetch didn't bring
+    counts as no ground there. filled: the windows' numbers that are full now."""
+    GAP = 0.015          # a little under Lidar.read's 2 %, which measures the same ground on 1 m cells
+
+    def __init__(self, cat, crs, windows, shapes):
+        self.li, self.crs = Lidar(cat, crs), crs
+        self.windows, self.filled = list(windows), set()
+        self._open = {}                             # window -> [its bare cells, its surveys still to read, asked?]
+        ttree = shapely.STRtree(self.li.tiles.geometry.values)
+        proj, url = self.li.tiles["project"].values, self.li.tiles.url.values
+        utree, units = shapely.STRtree(self.li.units.geometry.values), self.li.units
+        src = units["src"].astype(str).values if "src" in units.columns else np.array(["1m"] * len(units), dtype=object)
+        for k, (w, g) in enumerate(zip(self.windows, shapes)):
+            bx = box(*w)
+            here = np.sort(ttree.query(bx, predicate="intersects"))
+            uk = set(utree.query(bx.centroid, predicate="intersects").tolist())            # (_cands' rule)
+            uk |= {u for u in utree.query(bx, predicate="intersects").tolist() if src[u] != "1m"}
+            todo = [list(url[here[proj[here] == units.tiles_as.values[u]]]) for u in sorted(uk)]
+            x0, y0, x1, y1 = self._grid(w)
+            bare = features.geometry_mask([g], out_shape=(int((y1 - y0) / 2), int((x1 - x0) / 2)),
+                                          transform=from_origin(x0, y1, 2, 2), invert=True)
+            self._open[k] = [bare, int(bare.sum()), [t for t in todo if t], False]
+
+    @staticmethod
+    def _grid(w):
+        return (float(np.floor(w[0] / 2) * 2), float(np.floor(w[1] / 2) * 2),
+                float(np.ceil(w[2] / 2) * 2), float(np.ceil(w[3] / 2) * 2))
+
+    def _blocks(self, urls, w):
+        """{url: the blocks of it the window touches}, without the tiles whose header can't be read or that are coarse."""
+        from rasterio.warp import transform_bounds
+        here, out = rasterio.crs.CRS.from_epsg(self.crs), {}
+        for u in urls:
+            try:
+                if not is_1m(u) and not is_grid(u) and not os.path.exists(path_of(u)) and _remote_meta(u)[7] > MAX_CELL_M:
+                    continue
+                meta = tile_meta(u)
+            except rasterio.errors.RasterioIOError:
+                continue
+            b = blocks_for(meta, transform_bounds(here, meta[0], *w) if meta[0] != here else w, bs=_bs(u))
+            if b:
+                out[u] = b
+        return out
+
+    def next(self):
+        need, hold = {}, {}
+        for k in list(self._open):
+            bare, n, todo, asked = self._open[k]
+            w = self.windows[k]
+            while todo and n and bare.sum() > self.GAP * n:
+                if not asked:
+                    want = self._blocks(todo[0], w)
+                    for u in want:
+                        if u not in hold:
+                            hold[u] = held(u)
+                    miss = {u: b - hold[u] for u, b in want.items() if b - hold[u]}
+                    if miss:
+                        for u, b in miss.items():
+                            need.setdefault(u, set()).update(b)
+                        self._open[k][3] = True
+                        break
+                asked = self._open[k][3] = False
+                for u in todo.pop(0):
+                    bare &= np.isnan(self.li._read_2m(u, *self._grid(w)))
+            else:
+                if not n or bare.sum() <= self.GAP * n:
+                    self.filled.add(k)
+                del self._open[k]
+        self.li.close()                             # (a tile fetched after this is a new file)
+        return need
 
 
 def fetch(url, blocks, progress=None):
@@ -1650,7 +1729,8 @@ class Lidar:
     def read(self, bounds, geom=None, max_gap=0.02):
         """(array, transform, work unit) from the newest survey whose tiles cover the window's centre and that has
         no gap over max_gap inside geom; failing that, from the surveys together (newest first) when they leave no
-        such gap; (None, transform, None) when they don't either."""
+        such gap, named after the one that gave most of the ground inside geom; (None, transform, None) when they
+        don't either."""
         x0, y0, x1, y1 = (float(np.floor(bounds[0])), float(np.floor(bounds[1])),
                           float(np.ceil(bounds[2])), float(np.ceil(bounds[3])))
         T = from_origin(x0, y1, 1.0, 1.0)
@@ -1658,7 +1738,7 @@ class Lidar:
         m = None
         if geom is not None:
             m = features.geometry_mask([geom], out_shape=(int(y1 - y0), int(x1 - x0)), transform=T, invert=True)
-        mos, mos_wu = None, None
+        mos, gave = None, {}                        # the surveys together; the cells of geom each one filled first
         for _, u in _cands(self.units, bx).iterrows():
             t = self.tiles[(self.tiles["project"] == u["tiles_as"]) & self.tiles.intersects(bx)]
             if not len(t):
@@ -1667,17 +1747,20 @@ class Lidar:
             for url in t.url:
                 part = self._read_tile(url, x0, y0, x1, y1)
                 a = part if a is None else np.where(np.isnan(a), part, a)
-            mos, mos_wu = (a, str(u["workunit"])) if mos is None else (np.where(np.isnan(mos), a, mos), mos_wu)
             mm = m if m is not None else np.ones(a.shape, bool)
+            wu = str(u["workunit"])
+            gave[wu] = gave.get(wu, 0) + int(((np.isnan(mos) if mos is not None else True) & ~np.isnan(a) & mm).sum())
+            mos = a if mos is None else np.where(np.isnan(mos), a, mos)
             if mm.any() and np.isnan(a[mm]).mean() > max_gap:
                 continue
-            return self._fill(a, mm, m), T, str(u["workunit"])
+            return self._fill(a, mm, m), T, wu
         # no one survey covers the window (a reach across two surveys' edge): the surveys together, newest first, each
-        # filling only where the ones before it have no ground (their heights agree within about 0.2 m)
+        # filling only where the ones before it have no ground (their heights agree within about 0.2 m). The name was the
+        # first survey's read until 2026-12-29, whatever it gave: Oregon creeks named flights that begin miles away
         if mos is not None:
             mm = m if m is not None else np.ones(mos.shape, bool)
             if not (mm.any() and np.isnan(mos[mm]).mean() > max_gap):
-                return self._fill(mos, mm, m), T, mos_wu
+                return self._fill(mos, mm, m), T, max(gave, key=gave.get)       # (a tie: the newer)
         return None, T, None
 
     @staticmethod

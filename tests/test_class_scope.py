@@ -11,11 +11,12 @@ CRS, BUF = 32610, 30
 GREEN, NR, CLASS_A = "Green Ribbon trout stream: 1-49 lb of trout a mile (WGFD)", "Wild trout stream: natural reproduction (PFBC)", "Class A wild trout stream (PFBC)"
 
 
-def read(reaches, waters, listed=None, line=None):
+def read(reaches, waters, listed=None, line=None, state=()):
     """{sid: the classes (their names) that speak for it}, of reaches (sid, name, km2, points drawn downstream) and waters
-    (Designation, Name, geometry, its row's own words)."""
+    (Designation, Name, geometry, its row's own words). state: the reaches whose name only a state's lines give."""
     s = gpd.GeoDataFrame(dict(sid=[r[0] for r in reaches], name=[r[1] for r in reaches], area_km2=[r[2] for r in reaches]),
                          geometry=[LineString(r[3]) for r in reaches], crs=CRS)
+    s["name_by"] = ["state" if x in state else None for x in s.sid]
     w = gpd.GeoDataFrame(dict(Designation=[x[0] for x in waters], Name=[x[1] for x in waters], Designation_Boundary=[x[3] if len(x) > 3 else None for x in waters],
                               broad=[x[2].geom_type == "Polygon" and len(x) > 4 for x in waters]), geometry=[x[2] for x in waters], crs=CRS)
     t = gpd.sjoin(s[["sid", "geometry"]].assign(geometry=s.buffer(BUF)), w[["Designation", "Name", "broad", "geometry"]], predicate="intersects")
@@ -33,6 +34,10 @@ assert read(muddy + stub, [(GREEN, "Muddy Creek", line)]) == {"m1": ["Muddy Cree
 # ... its own class stays on every piece, the short one at the mouth too, beside the river's
 both = [(GREEN, "Muddy Creek", line), (CLASS_A, "Stub Creek", drawn((0, 2000), (0, 90)))]
 assert read(muddy + stub, both) == {"m1": ["Muddy Creek"], "m2": ["Muddy Creek"], "s1": ["Stub Creek"], "s2": ["Stub Creek"]}
+# a name that only the state's lines give is held to the letter: Dark Hollow Run's class, which touches the reach's mouth, is not Dry Hollow Run's
+dry = [("d", "Dry Hollow Run", 9, [(0, 2000), (0, 0)])]
+dark = lambda n: [(CLASS_A, n, drawn((-600, 30), (0, 30), (600, 30)))]
+assert read(dry, dark("Dark Hollow Run"), state=("d",)) == {} and read(dry, dark("Dry Hollow"), state=("d",)) == {"d": ["Dry Hollow"]}
 # a creek without a name, or one the list spells its own way, has the class drawn along it
 own = drawn((0, 2000), (0, 0))
 assert read(muddy + [("s", None, 9, [(0, 2000), (0, 0)])], [(CLASS_A, "UNT to Muddy Creek (RM 2.1)", own)]) == {"s": ["UNT to Muddy Creek (RM 2.1)"]}

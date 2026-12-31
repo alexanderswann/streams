@@ -1394,7 +1394,7 @@
       const k = q.a || f.layer.id.slice(1, f.layer.id.indexOf("/")), t = (areaOf(k) || {}).t || "";
       const s = q.home ? `Start: ${esc(q.home)}` : f.sourceLayer === "basins" ? `<b>${esc(q.d)}</b> · ${SQMI(q.k)}<br>${esc(t)}`
         : f.sourceLayer === "forks" ? `<b>${esc(q.drainage)}</b><br>${esc(t)}`
-        : f.sourceLayer === "trail" ? `<b>${esc(q.n)}</b>` : `<b>${esc(q.n || "Unnamed creek")}</b><br>${esc(q.d)}` + (q.fs != null ? ` · fish score ${Math.round(q.fs)}` : "");
+        : f.sourceLayer === "trail" ? `<b>${esc(q.n)}</b>` : `<b>${esc(q.n || (q.va ? `Unnamed creek in ${q.va}` : "Unnamed creek"))}</b><br>${esc(q.d)}` + (q.fs != null ? ` · fish score ${Math.round(q.fs)}` : "");
       tip.setLngLat(p.lngLat).setHTML(s);
       if (!tip.isOpen()) quiet(() => tip.addTo(map));
     };

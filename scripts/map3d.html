@@ -1367,7 +1367,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     const lq = pn ? (p.np ? null : pn) : (p.pu || null);
     const prof = lq ? `<a href="profiles.html#q=${encodeURIComponent(lq)}&lat=${p.y}&lon=${p.x}" target="_blank">Open ${pn ? esc(pn) : "this creek's"} profile ↗</a>`
                     : `<span class="dm">${pn ? "No creek profile here" : "Unnamed reach (no profile)"}</span>`;
-    return `<div class="pp"><b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>${shutLine(p)}${wayLines(p)}<table>` +
+    return `<div class="pp"><b>${esc(streamSpecs.title(p))}</b><div class="dw">${where(p)}${streamSpecs.into(p)}</div>${shutLine(p)}${wayLines(p)}<table>` +
       // the specs and "Similar streams" (map_specs.js) above the fish score (fsRow: map_score.js), in the popup's head,
       // which onScreen keeps clear of the open panels on a phone
       `${streamSpecs.row(p)}${fsRow(p)}` +
@@ -1426,7 +1426,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "land", "land-p", "parcels-pb", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
-      if (id === "streams" || id === "streams-rest") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
+      if (id === "streams" || id === "streams-rest") return `<b>${esc(streamSpecs.title(p))}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
         (p.ss != null ? ` · stocked ${p.ss}` : "") + (SHUT(p) ? `<div class="warn">${esc(SHUT(p).t.split(":")[0])}</div>` : "");
       if (/^drop\d+-pool$/.test(id)) return `Pool or base of: ${esc(p.lb || p.s)}<br><span class="dm">${esc(p.s)} · tap for its card</span>`;
       if (id.startsWith("drop")) return `${esc(p.lb || FEET(p.h) + " drop")}<br><span class="dm">${esc(p.s)}</span>`;
@@ -1712,7 +1712,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       }
       openSeq++;
       // drop and gauge popups are HTML built by 06_map.py from our own data
-      const html = p.__err ? `<div class="pp"><b>${esc(p.n || p.name || (id === "streams" ? "Unnamed creek" : "This place"))}</b>` +
+      const html = p.__err ? `<div class="pp"><b>${esc(p.n || p.name || (id === "streams" ? streamSpecs.title(p) : "This place"))}</b>` +
           (id === "streams" && p.d ? `<div class="dw">${where(p)}</div>` : "") +
           `<div class="warn" style="margin-top:6px">Couldn't load its details (no connection?). Tap it again to retry.</div></div>`
         : id === "streams" ? streamPop(p, fid) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : (id === "parcels-f" || id === "parcels-pb") ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "barriers" || id === "lakes" || (id === "falls" && p.html)) ? (id === "lakes" && (p.oc != null || p.wn != null) ? p.html.replace("<table>", orderLines(p) + wayLines(p) + "<table>") : p.html)

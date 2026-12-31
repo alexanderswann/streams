@@ -182,11 +182,11 @@ assert NO in cards(dict(at=(500, 10), water="Mossy Lake"))["a"][1] and M.surveye
 for c in (got["a"], eel["a"], dace["a"], sea, wv):
     assert " · " not in c[1] and M.records(f"{'measured on this creek: ' if c[0] == M.CREEK else 'estimated from '}{c[1]} · wild trout water") == "wild trout water", c
 # which reaches a record speaks for: 11_context.py's own answer (record_hits), on every kind of name
-import difflib, functools, nhdline, waternames
+import difflib, functools, nhdline, statestreams, waternames
 ctx = ast.parse(open(f"{HERE}/../scripts/11_context.py").read())
 need = {"norm", "alike", "record_hits", "cut_lines", "GENERIC", "SEEN", "DNA_NONE", "whole_area"}
 ns = dict(pd=pd, np=np, functools=functools, difflib=difflib, troutdata=T, nhdline=nhdline, CA=False, side_stream=waternames.side_stream,
-          long_name=waternames.long_name, short_name=waternames.short_name)
+          long_name=waternames.long_name, short_name=waternames.short_name, statestreams=statestreams)
 exec(compile(ast.Module([n for n in ctx.body if getattr(n, "name", None) in need or isinstance(n, ast.Assign) and
                          getattr(n.targets[0], "id", None) in need], []), "11_context", "exec"), ns)
 rng = np.random.default_rng(5)
@@ -197,10 +197,11 @@ R = gpd.GeoDataFrame(dict(sid=[f"r{i}" for i in range(240)], name=rng.choice(np.
                      geometry=[LineString([p_, p_ + q_]) for p_, q_ in zip(xy, rng.uniform(-700, 700, (240, 2)))], crs=T.CRS)
 at = np.vstack([rng.uniform(0, 14000, (200, 2)), shapely.get_coordinates(R.geometry.interpolate(.4).values[:200]) + rng.normal(0, 25, (200, 2))])
 E = stored(*(dict(at=p_, water=w_) for p_, w_ in zip(at, rng.choice(np.array(SAID, object), 400)))).assign(trout=True, lake=False, wild_brook=False)
-h, (r_, e_, m_) = ns["record_hits"](R, E), finds.near_creek(R, E)
-a_, b_ = set(zip(h.sid, h.e)), set(zip(R.sid.to_numpy()[r_], e_))
-side = {i for i, w_ in enumerate(E.water) if w_ == "UT Back Creek"}              # (record_hits looks further for a side stream our map names)
-assert len(b_) > 1500 and {x for x in a_ if x[1] not in side} == {x for x in b_ if x[1] not in side} and b_ - a_ == set(), (len(a_), len(b_), list(a_ ^ b_)[:5])
+for R in (R, R.assign(name_by=np.where(R.name.notna() & (rng.random(240) < .3), "state", None))):      # (also with names that only a state's lines give)
+    h, (r_, e_, m_) = ns["record_hits"](R, E), finds.near_creek(R, E)
+    a_, b_ = set(zip(h.sid, h.e)), set(zip(R.sid.to_numpy()[r_], e_))
+    side = {i for i, w_ in enumerate(E.water) if w_ == "UT Back Creek"}              # (record_hits looks further for a side stream our map names)
+    assert len(b_) > 1200 and {x for x in a_ if x[1] not in side} == {x for x in b_ if x[1] not in side} and b_ - a_ == set(), (len(a_), len(b_), list(a_ ^ b_)[:5])
 print(f"the stored records of a creek, {len(b_):,} pairs as 11_context.py has them: OK")
 
 # ---- beside the folded sections: the same as in the rows, and what most reaches say is left out of the data

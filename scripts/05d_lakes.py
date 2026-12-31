@@ -269,13 +269,13 @@ if len(_al):
             i = max(ov)[1]
             if isinstance(lk.agency.iat[i], str):              # two listed parts of one lake: both names
                 lk.loc[i, ["agency_id", "agency_name"]] = [f"{lk.agency_id.iat[i]},{r.agency_id}",
-                                                            f"{lk.agency_name.iat[i]} / {r.agency_name}"]
+                                                            " / ".join(n for n in (lk.agency_name.iat[i], r.agency_name) if isinstance(n, str)) or None]
             else:
                 lk.loc[i, ["agency", "agency_id", "agency_name", "match"]] = [r.agency, r.agency_id, r.agency_name, "overlap"]
             n_join += 1
         else:
             lk = pd.concat([lk, gpd.GeoDataFrame(dict(
-                nhd_id=[None], gnis_name=[None], ftype=["reservoir" if re.search(r"(?i)reservoir", r.agency_name) else "lake / pond"],
+                nhd_id=[None], gnis_name=[None], ftype=["reservoir" if isinstance(r.agency_name, str) and re.search(r"(?i)reservoir", r.agency_name) else "lake / pond"],
                 intermittent=[False], src_outline=[f"{r.agency} (no NHD lake)"], agency=[r.agency], agency_id=[r.agency_id],
                 agency_name=[r.agency_name], match=["own outline"], geometry=[r.geometry]), crs=CRS)], ignore_index=True)
             n_own += 1

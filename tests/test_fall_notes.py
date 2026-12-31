@@ -126,3 +126,17 @@ assert "steepest step only (lidar), the whole fall may be higher" in S and "drop
 assert 'p.nb ? `<div class="sh-now fall-nb">${esc(p.nb)}</div>`' in S and "nb" in tiles.TILED["falls"][3]
 assert M.index("import fallnotes") < M.index("import placerules\n") and "def listed_height" not in M
 print("ok: heights and distances, a survey's lengths, OpenStreetMap's tag, codes and remarks for names, rough places, falls that are gone, the Oregon list, the card")
+
+# ---- one place twice, because a guide knows it only roughly (02f) ----
+M = 1609.344
+P = [("THREE POOLS", "swimholes", True, 0), ("Three Pools", "Google Maps", False, 2 * M), ("Three Pools", "OSM", False, 2.01 * M),       # one place, 2 miles off
+     ("THE GORGE", "swimholes", True, 100 * M), ("Gorge", "OSM", False, 104 * M),                                                         # one word is no name
+     ("HIGH FALLS", "swimholes", True, 200 * M), ("High Falls", "OSM", False, 203 * M), ("High Falls", "GNIS", False, 209 * M),            # two High Falls: which of them?
+     ("Punch Bowl Falls", "or_swim", True, 300 * M), ("Punchbowl Falls", "OSM", False, 304.4 * M),
+     ("SLIDING ROCK", "swimholes", True, 400 * M), ("Sliding Rock", "OSM", False, 406 * M),                                                # over 5 miles
+     ("Twin Falls", "OSM", False, 500 * M), ("Twin Falls", "GNIS", False, 502 * M)]                                                       # neither is rough
+got = N.rough_pairs([p[0] for p in P], [p[1] for p in P], [p[2] for p in P], np.array([(p[3], 0.0) for p in P]))
+assert [(i, j) for _, i, j in got] == [(0, 1), (8, 9)] and N.written("Punch Bowl Falls") == N.written("PUNCHBOWL FALLS") != N.written("Punch Bowl")
+F2 = page("02f_known_falls.py")
+assert F2.index("fallnotes.rough_pairs(") < F2.index("for pri, _, i, j in sorted(pairs):")
+print("ok: one place, twice on the map, joined")
