@@ -3,7 +3,7 @@
 # links, perms or clones), at background priority. Run after a publish, when no project build writes the project (it
 # refuses while a pipeline step runs there).
 #   zsh tools/overview/backup_to_x10.sh
-#   env X (default /Volumes/Extreme/Claude/Fishing)
+#   env X (default /Volumes/Extreme/Claude/Fishing); CHECK_ARGS=--full compares whole files at the end, not only their last 1 MB
 T=${0:a:h:h:h}
 source $T/scripts/oscompat.sh     # os_cwd, os_bg (macOS and Linux)
 X=${X:-/Volumes/Extreme/Claude/Fishing}
@@ -59,6 +59,9 @@ echo "start $(date '+%F %T')" | tee $LOG
 # without the clones and test folders in local/ (they look like 550 GB, APFS shares them with the project). Those two
 # parts follow, each only where its growth fits. No --delete-excluded: a part left out keeps its older copy.
 COMMON=(-rt --modify-window=1 --exclude __pycache__/ --exclude .DS_Store)
+# Every folder in local/ with a data/raw of its own is a clone of a whole map (test3-, recv5- ...: 7 of them, 1.1 TB copied
+# out, on 2026-12-30), whatever its name is.
+MAPS=(); for d in $T/local/*/data/raw(N/); do MAPS+=(--exclude "/local/${d:h:h:t}/"); done
 guarded $COMMON "$NOTES" "$X/notes-copy/"; r2=$?
 r1=skipped
 if (( r2 != 99 )); then
@@ -67,7 +70,7 @@ if (( r2 != 99 )); then
   # 2026-12-28, with 16 GB left), so each of those goes over as one archive below
   guarded $COMMON --delete --exclude '/baselines/' --exclude '/.venv/' --exclude '/numba/' --exclude '/local/fishing-*/' \
     --exclude '/local/recv-*/' --exclude '/local/work.noindex/' --exclude '/local/scratch-saved-*/' --exclude '/publish/streams-site/' \
-    --exclude '/publish/alexanderswann.github.io/' \
+    --exclude '/publish/alexanderswann.github.io/' $MAPS \
     --exclude '/data/raw/' --exclude '/output/*/context/stored/' $T/ "$X/project-copy/"; r1=$?
   for d in $T/local/scratch-saved-*(N/); do
     z="$X/archive/${d:t}.tar.gz"
@@ -93,12 +96,20 @@ if (( r1 != 99 && r2 != 99 )); then
   if [[ ${WITH_RAW:-0} == 1 ]]; then part data/raw; else echo "left out: data/raw (since 2026-12-30 it goes to iCloud Drive as archives, not here; WITH_RAW=1 copies it)" | tee -a $LOG; fi
   for d in $T/output/*/context/stored(N/); do part ${d#$T/}; done
 fi
+# rsync's own word isn't enough: it wrote zeros over the end of 360 files on 2026-12-29/30 (right size and date)
+c=0
+for pair in "$T|$X/project-copy" "$NOTES|$X/notes-copy"; do
+  gone && exit 2
+  os_bg python3 -I $T/tools/overview/check_backup.py "${pair%%|*}" "${pair#*|}" $=CHECK_ARGS 2>&1 | tee -a $LOG
+  (( ${pipestatus[1]} > c )) && c=${pipestatus[1]}
+done
 # macOS writes a 4 KB "._" file beside each copied file on exFAT, and each takes a 1 MB block (243 GB by 2026-12-14).
 os_bg python3 -I $T/tools/overview/strip_appledouble.py "$X/project-copy" | tee -a $LOG
 os_bg python3 -I $T/tools/overview/strip_appledouble.py "$X/notes-copy" | tee -a $LOG
 echo "done $(date '+%F %T') project rc=$r1 notes rc=$r2 (rc 23 = some links skipped: expected on exFAT; 99 = stopped, drive low) free $(freegb) GB" | tee -a $LOG
 gone && exit 2
 [[ $r1 == 99 || $r2 == 99 ]] && exit 1
+(( c == 0 )) || { echo "NOT COMPLETE: the content check found files that stay wrong (see $LOG)"; exit 1; }
 # 23: some links skipped (exFAT holds none), all else copied; any other status is a copy that did not go through
 for r in $r1 $r2; do [[ $r == (0|23) ]] || { echo "NOT COMPLETE: a copy ended with status $r (see $LOG)"; exit 1; }; done
 exit 0
