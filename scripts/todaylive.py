@@ -28,7 +28,7 @@ back DAM_DAYS or more of its mean flow never takes a neighbour's reading, and su
 A creek that springs feed swings less than its neighbours: their news is let through in part only (PAR["spring"]), the last
 weeks' least, the long wet or dry spell's most (RESULTS-3: each river hidden, 9.1 marks off against 11.9).
 """
-import base64, gzip, io, json, math, os, datetime as dt
+import base64, gzip, io, json, math, os, re, datetime as dt
 import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -66,28 +66,51 @@ def usual_flow(daily, sites):
     return out
 
 
-def held_back(flow, dams):
+LAKE_ACRES, STORE = 20, 0.317             # a dam without a stated storage (held_back(); tools/today_test/gaps/t12.py)
+
+
+def held_back(flow, dams, lakes=None):
     """(NHDPlus V2 lines with DAM_DAYS or more of their mean flow held behind dams upstream, all lines): each dam's normal
-    storage put on the biggest line within 250 m (else the nearest within 1 km) and summed down the main path."""
+    storage put on the biggest line within 250 m (else the nearest within 1 km) and summed down the main path. A dam whose storage
+    the list gives as 0 or not at all (139 of 935 on three maps, 32 of Vermont's 56, Waterbury Dam among them) and that makes a lake of
+    LAKE_ACRES or more counts as a store of a size nobody states: at least DAM_DAYS of its river right below it, or height x lake x
+    STORE where that is more (within a factor of 2 of the stated storage at 76 of 100 dams, each map left out; too rough to tell on
+    which side of 30 days a dam is, 84 of 100, so in doubt it is a store). One that stays under DAM_DAYS even at three times that is
+    none (0 of 10 such dams with a stated storage was), nor is one without such a lake."""
     import geopandas as gpd
     v = gpd.read_file(f"{flow}/nhdplus_v2.gpkg", columns=["comid", "hydroseq", "dnhydroseq", "totdasqkm", "qe_ma"]).to_crs(5070)
     v = v.drop_duplicates("comid").reset_index(drop=True)
-    own = pd.Series(dtype=float)
+    own = stated = pd.Series(dtype=float)
     if os.path.exists(dams):
         d = gpd.read_file(dams).to_crs(5070)
         d["st"] = pd.to_numeric(d.NORMAL_STORAGE, errors="coerce").fillna(0)
+        all_ = d
         d = d[d.st > 0]
         j = gpd.sjoin(gpd.GeoDataFrame(d[["st"]], geometry=d.buffer(250), crs=5070), v[["comid", "totdasqkm", "geometry"]])
         j = j.sort_values("totdasqkm").groupby(level=0).tail(1)
         k = gpd.sjoin_nearest(d.loc[~d.index.isin(j.index), ["st", "geometry"]], v[["comid", "geometry"]], max_distance=1000)
         own = pd.concat([j[["st", "comid"]], k[["st", "comid"]]]).groupby("comid").st.sum()
-    acc = v.comid.map(own).fillna(0.0).to_numpy(float).copy()
+        stated = own
+        if lakes and os.path.exists(lakes):
+            e, w = all_[~(all_.st > 0)], gpd.read_file(lakes).to_crs(5070)
+            w["acres_"] = w.area / 4046.86
+            e = gpd.sjoin(gpd.GeoDataFrame({"h": pd.to_numeric(e.NID_HEIGHT, errors="coerce").fillna(0)}, geometry=e.buffer(250), crs=5070), w.loc[w.acres_ >= LAKE_ACRES, ["acres_", "geometry"]])
+            e = e.sort_values("acres_").groupby(level=0).tail(1).drop(columns="index_right")
+            e = gpd.sjoin(e, v[["comid", "totdasqkm", "qe_ma", "geometry"]]).sort_values("totdasqkm").groupby(level=0).tail(1)
+            e["least"], e["st"] = 1.0001 * DAM_DAYS * e.qe_ma.clip(lower=0.05) * 1.983471, STORE * e.h * e.acres_
+            e = e[3 * e.st >= e.least].copy()
+            e["st"] = np.maximum(e.st, e.least)
+            own = own.add(e.groupby("comid").st.sum(), fill_value=0)
+            print(f"dams without a stated storage: {int((~(all_.st > 0)).sum())} of {len(all_)}, {len(e)} of them stores of a size nobody states")
+    acc, said = (v.comid.map(o).fillna(0.0).to_numpy(float).copy() for o in (own, stated))
     at = {h: i for i, h in enumerate(v.hydroseq)}
     for i in np.argsort(-v.hydroseq.values):
         k = at.get(v.dnhydroseq.values[i])
         if k is not None:
             acc[k] += acc[i]
+            said[k] += said[i]
     v["days"] = acc / (v.qe_ma.clip(lower=0.05) * 1.983471)          # acre-feet over acre-feet a day
+    v["said"] = said / (v.qe_ma.clip(lower=0.05) * 1.983471)         # ... by the storage the list states alone
     return v[v.days >= DAM_DAYS], v
 
 
@@ -230,7 +253,68 @@ def side_arms(path, sid):
     return np.flatnonzero((z.w == "s").reindex(sid).fillna(False).values.astype(bool)).tolist() if "w" in z else []
 
 
-def river_gauges(path, about, sid, held, own, G):
+def dam_gaps(feats, lines, dam, natural):
+    """the reaches, up to three in a row, between two of one river that are below a dam (each 0.8 times the next one's drainage or more),
+    without a natural gauge of their own: below it too (tools/today_test/flow_model/damgap.py does the same for the flow)"""
+    key, start, more = lambda c: (round(c[0], 5), round(c[1], 5)), {}, set()
+    for i, c in enumerate(lines):
+        q = start.get(key(c[0]))
+        if q is None or feats[i]["a"] > feats[q]["a"]:
+            start[key(c[0])] = i
+    for u in dam:
+        run, q, v = [], u, start.get(key(lines[u][-1]))
+        while v is not None and v not in dam and v not in natural and v not in run and len(run) < 3 and feats[q]["a"] >= 0.8 * feats[v]["a"]:
+            run.append(v)
+            q, v = v, start.get(key(lines[v][-1]))
+        if run and v in dam and feats[q]["a"] >= 0.8 * feats[v]["a"]:
+            more |= set(run)
+    return more
+
+
+def below_dam(path, sid):
+    """the reaches the flow file marks as below a dam (its w: d)"""
+    if not os.path.exists(path):
+        return []
+    z = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read())))).drop_duplicates("sid").set_index("sid")
+    return np.flatnonzero((z.w == "d").reindex(sid).fillna(False).values.astype(bool)).tolist() if "w" in z else []
+
+
+ARM = (re.compile(r"^a side channel of .*?, which drains ([\d,.]+) sq mi beside it"),
+       re.compile(r"^a second outlet of [^·]*?; it is scored on the size[^·]*?\(([\d,.]+) sq mi\)"))       # 06_map.side_text
+
+
+def river_arms(feats, lines):
+    """({arm: its river's stretch}, {the others: the river their card names}), as numbers of the page. A side channel takes its river's
+    water where its upper end lies within 100 m of the river (the stretch of the drainage its card names, within 3 %) or at the lower
+    end of such an arm; of the 437 side channels of three maps 275 do, the rest begin elsewhere, mostly creeks of their own on the
+    river's flat. They and a lake's second outlets come back apart, with the river nearest within a mile. Only a dam's river matters
+    here: its arms go by the river's gauge, and what may be one is not known today; neither ever has a number from creeks near. On an
+    ordinary river an arm keeps its own: by the river's size its score moved by 1 to 2 points that nobody can check (no gauge stands
+    on an arm), and wading warnings went (tools/today_test/gaps/arms24.py)."""
+    import shapely
+    size, km2, k = {}, np.array([p["a"] or 0 for p in feats]), np.cos(np.radians(np.median([p["y"] for p in feats]))) * 111320
+    for i, p in enumerate(feats):
+        for kind, a in enumerate(ARM):
+            m = a.search(str(p.get("dq") or ""))
+            if m:
+                size[i] = (kind, float(m.group(1).replace(",", "")) * 2.589988)
+    ends, arm, other, river = {i: np.array([lines[i][0][:2], lines[i][-1][:2]]) * [k, 110950] for i in size}, {}, {}, {}
+    for i, (kind, s) in size.items():
+        j = [int(q) for q in np.flatnonzero(np.abs(km2 / s - 1) <= 0.03) if int(q) not in size]
+        d = [shapely.LineString(np.array([c[:2] for c in lines[q]]) * [k, 110950]).distance(shapely.Point(ends[i][0])) for q in j]
+        if d and min(d) <= 1609:
+            river[i] = j[int(np.argmin(d))]
+            if kind == 0 and min(d) <= 100:
+                arm[i] = river[i]
+    more = True
+    while more:
+        more = {i: next(arm[q] for q in arm if np.hypot(*(ends[q][1] - ends[i][0])) <= 10) for i in size if size[i][0] == 0 and i not in arm
+                and any(np.hypot(*(ends[q][1] - ends[i][0])) <= 10 for q in arm)}
+        arm.update(more)
+    return arm, {i: j for i, j in river.items() if i not in arm}
+
+
+def river_gauges(path, about, sid, held, own, G, arm={}):
     """below a dam, on a stretch without a gauge of its own: the live gauge on the same river (the flow file's g, m), for the
     warning, the card's flow row and the sum (the overview, 2026-12-29: a gauge on the river is a measurement, not an estimate):
     [[the gauge, the reaches' numbers as in big_water(), one digit of base 36 for each: the miles of river to it, 1: it warns only]].
@@ -247,9 +331,85 @@ def river_gauges(path, about, sid, held, own, G):
     for i in np.flatnonzero(np.asarray(held, bool) & z.m.notna().values & (z.m <= 35).fillna(False).values):
         if z.g.iat[i] in live and int(i) not in own:
             by.setdefault(z.g.iat[i], []).append((int(i), z.m.iat[i]))
+    of = {i: (g, m) for g, q in by.items() for i, m in q}                 # a side arm of such a river goes by the river's gauge
+    for i, j in arm.items():
+        g, m = (own[j], 0) if j in own and own[j] in live else of.get(j, (None, 0))
+        if held[i] and g and i not in own and i not in of:
+            by.setdefault(g, []).append((i, m))
+    by = {g: sorted(q) for g, q in by.items()}
     warn = set((json.load(open(about)).get("river") or {}).get("warn", [])) if os.path.exists(about) else set()
     print(f"below dams, a live gauge on the same river: {sum(map(len, by.values())):,} reaches, {len(by)} gauges")
     return [[g, ",".join(b36(i - j) for (i, _), j in zip(q, [0] + [i for i, _ in q])), "".join(b36(m) for _, m in q), int(g in warn)] for g, q in sorted(by.items())]
+
+
+def second_gauges(feats, lines, daily, own, held, rv):
+    """below dams, where a stretch's gauge sends nothing: the next gauge on the same river, up or down it, where the two stand high and
+    low together: [[that gauge, the stretches, the miles to it]], as river_gauges() has them. Two gauges are a pair where the
+    map's own lines lead from one to the other within FAR miles on a river of one name, and each way round is let by its own
+    test on their days since 2020: the day's marks for flow by the other gauge are at most a third as far off as by "as usual", and
+    of the days one stood at 2.5 times its usual the other stood at twice or more on 90 of 100 (from 1995 on where fewer than 10
+    are later). A third, for a half on the page: there, on 166 real days, the whole score was up to 0.57 as far off where this test
+    said 0.37 (Moose), and at most 0.40 where it said a third or less. A gauge that only warns takes no part. The Jackson River,
+    Back Creek and Jackson Lake Dam don't pass: "not known today" stays there (tools/today_test/gaps/pair2.py, pair3.py, second2.py)."""
+    FAR, k = 35, math.cos(math.radians(float(np.median([p["y"] for p in feats]))))
+    key, start = lambda c: (round(c[0], 5), round(c[1], 5)), {}
+    for i, c in enumerate(lines):
+        q = start.get(key(c[0]))
+        if q is None or feats[i]["a"] > feats[q]["a"]:
+            start[key(c[0])] = i
+    long = lambda c: 69.05 * sum(math.hypot((b[0] - a[0]) * k, b[1] - a[1]) for a, b in zip(c, c[1:]))
+    of, warn = {}, {g for g, _, _, w in rv if w}                           # stretch -> its gauge and the miles to it
+    for g, q, m, w in rv:
+        v = 0
+        for s, d in zip(q.split(","), m):
+            v += int(s, 36)
+            of[v] = (g, int(d, 36))
+    of.update({i: (g, 0) for i, g in own.items() if held[i]})
+    at, need = {}, {g for g, _ in of.values()}
+    for i, g in own.items():
+        if g not in at or feats[i]["a"] > feats[at[g]]["a"]:
+            at[g] = i
+    D = daily[daily.site_no.isin(list(at)) & (daily.date >= "1995-01-01")]
+    D = D.assign(day=pd.to_datetime(D.date)).pivot_table(index="day", columns="site_no", values="cfs").clip(lower=0.01)
+
+    def ratio(g):
+        s = np.log10(D[g])
+        u = s.groupby(s.index.dayofyear).median().rolling(31, center=True, min_periods=1).median()
+        return s - u.reindex(s.index.dayofyear).values
+    lin = lambda c, v: np.interp(v, np.log10([a for a, _ in c]), [b for _, b in c])
+    mark = lambda r: 100 * lin(PAR["high"], r) * lin(PAR["low"], r)
+
+    def stands_for(b, a):                     # may b speak for a?
+        x = pd.concat([ratio(a), ratio(b)], axis=1).dropna()
+        x.columns = ["a", "b"]
+        y, up = x[x.index >= "2020"], lambda t: t.b[t.a >= math.log10(2.5)] >= math.log10(2)
+        h = up(y) if len(up(y)) >= 10 else up(x)
+        return len(y) >= 300 and np.abs(mark(y.a) - mark(y.b)).mean() <= np.abs(mark(y.a) - mark(np.zeros(1))[0]).mean() / 3 and (len(h) < 10 or h.mean() >= 0.9)
+    best = {}
+    for a, i in at.items():
+        name, d, seen = feats[i].get("n"), 0.0, set()
+        j = start.get(key(lines[i][-1]), -1)
+        while name and j >= 0 and j not in seen and d < FAR:
+            seen.add(j)
+            b = own.get(j)
+            if b and b != a:
+                if feats[j].get("n") == name and a in D and b in D and not {a, b} & warn:
+                    for s, by in ((a, b), (b, a)):
+                        if s in need and d < best.get(s, (0, FAR))[1] and stands_for(by, s):
+                            best[s] = (by, d)
+                break
+            d += long(lines[j])
+            j = start.get(key(lines[j][-1]), -1)
+    out, b36, size = {}, lambda v: np.base_repr(int(v), 36).lower(), lambda i: feats[i]["a"] or 0
+    for i, (g, m) in sorted(of.items()):
+        if g in best:
+            by, d = best[g]
+            lo, hi = sorted((size(at[g]), size(at[by])))
+            m = d - m if lo < size(i) < hi else d + m                      # between the two, or beyond its own
+            if own.get(i) != by and m <= FAR:
+                out.setdefault(by, []).append((i, max(0, m)))
+    print("below dams, a second gauge on the river: " + (", ".join(f"{b} for {a} ({d:.0f} mi)" for a, (b, d) in sorted(best.items())) or "none") + f"; {sum(map(len, out.values())):,} reaches")
+    return [[g, ",".join(b36(i - j) for (i, _), j in zip(q, [0] + [i for i, _ in q])), "".join(b36(round(m)) for _, m in q)] for g, q in sorted(out.items())]
 
 
 def small_lines(feats, n0, cal, held):
@@ -433,6 +593,8 @@ def write(map_out, shared, temp_file, out=None):
     glist = {str(g[0]): g for g in (D.get("lbl") or {}).get("gauge_list") or []}
     feats = [f["properties"] for f in D["streams"]["features"] + ((D.get("streams_lake") or {}).get("features") or [])]
     n0 = len(D["streams"]["features"])
+    lines = [f["geometry"]["coordinates"] for f in D["streams"]["features"] + ((D.get("streams_lake") or {}).get("features") or [])]
+    arm, other = river_arms(feats, lines)
     del D
     if not cal:
         return None
@@ -441,14 +603,17 @@ def write(map_out, shared, temp_file, out=None):
     live = [g for g in glist if g.isdigit() and g in st.index and st.km2[g] > 0]
     daily = pd.read_csv(need[1], dtype={"site_no": str})
     U = usual_flow(daily, live)
-    held, v2 = held_back(flow, f"{map_out}/context/nid_dams.gpkg")
+    held, v2 = held_back(flow, f"{map_out}/context/nid_dams.gpkg", shared.replace("/raw/", "/derived/") + "/lakes.gpkg")
     pt = gpd.GeoDataFrame({"s": live}, geometry=gpd.points_from_xy([glist[g][3] for g in live], [glist[g][2] for g in live]), crs=4326).to_crs(5070)
 
-    def on_held(p, km2, m):         # the points on a held-back line of about their drainage
+    def on_held(p, km2, m, held=held):         # the points on a held-back line of about their drainage
         j = gpd.sjoin(gpd.GeoDataFrame({"km2": km2}, geometry=p.geometry.buffer(m).values, crs=5070), held[["totdasqkm", "geometry"]])
         return set(j.index[np.abs(np.log(j.totdasqkm.clip(lower=0.05) / j.km2.clip(lower=0.05))) < 0.5])
     reg = on_held(pt, st.km2[live].values, 600)
-    G = [[g, round(glist[g][2], 4), round(glist[g][3], 4), round(math.log10(st.km2[g]), 3), int(i in reg), round(U[g][0], 3),
+    # (2: only by a store whose size nobody states. Such a gauge says nothing of an ordinary creek's score, but goes on speaking for the
+    # warning of high water: without it Vermont lost 1,190 miles of red lines on 2026-12-30, 42 of 100 such lines rightly there)
+    sure = on_held(pt, st.km2[live].values, 600, held[held.said >= DAM_DAYS])
+    G = [[g, round(glist[g][2], 4), round(glist[g][3], 4), round(math.log10(st.km2[g]), 3), (1 if i in sure else 2) if i in reg else 0, round(U[g][0], 3),
           [int(round(100 * (x - U[g][0]))) for x in U[g][1].ravel()]] for i, g in enumerate(live) if g in U]
     TF = json.load(open(temp_file))
     T = TF["water"]
@@ -457,7 +622,27 @@ def write(map_out, shared, temp_file, out=None):
     # the reaches
     x, y = np.array([p["x"] for p in feats]), np.array([p["y"] for p in feats])
     rp = gpd.GeoDataFrame({"i": range(len(feats))}, geometry=gpd.points_from_xy(x, y), crs=4326).to_crs(5070)
-    dam = on_held(rp, np.array([max(p["a"], 0.05) for p in feats]), 120)
+    km2_ = np.array([max(p["a"], 0.05) for p in feats])
+    dam = on_held(rp, km2_, 120)
+    # (a braided river's line on the map can lie further from the national one: the Snake's by 195 m on 23 miles, which so had a number
+    # from ordinary creeks near, 2026-12-30. Up to 600 m off the nearest national line of the stretch's own size says it, from 50 sq mi
+    # on: beside a small creek another of its size runs that near)
+    off = np.array(sorted(i for i in on_held(rp, km2_, 600) - dam if km2_[i] >= 130), int)
+    if len(off):
+        j = gpd.sjoin(gpd.GeoDataFrame({"i": off}, geometry=rp.geometry.values[off].buffer(600), crs=5070), v2[["totdasqkm", "days", "geometry"]])
+        j = j[np.abs(np.log(j.totdasqkm.clip(lower=0.05) / km2_[j.i])) < 0.5]
+        j["far"] = gpd.GeoSeries(rp.geometry.values[j.i], crs=5070).distance(gpd.GeoSeries(v2.geometry.reindex(j.index_right).values, crs=5070)).values
+        j = j.sort_values("far").drop_duplicates("i")
+        dam |= set(j.i[j.days >= DAM_DAYS].astype(int))
+    # (where no national line of its size lies at a stretch, this measure can't say: then the flow file's own mark counts)
+    sid = reach_ids(feats, map_out) if any(os.path.exists(p) for p in more_files(temp_file)) else None
+    told = np.array(sorted(set(below_dam(flow_files(temp_file)[0], sid)) - dam), int) if sid is not None else np.array([], int)
+    if len(told):
+        j = gpd.sjoin(gpd.GeoDataFrame({"i": told}, geometry=rp.geometry.values[told].buffer(np.where(km2_[told] >= 130, 600, 120)), crs=5070), v2[["totdasqkm", "geometry"]])
+        dam |= set(told.tolist()) - set(j.i[np.abs(np.log(j.totdasqkm.clip(lower=0.05) / km2_[j.i])) < 0.5].astype(int))
+    more = dam_gaps(feats, lines, dam, {i for i, p in enumerate(feats) if p.get("g") in U and p["g"] not in {live[q] for q in reg}})
+    print(f"below a dam though off the national line: {len(dam & set(off.tolist()))} reaches; by the flow file alone: {len(dam & set(told.tolist()))}; between two such: {len(more)}")
+    dam |= more
     lon0, lat0 = math.floor(x.min() / CELL) * CELL, math.floor(y.min() / CELL) * CELL
     nx = int((x.max() - lon0) / CELL) + 1
     ny = int((y.max() - lat0) / CELL) + 1
@@ -486,6 +671,9 @@ def write(map_out, shared, temp_file, out=None):
         cp[i] = min(max((num(t[3]) or 0) / 100, 0), 1)
         fl[i] = 1 * ("b" in t[8:]) + 2 * tw + 4 * (i in dam or tw)
         hz[i] = [code[ch] for ch in cz[:len(az)]]
+    for i, j in [*arm.items(), *other.items()]:         # a dammed river's arms, and what may be one: never a number from creeks near
+        fl[i] |= fl[j] & 4
+    print(f"side arms that take their river's water: {len(arm)}, {sum(bool(fl[j] & 4) for j in arm.values())} of them a dammed river's; other arms and outlets with a dammed river near: {sum(bool(fl[j] & 4) for j in other.values())}")
     # the sun on the water at DECL (troutcal.sun_day's share of the day, all reaches of a tenth of a degree at once)
     la10 = np.floor(y * 10 + 0.5) / 10
     e5 = np.zeros((n, len(DECL)))
@@ -510,7 +698,6 @@ def write(map_out, shared, temp_file, out=None):
     wx = TF["air"]                       # the weather's points, each with its usual mean air temperature by half-month
     data = dict(v=1, made=str(dt.date.today()), pc=PC, g=G, w=W, wx=wx, d=names, n0=n0, n=len(feats), decl=DECL,
                 cell=[round(lat0, 4), round(lon0, 4), round(cell, 4), nx], own=own, par=dict(PAR, out=stocked.OUT_OF_SEASON), cols={k: "".join(v) for k, v in cols.items()})
-    sid = reach_ids(feats, map_out) if any(os.path.exists(p) for p in more_files(temp_file)) else None
     for i in side_arms(flow_files(temp_file)[0], sid) if sid is not None else []:
         own.pop(i, None)                    # (data["own"] too: the river's gauge says nothing of its side arm)
     if TF.get("off"):                       # how far off its water temperature is by hand readings (tools/today_test/hand_temps.py),
@@ -519,7 +706,9 @@ def write(map_out, shared, temp_file, out=None):
         data["heat"] = TF["heat"]
     data.update(flows(*flow_files(temp_file), sid, n0))
     data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
-                rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G) if sid is not None else [])
+                rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G, arm) if sid is not None else [])
+    data["arm"] = [i for i, j in sorted(arm.items()) if fl[j] & 4]
+    data["rv2"] = second_gauges(feats, lines, daily, own, (fl & 4) > 0, data["rv"])
     data["lo"] = small_lines(feats, n0, cal, (fl & 4) > 0)
     more = springs(*spring_files(temp_file), feats, map_out, G, sid)
     if more:
@@ -528,7 +717,7 @@ def write(map_out, shared, temp_file, out=None):
     with open(path, "w") as f:
         f.write(js)
     print(f"today_data.js: {len(js):,} bytes ({len(gzip.compress(js.encode(), 9)):,} packed); {len(G)} gauges with a history of "
-          f"their own ({sum(g[4] for g in G)} below dams), {len(W)} thermometers, {len(wx)} weather points; reaches {len(feats):,}: "
+          f"their own ({sum(g[4] > 0 for g in G)} below dams), {len(W)} thermometers, {len(wx)} weather points; reaches {len(feats):,}: "
           f"{len(own)} with a gauge on their creek, {len(dam)} below dams, {int((~ok).sum())} without a calendar")
     return path
 
@@ -537,6 +726,8 @@ def write(map_out, shared, temp_file, out=None):
 PAR = dict(
     gp=[60.0, 6.0, 0.08, 4.0],   # the blend of nearby gauges: miles, decades of drainage, noise, mean (hide-one test)
     reach=60, old=36, again=30,  # miles to the third gauge at most; a reading's age, hours; minutes between updates
+    olddam=6,                    # ... its age below a dam: Gathright went from 200 to 2,657 cfs within a day (2026-12-29). In 42 builds
+                                 # none of 26 such gauges' 130 readings was over 2 hours behind (tools/today_test/gaps/late.py)
     # flow. low: its ratio to the creek's own usual for the date -> 0..1. The user's rule (below its usual really bad,
     # about usual fine, a little above best), held to what studies show: harm to trout is clear by a quarter of the usual
     # flow and mixed near half (Hakala & Hartman 2004, WV; Harvey et al. 2006, CA). In the wet months, when a creek low

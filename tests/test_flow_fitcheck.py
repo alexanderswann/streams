@@ -45,6 +45,27 @@ table(ids)
 open(f"{d}/stream_reaches_ranked.csv", "w").write("sid,low_cfs\n" + "".join(f"{s},{v}\n" for s, v in zip(ids, half)))
 ok, say = fitcheck.check("x", d, d)
 assert ok and "two late-summer flows" in say, say
+# the spring map's files go by the same numbers: another build's would call other creeks spring-fed (Lexington, 2026-12-31: 16 in 100 kept theirs)
+assert fitcheck.springs("x", d, d) == (True, ""), "a map without them"
+
+
+def springs(ids, names, reach):
+    rows = "sid,name,sq_mi\n" + "".join(f"{s},{n},{1 + i}\n" for i, (s, n) in enumerate(zip(ids, names)))
+    open(f"{d}/x_springs.csv.gz.b64", "w").write(base64.b64encode(gzip.compress(rows.encode())).decode())
+    json.dump(dict(curves=[], reach={s: [0, 1, 0, 9] for s in reach}, flow_ordinary=[]), open(f"{d}/x_curves.json", "w"))
+
+
+names = [f"Creek {i}" for i in range(60)]
+open(f"{d}/stream_reaches_ranked.csv", "w").write("sid,name,area_full_km2\n" + "".join(f"{s},{n},{(1 + i) * 2.59}\n" for i, (s, n) in enumerate(zip(ids, names))))
+springs(ids, names, ids[:3])
+ok, say = fitcheck.springs("x", d, d)
+assert ok and say.endswith("ok"), say
+springs(ids[7:] + ids[:7], names, ids[:3])     # the same numbers on other creeks
+assert not fitcheck.springs("x", d, d)[0]
+springs(ids, names, ["r:s99"])                 # a thermometer on a stretch the map doesn't have
+assert not fitcheck.springs("x", d, d)[0]
+springs(ids[:-1], names[:-1], [])
+assert not fitcheck.springs("x", d, d)[0]
 s = open(f"{HERE}/../tools/test_site/deploy.sh").read()
 assert "flow_model/fitcheck.py $m output/$m data/today" in s and s.index("fitcheck.py") < s.index("  # 4. "), "the deploy asks before it goes on"
 # ... every table on file says it, and the step that learns stops before it writes one
