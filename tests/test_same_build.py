@@ -49,6 +49,14 @@ def test_marks():
         assert page.index('id="streams-files"') < page.index("lib/streams/load.js?v="), "the marks come before the code that reads them"
         weblib.marks(t, "aa")
         assert open(f"{t}/aa/stream_map.html").read() == page, "written again it is the same"
+        # the check before a publish: a file changed after the marks were written would never be run
+        sys.path.insert(0, f"{ROOT}/audit/scripts")
+        import site_files
+        wrong = lambda: [x for x in site_files.problems(t) if "says its" in x]
+        assert wrong() == []
+        put(f"{t}/aa/today_data.js.gz", weblib.gz_bytes(b"other"))
+        assert len(wrong()) == 1 and "today_data.js.gz" in wrong()[0], wrong()
+        put(f"{t}/aa/today_data.js.gz", z)
         # a map packed before, its page without marks: left as it is
         put(f"{t}/bb/stream_map.html", PAGE % "0"); put(f"{t}/bb/index.js.gz", weblib.gz_bytes(b"1"))
         with contextlib.redirect_stdout(io.StringIO()):

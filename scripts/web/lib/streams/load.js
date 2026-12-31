@@ -85,7 +85,8 @@
       again = !!was && was.id === id && Date.now() - was.t < 600e3;
       if (!again) sessionStorage.setItem(key, JSON.stringify({id, t: Date.now()}));
     } catch (e) { again = true; }                    // (nowhere to remember it: no reload by itself)
-    const d = say(again ? "This map is being updated right now. Try again in a minute." : "This map was updated. Loading the new one…");
+    const d = say(again ? "This map is being updated right now. Try again in a minute."
+      : navigator.onLine === false ? "No connection. Loading your saved copy of this map…" : "This map was updated. Loading the new one…");
     if (again) {
       const b = document.createElement("button");
       b.textContent = "Load it again";
