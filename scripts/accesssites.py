@@ -36,7 +36,7 @@ OWN = {"USFS", "NPS", "WGFD", "IDFG", "CT DEEP", "Vermont F&W", "Vermont ANR", "
 # put together from others' lists, or a survey: on a list, no word that a site is open
 LIST = {"Virginia DCR": "On the Virginia DCR's list of places at the water (2021).", "WV GIS Technical Center": "On West Virginia's list of public access.", "WA Ecology": "On Washington Ecology's list of public access.",
         "RIDEM (SCORP)": "On Rhode Island DEM's list of recreation areas.", "ODFW": "On Oregon Fish and Wildlife's list of places to fish.", "FLTFI (FHWA)": "On the federal list of parking areas on public land.",
-        "Vermont towns": "On the University of Vermont's list of town places open to the public (2025)."}
+        "Vermont towns": "On the University of Vermont's list of town places (2025)."}
 STAFF = re.compile(r"(?i)\b(?:staff|employees?|faculty|fac/staff|physicians?|students?|residents?|residental|residential|tenants?|dtcc)\b")
 _NOISE = re.compile(r"\b(?:the|a|at|of|and|boat|boating|boater|ramps?|launch(?:ing|es)?|access|area|areas|site|sites|parking|park and ride|lot|trail ?heads?|th|day use|dua|hand|paddle|paddlers?|canoe|kayak|public|fishing|angler|pier|carry in|car top|"
                     r"cartop|slide|landing|water|recreation|rec|river|creek|lake|pond|reservoir|state park|state forest|wma|put in|take ?out|location|point)\b")

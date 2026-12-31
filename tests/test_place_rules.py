@@ -208,4 +208,13 @@ with tempfile.TemporaryDirectory() as d:
     assert Q.lbl_rules(d) == [{"t": "A", "k": "in"}]
     open(f"{d}/map3d_data.js", "w").write('window.MAP3D={"lbl": {"shut": []}};')
     assert Q.lbl_rules(d) is None
+# a page that was read again for the rules' own table: its note in the curated lists has that day too, not the lists' older one
+import csv, glob
+read = {}
+for p in glob.glob(f"{R.DATA}/falls_rules*.csv"):
+    with open(p, newline="", encoding="utf-8") as h:
+        for r in csv.DictReader(x for x in h if not x.startswith("#")):
+            read[r["url"]] = max(r["read"] or "", read.get(r["url"], ""))
+both = [(u, d) for _, _, u, d in R.curated() if u in read]
+assert both and all(d >= read[u] for u, d in both), [x for x in both if x[1] < read[x[0]]]
 print("test_place_rules: ok")

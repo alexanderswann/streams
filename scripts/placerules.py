@@ -231,10 +231,15 @@ def open_land(crs, folder, at_crs=None):
 
 def curated():
     """The curated lists' rows whose note gives a rule: [(note, source, address, the day it was read)], for whose word a note's rule is."""
-    out = []
+    out, later = [], {}
+    for p in sorted(glob.glob(f"{DATA}/falls_rules*.csv")):        # a page read again for the rules' own table has that day
+        with open(p, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(x for x in f if not x.startswith("#")):
+                later[r["url"]] = max(r["read"] or "", later.get(r["url"], ""))
     for p in sorted(glob.glob(f"{DATA}/known_falls_curated*.csv")):
         with open(p, newline="", encoding="utf-8") as f:
-            out += [(r["note"], r["source"], r["url"], r.get("read") or READ.get(os.path.basename(p))) for r in csv.DictReader(f) if from_note(r["note"])]
+            out += [(r["note"], r["source"], r["url"], r.get("read") or later.get(r["url"]) or READ.get(os.path.basename(p)))
+                    for r in csv.DictReader(f) if from_note(r["note"])]
     return out
 
 
