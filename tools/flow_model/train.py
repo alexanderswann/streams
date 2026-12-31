@@ -109,6 +109,15 @@ def gauges(P, s, area, box, out, dam):
                              P.sid[i] if i in on else "", np.round(100 * (P.t24[i] + P.size[i])).astype(int).tolist(), number[P.river[i]]] for i in k}
 
 
+def alone(test):
+    """for a card: under how many sq mi it gives the range without a number (15, unless the small creeks stand their own test),
+    and under how many no hidden gauge stood, so that the range is untested there too"""
+    t = test or {}
+    small = t.get("small") or {}
+    good = small.get("gauges", 0) >= 8 and (small.get("within50") or 0) >= 60
+    return {**({} if good else dict(alone=15)), **({k: v for k, v in [("untested", t.get("least"))] if v})}
+
+
 def write(folder, area, s, X, Q, spread, no, dam, G, river, R, test=None, about="tools/flow_model"):
     mid, at, c = shapes(Q)
     f, old = f"{folder}/{area}_flow.csv.gz.b64", None
@@ -135,7 +144,8 @@ def write(folder, area, s, X, Q, spread, no, dam, G, river, R, test=None, about=
     share = dict(R["share"], range=drawn(R["share"]["range"], ((test or {}).get("share") or {}).get("wide", 1.0)))
     j = dict(about=f"the usual flow of each stretch through the year, learned from the country's natural gauges and the places measured by hand, and how sure a day's figure is: {about}",
              shapes=np.round(100 * c).astype(int).tolist(), range=drawn(R["range"], wide), still=drawn(R["still"], wide), share=share, sq_mi=R["sq_mi"], water=R["water"], spread=R["spread"], inside=R["inside"],
-             like=FITTED, gauges=G, test=test, **extra)
+             like=FITTED, gauges=G, test=test, **alone(test), **extra,
+             figures=dict(stretches=len(s), without=int(X.isna().any(axis=1).sum())))      # how many are described without the soil and climate figures
     json.dump(j, open(p, "w"), separators=(",", ":"))
     return d
 
@@ -195,7 +205,7 @@ def main():
     river, G = gauges(P, s, o.area, box, out, dam)
     R = json.load(open(o.range))
     d = write(o.out, o.area, s, X, Q, spread, no, dam, G, river, R, test)
-    np.savez_compressed(f"{o.keep}/filled_{o.area}.npz", sid=s.sid.values.astype(str), Q=Q.astype("f4"), spread=spread, fixed=fixed, km2=s.km2.values)
+    np.savez_compressed(f"{o.keep}/filled_{o.area}.npz", sid=np.array([str(x) for x in s.sid]), Q=Q.astype("f4"), spread=spread, fixed=fixed, km2=s.km2.values)
     print(f"{len(G)} live gauges; no figure on {int(d.x.sum()):,} stretches; {os.path.getsize(f) / 1e6:.2f} MB ({time.time() - t0:.0f} s)")
 
 

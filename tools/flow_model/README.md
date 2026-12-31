@@ -17,3 +17,8 @@ show, until the map is built with this model's. A newer build that numbers its s
 - `describe.py`, `stretches.py`: what describes a creek, the same way at a gauge and at a stretch.
 - `range.json`: how far off a day's figure may be (steps/m3_hidden.py, m4_range.py, m4_fit.py): eight days in ten inside.
 - `steps/`: every test on the way, by the names the results give them. Not needed to train a map.
+
+## Before a page takes a new table
+`words.py <map> --page <folder of the page to be replaced> --old <its build> --built <the new build> --out <folder with the new table> ...` runs after `train.py`, every time: it makes the table's `keep` and `keepq` anew, the half-months in which a warning about big water stays although the new usual flow alone wouldn't give it (only a gauge may take one back). The rule is the page's own (`savewords.py`, `keepwords.py`). `steps/fill_page.sh` runs both.
+
+The table's json says for the cards: `alone` (under so many square miles a range without a number, 15 until the small creeks stand their own hidden-gauge test), `untested` (under so many no hidden gauge stood) and `figures` (stretches, and how many are described without the soil and climate figures).

@@ -118,6 +118,15 @@ def test_one_open_gauge_is_enough_for_the_share(tmp_path):
     assert v["high"] / v["low"] >= w["high"] / w["low"]
 
 
+def test_small_creeks_get_a_range_alone_until_their_own_test_is_good(tmp_path):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "flow_model"))
+    import train
+    assert train.alone(dict(small=dict(gauges=5, within50=90), least=3.8)) == dict(alone=15, untested=3.8)     # too few gauges
+    assert train.alone(dict(small=dict(gauges=9, within50=59))) == dict(alone=15)
+    assert train.alone(dict(small=dict(gauges=8, within50=60), least=1.5)) == dict(untested=1.5)
+    assert train.alone(None) == dict(alone=15)                 # a map without a test of its own
+
+
 def test_the_cards_low_stands():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "flow_model"))
     import train
