@@ -583,7 +583,7 @@
   const wadeMore = R => { const m = R.mine ? R.mine.cfs : R.cfs, u = R.ucfs, W = X.P.wade, c = W[0] * R.sq ** W[2];
     return !wade(R) && m != null && u != null && R.sq > 0 && m >= c && u < c && m > 1.05 * u ? wadeRisk(R) || 1 : 0; };
   // ... or over the second line, from which wading is dangerous, though it isn't high for the date (that begins at about 2.4 times the usual):
-  // the Hoback on April 8, 2026: usual just under the line, 833 cfs, 2.7 times the line, and no word. By the reading, else the estimate; a
+  // a river whose usual is just under the line, at twice its usual, had no word. By the reading, else the estimate; a
   // spring's run that carries far more than its land gives has no such line (todaylive.big_water)
   const overLine = R => { if (R.src === "usual" || !(R.ratio >= 1.1) || !(R.sq > 0)) return false;
     const m = R.mine ? R.mine.cfs : R.cfs, P = X.P;

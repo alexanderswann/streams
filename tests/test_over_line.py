@@ -1,5 +1,5 @@
-# a creek over the line of danger though it isn't high for the date: usual flow under the line, today more than usual (the Hoback, April 8, 2026:
-# 833 cfs, 2.7 times the line, and no word). The page's rule, and the list a map without flows in cfs has for it
+# a creek over the line of danger though it isn't high for the date: usual flow under the line, today more than usual (such rivers had no
+# word until Dec 31, 2026). The page's rule, and the list a map without flows in cfs has for it
 import base64, gzip, io, json, os, shutil, subprocess, sys, numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 import todaylive as tl
