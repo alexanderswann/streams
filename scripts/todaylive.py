@@ -194,7 +194,10 @@ def flows(path, about, sid, n0):
     Shown only: the sum reads the ratio to the usual, not this. path: one row a reach, about: the shapes and the ranges, both
     from tools/today_test/flow_model (learned from all gauges and hand-measured places, each river hidden in its test).
     No estimate below a dam that holds back DAM_DAYS or more, nor (from n0 on) on a lake's own water, and none on a map
-    whose own hidden gauges it fails (cfs_ok())."""
+    whose own hidden gauges it fails (cfs_ok()). None on clay land either (the file's w: c) where the map's own hidden places on
+    clay fail (tools/today_test/flow_model/claymap.py: in Central Vermont, on the plain by Lake Champlain, 8 of 8 were said too
+    high, up to 25 times: such creeks nearly run dry in late summer): cl, the reaches' numbers as in big_water(), for the card's
+    words. fl's alone: under so many sq mi the card gives the range without a number; untested: under so many no gauge stands."""
     if not (os.path.exists(path) and os.path.exists(about)):
         return {}
     d = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read())))).drop_duplicates("sid").set_index("sid")
@@ -210,8 +213,11 @@ def flows(path, about, sid, n0):
     least = z.f.fillna(0).values / 100 if "f" in z else np.zeros(len(z))
     least = {int(i): float(np.floor(10 * least[i]) / 10 if least[i] >= 1 else np.floor(100 * least[i]) / 100) for i in np.flatnonzero(has & (least >= 0.05))}
     print(f"  {len(least):,} of them below springs measured on three dated days or more: no figure under the springs' least")
-    return dict(ql="".join(E2(v) for v in lev), qf=least, qs="".join(E(v) for v in z.s.fillna(0)), qk="".join(E(v) for v in z.k.fillna(0)),
-                fl=dict(shapes=j["shapes"], range=j["range"], sq_mi=j["sq_mi"]))
+    clay = np.flatnonzero((z.w == "c").fillna(False).values & (np.arange(len(sid)) < n0)) if "w" in z else []
+    if len(clay):
+        print(f"  no figure on {len(clay):,} on clay land, not measured themselves")
+    return dict(dict(cl=",".join(np.base_repr(int(v - w), 36).lower() for v, w in zip(clay, [0, *clay]))) if len(clay) else {}, ql="".join(E2(v) for v in lev), qf=least, qs="".join(E(v) for v in z.s.fillna(0)), qk="".join(E(v) for v in z.k.fillna(0)),
+                fl=dict(shapes=j["shapes"], range=j["range"], sq_mi=j["sq_mi"], **{k: j[k] for k in ("alone", "untested") if j.get(k)}))
 
 
 def side_arms(path, sid):
@@ -276,7 +282,7 @@ def big_water(path, about, sid, n0, km2, own, G, held):
     med = {g[0]: 10 ** (g[5] + np.array(g[6]).reshape(24, -1)[:, k50] / 100) for g in G}
     sq = np.maximum(np.array(km2, float), 0.01) * 0.386102
     use = np.full((n, 24), np.nan)
-    has = (z.l.notna() & (z.x == 0)).values
+    has = (z.l.notna() & ((z.x == 0) | (col("w", None) == "c"))).values      # (on clay the estimate is too high, if anything: it warns, but is never said)
     use[has] = np.exp((z.l.values[has, None] + np.array(j["shapes"], float)[z.s.values[has].astype(int)]) / 100)
     far, sure = np.ones(n), np.zeros(n, int)
     for i, (g, q) in enumerate(zip(col("g", None), col("q", np.nan))):

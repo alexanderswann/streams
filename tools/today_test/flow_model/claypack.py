@@ -1,0 +1,8 @@
+"""the clay land and the small brooks into the page's flow files: claypack.py <map> <out folder> <clay csv: claymap.py> <claytest json> <big json>. Where the map's hidden places on clay fail, a stretch on clay that wasn't measured itself gets no figure (x: 1, w: c; its estimate
+stays in the file for the words on big water, which it can only make more careful). alone, untested: the sizes under which too few, and no, hidden gauges stood (rules written down before: VERMONT-CFS-TEST-PLAN.md)"""
+import sys,json,gzip,base64,io,numpy as np,pandas as pd; m,out,cl,ct,bg=sys.argv[1:6]; ALONE,UNTESTED={"central_vt":(15,3.8)}.get(m,(None,None)); p=f"{out}/{m}_flow.csv.gz.b64"; d=pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(p).read()))),dtype={"g":str}); T=json.load(open(ct)); c=pd.read_csv(cl).drop_duplicates("sid").set_index("sid").on.reindex(d.sid).fillna(0).values==1
+for k in ("q","m"): d[k]=d[k].astype("Int64")
+f=f"{out}/{m}_flow.json"; j=json.load(open(f)); j["big"]=json.load(open(bg)); j["about"]=j["about"].replace("RESULTS-11.md","README.md")
+if T["fails"]: k=c&(d.x==0).values; d.loc[k,"x"]=1; d.loc[k,"w"]="c"; j["clay"]={k_:T[k_] for k_ in ("from","places","times_off")}; print("clay: no figure on",int(k.sum()),"of",len(d))
+if ALONE: j["alone"],j["untested"]=ALONE,UNTESTED
+e=base64.b64encode(gzip.compress(d.to_csv(index=False).encode(),9,mtime=1)).decode(); open(p,"w").write("\n".join(e[i:i+100] for i in range(0,len(e),100))+"\n"); json.dump(j,open(f,"w"),separators=(",",":")); print({k:(v if len(str(v))<200 else "...") for k,v in j.items()}); print("why no figure:",d[d.x==1].w.value_counts().to_dict(),"| with a figure",int((d.x==0).sum()))

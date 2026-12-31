@@ -22,6 +22,15 @@ assert got(None) == {}, "a map never tested says no cfs"
 assert got(dict(gauges=14, within50=36)) == {}, "a map that fails its hidden gauges says no cfs"
 assert got(dict(gauges=3, within50=90)) == {}, "too few hidden gauges prove nothing"
 assert t.flows(f"{d}/none", a, [], 0) == {}
+# clay land where the map's own hidden places on clay failed (Central Vermont, 2026-12-30): no figure, the reaches' numbers for the card's
+# words; a lake on clay has neither. And the sizes under which the range stands alone, and under which no gauge stood, go along
+clay = "sid,l,s,k,x,f,w\n" + "".join(f"c:s{i},230,0,0,{x},0,{w}\n" for i, x, w in ((1, 0, ""), (2, 1, "c"), (3, 1, "d"), (4, 1, "c"), (5, 1, "c")))
+c_, about = f"{d}/c_flow.csv.gz.b64", f"{d}/c_flow.json"
+open(c_, "w").write(base64.b64encode(gzip.compress(clay.encode())).decode())
+json.dump(dict(shapes=[[0] * 24], range=[[[[[.5, 2]] * 3] * 2] * 4] * 2, sq_mi=[5, 25, 100], test=dict(gauges=18, within50=74), alone=15, untested=3.8), open(about, "w"))
+r = t.flows(c_, about, ["c:s1", "c:s2", "c:s3", "c:s4", "c:s5"], 4)
+assert two(r["ql"]) == [1230, 0, 0, 0, 0] and r["cl"] == "1,2" and (r["fl"]["alone"], r["fl"]["untested"]) == (15, 3.8), r
+assert "cl" not in got(dict(gauges=64, within50=71)) and "alone" not in got(dict(gauges=64, within50=71))["fl"], "a map without them: as before"
 # the page: a creek whose own gauge is iced over today, on a map without the flow files, has its gauge's usual flow but no tested range:
 # no figure in cfs (it stopped the whole map: Jackson, 2026-12-30, 10 of 18 gauges iced). With the files: the figure and its range
 import shutil, subprocess
@@ -34,6 +43,13 @@ if shutil.which("osascript"):
     JSON.stringify([f({la: [50]}, "near"), f({la: [50], ql: [1400], qk: [0], fl}, "near"), f({la: [50], ql: [1400], qk: [0], fl}, "here")])"""
     got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
     assert got == [[None, None, 50], [50, [30, 75], 50], [None, None, 50]], got
+    # how a figure is said: a number and its range; the range alone where it is wide, and on a brook under fl.alone sq mi always. On clay
+    # land no figure and why; with a gauge of its own the creek is as any other
+    part = m[m.index("  const flo = v =>"):m.index("  // where today stands among the days of its date")]
+    js = """const l10 = Math.log10; let X; const f = (sq, cfs, cfr, fl) => { X = {fl, cl: new Set([7])}; return cfsWords({sq, cfs, cfr}); };
+""" + part + """    JSON.stringify([f(20, 12, [8, 18], {}), f(20, 12, [8, 18], {alone: 15}), f(14, 12, [8, 18], {alone: 15}), f(20, 12, [2, 18], {}), f(3, .05, [.01, .08], {alone: 15}), onClay({i: 7}), onClay({i: 7, site: "1"}), onClay({i: 8})])"""
+    got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
+    assert got == ["about <b>12 cfs</b> (likely 8 to 18)"] * 2 + ["<b>likely 8 to 18 cfs</b>", "<b>likely 2 to 18 cfs</b>", "<b>under 0.1 cfs</b>", True, False, False], got
     # a map whose estimates missed its warm readings (Jackson): an estimated creek is never called good for trout, and from D.heat on
     # the card says that it can't tell; a creek with its own thermometer, and a map without D.heat, as before
     words, warn = m[m.index("  const blind = R =>"):m.index("  // the water's own warning, one line")], m[m.index("  function warnings(R, p) {"):m.index("  function why(R) {")]

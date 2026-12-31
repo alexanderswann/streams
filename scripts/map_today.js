@@ -58,6 +58,7 @@
       X.g.forEach((g, i) => { g.k = D.gk[i]; g.slow = D.slow[1][i]; });
     }
     if (D.ql) { X.ql = two(D.ql); X.qs = one(D.qs); X.qk = one(D.qk); X.fl = D.fl; X.qf = D.qf || {}; }      // the usual flow in cfs (todaylive.flows)
+    X.cl = new Set(); if (D.cl) { let v = 0; D.cl.split(",").forEach(d => X.cl.add(v += parseInt(d, 36))); }      // on clay, not measured: no figure
     return X;
   }
   // a reach's kind by its springs (todaylive.SPRING_CODES): the names of par.heat's and par.sure's rows
@@ -444,7 +445,7 @@
     if (q == null || !(q >= 0) || !(R.sq > 0)) return 2;
     const v = q * 10 ** Math.max(R.rise || 0, 0) / R.sq ** W[2];
     return v >= W[1] ? 2 : v >= W[0] ? 1 : 0; };
-  // a brook too small for its high water to be dangerous, on a map that knows no flow in cfs there: under SMALL[0] sq mi, and SMALL[1] times
+  // a brook too small for its high water to be dangerous, where no flow in cfs is known (the whole map, or its clay land): under SMALL[0] sq mi, and SMALL[1] times
   // its mean flow (the map's own, at least SMALL[2] cfs a sq mi) by today's standing at the gauges near stays under the second line.
   // At 31 gauges under 1 sq mi, each by its neighbours alone, that held on 20 of 100 high days; the day's mean was then never over the second
   // line, and none of the 93 yearly peaks over it fell on such a day (tools/today_test/small_brooks.py; 26 of the 31 in the West, one in
@@ -452,7 +453,7 @@
   // limestone (they carry more than their land gives), a flood (SMALL[3] times the typical day's water at the gauges near), June to September
   // (SMALL[4], [5]): a cloudburst on one slope isn't seen by the gauges near it (Englesby Brook, VT, July 18, 2000: 158 cfs from 0.9 sq mi)
   const SMALL = [1, 10, 1.2, 10, 10, 18];
-  const tiny = (R, p) => !!p && !X.ql && !R.mine && R.k === 0 && R.src === "near" && !R.held && R.kind !== "spring" && R.kind !== "partly" && !/limestone|dolomite/.test(p.dr || "") && !/\b(River|Canal|Ditch|Springs?)\b/i.test(p.n || "") && R.i < X.D.n0 &&
+  const tiny = (R, p) => !!p && (!X.ql || X.cl.has(R.i)) && !R.mine && R.k === 0 && R.src === "near" && !R.held && R.kind !== "spring" && R.kind !== "partly" && !/limestone|dolomite/.test(p.dr || "") && !/\b(River|Canal|Ditch|Springs?)\b/i.test(p.n || "") && R.i < X.D.n0 &&
     p.a * 0.386102 < SMALL[0] && R.sq < SMALL[0] * 1.1 && +p.q > 0 && !/^a (side channel|second outlet)/.test(p.dq || "") && !quietAt(R.i, halfOf(R.day)) && R.big < SMALL[3] && !(R.h >= SMALL[4] && R.h < SMALL[5]) &&
     SMALL[1] * Math.max(+p.q, SMALL[2] * R.sq) * R.big * 10 ** Math.max(R.rise || 0, 0) < X.P.wade[1] * R.sq ** X.P.wade[2];
   // ... and water that isn't high for the date (wade(R) is false) but takes the creek over the first line, which its usual flow stays
@@ -522,9 +523,14 @@
   const flo = v => v < 0.095 ? "under 0.1" : v < 9.5 ? v.toFixed(1).replace(/\.0$/, "") : v < 99.5 ? String(Math.round(v)) : (p => (Math.round(v / p) * p).toLocaleString("en-US"))(10 ** (Math.floor(l10(v)) - 1));
   // a range over four times from end to end is said alone: a middle number would sound surer than it is
   const wideR = q => q[1] > 4 * q[0];
+  // ... and on a brook under fl.alone sq mi always, where too few gauges stood to vouch for a number (Central Vermont: 15)
+  const alone = R => wideR(R.cfr || R.ucfr) || R.sq < (X.fl.alone || 0);
+  // on clay land, where the map's own hidden places on clay were said far too high: no figure, and why
+  const onClay = R => X.cl.has(R.i) && !R.site;
+  const CLAY = "Clay land: a creek like this can nearly run dry in late summer, and rise fast after rain.";
   const cfsWords = R => { const [a, b] = R.cfr, m = flo(R.cfs), u = "under 0.1";
     if (flo(b) === u) return `<b>${u} cfs</b>`;
-    return wideR(R.cfr) || m === u ? `<b>likely ${flo(a)} to ${flo(b)} cfs</b>` : `about <b>${m} cfs</b> (likely ${flo(a)} to ${flo(b)})`; };
+    return alone(R) || m === u ? `<b>likely ${flo(a)} to ${flo(b)} cfs</b>` : `about <b>${m} cfs</b> (likely ${flo(a)} to ${flo(b)})`; };
   // where today stands among the days of its date, 0 to 100; a spring creek without a gauge is named by its ratio: how its days rank isn't known
   const rank = R => R.damp && !R.mine ? (q => q < 0.5 ? 5 : q < 0.72 ? 15 : q < 0.9 ? 30 : q <= 1.1 ? 50 : q <= 1.3 ? 65 : 80)(R.ratio) : R.pc;
   function flowWords(R, who) {
@@ -532,7 +538,7 @@
     if (V) return `Below a dam: the dam sets its water, and it can rise without warning. ${R.src === "river" ? "That gauge" : `The gauge on this ${water(who)}, ${away(V.mi)},`} reads <b>${V.R.mine.cfs >= 10 ? Math.round(V.R.mine.cfs).toLocaleString("en-US") : V.R.mine.cfs.toFixed(1)} cfs</b>, ` +
       (vq >= 1.5 ? `about ${times(vq)} its usual for ${part(R.day)}.` : vq >= 1.05 || vq < 0.95 ? `about ${Math.round(vq * 20) * 5}% of its usual for ${part(R.day)}.` : `its usual for ${part(R.day)}.`);
     if (R.src === "usual") return R.held ? "Below a dam: the dam sets its water, it can rise without warning, and no gauge on this creek says how much there is today." :
-      (L.rows.length ? "No live gauge near enough to say." : asof ? "The gauges' readings didn't come." : noLive() + " We can't say whether the water is high.") + (R.ucfs != null && !(R.ucfr && wideR(R.ucfr)) ? ` The usual for ${part(R.day)} is about ${flo(R.ucfs)} cfs${R.site ? "" : " (estimated)"}.` : "");
+      (L.rows.length ? "No live gauge near enough to say." : asof ? "The gauges' readings didn't come." : noLive() + " We can't say whether the water is high.") + (R.ucfs != null && !(R.ucfr && alone({...R, cfr: null})) ? ` The usual for ${part(R.day)} is about ${flo(R.ucfs)} cfs${R.site ? "" : " (estimated)"}.` : "") + (onClay(R) ? ` ${CLAY}` : "");
     const D_ = R.damp && !R.mine, p = rank(R), lab = R.hi < 0.6 ? "Blown out" : R.hi < 0.92 ? "High" : p < 10 ? "Very low" : p < 25 ? "Low" : p < 40 ? "A little low" : p <= 60 ? "About its usual" : p <= 75 ? "A little above usual" : "Nicely above usual";
     const dp = Math.round(100 * (R.ratio ** X.P.depth - 1)), tr = R.rise > 0.08 ? ", rising" : R.rise < -0.06 ? ", falling" : "", q = R.ratio;
     const n = q >= 1.5 ? `about ${times(q)} the usual for ${part(R.day)}` : q >= 1.05 || q < 0.95 ? `about ${Math.round(q * 20) * 5}% of the usual for ${part(R.day)}` : `the usual for ${part(R.day)}`;
@@ -543,7 +549,7 @@
     const mud = m < 10 ? "" : m < 25 ? " Likely a little cloudy." : m < 50 ? " Likely murky." : " Likely muddy.";
     const [a, b] = R.sure.flow || [], n1 = v => v >= 9.5 ? Math.round(v) : v.toFixed(1), rg = R.cfr ? "" : R.sure.flow ? ` <span class="cdm">Likely ${b >= 2 ? `${n1(a)} to ${n1(b)} times` : `${Math.round(a * 20) * 5} to ${Math.round(b * 20) * 5}% of`} the usual (8 days in 10).</span>` : "";
     return `<b>${lab}</b>${tr}: ${R.mine ? `${R.mine.cfs >= 10 ? Math.round(R.mine.cfs).toLocaleString("en-US") : R.mine.cfs.toFixed(1)} cfs, ` : R.cfs != null ? `${cfsWords(R)}, ` : ""}${n}${own}.` +
-      (Math.abs(dp) >= 5 ? ` Roughly ${Math.abs(dp)}% ${dp > 0 ? "deeper" : "shallower"} than usual.` : "") + mud + rg;
+      (Math.abs(dp) >= 5 ? ` Roughly ${Math.abs(dp)}% ${dp > 0 ? "deeper" : "shallower"} than usual.` : "") + mud + rg + (onClay(R) ? ` <span class="cdm">${CLAY} We can't say how much water it carries.</span>` : "");
   }
   // a map whose estimates missed the warm readings of its own test (D.heat: the lowest estimate, deg F, at which water of 68 was
   // read; tools/today_test/hand_temps.py) never calls an estimated creek cool enough
@@ -623,7 +629,7 @@
     const o = N.on("o"), s = N.on("s") + N.on("p"), u = n - o - s, a = (k, one, many) => k ? `${k} on ${k > 1 ? many : one}` : "";
     const on = [a(o, "an ordinary creek", "ordinary creeks"), s ? `${s} with springs` : "", u > 0 ? `${u} not known` : ""].filter(Boolean);
     const all = on.length === 1 && o ? ` on ${n > 1 ? "ordinary creeks" : "an ordinary creek"}` : "";
-    return `<span class="cdm">From ${n} gauge${n > 1 ? "s" : ""}${all} within ${Math.max(30, Math.ceil(N.far))} mi, nearest ${mi(N.mi)} mi${all ? "" : ` (${on.join(", ")})`}.${R.damp ? " Spring creeks swing less, and that is counted." : ""}${R.cfs != null ? " The usual flow is an estimate too. The real flow is in the range about 3 days in 4." : ""}</span>`;
+    return `<span class="cdm">From ${n} gauge${n > 1 ? "s" : ""}${all} within ${Math.max(30, Math.ceil(N.far))} mi, nearest ${mi(N.mi)} mi${all ? "" : ` (${on.join(", ")})`}.${R.damp ? " Spring creeks swing less, and that is counted." : ""}${R.cfs != null ? " The usual flow is an estimate too. The real flow is in the range about 3 days in 4." + (R.sq < (X.fl.untested || 0) ? " Untested on a creek this small: no gauge stands on one here." : "") : ""}</span>`;
   }
   function waterFrom(R) {
     if (!R.kind || (R.tsrc !== "near" && R.tsrc !== "air")) return null;
@@ -748,13 +754,13 @@
   // what is said of the water at the card's head, while the box of today's numbers isn't open: the warning by the day's gauges, else
   // big water, else the quiet line, else the care line -> [the lines, 1: today's water is high]
   function headBox(id, p) {
-    const l = glanceOf();
+    const l = glanceOf(), h0 = halfOf(day0()), clay = X && X.cl.has(+id) && h0 >= 12 && h0 < 20 ? `<div class="td-quiet">${CLAY}</div>` : "";
     if (l) try {
       const r = withL(l, () => { const R = rate(id); if (!R) return null; const w = waterWarn(R, p, true), h = halfOf(R.day);
-        return w ? [`<div class="td-warn">${esc(w[1])}</div>`, w[0]] : [(R.mine && quietAt(id, h) === 3 ? "" : quietBox(id, p, h, riverOf(R))) || careLine(id, R, p), 0]; });
+        return w ? [`<div class="td-warn">${esc(w[1])}</div>`, w[0]] : [(R.mine && quietAt(id, h) === 3 ? "" : quietBox(id, p, h, riverOf(R))) || careLine(id, R, p) || clay, 0]; });
       if (r) return r;
     } catch (e) { console.error("Today: " + e.message); }
-    return [(bigBox(id, p) || careLine(id, null, p)) + (!l && !asof && (missed || navigator.onLine === false) ? unseen() : ""), 0];
+    return [(bigBox(id, p) || careLine(id, null, p) || clay) + (!l && !asof && (missed || navigator.onLine === false) ? unseen() : ""), 0];
   }
   // the card's block: open with today's numbers while Today is on, else one line that turns them on for this card.
   // box.top stands at the card's head: what is said of the water while the box isn't open. band: the season's line ("Usual for
