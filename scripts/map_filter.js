@@ -257,7 +257,8 @@ window.streamFilter = (function () {
     if (fl) fl.textContent = SCORES[st.score][0].toUpperCase() + SCORES[st.score].slice(1);
     if (+fi.value !== st.fish) fi.value = st.fish;
     fi.style.setProperty("--p", at(st.fish, FISH[1]));
-    fv.textContent = st.fish ? `at least ${st.fish}` : "any";
+    // (while the map shows today's scores: the filter goes by the usual one, and says so)
+    fv.textContent = st.fish ? `at least ${st.fish}${window.troutToday && troutToday.on() ? ", usual score" : ""}` : "any";
     fv.classList.toggle("any", !st.fish);
     fi.setAttribute("aria-valuetext", fv.textContent);
     fr.querySelectorAll(".sft button").forEach(t => t.classList.toggle("on", +t.dataset.i === st.fish));
@@ -361,6 +362,7 @@ window.streamFilter = (function () {
   // the state lists as open, each marked in features (lo: 1)
   // types() = a promise of each reach's stream type letter, each marked in features (ty)
   // lakeSpecies = the lakes' species counts (maplakes.py's lake_species: {letter: [lakes, lakes a record names it in]})
+  document.addEventListener("today-scores", () => render());
   function init(opts) {
     o = opts;
     DRIVES = DRIVES.filter(m => m < (o.drive || 0));                     // (none: no drive times here, no slider)
