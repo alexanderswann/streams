@@ -6864,17 +6864,20 @@ def _one_in_state(w, state):
     return _REGISTER[state].get((_wname(w), tuple(sorted(_stream_kinds(w)))), 0) == 1
 
 
-def _place_by_name(rows, known=None):
+def _place_by_name(rows, known=None, sites=None):
     """rows (surveyfiles.pdf_unplaced's table: water, state, county where the source gives one, year, species, lake) -> (placed
     GeoDataFrame, the rows with a geometry; the unplaced rows with a 'why').
     A name is looked up in the row's own county, else in its own state's part of the map: a creek name is many creeks'
     (2026-12-29: one county had been kept a name for a whole table, and the state not asked at all: Shasta County's Bear
     Creek salmon stood on the San Bernardinos' Bear Creek, Washington's Grays River on Oregon's Grays Creek). A row that
     names no county is not placed where the source itself knows waters of that name in several counties of the state.
-    known: every row of the source (water, state, county) for that test; rows when left out."""
-    names = _names()
+    known: every row of the source (water, state, county) for that test; rows when left out.
+    sites: {(source_id, water): the exact places the same document gives on that water}: of several waters of the name, the one they lie
+    on is meant (the Teton River's Moose Creek, not the one in Berry Creek's country: the document has seven sites on it)."""
+    names, sites = _names(), sites or {}
     text = lambda d, c: (d[c] if c in d else pd.Series("", index=d.index)).fillna("").astype(str).str.strip()
     keys = pd.DataFrame(dict(state=text(rows, "state"), county=text(rows, "county"), water=text(rows, "water")), index=rows.index)
+    keys["doc"] = [d if (d, w) in sites else "" for d, w in zip(text(rows, "source_id"), keys.water)]
     k_ = rows if known is None else known
     of = {}
     for st, c, w in set(zip(text(k_, "state"), text(k_, "county"), text(k_, "water"))):
@@ -6883,7 +6886,7 @@ def _place_by_name(rows, known=None):
         of.setdefault((st, _wname(w), _water_kind(w)), set()).update(ours)
     pts, why, its_line = {}, {}, {}
     for key in sorted(set(keys.itertuples(index=False, name=None))):
-        st, cty, w = key
+        st, cty, w, doc = key
         k, want = _wname(w), _water_kind(w)
         states = [x for x in re.split(r"[/,; ]+", st) if x]
         areas = [a for a in (_county_area(x, cty) for x in states) if a is not None] if cty else []
@@ -6911,6 +6914,9 @@ def _place_by_name(rows, known=None):
             continue
         u = shapely.union_all(g.geometry.buffer(PLACE_JOIN_M / 2).values)
         parts = [x for x in (u.geoms if u.geom_type == "MultiPolygon" else [u]) if x.intersects(area)]     # (whole waters: a river on the state line has pieces on both sides)
+        if len(parts) > 1 and doc:
+            its = [x for x in parts if any(x.distance(p) <= ONE_CREEK_M for p in sites[doc, w])]
+            parts = its if len(its) == 1 else parts
         if len(parts) != 1:
             why[key] = f"the name is {len(parts)} separate waters in its county or state in the map" if parts else NO_WATER_HERE
             continue
@@ -7196,16 +7202,19 @@ def _reprinted(g, have):
 def _not_told_again(e, others, found=True):
     """The trout records e without those a record of others tells of: the same year within REPRINT_M, trout found by both, or (found False)
     by neither. One with wild brook trout only where the other's line names them; fish in hand never by a test for their DNA, which the
-    score takes for less; and a survey known by its creek alone (ON_CREEK) only by records that name every trout it found (the Teton River's
-    brown trout of 2025 were in the list of kinds, not in the count told in its stead)."""
+    score takes for less; and a survey known by its creek alone (near: CATCH_NEAR_M, or ON_CREEK) only by records that name every trout it
+    found (the Teton River's brown trout of 2025 were in the list of kinds, not in the count told in its stead; Moose Creek's cutthroat of
+    2005 gave way to five sites with brook trout alone)."""
     out, dna = np.zeros(len(e), bool), e.kind.isin(DNA_KINDS).to_numpy()
-    some, by = (e.kind.eq(ON_CREEK) & bool(found)).to_numpy(), {}
     near = e["near"].to_numpy(float) if "near" in e else np.full(len(e), float(REPRINT_M))        # (_counted: how well the place is known)
+    some, by = (e.kind.eq(ON_CREEK).to_numpy() | (near >= CATCH_NEAR_M)) & bool(found), {}
     for d in others:
         i_, j_ = d.sindex.query(e.geometry.values, predicate="dwithin", distance=near)
-        if (near > REPRINT_M).any():         # (a place known by its creek: a record of that creek alone)
+        # (a place known by its creek: a record of that creek alone, and of the same arm of it: the South Fork Horseshoe's survey of 2000
+        # had been dropped as the North Fork's, names that same_water takes for one)
+        if (near > REPRINT_M).any():
             far = shapely.distance(e.geometry.values[i_], d.geometry.values[j_]) > REPRINT_M
-            one = ~far | np.array([f_ and waternames.same_water(a_, b_) for f_, a_, b_ in zip(far, e.water.to_numpy()[i_], d.water.to_numpy()[j_])], bool)
+            one = ~far | np.array([f_ and waternames.one_creek(a_, b_) for f_, a_, b_ in zip(far, e.water.to_numpy()[i_], d.water.to_numpy()[j_])], bool)
             i_, j_ = i_[one], j_[one]
         same = (e.year.to_numpy()[i_] == d.year.to_numpy()[j_]) & (e.trout.to_numpy()[i_] == found) & (d.trout.to_numpy()[j_] == found) & (
             d.label.str.contains("brook trout", case=False).to_numpy(bool)[j_] | ~e.wild_brook.to_numpy()[i_]) & ~d.kind.str.contains("stocking").to_numpy()[j_] & (
@@ -7356,7 +7365,7 @@ def _documents(unplaced, tables=()):
             species=("name", lambda v: ", ".join(sorted(set(v)))), landmarks=("landmarks", lambda v: "; ".join(sorted(set(v)))),
             method=("method", lambda v: v.iat[0].split(" (")[0] or "survey"))
         rows["lake"] = (rows.water.str.contains(LAKE) & ~rows.water.str.contains(RUNNING)).astype(int)
-        g, bad = _place_by_name(rows, whole)
+        g, bad = _place_by_name(rows, whole, here.groupby(["source_id", "water"]).geometry.agg(list).to_dict() if len(here) else None)
         if len(g):
             g, more = _documents_on_creeks(g, far.rename(columns={"count": "count_"}), words, named)
             ev += more
@@ -7590,12 +7599,14 @@ def _on_creeks(rows):
             continue
         said = f"{r['who']} {r['how']}" + ("" if str(r["year"]) in r["how"] else f" {r['year']}")
         g = gpd.GeoDataFrame(dict(water=r["water"], year=r["year"]), index=range(len(at)), geometry=at, crs=CRS)
-        fish.append(g.assign(kind=(r["kind"] or f"{r['who']} survey") if short else ON_CREEK, species=r["species"], full=False, label=f"{r['who']} survey {r['year']}"))       # (who alone: measuredwords.py says it)
+        # (label: who alone, measuredwords.py says it; near: how far its creek may tell of it, finds.left_out; somewhere: finds.somewhere)
+        fish.append(g.assign(kind=(r["kind"] or f"{r['who']} survey") if short else ON_CREEK, species=r["species"], full=False, label=f"{r['who']} survey {r['year']}",
+                             near=float(CATCH_NEAR_M) if short else np.nan, somewhere=True))
         # (its salmon and whitefish are the species line's, as any survey's: the latest year of each)
         sea = {x for x in r["species"].split(", ") if set(troutspecies.named(x)) & troutspecies.SHOWN and not names_trout(x)} - told.setdefault((r["who"], str(r["stream"]), "sea"), set())
         if sea:
             told[r["who"], str(r["stream"]), "sea"] |= sea
-            _sal_ev.append(_ev(g, f"{r['who']} survey" if short else ON_CREEK, g.water, r["year"], True, f"{said}: {', '.join(sorted(sea))}", lake=False))
+            _sal_ev.append(_ev(g, f"{r['who']} survey" if short else ON_CREEK, g.water, r["year"], True, f"{said}: {', '.join(sorted(sea))}", lake=False, somewhere=True))
         # (the latest year of each kind of trout: an older survey that adds none is not told)
         new = {fishspecies.name(re.sub(r"\s*\([^)]*\)", "", x)) for x in r["trout"].split(", ") if x} - told.setdefault((r["who"], str(r["stream"])), set())
         if not r["trout"] or not new or r["only"] and not short:       # (stocked trout somewhere on a long river: the species line's)
@@ -7606,7 +7617,7 @@ def _on_creeks(rows):
                     lake=False, extent=[line] * len(g), somewhere=True)
         else:
             e = _ev(g, f"{r['who']} survey" if short else ON_CREEK, g.water, r["year"], True,
-                    f"{said}: {r['trout']}" + ("" if short else ", place on this creek not given"), lake=False, brook=r["wild"] and short)
+                    f"{said}: {r['trout']}" + ("" if short else ", place on this creek not given"), lake=False, brook=r["wild"] and short, somewhere=True)
         ev.append(e.assign(aimed=True, near=float(CATCH_NEAR_M)))
     if fish:
         _fish.append(pd.concat(fish, ignore_index=True))
@@ -7973,6 +7984,10 @@ def _settle(ev, wa, today=None):
                 if not len(there):
                     there = of_name("nhd", "gnis_name", nl, w_)
                     there = there[there.intersects(zone).to_numpy()]
+                    # (of several, its own name written another way before one nearly like it: the list's "Middlebury River-North Branch" is
+                    # the North Branch Middlebury River, and the South Branch beside it had left both out, 13 miles stocked in 2026)
+                    own_ = {n_: f_[0] for n_ in there.gnis_name.unique() if (f_ := wn.fit(w_, n_)) is not None}
+                    there = there[there.gnis_name.map(own_).eq(0)] if len(own_) > 1 else there
                     there = there if there.gnis_name.nunique() == 1 else there[:0]
                 on = lambda polys: shapely.intersection(there.geometry.values, shapely.union_all(polys)) if len(there) and len(polys) else []
                 s_ = of_name("stk", "Name", stk, w_)

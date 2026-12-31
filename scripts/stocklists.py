@@ -188,12 +188,17 @@ def ri_page(g):
 
 
 def vt_kept(g):
-    """Vermont's stocking search: the towns in `place` (a year kept before 2026-12-29 has them in its words where it gave no stretch)."""
+    """Vermont's stocking search: the towns in `place` (a year kept before 2026-12-29 has them in its words where it gave no stretch). It
+    gives a stocking twice, as planned and as released: the plan's number of fish counts only where nothing is said to be released there
+    that year (2026-12-31: the upper Middlebury River's 865 fish and the 1,800 planned were 2,665)."""
     out = []
+    at = lambda r: (_s(r.water), _s(r.where), _year(r.date))
+    done = {at(r) for r in g.itertuples() if _s(getattr(r, "status", "")) == "actual"}
     for r in g.itertuples():
         place = _s(getattr(r, "place", "")) or _s(r.where)
         out.append(_row(r.water, _s(r.water) + (f" ({_s(r.where)})" if _s(getattr(r, "place", "")) and _s(r.where) != place else ""), _year(r.date),
-                        _s(r.date) if len(_s(r.date)) >= 7 else "", towns=[x.strip() for x in re.split(r"[-,/]", place) if x.strip()], species=_s(r.species), number=_num(r.number)))
+                        _s(r.date) if len(_s(r.date)) >= 7 else "", towns=[x.strip() for x in re.split(r"[-,/]", place) if x.strip()], species=_s(r.species),
+                        number=np.nan if _s(getattr(r, "status", "")) == "planned" and at(r) in done else _num(r.number)))
     return out
 
 

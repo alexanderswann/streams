@@ -19,6 +19,7 @@ agencies' survey sites, spreads from the rest, and counts the species claimed wh
 Display only: the species filter and the popups. Nothing here changes a score."""
 import re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
+import finds
 from collections import defaultdict, deque
 
 # The limits, measured with audit/scripts/spread_check.py on 781 held-out survey sites (CT DEEP's electrofishing samples
@@ -154,6 +155,14 @@ def _in_squares(records, reaches, down=None):
     return out
 
 
+def reach_of(records):
+    """How near a drawn reach each record must lie to stand on it: its kind's ANCHOR_M, and no more than finds.SITE_M where the place is
+    taken from its creek's own line (finds.somewhere; a stocking list's are its creek's as they were)."""
+    m = records.kind.map(ANCHOR_M).fillna(ANCHOR_DEFAULT_M).to_numpy(float)
+    some = finds.somewhere(records) & ~records.kind.astype(str).str.contains("stocking").to_numpy(bool)
+    return np.where(some, np.minimum(m, finds.SITE_M), m)
+
+
 def anchors(records, reaches, down=None, squares_=None):
     """Each record's own reach (sid), or None: the nearest reach within its kind's ANCHOR_M; a record that names its
     water and lies off the drawn lines, the nearest reach of that name within NAMED_M; a coarse one (NEAR_ONLY), the
@@ -171,11 +180,12 @@ def anchors(records, reaches, down=None, squares_=None):
     reach_m = max(list(ANCHOR_M.values()) + [ANCHOR_DEFAULT_M, NAMED_M])
     rec_i, r_i = tree.query(records.geometry.values, predicate="dwithin", distance=reach_m)
     near_of = pd.Series(r_i).groupby(rec_i).agg(list).to_dict()
+    m_ = reach_of(records)
     for i, e in enumerate(records.itertuples()):
         if e.kind == SQUARE:
             out.append(squares_[i][2] if i in squares_ else None)
             continue
-        m = ANCHOR_M.get(e.kind, ANCHOR_DEFAULT_M)
+        m = m_[i]
         k = _key(e.water) if isinstance(getattr(e, "water", None), str) else ""
         c = r.iloc[near_of.get(i, [])]
         d = c.distance(e.geometry) if len(c) else pd.Series(dtype=float)

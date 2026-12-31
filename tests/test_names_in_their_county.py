@@ -48,6 +48,11 @@ T._NAMES[T._wname("Line River")] = gpd.GeoDataFrame(dict(gnis_name="Line River",
     geometry=[LineString([(X + x, Y + y) for x, y in p]) for p in (((19000, 0), (19900, 100)), ((19900, 100), (20100, 200), (20100, 900), (19990, 1000)), ((19990, 1000), (19000, 1100)))])
 assert set(where(rows(("Line River", "CA", "Oak", 2003), ("Line River", "NV", "", 2003)))[0]) == {("Line River", "Oak", 2003), ("Line River", "", 2003)}
 assert where(rows(("Mill Creek", "CA", "", 2003)))[1]["Mill Creek", "", 2003].startswith("the name is 2")
+# ... unless the same document gives exact places on one of them (another document's Mill Creek stays unplaced)
+docs = rows(("Mill Creek", "CA", "", 2003), ("Mill Creek", "CA", "", 2003)).assign(source_id=["a report", "another"])
+g, bad = T._place_by_name(docs, None, {("a report", "Mill Creek"): [Point(X + 12400, Y + 3010)]})
+assert [round(p.x - X) for p in g.geometry] == [12500] and g.source_id.tolist() == ["a report"] and bad.source_id.tolist() == ["another"], (g, bad)
+assert not len(T._place_by_name(docs, None, {("a report", "Mill Creek"): [Point(X + 12400, Y + 3010), Point(X + 1400, Y + 3010)]})[0])       # (on both)
 # the place itself lies in the row's county, on a creek that runs through two
 assert where(rows(("Long Creek", "CA", "Pine", 2003), ("Long Creek", "CA", "Oak", 2003)))[0] == {("Long Creek", "Pine", 2003): 6000, ("Long Creek", "Oak", 2003): 14500}
 # a creek's place is never in a lake it runs through, however long its line is there (the Smith River's stood in Philpott Lake, 0.8 mi from any drawn creek)

@@ -81,6 +81,11 @@ new, lst, st = run([ga("Canada Creek", "Rabun"), ga("Mill Creek", "Union")])
 assert not len(new) and not len(st) and "no creek of that name" in lst.why[lst.water.eq("Canada Creek")].iat[0] and lst.why[lst.water.eq("Mill Creek")].iat[0].startswith("2 creeks"), lst
 new, lst, st = run([ga("Hiawassee River", "Union")])                     # the list's spelling of the one such river there
 assert set(new.water) == {"Hiwassee River"}, new
+_nl = T._nl[0]                # (Vermont's own way to write a branch, two of them in the town: each list's is the branch of its name, a third neither)
+T._nl[0] = pd.concat([_nl, gpd.GeoDataFrame(dict(gnis_id=["21", "22"], gnis_name=["North Branch Otter River", "South Branch Otter River"]), geometry=[line(5, 27, 9), line(5, 29, 9)], crs=CRS).assign(key=lambda d: d.gnis_name.map(T._wkey))], ignore_index=True)
+new, lst, st = run([ga(f"Otter River-{b} Branch", "Union") for b in ("North", "South", "Middle")])
+assert set(new.water) == {"North Branch Otter River", "South Branch Otter River"} and lst.why.ne("").sum() == 1, lst
+T._nl[0] = _nl
 # the list names no county: another list's place for it, else the state's only stream of the name, else it isn't placed
 new, lst, st = run([ga("Wolf Creek", ""), ga("Lonely Branch", ""), ga("Wide River", "")])
 assert set(new.water) == {"Lonely Branch"} and "names no county" in lst.why[lst.water.eq("Wolf Creek")].iat[0] and "runs through several" in lst.why[lst.water.eq("Wide River")].iat[0], lst
@@ -113,6 +118,11 @@ assert not len(new) and "does not stock" in lst.why[0], lst
 vt = dict(state="VT", source="Vermont's stocking search", water="Long Brook", where="", place="Easttown", date=f"{Y}-05-01", species="BKT", number="100")
 new, lst, st = run([], [vt])
 assert abs(lst.geometry[0].length - 10.2 * KM) < 500 and new.geometry.within(box(59 * KM, 0, 71 * KM, 40 * KM)).all(), lst
+# (Vermont's search gives a stocking as planned and as released: the fish are those released, a plan's only where nothing was)
+_vs = lambda w, n, how, d=f"{Y}-05-01": dict(vt, water=w, number=n, status=how, date=d)
+_n = __import__("stocklists").rows(pd.DataFrame([_vs("Long Brook", "865", "actual"), _vs("Long Brook", "900", "planned"), _vs("Long Brook", "900", "planned", f"{Y}-06-08"), _vs("Wolf Creek", "400", "planned")]),
+                                   pd.DataFrame(), TODAY)[0].groupby("water").number.sum()
+assert _n.to_dict() == {"Long Brook": 865, "Wolf Creek": 400}, _n
 # a stated stretch no map draws, in a whole county: not the whole creek
 new, lst, st = run([dict(state="VA", source="Virginia DWR's pre-announced trout stockings", water="Canada Creek", where="Canada Creek – Upper Gorge (Union Co.)", year=Y, date=f"{Y}-03-01", species="trout")])
 assert not len(new) and "stretch" in lst.why[0], lst

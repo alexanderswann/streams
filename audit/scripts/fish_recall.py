@@ -197,6 +197,7 @@ for a in sys.argv[1:] or list(NAMES):
     nearest = pd.Series(np.nan, index=ev.index)
     nearest.iloc[at[0]] = np.round(d, 1)
     # (a source: the agency, or for GBIF's and iNaturalist's records their dataset)
+    reach_m = pd.Series(spread.reach_of(ev), index=ev.index)
     gb_ = ev.kind.str.startswith("GBIF record") | ev.kind.eq("iNaturalist")
     src_ = ev.kind.str.replace(r" (survey|stocking).*$", "", regex=True).where(
         ~gb_, ev.label.fillna("").str.replace(r"\s*\d{4}$", "", regex=True))
@@ -205,9 +206,9 @@ for a in sys.argv[1:] or list(NAMES):
         for i, e in s.iterrows():
             n += 1
             k = j.get(i)
-            anchor_m = spread.ANCHOR_M.get(e.kind, NEAR_M)
+            anchor_m = reach_m.at[i]
             if k is not None and nearest.at[i] > anchor_m:
-                k = None        # (a point record the map anchors within its kind's distance only: spread.ANCHOR_M, 150 m for sightings)
+                k = None        # (a point record the map anchors within its kind's distance only: spread.reach_of, 150 m for sightings)
             near_ = ties.get(i, ())
             # within TIE_M of the anchor distance's edge the drawn lines (simplified, a few metres off the reaches the map
             # anchors on) can't tell whether the map's anchor is the nearest reach or, past the edge, the nearest reach of

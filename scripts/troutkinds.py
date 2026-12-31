@@ -979,9 +979,9 @@ def speaks(record_hits, s, fish):
     those alone, and a site is sampled year after year. [sid, e], or None."""
     if not len(fish):
         return None
-    import troutdata
-    g = pd.DataFrame({"w": fish.water.fillna("").astype(str), "x": fish.geometry.x.round(0), "y": fish.geometry.y.round(0), "seen": fish.kind.eq(troutdata.DOC_SEEN), "c": fish.comid.fillna(-1)})
-    g["g"] = g.groupby(["w", "x", "y", "seen", "c"]).ngroup()
+    import finds, troutdata
+    g = pd.DataFrame({"w": fish.water.fillna("").astype(str), "x": fish.geometry.x.round(0), "y": fish.geometry.y.round(0), "seen": fish.kind.eq(troutdata.DOC_SEEN), "some": finds.somewhere(fish), "c": fish.comid.fillna(-1)})
+    g["g"] = g.groupby(["w", "x", "y", "seen", "some", "c"]).ngroup()
     one = g.drop_duplicates("g")
     h = record_hits(s, fish.loc[one.index])
     if h is None:
