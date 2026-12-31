@@ -8,7 +8,8 @@ R=np.unique(r[own]); f=dict(zip(np.random.default_rng(3).permutation(R),np.arang
 H=np.arange(24); hx=(H-.5)/2; a0=np.floor(hx).astype(int); fr=hx-a0; up=lambda P:P[:,a0%12]*(1-fr)+P[:,(a0+1)%12]*fr
 oc=[i for i,c in enumerate(on) if c[:2] not in("nf","qa") and "bfi" not in c and "runoff" not in c]; SETS={"X":na(X),"XL":na(np.c_[X,L]),"O":na(O["O"][:,oc]),"XLO":na(np.c_[X,L,O["O"][:,[i for i in oc if not on[i].startswith("sc_") and on[i] not in("la","lat","lon")]]])}
 def grp(tr,k,s): fr_={x:i%k for i,x in enumerate(np.random.default_rng(s).permutation(np.unique(r[tr])))}; return np.array([fr_[x] for x in r[tr]])
-def E1(A,Y,w,B,n=200,**k): from sklearn.ensemble import ExtraTreesRegressor as ET; return ET(n,min_samples_leaf=k.get("leaf",2),max_features=k.get("mf",.4),n_jobs=1,random_state=1).fit(A,Y,w).predict(B)
+def E1(A,Y,w,B,n=200,**k):      # the middle of the places the forest holds alike (forest.py; t10_median.py: a mean of logs is dragged down by the few creeks that sink)
+    from forest import Alike; p=Alike(n,k.get("leaf",2),k.get("mf",.4)).fit(A,Y,w).share(B); return p[:,0] if Y.ndim==1 else p
 def local(k,F,grow=E1,nb=True,al=1.,sill=.05,mi=15,hn=.25,**kw):      # the 24 half-months at our maps' gauges, the late-summer level learned with the places measured by hand
     tr=np.flatnonzero(own&(fold!=k)); te=np.flatnonzero(own&(fold==k)); b=have[tr]; t=tr[b]; fi=grp(tr,5,k); P,l=np.zeros((len(tr),24)),np.zeros(len(tr))
     def pair(u,e,n): v=u[have[u]]; return grow(F[v],T[v],wy[v],F[e],n=n,**kw),grow(F[u],low[u],wl[u],F[e],n=n,**kw)
@@ -16,6 +17,7 @@ def local(k,F,grow=E1,nb=True,al=1.,sill=.05,mi=15,hn=.25,**kw):      # the 24 h
     if not nb: return te,lev(a,c)
     for j in range(5): P[fi==j],l[fi==j]=pair(tr[fi!=j],tr[fi==j],80)
     P0,p0=lev(P,l),lev(a,c); q=p0+krige(XY[t],la[t],T[t]-P0[b],wy[t],XY[te],la[te],sill=sill,mi=mi)
+    if nb=="g": return te,q      # the leftover of the gauges alone
     rr=low[tr]-P0[:,12:20].min(1); e=krige(XY[tr],la[tr],rr,wl[tr]*np.where(g[tr],1,.06/hn),XY[te],la[te],sill=sill,mi=mi); return te,q+ZH*(e-(q[:,12:20].min(1)-p0[:,12:20].min(1)))[:,None]
 def around(k,reach=150,m=None,nb=True):      # the country's gauges around the map: usual monthly flow, then the middle day of each half-month
     d=z["d_"+m]; te=np.flatnonzero(own&(fold==k)&(d<=0)); 
@@ -29,12 +31,13 @@ def boost(A,Y,w,B,n=200):
     if Y.ndim==1: return one(Y)
     mu=Y.mean(0); u,s,V=np.linalg.svd(Y-mu,full_matrices=False); V=V[:4]; S=(Y-mu)@V.T; return np.c_[[one(S[:,j]) for j in range(4)]].T@V+mu
 MAPS=["central_vt","jackson","lexington_va"]
-JOBS={"old_t":lambda k:local(k,SETS["O"],nb=False),"xl_t":lambda k:local(k,SETS["XL"],nb=False),"xlo_t":lambda k:local(k,SETS["XLO"],nb=False),"boost_t":lambda k:local(k,SETS["XLO"],grow=boost,nb=False),"old":lambda k:local(k,SETS["O"]),"xl":lambda k:local(k,SETS["XL"]),"xlo":lambda k:local(k,SETS["XLO"]),"x":lambda k:local(k,SETS["X"]),"boost":lambda k:local(k,SETS["XLO"],grow=boost),**{"around_"+m:(lambda k,m=m:around(k,m=m)) for m in MAPS},**{"aroundt_"+m:(lambda k,m=m:around(k,m=m,nb=False)) for m in MAPS}}
+JOBS={"old_t":lambda k:local(k,SETS["O"],nb=False),"xl_t":lambda k:local(k,SETS["XL"],nb=False),"xl_g":lambda k:local(k,SETS["XL"],nb="g"),"x_g":lambda k:local(k,SETS["X"],nb="g"),"xl_g2":lambda k:local(k,SETS["XL"],nb="g",sill=.02,mi=15),"x_t":lambda k:local(k,SETS["X"],nb=False),"xlo_t":lambda k:local(k,SETS["XLO"],nb=False),"boost_t":lambda k:local(k,SETS["XLO"],grow=boost,nb=False),"old":lambda k:local(k,SETS["O"]),"xl":lambda k:local(k,SETS["XL"]),"xlo":lambda k:local(k,SETS["XLO"]),"x":lambda k:local(k,SETS["X"]),"boost":lambda k:local(k,SETS["XLO"],grow=boost),**{"around_"+m:(lambda k,m=m:around(k,m=m)) for m in MAPS},**{"aroundt_"+m:(lambda k,m=m:around(k,m=m,nb=False)) for m in MAPS}}
 def load(names):
     P={t:np.load(f"out/h1_{t}.npz")["P"] for t in names if t not in("around","around_t")}
     if "around_t" in names: P["around_t"]=np.nanmean([np.load(f"out/h1_aroundt_{m}.npz")["P"] for m in MAPS],0)
     if "around" in names: P["around"]=np.nanmean([np.load(f"out/h1_around_{m}.npz")["P"] for m in MAPS],0)
     return P
+def final(): P=load(["xl_g","x_g","around_t"]); return np.nanmean([P["xl_g"],P["x_g"],P["around_t"]],0)      # the chosen blend: near places with and without our maps' own descriptions (the gauges' leftover spread), and the country within 150 miles
 def show(P,names):
     b0=None; RN=np.random.default_rng(1)
     for m in MAPS:

@@ -1,6 +1,6 @@
 """the news of the day by boosting: what the live gauges around say, seen several ways, their trend, the season, the creek; each river hidden from its donors and from the learning. argv: map or all, rain (with rain)"""
 import sys; sys.path.insert(0,"code"); A2=sys.argv[1:]; sys.argv=["x"]; from e1_daily import *; from sklearn.ensemble import HistGradientBoostingRegressor as HB
-use=live&opn; RAIN="rain" in A2; t0=time.time(); P=load(["old","xl","xlo","around"]); U=(P["old"]+P["xl"]+P["xlo"]+np.where(np.isfinite(P["around"]),P["around"],(P["old"]+P["xl"]+P["xlo"])/3))/4
+use=live&opn; RAIN="rain" in A2; t0=time.time(); P=load(["xl","x","around"]); U=(P["xl"]+P["x"]+np.where(np.isfinite(P["around"]),P["around"],(P["xl"]+P["x"])/2))/3
 idx=np.flatnonzero(opn&np.isfinite(U[rows]).all(1)&(np.isfinite(Q).sum(1)>200)); boxd=np.min([z["d_"+m] for m in MAPS],0)[rows]; so=np.full((len(rows),24),np.nan)      # a gauge's swing around its usual, by half-month
 hh=np.array([(d.month-1)*2+(d.day>15) for d in days])
 for h in range(24): k=np.isin(hh,[(h-1)%24,h,(h+1)%24]); v=Z[:,k]; so[:,h]=np.where(np.isfinite(v).sum(1)>60,(np.nanpercentile(v,84,1)-np.nanpercentile(v,16,1))/2,np.nan)
@@ -25,7 +25,7 @@ def weather():      # rain that reaches the ground as water (snow kept back and 
     return W_
 WX=weather() if RAIN else None
 def feats(j):
-    i=idx[j]; d=np.hypot(*(XY[rows]-XY[rows[i]]).T); k=np.flatnonzero(use&(r[rows]!=r[rows[i]])&(d<=100)); k=k[np.argsort(d[k]/60+abs(la[rows[k]]-la[rows[i]])/4)][:8]
+    i=idx[j]; d=np.hypot(*(XY[rows]-XY[rows[i]]).T); k=np.flatnonzero(use&(r[rows]!=r[rows[i]])&(d<=REACH)); k=k[np.argsort(d[k]/60+abs(la[rows[k]]-la[rows[i]])/4)][:8]
     if len(k)<2: return None
     a=news(i,use); b=news(i,use,L=20.,S=3.,M=1.); c=news(i,use,V=Zs); V=Z[k]; VS=Zs[k]; srt=np.sort(np.where(np.isfinite(V),V,np.nan),0); F=[a,b,c,np.nanmean(V,0),np.nanstd(V,0),*[V[q] if q<len(k) else np.full(ND,np.nan) for q in range(4)]]; lag=lambda x,n:np.r_[np.full(n,np.nan),x[:-n]] if n>0 else np.r_[x[-n:],np.full(-n,np.nan)]
     F+= [a-lag(a,1),a-lag(a,3),a-lag(a,7),a-lag(a,30)]; dm=np.nanmean(np.r_[d[k][:4]]); F+=[np.full(ND,v) for v in (la[rows[i]],dm,d[k[0]],np.mean(la[rows[k]])-la[rows[i]])]+[np.cos(2*np.pi*hx/24),np.sin(2*np.pi*hx/24)]
@@ -34,8 +34,8 @@ def feats(j):
         c_=np.exp(-d[k]/60-abs(la[rows[k]]-la[rows[i]])/4); c_/=c_.sum(); me=WX[i][:len(HL)]; ot=np.einsum("k,kht->ht",c_,np.nan_to_num(WX[k][:,:len(HL)])); F+=list(me)+list(me-ot)
     return np.array(F,"f4").T
 if __name__=="__main__":
-    J=[j for j in range(len(idx))]; FF=Parallel(4)(delayed(feats)(j) for j in J); ok=[j for j in J if FF[j] is not None]; print(len(ok),"gauges with donors",round(time.time()-t0),"s",flush=True); rg=np.random.default_rng(2); test=[j for j in ok if boxd[idx[j]]<=0]; rv=r[rows[idx]]; fr=fold[rows[idx]]; out={}
-    for name,own_t in (("own",True),("est",False)):
+    J=[j for j in range(len(idx))]; FF=Parallel(3)(delayed(feats)(j) for j in J); ok=[j for j in J if FF[j] is not None]; print(len(ok),"gauges with donors",round(time.time()-t0),"s",flush=True); rg=np.random.default_rng(2); test=[j for j in ok if boxd[idx[j]]<=0]; rv=r[rows[idx]]; fr=fold[rows[idx]]; out={}
+    for name,own_t in (("own",True),):
         O=np.full((len(idx),ND),np.nan)
         for k in range(10):  # parts
             te=[j for j in test if fr[j]==k]
@@ -47,4 +47,4 @@ if __name__=="__main__":
             M=HB(loss="absolute_error",max_iter=80,learning_rate=.1,max_leaf_nodes=16,min_samples_leaf=200,l2_regularization=10,max_features=.5,random_state=0).fit(np.concatenate(A),np.clip(np.concatenate(B),-2,2),np.concatenate(W_))
             for j in te: O[j]=FF[j][:,0]+M.predict(FF[j])
         out[name]=O; print(name,round(time.time()-t0),"s",flush=True)
-    ti=np.array(test); u=onday(U[rows[idx[ti]]])+la[rows[idx[ti]]][:,None]; N=np.array([FF[j][:,0] for j in test]); ow=own_[idx[ti]]; E={"blend x page news":u+N,"blend x boosted":u+out["own"][ti],"boosted on the estimate":u+out["est"][ti],"own x page news":ow+N,"own x boosted":ow+out["own"][ti]}; table(E,Q,idx[ti],list(E)); np.savez_compressed("out/e2_rain.npz" if RAIN else "out/e2.npz",ti=idx[ti],rows=rows,**{k.replace(" ","_"):v.astype("f4") for k,v in E.items()})
+    ti=np.array(test); u=onday(U[rows[idx[ti]]])+la[rows[idx[ti]]][:,None]; N=np.array([FF[j][:,0] for j in test]); ow=own_[idx[ti]]; E={"blend x page news":u+N,"blend x boosted":u+out["own"][ti],"own x page news":ow+N,"own x boosted":ow+out["own"][ti]}; table(E,Q,idx[ti],list(E)); np.savez_compressed("out/e2_rain.npz" if RAIN else "out/e2.npz",ti=idx[ti],rows=rows,**{k.replace(" ","_"):v.astype("f4") for k,v in E.items()})

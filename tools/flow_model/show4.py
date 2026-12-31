@@ -1,0 +1,2 @@
+import sys; sys.path.insert(0,"code"); sys.argv=["x"]; from h1 import *
+P=load(["xl","x","around","xl_t","x_t","around_t"]); show({"with leftover":(P["xl"]+P["x"]+P["around"])/3,"without":(P["xl_t"]+P["x_t"]+P["around_t"])/3,"without, two near":(P["xl_t"]+P["x_t"])/2,"xl":P["xl_t"],"x":P["x_t"],"around":P["around_t"],"xl2 around":(2*P["xl_t"]+P["around_t"])/3},["with leftover","without","without, two near","xl","x","around","xl2 around"])

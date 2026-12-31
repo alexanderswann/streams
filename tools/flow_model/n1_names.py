@@ -1,0 +1,3 @@
+import sys; sys.path.insert(0,"code"); from common import *; import re
+z=dict(np.load("out/p.npz")); h=~z["gauge"]; B=r"\bDIV\b|DIVERS|\bPH\b|POWER ?PLANT|TUNNEL|CANAL|DITCH|RESERVOIR|FOREBAY|PIPE|FLUME|TAILRACE|SUPPLEMENTAL|INFIL|OUTFLOW|SEWAGE|\bSTP\b|HATCHERY|LATERAL|\bLAT\b|\bDRAIN\b|WASTE|SPILL|INTAKE|BYPASS|AQUEDUCT|PUMP|RETURN|SEEPAGE|SECONDARY CH|SIDE CH|OVERFLOW|\bSPRINGS? (?:AT|NEAR|NR|IN)\b"
+v=h&np.array([bool(re.search(B,n.upper())) for n in z["name"]]); print(v.sum(),"of",h.sum()); print("\n".join(f"{m} {n} {np.exp(l)*2.59:.2f}" for m,n,l in zip(z["map"][v],z["name"][v],z["low"][v])))

@@ -1,0 +1,4 @@
+"""Jackson: where do the misses of the usual flow sit? each open place of the box: real, estimate, what stands out"""
+import sys; sys.path.insert(0,"code"); sys.argv=["x"]; from h1 import *
+P=load(["xl","x","around"]); P=(P["xl"]+P["x"]+P["around"])/3; s=(z["d_jackson"]<=0)&op&own; e=P[:,12:20].min(1)-low; c=lambda k:X[:,nm.index(k)]
+for i in np.flatnonzero(s)[np.argsort(e[s])]: print(f"{z['site'][i][:15]:15s} {z['name'][i][:42]:42s} {'G' if g[i] else 'h'} n{z['n'][i]:.0f} {z['km2'][i]/2.59:7.1f} mi2 real {np.exp(low[i])*2.59:6.3f} est {np.exp(P[i][12:20].min())*2.59:6.3f} cfs/mi2 x{np.exp(e[i]):.2f} | swe {c('swe4')[i]:.0f} extru {c('extruvol')[i]:.0f} coarse {c('alluvcoast')[i]:.0f} till {c('glactilloam')[i]+c('glactilcrs')[i]:.0f} carb {c('carbresid')[i]:.0f} elev {c('elev')[i]:.0f} riv {r[i]}")
