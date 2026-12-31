@@ -625,11 +625,13 @@
   // what the flow rests on where no gauge is on the creek: how many gauges, how near, and what creeks they are on
   function flowFrom(R) {
     const N = R.N, n = N.n, mi = v => Math.max(1, Math.round(v));
-    if (!R.kind) return `<span class="cdm">${n} within 30 mi, nearest ${mi(N.mi)} mi</span>`;
+    // (the range, with each gauge's river hidden: about.inside, 0.76 to 0.79)
+    const rng = R.cfs != null ? " The usual flow is an estimate too. The real flow is in the range about 3 days in 4." + (R.sq < (X.fl.untested || 0) ? " Untested on a creek this small: no gauge stands on one here." : "") : "";
+    if (!R.kind) return `<span class="cdm">${n} within 30 mi, nearest ${mi(N.mi)} mi${rng && "." + rng}</span>`;
     const o = N.on("o"), s = N.on("s") + N.on("p"), u = n - o - s, a = (k, one, many) => k ? `${k} on ${k > 1 ? many : one}` : "";
     const on = [a(o, "an ordinary creek", "ordinary creeks"), s ? `${s} with springs` : "", u > 0 ? `${u} not known` : ""].filter(Boolean);
     const all = on.length === 1 && o ? ` on ${n > 1 ? "ordinary creeks" : "an ordinary creek"}` : "";
-    return `<span class="cdm">From ${n} gauge${n > 1 ? "s" : ""}${all} within ${Math.max(30, Math.ceil(N.far))} mi, nearest ${mi(N.mi)} mi${all ? "" : ` (${on.join(", ")})`}.${R.damp ? " Spring creeks swing less, and that is counted." : ""}${R.cfs != null ? " The usual flow is an estimate too. The real flow is in the range about 3 days in 4." + (R.sq < (X.fl.untested || 0) ? " Untested on a creek this small: no gauge stands on one here." : "") : ""}</span>`;
+    return `<span class="cdm">From ${n} gauge${n > 1 ? "s" : ""}${all} within ${Math.max(30, Math.ceil(N.far))} mi, nearest ${mi(N.mi)} mi${all ? "" : ` (${on.join(", ")})`}.${R.damp ? " Spring creeks swing less, and that is counted." : ""}${rng}</span>`;
   }
   function waterFrom(R) {
     if (!R.kind || (R.tsrc !== "near" && R.tsrc !== "air")) return null;
