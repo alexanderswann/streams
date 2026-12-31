@@ -28,6 +28,22 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     assert creek[0] == 0.602 and not creek[1] and creek[2], creek                     # an ordinary creek's gauge: as before
     assert none[0] == 0.1, none                                                       # no gauge: the calendar's blend, as before
     assert high[2] and high[3] and high[4] == "" and up[3] and up[4] == "", (high, up)      # three times the usual, or rising: a dash
+# no repair takes a wading warning away (2026-12-30: with Waterbury's gauge out of the ordinary creeks' blend 1,190 miles of Vermont lost their red line): such a gauge (reg 2) goes on
+# speaking for the warning, and below a dam without a reading the line is red where the creeks near run high
+if shutil.which("osascript"):
+    w = t[t.index("  const withDam = R =>"):t.index("  // ... high as it always is at this time of year")]
+    f = t[t.index("  function waterWarn(R, p, glance) {"):t.index("  function warnBy(R, p, glance) {")]
+    r = run("""const P = {high: [[2, 1], [3, 0.8], [5, 0.5]], big: [[2.2, 1], [3.5, 0.65], [5, 0.4]]}, X = {P, cell: [0], la: [0]}, cal = () => 0, K = () => ({lin: (c, v) => v <= c[0][0] ? 1 : 0.5}), lrAt = () => 0, place = () => 0, pct = () => 50;
+      let L = null, N = {live: true, r: 0, rise: 0, z: 0}; const near = () => N, withL = (l, f) => { const was = L; L = l; try { return f(); } finally { L = was; } };
+      const rate = () => ({i: 0, src: "near", hw: L.hw, rise: 0, pc: 50}), warnBy = R => wade(R) ? [1, "high"] : [0, "care"];
+      """ + w + f + """
+      const one = (hw, all, src) => { L = {hw, all: all === null ? null : {hw: all, all: null}}; const R = {...rate(), src: src || "near"}; return [waterWarn(R)[0], maybeHigh(R)]; };
+      const dam = (r, live, o) => { N = {live, r, rise: 0, z: 0}; return nearHigh({i: 0, k: 0, held: true, unk: 1, day: "2026-12-30", ...o}); };
+      JSON.stringify([one(1, null), one(1, 1), one(1, 0.5), one(0.5, 1), one(1, 0.5, "here"), dam(0.6, true), dam(0, true), dam(0.6, false), dam(0.6, true, {unk: 0}), dam(0.6, true, {held: false})])""")
+    assert r[:5] == [[0, False], [0, False], [1, True], [1, True], [0, False]], r          # by the dam's gauge too: the warning; not where a gauge of its own reads
+    assert r[5:] == [True, False, False, False, False], r
+assert "if (g.reg !== 1) (g.reg ? more : rows).push(" in t and "rows, own, iced, wrows, f: krige(rows)" in t         # the score: without it
+assert "if (!V && nearHigh(R)) return [1," in t
 # the reason "low water" only where it is low
 assert '[R.ratio < 0.95 ? R.low : 1, "low water"]' in t
 assert "V.R.hw < 0.6" in t and "R.hw < 0.6" in t and "return v >= W[1]" in t
@@ -48,6 +64,8 @@ try:
     held = lambda *a: sorted({int(c) // 10 for c in todaylive.held_back(d, f"{d}/dams.gpkg", *a)[0].comid})
     assert held() == [0], "without the lakes: as before"
     assert held(f"{d}/lakes.gpkg") == [0, 2, 5], held(f"{d}/lakes.gpkg")       # a big lake, and one that could be; not a pond, nor a dam that clearly holds little
+    q = todaylive.held_back(d, f"{d}/dams.gpkg", f"{d}/lakes.gpkg")[0]
+    assert sorted({int(c) // 10 for c in q.comid[q.said >= todaylive.DAM_DAYS]}) == [0]        # the one whose storage the list states: only its gauge loses its say in the warnings too
 finally:
     shutil.rmtree(d)
 print("season below dams: ok")
