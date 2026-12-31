@@ -17,7 +17,7 @@ from forest import Alike
 REACH = 150.0                                  # miles around a map: farther ones make Jackson worse (T1, 2026-12-30)
 LATE = np.array([0] * 12 + [.7, .8, 1, 1, 1, 1, .9, .8] + [0] * 4)      # how much of the late-summer level each half-month takes
 SUMMER = slice(12, 20)                         # July to October
-SILL, NEAR, SIZE, NOISE = .05, 15.0, 1.0, .06    # the gauges' leftover: ln2, miles, ln drainage
+SILL, NEAR, SIZE, NOISE, MOST = .05, 15.0, 1.0, .06, 1.0    # the gauges' leftover: ln2, miles, ln drainage; the most one counts (ln)
 
 
 def plane(lat, lon):
@@ -38,10 +38,11 @@ def leftover(at, size, y, w, to, to_size, rock):
     """the gauges' leftover carried to their neighbours, fading out with the limestone in the creek's basin (rock, 0 to 1): one
     creek there lives on springs, the next one sinks, and what a gauge leaves over says nothing about its neighbour. On Virginia's
     limestone, each river hidden, the late-summer low is off by 0.64 so, by 0.69 with the leftover in full (ln, 155 places;
-    steps/m44_lime.py). A leftover only between creeks of like rock was worse than either"""
+    steps/m44_lime.py). A leftover only between creeks of like rock was worse than either. And one counts for a factor of 2.7 at the
+    most: a gauge on led water or on a big spring says nothing about the creeks around it (the West 0.85 to 0.84, m53_clip.py)"""
     cov = lambda d, s: SILL * np.exp(-d / NEAR - s / SIZE)
     k = cov(far(at, at), abs(size[:, None] - size[None])) + np.diag(NOISE / w)
-    v = np.linalg.solve(k, y)
+    v = np.linalg.solve(k, np.clip(y, -MOST, MOST))
     return np.concatenate([cov(far(to[a:a + 5000], at), abs(to_size[a:a + 5000, None] - size[None])) @ v for a in range(0, len(to), 5000)]) * (1 - np.clip(rock, 0, 1))[:, None]
 
 

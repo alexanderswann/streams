@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE]
 import describe, flowlearn as FL, stretches as S
 
-SHAPES, FITTED = 90, dict(miles=60.0, size=6 * np.log(10), warmth=3.1, rain=.36, noise=.08, mean=4.0, reach=60.0, river=.25, river_size=3.0)
+SHAPES, FITTED = 300, dict(miles=60.0, size=6 * np.log(10), warmth=3.1, rain=.36, noise=.08, mean=4.0, reach=60.0, river=.25, river_size=3.0)
 KEEP = ["w", "r", "g", "q", "m", "f"]
 
 

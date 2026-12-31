@@ -42,6 +42,9 @@ def load(names):
     if "around_t" in names: P["around_t"]=np.nanmean([np.load(f"out/h1_aroundt_{m}.npz")["P"] for m in MAPS],0)
     if "around" in names: P["around"]=np.nanmean([np.load(f"out/h1_around_{m}.npz")["P"] for m in MAPS],0)
     P={t:torows(v) for t,v in P.items()}
+    if "old" in P and "closed0" in z:      # the rivers opened on Dec 30: the old model's answer grown without any closed river (out/old_closed.npz)
+        c_=np.load("out/old_closed.npz"); at_={f"{a}|{bool(b)}|{m if not b else ''}":k for a,b,m,k in zip(c_["site"],c_["gauge"],c_["map"],c_["K"])}; P["old"]=P["old"].copy()
+        for i in np.flatnonzero(z["closed0"]&~z["closed"]): P["old"][i]=at_.get(f"{z['site'][i]}|{bool(z['gauge'][i])}|{z['map'][i] if not z['gauge'][i] else ''}",np.full(24,np.nan))
     return P
 def final(): P=load(["xl_g","x_g","around_t"]); return np.nanmean([P["xl_g"],P["x_g"],P["around_t"]],0)      # the chosen blend: near places with and without our maps' own descriptions (the gauges' leftover spread), and the country within 150 miles
 def show(P,names):
