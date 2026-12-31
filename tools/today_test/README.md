@@ -41,6 +41,9 @@ more, nor on a lake. Made by `flow_model/{lexuse,lowmix,lowmix2,lowmix3,carry,le
 - **High and blown out** (`high`, `big`). Trout records in the East by day (iNaturalist, 2,944, against the same places in other weeks):
   0.77 of expected at 2-3x the usual, 0.48 over 5x, 0.42 above the 95th percentile. Wading limits of 1-1.7x the median
   in December-May and 2.3-4.6x in June-November agree.
+- **Too high to fish** (`tooHigh`, `CAP` in map_today.js). Where a gauge on the river reads about 2.4 times its usual for the date or more, and the flow is over
+  the line from which wading is dangerous (`wade`), today's score is at most 14 % of the river's own: over that line USGS's crews waded on 32 of 100 visits,
+  under it on 93 and more. It is a judgement on wading, not on trout. An estimate never sets it.
 - **Mud** (`mud`). 31,000 state turbidity readings beside the gauges' flow that day: 4.9 NTU at the usual, 8.6 at 2-3x, 50 at
   5-8x, muddier while rising. Chattahoochee creel counts: 0.40-0.89 trout an hour under 12 NTU, 0.05 above 18.
 - **Heat** (`stop`). No deaths after release under 68 deg F, up to 16 % of rainbows at 73+ (Montana). The 65 deg F for brook trout is agencies'
