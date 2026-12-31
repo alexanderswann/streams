@@ -2,7 +2,7 @@
 import sys,json; sys.path.insert(0,"code"); sys.argv=["x"]; from h1 import *
 import glob; K,QQ=np.full((n,24),np.nan),np.full((n,2),np.nan)
 for f_ in glob.glob("out/m3_[0-3].npz"): q_=np.load(f_); K[q_["i"]]=q_["y"]; QQ[q_["i"]]=q_["q"]
-q=dict(Q=QQ); old=load(["old"])["old"]; f=lambda c:X[:,nm.index(c)]; ln=list(z["lnames"]); carb=np.fmax(np.nan_to_num(f("carbresid")),100*np.nan_to_num(L[:,ln.index("carb_ws")])); mi=z["km2"]/2.59; mp=z["map"]; b=op&np.isfinite(K).all(1)&np.isfinite(old).all(1); lo=lambda P:P[:,12:20].min(1); C={}; ship=K.copy(); KS=[K]      # three random splits: one draw of the rivers must not decide (m31.sh: splits 11 and 12)
+q=dict(Q=QQ); old=load(["old"])["old"]; f=lambda c:X[:,nm.index(c)]; ln=list(z["lnames"]); carb=np.fmax(np.nan_to_num(f("carbresid")),100*np.nan_to_num(L[:,ln.index("carb_ws")])); mi=z["km2"]/2.59; mp=z["map"]; b=op&np.isfinite(K).all(1)&np.isfinite(old).all(1); lo=lambda P:P[:,12:20].min(1); VD=json.load(open("out/verdict.json")) if __import__("os").path.exists("out/verdict.json") else {}; C={}; ship=K.copy(); KS=[K]      # three random splits: one draw of the rivers must not decide (m31.sh: splits 11 and 12)
 for sd in ("11","12"):
     y=np.full((n,24),np.nan)
     for f_ in glob.glob(f"out/m26bases{sd}_[0-3].npz"): v_=np.load(f_); a_=v_["y"][:,:,0,1]; c_=v_["around"]; y[v_["i"]]=np.where(np.isfinite(c_),(2*a_+c_)/3,a_)
@@ -15,5 +15,6 @@ for m in sorted(set(mp)-{""}):
         if v.sum()<5: row[t]=dict(places=int(v.sum())); continue
         o,k,h=miss(e(old),v),np.mean([miss(e(k_),v&np.isfinite(k_).all(1)) for k_ in KS]),np.mean([miss(e((k_+old)/2),v&np.isfinite(k_).all(1)) for k_ in KS]); row[t]=dict(places=int(v.sum()),before=round(o,3),new=round(float(k),3),half=round(float(h),3)); w+=[t] if k>o+.03 else []
     wh=[t for t,v in row.items() if "half" in v and v["half"]>v["before"]+.03]; C[m]=dict(usual="new" if not w else "half" if not wh else "before",worse=w,**row); print(f"{m:14s}",C[m]["usual"],"|"," | ".join(f"{t}: {v['places']} places "+(f"{v['before']:.3f} -> {v['new']:.3f} (half and half {v['half']:.3f})" if "new" in v else "") for t,v in row.items()))
+    if m in VD: C[m].update(usual=VD[m]["usual"],verdict=VD[m]["why"]); w=C[m]["usual"]!="new"      # what the closed rivers said stands over the open ones
     if w: i=np.flatnonzero((mp==m)&np.isfinite(old).all(1)&np.isfinite(K).all(1)); ship[i]=old[i] if C[m]["usual"]=="before" else (K[i]+old[i])/2
 json.dump(C,open("out/choice.json","w"),indent=1); q["K_new"],q["K"]=K,ship; np.savez_compressed("out/m3.npz",**q)

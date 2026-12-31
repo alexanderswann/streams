@@ -62,6 +62,16 @@ def before(folder, area, s):
     return d.l.values[:, None] / 100 + c[d.s.fillna(0).astype(int)]
 
 
+def on_cards(Q, low, keep):
+    """the late-summer low the cards show stands (one low flow on a card): the same cfs added or taken all year, never under
+    that low. low: cfs, nan where a card has none; keep: stretches with a gauge's own year"""
+    l0 = Q[:, FL.SUMMER].min(1)
+    lo = np.log(np.where(low >= .03, low, np.nan))
+    k = np.flatnonzero(np.isfinite(lo) & ~keep & (abs(lo - l0) > np.log(1.02)))
+    Q[k] = np.log(np.maximum(np.exp(Q[k]) + (np.exp(lo[k]) - np.exp(l0[k]))[:, None], np.exp(lo[k])[:, None]))
+    return len(k)
+
+
 def shapes(Q):
     from scipy.cluster.vq import kmeans2, vq
     mid = Q.mean(1)
@@ -124,6 +134,7 @@ def main():
     a.add_argument("area"), a.add_argument("--built", required=True), a.add_argument("--out", required=True)
     a.add_argument("--keep", required=True), a.add_argument("--prism", required=True), a.add_argument("--range", default=f"{HERE}/range.json")
     a.add_argument("--before", default="", help="a folder with the map's table before this model: where the hidden rivers show the new usual flow worse (tests.json: usual = half, before), it counts half or stands (none: the new one all the same)")
+    a.add_argument("--cards", action="store_true", help="set on the low flow the map's cards show (until the map is built with this model's)")
     a.add_argument("--places", default=f"{HERE}/places.npz"), a.add_argument("--hide", default="")
     o, t0 = a.parse_args(), time.time()
     describe.PRISM = o.prism
@@ -156,6 +167,8 @@ def main():
         k = np.isfinite(q).all(1) & ~fixed
         Q[k] += share * (q[k] - Q[k])
         print(f"the usual flow the map had before counts {share:.0%} on {int(k.sum()):,} stretches")
+    if o.cards:
+        print(f"set on the cards' low flow: {on_cards(Q, s.low_cfs.values.astype(float), fixed):,} stretches")
     river, G = gauges(P, s, o.area, box, out)
     R = json.load(open(o.range))
     f = f"{o.out}/{o.area}_flow.csv.gz.b64"

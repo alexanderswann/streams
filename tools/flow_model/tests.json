@@ -2,7 +2,7 @@
  "central_pa": {
   "usual": "new",
   "worse": [],
-  "inside": 86,
+  "inside": 87,
   "wide": 1.0,
   "judged": 32,
   "share": {
@@ -28,7 +28,7 @@
   "worse": [
    "low flow, limestone"
   ],
-  "inside": 86,
+  "inside": 87,
   "wide": 1.0,
   "judged": 17,
   "share": {
@@ -36,14 +36,17 @@
    "wide": 1.05,
    "gauges": 17
   },
-  "gauges": 17,
-  "within50": 65,
+  "gauges": 10,
+  "within50": 77,
   "open": {
    "gauges": 17,
    "within50": 65,
    "within25": 38
   },
-  "blind": null,
+  "blind": {
+   "gauges": 10,
+   "within50": 77
+  },
   "small": {
    "gauges": 5,
    "within50": 51
@@ -78,7 +81,7 @@
   "worse": [
    "low flow, under 25 sq mi"
   ],
-  "inside": 84,
+  "inside": 85,
   "wide": 1.0,
   "judged": 9,
   "share": {
@@ -105,8 +108,8 @@
    "low flow, under 25 sq mi",
    "gauges, July-October"
   ],
-  "inside": 47,
-  "wide": 2.4,
+  "inside": 48,
+  "wide": 2.3,
   "judged": 32,
   "share": {
    "inside": 43,
@@ -127,7 +130,7 @@
   }
  },
  "lexington_va": {
-  "usual": "new",
+  "usual": "before",
   "worse": [],
   "inside": 88,
   "wide": 1.0,
@@ -137,23 +140,26 @@
    "wide": 1.0,
    "gauges": 47
   },
-  "gauges": 47,
+  "gauges": 21,
   "within50": 72,
   "open": {
    "gauges": 47,
-   "within50": 72,
-   "within25": 40
+   "within50": 66,
+   "within25": 38
   },
-  "blind": null,
+  "blind": {
+   "gauges": 35,
+   "within50": 77
+  },
   "small": {
    "gauges": 3,
-   "within50": 60
+   "within50": 53
   }
  },
  "n_georgia": {
   "usual": "new",
   "worse": [],
-  "inside": 86,
+  "inside": 87,
   "wide": 1.0,
   "judged": 44,
   "share": {
@@ -201,7 +207,7 @@
  "or_cascades": {
   "usual": "new",
   "worse": [],
-  "inside": 84,
+  "inside": 85,
   "wide": 1.0,
   "judged": 32,
   "share": {
@@ -225,7 +231,7 @@
  "s_sierra": {
   "usual": "new",
   "worse": [],
-  "inside": 72,
+  "inside": 73,
   "wide": 1.25,
   "judged": 14,
   "share": {
@@ -277,8 +283,8 @@
   "worse": [
    "gauges, July-October"
   ],
-  "inside": 61,
-  "wide": 1.45,
+  "inside": 63,
+  "wide": 1.4,
   "judged": 12,
   "share": null,
   "gauges": 3,

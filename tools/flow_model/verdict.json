@@ -1,0 +1,12 @@
+{
+ "lexington_va": {
+  "usual": "before",
+  "why": "closed rivers, Dec 30, 2026: worse on creeks under 25 sq mi (0.854 against 0.720, 14 places) and on limestone (0.580 against 0.375, 17 places)",
+  "gauges": 21,
+  "within50": 72
+ },
+ "central_vt": {
+  "usual": "half",
+  "why": "closed rivers, Dec 30, 2026: passed"
+ }
+}

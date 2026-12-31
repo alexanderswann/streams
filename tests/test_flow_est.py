@@ -109,6 +109,15 @@ def test_not_known_is_none(tmp_path):
     assert f.at("m:s1", "2026-08-14", {})["usual"] > 0
 
 
+def test_the_cards_low_stands():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "flow_model"))
+    import train
+    Q = np.log(np.full((4, 24), 5.0))
+    Q[:, 16] = np.log(1.0)
+    n = train.on_cards(Q, np.array([2.0, .4, np.nan, 3.0]), np.array([False, False, False, True]))
+    assert n == 2 and np.allclose(np.exp(Q[:, 12:20].min(1)), [2.0, .4, 1.0, 1.0]) and np.isclose(np.exp(Q[0, 0]), 6.0)
+
+
 def test_place_is_whole_at_the_middle_of_each_half_month():
     assert flowest.place("2026-01-08") == 0 and flowest.place("2026-01-23") == 1 and flowest.place("2026-08-08") == 14
 
