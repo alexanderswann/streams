@@ -353,7 +353,7 @@ def knb_ca(f):
 # tile, not the box. GBIF dataset keys of the collections the inventory lists need no filter here.
 GBIF = "https://api.gbif.org/v1/occurrence/search"
 GBIF_ORDERS = (1225, 787, 1003, 1451)           # Ephemeroptera, Plecoptera, Trichoptera, Megaloptera
-GBIF_BASIS = ("PRESERVED_SPECIMEN", "MATERIAL_SAMPLE")
+GBIF_BASIS = ("PRESERVED_SPECIMEN", "MATERIAL_SAMPLE", "MATERIAL_CITATION")
 GBIF_TILE = 3000                                # records a tile may hold before it is cut in four
 
 
