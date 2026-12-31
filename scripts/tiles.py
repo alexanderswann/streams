@@ -516,7 +516,8 @@ def build(src, out=None, D=None, R=None):
     # line in streams, with what its colour and width read in every colour mode (LO_KEYS), so the zoomed-out map looks
     # like the zoomed-in one. From the first zoom, but a headwater (order 1) only from the zoom its length
     # reaches a pixel at (small_from): a creek or river of short reaches stays whole. The geometry simplified to LO_SIMPLIFY
-    lo, dams = np.flatnonzero(mz[:n0] > ts.minzoom), []
+    lo = np.flatnonzero(mz[:n0] > ts.minzoom)
+    dams = []
     if len(lo):
         g = np.array(geoms, dtype=object)[lo]
         z0 = small_from(g, [props[i].get("o") for i in lo], ts.minzoom)
