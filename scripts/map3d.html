@@ -245,9 +245,12 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
   // (streams-none), not the gray of a score under LOW. A creek whose score is under LOW anyway, or closed to the public, stays that
   const NONECOL = "#6b7785";
   const noneV = () => ["all", ["!", ["has", "shut"]], [">=", SV(), LOW], scoreK() === "s" ? ["has", "ss"] : true, troutToday.none()];
+  // too high to fish today, by a gauge on the river (map_today.js: tooHigh): a solid red line, wider than any other creek of its size, so that
+  // it is told by more than its colour. The ways in are thin and dashed, closed roads thin. Not where the land is closed to the public
+  const highV = () => ["all", ["!", ["has", "shut"]], troutToday.highX];
   const PX = k => ({co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
-                    of: oX(SV()), cm: calH === "t" ? ["case", noneV(), NONECOL, rampX(calV())] : rampX(calV()), wm: wX(calV()),
-                    om: calH === "t" ? ["case", noneV(), OPO, oX(calV())] : oX(calV())})[k] || ["get", k];
+                    of: oX(SV()), cm: calH === "t" ? ["case", highV(), troutToday.HIGHCOL, noneV(), NONECOL, rampX(calV())] : rampX(calV()), wm: calH === "t" ? ["case", highV(), ["max", 5, ["+", 1.2, WO]], wX(calV())] : wX(calV()),
+                    om: calH === "t" ? ["case", highV(), 1, noneV(), OPO, oX(calV())] : oX(calV())})[k] || ["get", k];
   const FALL_KINDS = ["fall", "cascade", "swim", "likely", "possible", "uncheck"];
   // a fall's icon size: bigger for a taller fall (hm, metres), from 0.62 to 1.12 at 150 ft
   const FALL_SIZE = ["+", 0.62, ["/", ["min", ["*", ["coalesce", ["get", "hm"], 4], 3.28084], 150], 300]];

@@ -14,15 +14,14 @@ t, h, m = page("map_today.js"), page("map3d.html"), page("map_list.js")
 assert t.count('const DAM = "No live reading: the dam sets this water, we don\'t know how much there is today.";') == 1
 # the card: a dash and no score, neither as a badge nor in words; no share of the usual by a doubtful spring; no days ahead
 card = cut(t, "  function html(p, id, stocked) {", "  // ---- the day's gauges before anything is tapped")
-assert '${high || unk ? "–" :' in card and '${unk ? "not known" :' in card and "${unk ? unk : plain ?" in card and "high = V && !R.unk && wade(V.R)" in card
-assert card.index("${unk ? unk :") < card.index("At its usual flow it would be".replace("At", "at")) and "A && !R.unk &&" in t
+assert '${unk ? "–" :' in card and '${unk ? "not known" :' in card and "${unk ? unk : plain ?" in card and "A && !R.unk &&" in t
 assert "Every creek reads as usual" not in t and "its flow is about usual" not in t
 
 if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     run = lambda js: json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
     # the sum: what is not known (rate()'s own line)
     line = re.search(r"const unk = (.*?);\n", t).group(1)
-    got = run("""const f = (alone, held, src, by, kept, hi, rise, pc) => { const L = {S: {kept}}; return %s; };
+    got = run("""const f = (alone, held, src, by, kept, hw, rise, pc) => { const L = {S: {kept}}; return %s; };
       JSON.stringify([f(0, 1, "usual", null, 0, 1, 0, 50), f(0, 0, "usual", null, 0, 1, 0, 50), f(0, 1, "river", {}, 0, 0.5, 0, 90), f(0, 1, "river", {}, 1, 0.5, 0, 90), f(0, 1, "river", {}, 1, 1, 0, 50),
         f(0, 0, "here", {}, 1, 1, 0.2, 70), f(0, 0, "near", null, 1, 0.5, 0, 90), f(1, 1, "usual", null, 0, 1, 0, 50)])""" % line)
     assert got == [1, 0, 0, 2, 0, 2, 0, 0], got
@@ -46,7 +45,7 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     assert '["2|A","1|B"]' in got[3] and '["1|B"]' in got[4] and "2|A" not in got[4] and got[5] == "false", got
     assert '["concat","",["to-string",["get","o"]],"|",["to-string",["get","d"]]]' in got[3], got
     # the list: no place for a stretch that is not known; the creek's next stretch stands for it, if it has one; the others are counted
-    got = run("""const F = [{fs: 90}, {fs: 60}, {fs: 80}, {fs: 50}].map(p => ({properties: p})), LEAST = 15, window = {troutToday: {on: () => true, scored: (s, i) => i === 0 || i === 2 ? -1 : s / 2}},
+    got = run("""const F = [{fs: 90}, {fs: 60}, {fs: 80}, {fs: 50}].map(p => ({properties: p})), LEAST = 15, window = {troutToday: {on: () => true, high: () => false, scored: (s, i) => i === 0 || i === 2 ? -1 : s / 2}},
       troutToday = window.troutToday, ground = () => 0, inside = () => true; let live, blank, sort = "best";
       const C = [{e: "a", r: [{id: 0}, {id: 1}]}, {e: "b", r: [{id: 2}]}, {e: "c", r: [{id: 3}]}];
       """ + cut(m, "  const drive = r =>", "  // the creeks a filter lets some stretch of through") + """

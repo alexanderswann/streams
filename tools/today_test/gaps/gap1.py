@@ -1,0 +1,12 @@
+"""stretches the flow file marks below a dam and the page doesn't: how many days of flow are held above them by the page's own measure, and why it missed them"""
+import sys,json,io,gzip,base64,numpy as np,pandas as pd,geopandas as gpd
+W="/Users/mac/Fishing/.claude/worktrees/live-score-gaps-da149c"; sys.path.insert(0,W+"/scripts"); import todaylive as tl
+al="".join(chr(c) for c in range(35,126) if c!=92)
+for m in ("jackson","central_vt","lexington_va"):
+    s=open(f"site/{m}/today_data.js").read(); T=json.JSONDecoder().raw_decode(s,s.index("{"))[0]; held=np.array([bool(al.index(c)%8&4) for c in T["cols"]["f"]])
+    s=open(f"root_{m}/output/{m}/map3d_data.js").read(); X=json.JSONDecoder().raw_decode(s,s.index("{"))[0]; F=X["streams"]["features"]+((X.get("streams_lake") or {}).get("features") or []); P=[f["properties"] for f in F]; n0=T["n0"]; sid=tl.reach_ids(P,f"root_{m}/output/{m}")
+    z=pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(f"{W}/data/today/{m}_flow.csv.gz.b64").read()))),dtype={"g":str}).drop_duplicates("sid").set_index("sid").reindex(sid); d=(z.w=="d").values; mi=np.array(json.load(open(f"out/mi_{m}.json"))); x=np.flatnonzero(d&~held&(np.arange(len(P))<n0))
+    h,v=tl.held_back(f"root_{m}/data/raw/{m}/_shared/flow",f"root_{m}/output/{m}/context/nid_dams.gpkg",f"root_{m}/data/derived/{m}/_shared/lakes.gpkg")
+    p=gpd.GeoDataFrame(dict(i=x,km2=[max(P[i]["a"],.05) for i in x],n=[P[i].get("n") for i in x],mi=mi[x]),geometry=gpd.points_from_xy([P[i]["x"] for i in x],[P[i]["y"] for i in x]),crs=4326).to_crs(5070)
+    b=gpd.GeoDataFrame(p.drop(columns="geometry"),geometry=p.buffer(1500),crs=5070).sjoin(v[["days","totdasqkm","geometry"]]); b["far"]=[g.distance(v.geometry[k]) for g,k in zip(p.geometry.reindex(b.index),b.index_right)]; b=b[np.abs(np.log(b.totdasqkm.clip(lower=.05)/b.km2))<.5].sort_values("far").groupby(level=0).head(1); p["days"]=b.days; p["far"]=b.far; p["reason"]=np.where(p.days.isna(),"no line of its size within 1500 m",np.where(p.days>=30,"30 days or more, but the line is off","under 30 days"))
+    print(m); print(p.groupby("reason").agg(k=("mi","size"),mi=("mi","sum"),far=("far","median"),days=("days","median")).round(1).to_string()); q=p[p.reason!="under 30 days"]; print(q.groupby(["reason","n"],dropna=False).agg(k=("mi","size"),mi=("mi","sum"),far=("far","median"),days=("days","median")).round(1).sort_values("mi",ascending=False).head(10).to_string()); p.drop(columns="geometry").to_csv(f"out/gap1_{m}.csv",index=False)

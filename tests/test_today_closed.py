@@ -19,7 +19,7 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     assert case[3][3][0] == "kind" and case[0][3][0] == "live", case          # (Native, Bigger: map_kinds.js puts today into their own score)
     # the list: the best open stretch of a creek stands for it, a creek with closed stretches alone isn't there
     m = page("map_list.js")
-    got = run("""const P = [{fs: 90, shut: 0}, {fs: 60}, {fs: 80, shut: 1}, {fs: 50}], F = P.map(p => ({properties: p})), LEAST = 15, window = {troutToday: {on: () => true, scored: s => s / 2}},
+    got = run("""const P = [{fs: 90, shut: 0}, {fs: 60}, {fs: 80, shut: 1}, {fs: 50}], F = P.map(p => ({properties: p})), LEAST = 15, window = {troutToday: {on: () => true, high: () => false, scored: s => s / 2}},
       troutToday = window.troutToday, ground = () => 0, inside = () => true; let live, sort = "best";
     const C = [{e: "a", r: [{id: 0}, {id: 1}]}, {e: "b", r: [{id: 2}]}, {e: "c", r: [{id: 3}]}];
     """ + cut(m, "  const drive = r =>", "  // ---- the words ----") + """
