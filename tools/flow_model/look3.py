@@ -1,0 +1,4 @@
+import sys; sys.path.insert(0,"code"); import numpy as np,csv
+z=np.load("out/t.npz",allow_pickle=True); T4=np.load("out/t24.npz"); m=sys.argv[1]; q=np.load(f"out/t3_{m}.npz"); t=q["te"]; T=T4["T"]; nm=list(z["names"]); names={r["site"]:r["name"] for r in csv.DictReader(open("out/g.csv"))}; su=slice(12,20)
+for i in np.flatnonzero(t)[np.argsort(z["km2"][t])]:
+    f=lambda O:np.exp((O[i]-T[i])[su].mean()); print(f"{names[z['site'][i]][:44]:44s} {z['km2'][i]/2.59:7.1f} sq mi {z['years'][i]:4.0f} y  real {np.exp(T[i][su].mean())*2.59:.3f} cfs/sq mi | x old {f(T4['old']):.2f} trees {f(q['trees']):.2f} +nb {f(q['trees_neighbours']):.2f} mix {f(q['mix']):.2f} | clay {z['X'][i,nm.index('clay')]:.0f} lakeclay {z['X'][i,nm.index('glaclakefine')]:.0f} imp {z['X'][i,nm.index('pctimp2019')]:.0f} P {np.exp(z['X'][i,nm.index('precip9120')]):.0f} elev {z['X'][i,nm.index('elev')]:.0f}")
