@@ -38,7 +38,7 @@ def page(site, m, scenario="as", today=False, js=None):
             try: socket.create_connection(("127.0.0.1", port), .2).close(); break
             except OSError: time.sleep(.05)
         with sync_playwright() as p:
-            b = p.chromium.launch(channel="chromium", headless=True, args=["--use-angle=metal", "--ignore-gpu-blocklist"])
+            b = p.chromium.launch(channel="chromium", headless=True, args=["--use-angle=metal", "--ignore-gpu-blocklist", stored.ARG])
             g = b.new_context(viewport={"width": 375, "height": 812}, device_scale_factor=2, has_touch=True, is_mobile=True).new_page(); g.set_default_timeout(int(os.environ.get("WAIT", 45000)))
             g.err = []; g.on("pageerror", lambda e: g.err.append(str(e)[:300])); g.on("console", lambda q: g.err.append(q.text[:200]) if "Today:" in q.text or q.type == "error" else None)
             if scenario == "busy": g.route(lambda u: "usgs.gov" in u, lambda r: r.fulfill(status=429, headers=stored.HEAD, body='{"error":{"code":"OVER_RATE_LIMIT"}}'))
