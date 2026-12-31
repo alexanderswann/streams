@@ -611,10 +611,11 @@ window.streamFilter = (function () {
     // "reported nearby": the record (LBL.sprec) and how far along the water: "CT DEEP survey 2019, Kahn Brook, 4 mi
     // downstream"
     const rec = ((window.LBL || (window.MAP3D || {}).lbl || {}).sprec) || [];
+    // "u": this reach lies upstream of the record (spread.py walks from the record), so the record is downstream of it
     const near = {}, on = {};      // "o": a record good to about half a mile whose square holds this creek alone (spread.py)
     String((p && p.spn) || "").split(",").filter(Boolean).forEach(t => {
       const [c, i, w] = t.split(":"), m = /^([ud])(\d+)$/.exec(w || "");
-      (w && w[0] === "o" ? on : near)[c] = `${rec[+i] || "a record"}` + (m ? `, ${m[2]} mi ${m[1] === "u" ? "upstream" : "downstream"}` : "");
+      (w && w[0] === "o" ? on : near)[c] = `${rec[+i] || "a record"}` + (m ? `, ${m[2]} mi ${m[1] === "u" ? "downstream" : "upstream"}` : "");
     });
     // a brook trout patch is no designation: an area where they are expected (brookpatches.py; its words are the first of "tr"
     // that speak of brook trout water only where no state's list does)

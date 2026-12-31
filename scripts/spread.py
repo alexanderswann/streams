@@ -287,8 +287,10 @@ def tiers(reaches, records, dams=None, falls=None, net=None):
     lines as 05_score.py cut them; records: kind, water, year, place, spp (species keys), kinds (kind ids), geometry):
       here   "brook 2018, brown 2024, snc 2019": the species (and kinds) recorded on the reach, latest year each
       near   "N:12:d4,R:40:u2,N:7:n1": a species' code (troutspecies.CODE), the record it comes from (an index into the
-             list returned), "u"/"d" and the miles along the water to that record's reach; the nearest record per
-             species. "n": nearby, how far unsaid (a survey of the creek that gives no place on it: ON_CREEK). "o" for a species `here` too, whose only record there is on this creek within about half a mile
+             list returned), "u"/"d" (this reach lies upstream / downstream of the record, as walk() went from it: the
+             pages say the record is the other way) and the miles along the water between them; the nearest record per
+             species. "n": nearby, how far unsaid (a survey of the creek that gives no place on it: ON_CREEK). "o" for a
+             species `here` too, whose only record there is on this creek within about half a mile
              (a SQUARE one whose square holds one creek): the words that go with it
     and the list of records' descriptions (describe)."""
     import troutspecies
