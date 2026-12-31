@@ -1,0 +1,10 @@
+"""Virginia's miss by landscape: places with 3 days or more and gauges; how much of the differences between creeks the model catches (1 - miss variance / variance of the real yields, clipped at 1.5 from the middle)"""
+import numpy as np,pandas as pd; exec(open("code/v2_fcode.py").read().split("fc=np.full")[0].split('"""',2)[2]); lon,lat=z["lon"],z["lat"]; names=list(z["names"]); ln=list(z["lnames"]); X=lambda k:z["X"][:,names.index(k)]; L=lambda k:z["L"][:,ln.index(k)]; carb=np.fmax(np.nan_to_num(X("carbresid")),100*np.nan_to_num(L("carb_ws"))); s=np.isfinite(e)&(M=="lexington_va")&~z["closed"]; good=s&(z["gauge"]|(z["n"]>=3)); W=lambda v:1/np.unique(z["river"][v],return_counts=True)[1][np.unique(z["river"][v],return_inverse=True)[1]]; el=L("elev_m")*3.281; col=np.nan_to_num(X("colluvsed")); low=z["low"]; old=np.full(n,np.nan); 
+o=z["old11"][:,12:20].min(1); valley=carb>=20; Lx=lambda v,a:np.average(np.minimum(abs(a[v]),1.5),weights=W(v)); foot=(~valley)&(col>=30); print("colluvium quantiles",np.round(np.nanquantile(col[s],[.1,.5,.9]),0),"elev",np.round(np.nanquantile(el[s],[.1,.5,.9])))
+west=lon<-79.6
+C=[("limestone 60 %+",carb>=60),("limestone 20-60 %",(carb>=20)&(carb<60)),("limestone 2-20 %",(carb>=2)&(carb<20)),("none, 1,800 ft and more",(carb<2)&(el>=1800)),("none, 800-1,800 ft",(carb<2)&(el>=800)&(el<1800)),("none, under 800 ft",(carb<2)&(el<800))]
+for a,v in C:
+    for b,q in (("all sizes",mi>0),("under 25",mi<25)):
+        w=good&v&q
+        if w.sum()<6: continue
+        r=low[w]-np.average(low[w],weights=W(w)); cl=lambda t:np.clip(t,-1.5,1.5); mm=e[w]-0; print(f"{a:26s}{b:10s}{w.sum():4d} on {len(np.unique(z['river'][w])):3d} rivers | miss {Lx(w,e):.3f} | real/est x{np.exp(np.median(e[w])):.2f} | a flat yield would miss {np.average(np.minimum(abs(low[w]-np.median(low[w])),1.5),weights=W(w)):.3f} | caught {100*(1-np.average(cl(mm)**2,weights=W(w))/np.average(cl(low[w]-np.median(low[w]))**2,weights=W(w))):.0f} % | off by 2 times or more {100*np.average(abs(e[w])>np.log(2),weights=W(w)):.0f} %: too high {100*np.average(e[w]<-np.log(2),weights=W(w)):.0f}, too low {100*np.average(e[w]>np.log(2),weights=W(w)):.0f}")

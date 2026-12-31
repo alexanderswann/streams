@@ -20,6 +20,19 @@ SUMMER = slice(12, 20)                         # July to October
 SILL, NEAR, SIZE, NOISE, MOST = .05, 15.0, 1.0, .06, 1.0    # the gauges' leftover: ln2, miles, ln drainage; the most one counts (ln)
 
 
+AUTUMN = np.repeat([.25, .25, .2, .25, .5, .6, .75, .8, 1, .9, .6, .3], 2)       # how much of it each half-month takes (v8_season.py)
+
+
+def springs(cold, rock):
+    """ln of what a creek's own cold says of its springs. cold: the degrees C its measured summer water runs warmer (+) or colder (-)
+    than its height and size suggest (stretches.cold: thermometers on the same river line; 0 where there are none); rock: the
+    limestone share. A creek on limestone 2 degrees C colder carries 1.3 times the late-summer flow, one elsewhere 1.1 times; in
+    winter it says little. The first thing found that helps on limestone, where the descriptions alone do no better than one
+    figure a square mile: with whole rivers hidden 0.51 -> 0.48 in the East (229 places with a thermometer), the West 0.64 -> 0.63,
+    better in 99 of 100 redraws of the rivers (Dec 31, 2026; steps/v4_cold.py to v8)"""
+    return -(np.asarray(cold, float) * (.05 + .08 * np.clip(np.asarray(rock, float) / .2, 0, 1)))[:, None] * AUTUMN
+
+
 def plane(lat, lon):
     """miles east and north (the middle of the lower 48): good enough for distances of a few hundred miles"""
     lat, lon = np.asarray(lat, float), np.asarray(lon, float)
@@ -72,6 +85,7 @@ class Places:
         s.full = s.gauge & np.isfinite(s.t24).all(1)
         s.known = np.isfinite(s.low)
         s.rock = limestone(s.names, s.x, getattr(s, "carb", None))
+        s.cold = np.nan_to_num(getattr(s, "cold", np.zeros(s.n)))
         s.month = s.gauge & np.isfinite(s.y12).all(1) & np.isfinite(s.x[:, list(s.names).index("elev")])
 
 
@@ -101,7 +115,7 @@ def near(P, x, four, lat, lon, km2, out, rock, shares=(.1, .9)):
         u, v = pair(tr[~k], A[tr[k]])
         p[k], l[k] = u, v[:, 0]
     t = tr[f]
-    return level(a, b[:, 0]) + leftover(P.xy[t], P.size[t], P.t24[t] - level(p, l)[f], P.w[t], plane(lat, lon), np.log(np.asarray(km2, float)), np.asarray(rock, float)), b[:, 1:]
+    return level(a, b[:, 0]) + leftover(P.xy[t], P.size[t], P.t24[t] - level(p, l)[f] - springs(P.cold[t], P.rock[t]), P.w[t], plane(lat, lon), np.log(np.asarray(km2, float)), np.asarray(rock, float)), b[:, 1:]
 
 
 def around(P, x, box, out):
@@ -122,13 +136,14 @@ def blend(a, b):
     return a if b is None else (2 * a + b) / 3
 
 
-def usual(P, x, four, lat, lon, km2, box, out, rock=None):
+def usual(P, x, four, lat, lon, km2, box, out, rock=None, cold=None):
     """ln cfs a km2 at the 24 half-months, and the 10 and 90 % shares of the like places' late-summer lows (ln), for any stretches.
     x: the national descriptions (columns P.names), four: height, slope, order, shade; box: w, s, e, n of the map;
-    out: the places not to learn from (True); rock: the limestone share of the basin, 0 to 1 (else what the descriptions say)"""
+    out: the places not to learn from (True); rock: the limestone share of the basin, 0 to 1 (else what the descriptions say);
+    cold: how much warmer or colder the creek runs than its like (springs())"""
     rock = limestone(P.names, x) if rock is None else rock
     a, q = near(P, x, four, lat, lon, km2, out, rock)
-    return blend(a, around(P, x, box, out)), q
+    return blend(a, around(P, x, box, out)) + (0 if cold is None else springs(cold, rock)), q
 
 
 def along(y, km2, down, fixed):

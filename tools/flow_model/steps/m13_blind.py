@@ -30,7 +30,7 @@ SEA={"Jan-Mar":[1,2,3],"Apr-Jun":[4,5,6],"Jul-Oct":[7,8,9,10],"Nov-Dec":[11,12]}
 for m in MAPS:
     edge=FL.plane(np.clip(P.lat,BX[m][1],BX[m][3]),np.clip(P.lon,BX[m][0],BX[m][2])); dist=np.hypot(*(P.xy-edge).T); own=set(csv_["site"] for csv_ in csv.DictReader(open(VAULT)) if csv_["map"]==m); i=np.flatnonzero(P.closed&P.gauge&(dist<=150)&(day>=0)&np.isin(P.site,list(own))&P.full); i=i[np.isfinite(Q[:,day[i]]).sum(0)>=365]
     F=flowest.Flow(FILES,m); assert not set(F.site)&set(P.site[P.closed]),"a closed gauge is in the map's file"; X,four,lat,lon,km=P.x[i].copy(),P.four[i].copy(),P.lat[i].astype(float),P.lon[i].astype(float),P.km2[i].astype(float); inbox=np.array([P.map[a]==m and P.sid[a] in F.t.index for a in i]); warm_,rain_=X[:,nm.index("tmean9120")].astype(float),X[:,nm.index("precip9120")].astype(float)
-    y,sh=FL.usual(P,X,four,lat,lon,km,BX[m],P.closed,P.rock[i]); la=np.log(km)
+    y,sh=FL.usual(P,X,four,lat,lon,km,BX[m],P.closed,P.rock[i],P.cold[i]); la=np.log(km)
     for q in np.flatnonzero(inbox): t=F.t.loc[P.sid[i[q]]]; lat[q],lon[q],la[q],warm_[q],rain_[q]=t.y,t.o,t.a/100,t.t/10,t.p/100; y[q]=t.l/100+np.array(F.j["shapes"][int(t.s)])/100-la[q]; w_=F.j["spread"]; sh[q]=0,[0,*w_][int(t.k)]+1e-6
     ot=OLD["map"]==m; at={(s_,bool(g_)):a for s_,g_,a in zip(OLD["site"][ot],OLD["gauge"][ot],OLD["K"][ot])}; yo=np.array([at.get((P.site[a],True),np.full(24,np.nan)) for a in i]); sh_o={"before":1.,"half":.5,"third":1/3}.get(CHOICE[m]["usual"],0.); keeps=sh_o>0      # a map that keeps the usual flow it had: that one, grown without the closed rivers, x the new news
     if keeps: v_=np.isfinite(yo).all(1); y[v_]+=sh_o*(yo[v_]-y[v_]); print(m,f"the usual flow it had before counts {sh_o:.0%}:",v_.sum(),"of",len(i),"gauges read by it")

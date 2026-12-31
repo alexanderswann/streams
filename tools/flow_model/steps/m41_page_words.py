@@ -8,5 +8,10 @@ def strong(folder):
         v=0
         for d in q.split(","): v+=int(d,36); (S if c<2 else Q)[v]|=k if c<2 or c==6 else 0
     return S,Q
-n=np.vectorize(lambda v:bin(int(v)).count("1")); old=np.array([w.get(s,[0,0])[0] for s in sid]); oq=np.array([w.get(s,[0,0])[1] for s in sid]); S,Q=strong(sys.argv[4] if len(sys.argv)>4 else "out/page"); lost,new=old&~S,S&~old; print(f"{m}: warnings now {(mi*n(old)).sum():.0f} mile-half-months, with the new table {(mi*n(S)).sum():.0f}; lost {(mi*n(lost)).sum():.1f}, new {(mi*n(new)).sum():.1f}; with the quiet line lost {(mi*n((old|oq)&~(S|Q))).sum():.1f}")
+def byplace(w):
+    """words.json goes by the numbers of the page's own build (OLDBUILD): each new stretch takes the words of the old one at its place (carry.match). Without OLDBUILD the numbers must be the same"""
+    o=os.environ.get("OLDBUILD")
+    if not o: return w
+    sys.path.insert(0,"prod6"); import carry; a_,b_=carry.build(o),carry.build(R); k=carry.match(a_,b_); s_=a_[0].sid.values; return {t_:w[s_[v]] for t_,v in zip(b_[0].sid.values,k) if v>=0 and s_[v] in w}
+n=np.vectorize(lambda v:bin(int(v)).count("1")); w=byplace(w); old=np.array([w.get(s,[0,0])[0] for s in sid]); oq=np.array([w.get(s,[0,0])[1] for s in sid]); S,Q=strong(sys.argv[4] if len(sys.argv)>4 else "out/page"); lost,new=old&~S,S&~old; print(f"{m}: warnings now {(mi*n(old)).sum():.0f} mile-half-months, with the new table {(mi*n(S)).sum():.0f}; lost {(mi*n(lost)).sum():.1f}, new {(mi*n(new)).sum():.1f}; with the quiet line lost {(mi*n((old|oq)&~(S|Q))).sum():.1f}")
 q=pd.DataFrame(dict(river=b.name.values if False else b["name"].values,mh=mi*n(lost),sq=b.area_full_km2.values/2.59)); print(q[q.mh>0].groupby("river").agg(mile_half=("mh","sum"),n=("mh","size"),to=("sq","max")).round(1).sort_values("mile_half",ascending=False).head(12).to_string()); i=[k for k,s in enumerate(sid) if b["name"].iloc[k]=="North Branch Winooski River"]; print("North Branch Winooski lost",round(float((mi*n(lost))[i].sum()),1),"Little River",round(float((mi*n(lost))[[k for k in range(len(sid)) if b["name"].iloc[k]=="Little River"]].sum()),1))

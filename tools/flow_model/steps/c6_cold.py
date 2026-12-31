@@ -1,0 +1,8 @@
+"""how much colder or warmer each place's creek runs than its like (stretches.cold, the very function that fills the maps) -> out/cold.npz V. The river line: the place's comid (hand.csv, g.csv), or the line the states' places were put on (places.csv.gz: path)"""
+import sys; sys.path[:0]=["prod"]; import numpy as np,pandas as pd,os,stretches as S; z=dict(np.load("out/p.npz")); n=len(z["site"]); FM="/Users/mac/Fishing/local/work.noindex/live-score/flow2/fm/"; s=z["site"].astype(str); M=z["map"].astype(str); V=np.zeros(n)
+g=pd.read_csv("out/g.csv",dtype={"site":str}).drop_duplicates("site").set_index("site").comid; h=pd.read_csv(FM+"hand.csv",dtype={"site":str},low_memory=False).drop_duplicates("site").set_index("site").comid; com=pd.Series(s).map(h).fillna(pd.Series(s).map(g)).values; t=pd.read_csv("raw/states/places.csv.gz",dtype={"site":str},low_memory=False); t=t[t.kind=="state"].drop_duplicates("site").set_index("site").path; own=pd.Series(s).map(t).values.astype(float)
+for m in sorted(set(M)-{""}):
+    R=f"/Users/mac/Fishing/local/test5-{m}" if m in("central_vt","jackson","lexington_va") else "/Users/mac/Fishing"; f=f"{R}/data/raw/{m}/_shared"
+    if not os.path.exists(f+"/water_temp_near.csv"): print(m,"no temperatures"); continue
+    p=pd.read_csv(f+"/flow/nhdplus_v2_paths.csv").drop_duplicates("comid").set_index("comid").levelpathi; i=np.flatnonzero(M==m); path=p.reindex(com[i]).values.astype(float); path=np.where(np.isfinite(path),path,own[i]); V[i]=S.cold(p,pd.read_csv(f+"/water_temp_near.csv"),path,z["km2"][i]); print(m,(V[i]!=0).sum(),"of",len(i),end="; ")
+np.savez_compressed("out/cold.npz",V=V); print("\nplaces with a thermometer on their line",(V!=0).sum(),"| closed ones among them",(z["closed"]&(V!=0)).sum())

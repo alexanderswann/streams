@@ -1,6 +1,7 @@
 """every stretch of a finished map, as the flow model sees it: what is known of the stretch, the next one down, and the
 national descriptions of its own basin, worked out the same way as at the gauges (describe.py)"""
 import glob
+import os
 import numpy as np, pandas as pd, pyogrio, shapely
 import describe
 
@@ -78,6 +79,39 @@ def table(built):
     s = s.reset_index()
     s["line"] = line
     return s
+
+
+def cold(paths, near, path, km2):
+    """for places or stretches (river line `path`: NHDPlus's levelpathi, NaN where the line isn't its own; km2): the degrees C the
+    creek's measured summer water runs warmer than its height and size suggest, held at 4, the less the fewer the thermometers. By
+    those on the same river line within 2.5 times the drainage. near: water_temp_near.csv of the map (watertemp.py: comid, miss,
+    rel, da_km2); paths: levelpathi by comid"""
+    t = near.assign(path=paths.reindex(near.comid).values)
+    t = t[t.path.notna() & (t.rel > 0)]
+    by, out = {k: (v.miss.values, v.rel.values, np.log(v.da_km2.values)) for k, v in t.groupby("path")}, np.zeros(len(km2))
+    size = np.log(np.maximum(np.asarray(km2, float), .01))
+    for i, q in enumerate(path):
+        if q in by:
+            miss, rel, a = by[q]
+            d = np.abs(a - size[i])
+            w = np.where(d < np.log(2.5), rel * np.exp(-d / .4), 0)
+            if w.sum() > 0:
+                out[i] = np.clip(w @ miss / w.sum(), -4, 4) * w.sum() / (w.sum() + .5)
+    return out
+
+
+def map_cold(s, built, raw):
+    """cold() of a map's stretches. raw: its data/raw/<map>/_shared folder; None without one there: no correction"""
+    f, g = f"{raw}/water_temp_near.csv", f"{raw}/flow/nhdplus_v2_paths.csv"
+    if not (os.path.exists(f) and os.path.exists(g)):
+        print("NOTE: no measured water temperatures here: the springs go by the rock alone")
+        return np.zeros(len(s))
+    c = pd.concat([pd.read_csv(p, usecols=lambda k: k in ("sid", "comid", "flow_src"), low_memory=False) for p in sorted(glob.glob(f"{built}/*/flow_streams.csv"))]).drop_duplicates("sid").set_index("sid").reindex(s.sid)
+    p = pd.read_csv(g).drop_duplicates("comid").set_index("comid").levelpathi
+    path = p.reindex(c.comid).values.astype(float)
+    if "flow_src" in c:                     # (a creek without a line of its own carries the comid of the one it flows into)
+        path[c.flow_src.eq("scaled").values] = np.nan
+    return cold(p, pd.read_csv(f), path, s.km2.values)
 
 
 def described(s, land, area):
