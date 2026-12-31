@@ -46,8 +46,10 @@ w_nc-davidson-river-pf,w_nc,east,Davidson River,Perfect Fly,https://perfectflyst
 n_georgia-chattahoochee-river-bigy-tw,n_georgia,east,Chattahoochee River,Big Y Fly Co.,https://bigyflyco.com/pages/chattahoochee-river-ga-hatch-chart,table,bchat,-84.494,33.804,-84.056,34.182,156.4,yes,55.3
 n_georgia-chattahoochee-river-pf-tw,n_georgia,east,Chattahoochee River,Perfect Fly,https://perfectflystore.com/your-streams/fly-fishing-on-the-chatahoochee-river-tailwater-georgia-2,text,pfchat,-84.494,33.804,-84.056,34.182,156.4,yes,55.3
 n_georgia-chattahoochee-river-pf,n_georgia,east,Chattahoochee River,Perfect Fly,https://perfectflystore.com/your-streams/fly-fishing-on-the-upper-chattahoochee-river-in-georgia,text,pfgsm,-83.794,34.582,-83.618,34.773,14.6,no,58.8
-jackson-snake-river-guiderecommended,jackson,west,Snake River,Guide Recommended,https://guiderecommended.com/where-to-fly-fish-on-snake-river-wyoming,table,grsnake,-111.314,43.146,-110.496,44.08,516.7,,44.2
-jackson-snake-river-pf,jackson,west,Snake River,Perfect Fly,https://perfectflystore.com/your-streams/fly-fishing-on-the-snake-river-in-wyoming,text,pfsnake,-111.314,43.146,-110.496,44.08,516.7,,44.2
+jackson-snake-river-guiderecommended,jackson,west,Snake River,Guide Recommended,https://guiderecommended.com/where-to-fly-fish-on-snake-river-wyoming,table,grsnake,-111.14,43.146,-110.496,44.08,516.7,,44.2
+jackson-snake-river-pf,jackson,west,Snake River,Perfect Fly,https://perfectflystore.com/your-streams/fly-fishing-on-the-snake-river-in-wyoming,text,pfsnake,-111.14,43.146,-110.496,44.08,516.7,,44.2
+jackson-south-fork-snake-bigy-tw,jackson,west,Snake River,Big Y Fly Co.,https://bigyflyco.com/pages/snake-river-south-fork-idaho-hatch-chart,table,bsnakesf,-111.314,43.29,-111.14,43.41,0,yes,
+jackson-south-fork-snake-pf-tw,jackson,west,Snake River,Perfect Fly,https://perfectflystore.com/your-streams/fly-fishing-on-the-south-fork-of-the-snake-river-in-idaho,text,pfsnakesf,-111.314,43.29,-111.14,43.41,0,yes,
 jackson-teton-river-bigy,jackson,west,Teton River,Big Y Fly Co.,https://bigyflyco.com/pages/teton-river-idaho-hatch-chart,table,bteton,-111.316,43.617,-111.143,43.944,66.1,,43.0
 jackson-greys-river-tffp,jackson,west,Greys River,The Fly Fishing Place,https://theflyfishingplace.com/pages/greys-river-wyoming-hatch-chart,table,tgreys,-111.024,43.029,-110.796,43.183,44.6,,43.3
 or_cascades-metolius-river-bigy,or_cascades,west,Metolius River,Big Y Fly Co.,https://bigyflyco.com/pages/metolius-river-oregon-hatch-chart,table,bmet,-121.652,44.495,-121.555,44.691,26.2,,44.6

@@ -17,6 +17,7 @@ import accesswords
 from placerules import NO_WAY, when
 
 JOIN_M, NAME_M, PAGE_M, ONE_M, SITE_M, SAME_M = 60, 400, 30000, 150, 300, 40      # words to their point; by its name; one mark within ONE_M (two lists' access points within SITE_M), any kinds within SAME_M
+PARK_M = 1000                     # a park's boundary trailhead lies on its edge, on either side of the line
 FAR_M = 900                       # two agencies' marks of one ramp: the Forest Service's points lie up to half a mile from the state's ("Astoria", "Sheep Gulch")
 BOAT, STILL = ("boat ramp", "hand launch"), re.compile(r"(?i)\b(?:lake|pond|reservoir)\b")
 START_M = 90                      # a start point this near a closed site starts at it
@@ -25,7 +26,7 @@ WHO = {"USFS": "the Forest Service", "NPS": "the National Park Service", "TVA": 
        "CDFW": "California Fish and Wildlife", "CDFW piers": "California Fish and Wildlife", "WGFD": "Wyoming Game and Fish", "IDFG": "Idaho Fish and Game", "Georgia DNR": "the Georgia DNR", "SCDNR": "the South Carolina DNR",
        "NCWRC": "the NC Wildlife Resources Commission", "TWRA": "the Tennessee Wildlife Resources Agency", "Virginia DWR": "the Virginia DWR", "Virginia DCR": "the Virginia DCR", "Virginia State Parks": "Virginia State Parks",
        "CT DEEP": "Connecticut DEEP", "Massachusetts OFBA": "the Massachusetts Office of Fishing and Boating Access", "RIDEM": "Rhode Island DEM", "RIDEM (SCORP)": "Rhode Island DEM", "Vermont F&W": "Vermont Fish and Wildlife",
-       "Vermont ANR": "Vermont State Parks and Forests", "Vermont River Conservancy": "the Vermont River Conservancy", "Oregon State Marine Board": "the Oregon Marine Board", "Oregon Parks": "Oregon State Parks", "Oregon Metro": "Metro (Portland)",
+       "Vermont ANR": "Vermont State Parks and Forests", "Vermont River Conservancy": "the Vermont River Conservancy", "Vermont towns": "the University of Vermont's list of town sites", "Oregon State Marine Board": "the Oregon Marine Board", "Oregon Parks": "Oregon State Parks", "Oregon Metro": "Metro (Portland)",
        "ODFW": "Oregon Fish and Wildlife", "ODOT Sno-Parks": "the Oregon DOT", "WDFW": "Washington Fish and Wildlife", "WA Ecology": "Washington Ecology", "WA State Parks": "Washington State Parks", "WA DNR": "the Washington DNR",
        "WVDNR": "the West Virginia DNR", "WV GIS Technical Center": "West Virginia's list of public access", "BLM fishing sites": "the Bureau of Land Management", "USACE": "the Army Corps of Engineers", "Maryland DNR": "the Maryland DNR",
        "PGC": "the Pennsylvania Game Commission", "DCNR Explore PA Trails": "Pennsylvania DCNR", "CA State Parks": "California State Parks", "TN State Parks": "Tennessee State Parks", "RIDB (USDA Forest Service)": "the Forest Service",
@@ -34,7 +35,8 @@ OWN = {"USFS", "NPS", "WGFD", "IDFG", "CT DEEP", "Vermont F&W", "Vermont ANR", "
        "Oregon Department of Forestry", "RIDB (USDA Forest Service)", "RIDB (Bureau of Land Management)", "Massachusetts OFBA"}          # their lists hold their own sites only
 # put together from others' lists, or a survey: on a list, no word that a site is open
 LIST = {"Virginia DCR": "On the Virginia DCR's list of places at the water (2021).", "WV GIS Technical Center": "On West Virginia's list of public access.", "WA Ecology": "On Washington Ecology's list of public access.",
-        "RIDEM (SCORP)": "On Rhode Island DEM's list of recreation areas.", "ODFW": "On Oregon Fish and Wildlife's list of places to fish.", "FLTFI (FHWA)": "On the federal list of parking areas on public land."}
+        "RIDEM (SCORP)": "On Rhode Island DEM's list of recreation areas.", "ODFW": "On Oregon Fish and Wildlife's list of places to fish.", "FLTFI (FHWA)": "On the federal list of parking areas on public land.",
+        "Vermont towns": "On the University of Vermont's list of town places open to the public (2025)."}
 STAFF = re.compile(r"(?i)\b(?:staff|employees?|faculty|fac/staff|physicians?|students?|residents?|residental|residential|tenants?|dtcc)\b")
 _NOISE = re.compile(r"\b(?:the|a|at|of|and|boat|boating|boater|ramps?|launch(?:ing|es)?|access|area|areas|site|sites|parking|park and ride|lot|trail ?heads?|th|day use|dua|hand|paddle|paddlers?|canoe|kayak|public|fishing|angler|pier|carry in|car top|"
                     r"cartop|slide|landing|water|recreation|rec|river|creek|lake|pond|reservoir|state park|state forest|wma|put in|take ?out|location|point)\b")
@@ -48,6 +50,18 @@ def core(name):
     n = re.sub(r"(?<=[a-z]{2} )[a-z] (?=[a-z]{2})", "", n)          # a middle initial: "Charles D. Owen Park"
     c = " ".join(_NOISE.sub(" ", n).split())
     return c or " ".join(n.split())
+
+
+_WHICH = {"lower": "lower", "boundary": "lower", "upper": "upper", "north": "north", "south": "south", "east": "east", "west": "west"}
+
+
+def same_spot(said, name):
+    """A park's alert and a point of one name: the words left of both (core()) are the same. "Lower Whiteoak Canyon Trailhead" is the list's
+    "Whiteoak Canyon Boundary Parking" and not "Whiteoak Canyon", the lot at the top; a name without such a word takes the point with one."""
+    w = [set(core(v).split()) - {"trail", "trailhead", "road", "rd", "lot", "campground", "picnic", "overlook"} for v in (said, name)]
+    a, b = ({_WHICH[x] for x in v if x in _WHICH} for v in w)
+    p, q = (v - set(_WHICH) for v in w)
+    return bool(p) and p == q and (not a or a == b)
 
 
 def src0(s):
@@ -181,7 +195,17 @@ def join(pk, said, crs, rules=None):
                 out[i] = merge(out[i], {k: v for k, v in w.items() if k in ("k", "t", "s", "u", "d", "z", "season")})
     like = []                                                 # a closed place's name that is nearly one of the map's: a person should look
     bare = lambda v: core(re.sub(r"\(.*?\)", " ", str(v or "")))
-    for x in (said or {}).get("closed") or []:                # an agency's page names its area, without a point: its own points of that name ("Red Hill (Hwy 197)")
+    parks = {}
+    for x in (said or {}).get("closed") or []:                # a park's alert names a place in the park: every list's points of that name there
+        if x.get("park"):
+            if x["park"] not in parks:
+                import closuresources
+                h = closuresources.homes("park").get(x["park"])
+                parks[x["park"]] = tree.query(gpd.GeoSeries([h[1]], crs=4326).to_crs(crs).iloc[0].buffer(PARK_M), predicate="intersects") if h else []
+            for i in parks[x["park"]]:
+                if same_spot(x["name"], pk["name"].iloc[i]):
+                    out[i] = merge({**x["w"], "s": "National Park Service, the park's alerts", "d": when(x["w"].get("d"))}, out[i])
+    for x in [c for c in (said or {}).get("closed") or [] if not c.get("park")]:          # an agency's page names its area, without a point: its own points of that name ("Red Hill (Hwy 197)")
         c, hit = bare(x["name"]), False
         for i in range(n):
             own = bare(pk["name"].iloc[i]) if c and x["src"] in srcs[i] else ""
@@ -434,7 +458,13 @@ def closed(pk, said, crs, rules=None):
     w = join(g, said, crs, rules)
     st = pk["status"] if "status" in pk else [None] * len(pk)
     w = [x if x.get("k") else _status(s, str(r), k) for x, s, r, k in zip(w, st, pk.source, pk.kind)]
-    return np.array([x.get("k") in NO_WAY and not re.search(r"(?i)\bseason|water levels?\b", x.get("t") or "") for x in w], bool)
+    return np.array([x.get("k") in NO_WAY and not re.search(r"(?i)\bseason|water levels?\b", x.get("t") or "") and not over_by_july(x.get("z")) for x in w], bool)
+
+
+def over_by_july(z, today=None):
+    """A closure whose last day comes before the next mid-July (07_road_closures.py's rule for roads: the times are a summer's)."""
+    d = today or datetime.date.today()
+    return bool(z) and str(z)[:10] < datetime.date(d.year + (d > datetime.date(d.year, 7, 15)), 7, 15).isoformat()
 
 
 def rule(w):

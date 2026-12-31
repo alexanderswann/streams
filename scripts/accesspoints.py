@@ -32,12 +32,13 @@ in se_pa's box: both are read, with the other agencies' layers, from accesstable
     MA      the Office of Fishing and Boating Access sites (MassGIS)
     RI      RIDEM's fishing and boating access (RIGIS)
     VT      Vermont Fish & Wildlife's fishing access areas (CC BY-SA 4.0: these points are shared under it too)
+            and the Vermont River Conservancy's public sites (vrcsites.py: its own list, read at every build)
     NY      DEC's boat launches, fishing access sites and piers, its boat launch list and its Public Fishing Rights
             parking areas (data.ny.gov, Open NY terms)
     and accesstable.py's SOURCES (kind "access"): BLM, TVA's stream access sites, NPS float landings; CDFW's piers;
             Georgia's public fishing areas and accessible trout sites; Maryland's angler access; Oregon's boating access
             and parks; PGC's launches; Tennessee's state parks; Virginia DCR's and DWR's access, piers and WMA ramps;
-            Vermont's family fishing sites and the River Conservancy's access; Washington's launches and WDFW's water
+            Vermont's family fishing sites, Chittenden County's and the streambank lots; Washington's launches and WDFW's water
             access and shore fishing; WVDNR's fishing access sites
 A source that can't be read is left out with a note (as lakesources.py does), not the step.
 """
@@ -374,6 +375,16 @@ def vtfw(bb):
                 note=ramp.map(lambda v: f"ramp: {v.lower()}" if v and v.lower() != "none" else None), parking=True)
 
 
+def vrc(bb):
+    """The Vermont River Conservancy's public sites, from its own list (vrcsites.py), and what its layer of 2021 has besides them."""
+    import vrcsites
+    try:
+        return vrcsites.points(bb, old=_g(vrcsites.LAYER, bb, "Project_Na,River,Primary_Us,Secondary,Tertiary_U"))
+    except Exception as ex:
+        print(f"  access source unavailable: the Vermont River Conservancy's list of sites ({str(ex)[:80]})")
+        return None
+
+
 def nydec(bb):
     """DEC's boat launches, fishing access sites and piers (facility assets), its boat launch list and its Public
     Fishing Rights parking areas, all from data.ny.gov (Open NY terms)."""
@@ -428,7 +439,7 @@ LEFT_OUT = set()
 
 ADAPTERS = {"all": (usfs, nps, tva), "CA": (cdfw,), "WY": (wgfd,), "ID": (idfg,), "GA": (gadnr,), "SC": (scdnr,),
             "NC": (ncwrc,), "TN": (twra,), "VA": (vadwr,), "PA": (pfbc,), "DE": (dnrec,),
-            "CT": (ctdeep,), "MA": (maofba,), "RI": (rigis,), "VT": (vtfw,), "NY": (nydec,)}
+            "CT": (ctdeep,), "MA": (maofba,), "RI": (rigis,), "VT": (vtfw, vrc), "NY": (nydec,)}
 
 
 RANK = {t: k for k, t in enumerate(TYPES)}

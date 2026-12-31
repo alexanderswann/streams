@@ -444,7 +444,11 @@ def add(out, source, url, now, k, **more):
 PARKS = {"LAVO": "Lassen Volcanic NP", "SEKI": "Sequoia and Kings Canyon NP", "DEPO": "Devils Postpile NM", "YOSE": "Yosemite NP",
          "WHIS": "Whiskeytown NRA", "SAMO": "Santa Monica Mountains NRA", "SHEN": "Shenandoah NP", "VAFO": "Valley Forge NHP",
          "HOFU": "Hopewell Furnace NHS", "FRST": "First State NHP", "NERI": "New River Gorge NP", "CHAT": "Chattahoochee River NRA",
-         "KEMO": "Kennesaw Mountain NBP", "ALPO": "Allegheny Portage Railroad NHS"}
+         "KEMO": "Kennesaw Mountain NBP", "ALPO": "Allegheny Portage Railroad NHS", "APCO": "Appomattox Court House NHP", "BLUE": "Bluestone NSR",
+         "BOWA": "Booker T. Washington NM", "CEBE": "Cedar Creek and Belle Grove NHP", "FRSP": "Fredericksburg and Spotsylvania NMP", "CARL": "Carl Sandburg Home NHS",
+         "COWP": "Cowpens NB", "FOVA": "Fort Vancouver NHS", "MANZ": "Manzanar NHS"}
+# the parks whose alerts are asked for closed places too (nps_places()), their roads read elsewhere
+PLACES = {**PARKS, "GRTE": "Grand Teton NP", "GRSM": "Great Smoky Mountains NP", "BLRI": "Blue Ridge Parkway"}
 ALERTS = "https://www.nps.gov/{0}/park-alerts-{0}.json"
 CONDITIONS = "https://www.nps.gov/{0}/planyourvisit/conditions.htm"
 
@@ -500,6 +504,77 @@ def nps_alerts(js, code, now, home):
                 en = seasonal_end(f"{title} {body} {more}", en, now)
             add(out, src, url, now, dict(k, start=st, end=en, reason=why),
                 within=_round(k, home), severity=kind_of(k["road"], f"{title} {body}"))
+    return out
+
+
+# A place people start from or put in at, and what a notice may close with it in one breath ("Cunard Road/Launch/Restroom")
+_SPOT = r"(?:[Tt]rail ?[Hh]eads?|(?:[Rr]iver |[Bb]oat )?[Ll]aunch(?:es)?|[Bb]oat [Rr]amps?|[Cc]ampgrounds?|[Pp]icnic [Aa]reas?|[Oo]verlooks?|[Pp]arking(?: [Aa]reas?| [Ll]ots?)?|(?:[Rr]iver |[Ff]ishing )?[Aa]ccess(?: [Aa]reas?| [Ss]ites?)?)"
+_WITH = r"(?:[Rr]oads?|[Tt]rails?|[Rr]estrooms?)"
+_CAPS = r"[A-Z][\w'\u2019-]*(?:\s+(?:of\s+(?:the\s+)?)?(?!(?:Trail ?[Hh]eads?|Launch|Boat|Campgrounds?|Picnic|Overlooks?|Parking|Roads?|Trails?|River Access|Fishing Access|Access)\b)[A-Z][\w'\u2019-]*)*"
+_SPOTS = re.compile(rf"({_CAPS}(?:(?:,\s*(?:and\s+)?|\s+and\s+){_CAPS})*)\s+((?:{_SPOT}|{_WITH})(?:(?:\s*/\s*|,?\s+and\s+)(?:{_SPOT}|{_WITH})(?![\w'\u2019]))*)(?![\w'\u2019])")
+_SAID = re.compile(rf"(?:{_SHUT.pattern[4:]})|\bclosed (?=due\b|until\b|for\b|through\b|to all\b)", re.I)
+_BARE = {"the", "all", "park", "both", "national", "visitor", "area", "main", "lower", "upper", "road", "trail", "roads", "trails"}
+
+
+def spots_in(sentence):
+    """The places a sentence says are closed: the names of trailheads, launches, lots, picnic areas ... before its "are closed". A name after
+    "from", "at" or "near" only says where the closed thing lies, but for "access points from ... to ..." (what they lead to is shut off then)."""
+    m = _SAID.search(sentence)
+    if not m or _NOT.search(sentence) or re.search(r"(?i)\b(?:except|open)\b", sentence[:m.start()]):
+        return []
+    said, out = sentence[:m.start()], []
+    lead = bool(re.match(r"(?i)\W*(?:the )?(?:access|entry) (?:points?|to|from)\b", said))
+    for x in _SPOTS.finditer(said):
+        if not lead and re.search(r"(?i)\b(?:from|between|at|near|to|past|beyond|above|below|of|by)\s+(?:the\s+)?$", said[:x.start()]):
+            continue
+        kinds = re.split(r"\s*/\s*|,?\s+and\s+", x[2])
+        spot = next((k for k in kinds if re.fullmatch(_SPOT, k)), None) or ("Trailhead" if lead and re.match(r"(?i)trail", kinds[0]) else None)
+        if not spot:
+            continue
+        for n in re.split(r",\s*(?:and\s+)?|\s+and\s+", x[1]):
+            n = re.sub(r"^(?:The|All|Both|Also)\s+", "", n)
+            if n and not {w.lower() for w in n.split()} <= _BARE:
+                out.append(f"{n} {re.sub(r'(?i)(?<=ead)s$|(?<=ground)s$|(?<=area)s$|(?<=lot)s$|(?<=ramp)s$|(?<=look)s$|(?<=launch)es$', '', spot).title()}")
+    return list(dict.fromkeys(out))
+
+
+def nps_places(js, code, now):
+    """The trailheads, launches, lots and picnic areas a park's alerts call closed today: [{name, park, t, u, z}] (z: the day the alert ends, or
+    None), for accesswords.py. The roads and trails they close are nps_alerts()'."""
+    if not isinstance(js, list) or any(not isinstance(a, dict) or "title" not in a or "is_active" not in a for a in js):
+        raise Changed("the alert file's fields")
+    out = []
+    for a in js:
+        start, end = _nps_day(a.get("start_date")), _nps_day(a.get("end_date"))
+        if str(a.get("is_active")) != "1" or end is not None and end < now or start is not None and start > now:
+            continue
+        title, body = (squeeze(re.sub(r"<[^>]+>", " ", html.unescape(str(a.get(k) or "")))) for k in ("title", "description"))
+        for s in sentences(body) + ([f"{re.sub(r'(?i)[ -]*(?:[Cc]onstruction |[Tt]emporary )?clos(?:ed|ure)s?.*$', '', title)} is closed."] if re.search(r"(?i)\bclos(?:ed|ures?)\b", title) else []):
+            st = said_dates(s, start or now)[0]
+            if st is not None and st > now:
+                continue
+            for n in spots_in(s):
+                if not any(n == x["name"] for x in out):
+                    out.append(dict(name=n, park=code, t=short(s if len(s) > 60 or not body else body if s in body else f"{s} {body}"), u=CONDITIONS.format(code.lower()), z=end.date().isoformat() if end is not None else None))
+    return out
+
+
+def short(s, n=300):
+    """Whole sentences of s, n characters at most, else cut at a word."""
+    out = ""
+    for x in sentences(s):
+        if out and len(out) + len(x) > n:
+            break
+        out = f"{out} {x}".strip()
+    return out if len(out) <= n + 40 else out[:n].rsplit(" ", 1)[0] + " ..."
+
+
+def closed_places(bbox, now):
+    """nps_places() of every park whose land reaches into the box, a park whose file can't be read left out with a note."""
+    out = []
+    for code in (c for c in PLACES if c in homes("park", bbox)):
+        js = _read(f"{PLACES[code]}'s alerts", lambda: [data(ALERTS.format(code.lower()), PLACES[code], list)])
+        out += _read(f"{PLACES[code]}'s closed places", lambda: nps_places(js[0], code, now)) if js else []
     return out
 
 

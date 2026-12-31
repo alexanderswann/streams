@@ -426,7 +426,7 @@ def reading(ph, n, y0, y1, kit=0, lo=np.nan, hi=np.nan):
 
 # ---- what the states list the waters for (waterlists.py): its codes, in the order and words of the card ----
 WORDS = {"temp": "too warm", "do": "low oxygen", "acid": "too acid", "high": "pH too high", "ph": "pH out of limits",
-         **{m: m for m in waterlists.METALS}, "metals": "metals", "silt": "silt"}
+         **{m: m for m in waterlists.METALS}, "metals": "metals", "silt": "silt", "life": "poor stream life"}
 MANY = 3                 # more metals than this by name: "metals"
 
 

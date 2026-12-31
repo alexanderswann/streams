@@ -924,8 +924,11 @@ def table_rows(spec):
 
 for s_ in closuretable.take(closuretable.GATES, STATES_):
     n0 = len(rows)
+    own_ = [r_["geometry"] for r_ in rows if r_["source"] == s_["source"] and r_["gate"] in ("closed", "season")] if s_.get("beside") else []
     for p, g in table_rows(s_):
         x = s_["fn"](p)
+        if x and own_ and min(g.distance(o_) for o_ in own_) <= roadclosures.BUF_M:
+            continue                   # (its road is on the agency's own list of roads: said there)
         if x:
             add(s_["source"], x[1], "full closure", x[2], None, None, line_of(g), always=True, gate=x[0])
     print(s_["key"], len(rows) - n0)

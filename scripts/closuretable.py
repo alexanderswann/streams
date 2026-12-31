@@ -51,8 +51,9 @@ def incident(r, row, days=60):
     return dict(row, severity="full closure" if lanes == "all lanes closed" else "lane / one-way")
 
 
-def E(key, state, url, fields, fn, where="1=1", source=None):
-    return dict(key=key, state=state, url=url, fields=fields, fn=fn, where=where, source=source or key)
+def E(key, state, url, fields, fn, where="1=1", source=None, beside=False):
+    """beside: a gate standing on a road the same source already closes is left out (07_road_closures.py): the road says it."""
+    return dict(key=key, state=state, url=url, fields=fields, fn=fn, where=where, source=source or key, beside=beside)
 
 
 SEASONS = "opened to vehicles only in set seasons the source doesn't date: not counted"
@@ -121,9 +122,26 @@ GATES = [
           ("season", _s(r.get("Name")) or f"{_s(r.get('WMA')) or 'WMA'} road", f"WMA seasonal road, {SEASONS}")
           if _s(r.get("Type")) == "Seasonal Road" else None),
       source="Virginia DWR"),
+    # its gates with a word on when they open (167 "Closed Gate", 44 "Seasonal Gate" on lexington_va); its 51 plain "Gate"s say nothing. 21 closed ones stand
+    # on roads the list above doesn't have (Fairystone, the Smith Mountain Lake land). Its notes and editors' names: never asked for. The area's name in brackets: spot_roads would take
+    # "Fairystone gate" for the gate of Fairystone Farm Lane, a street beside it (2026-12-30)
+    E("Virginia DWR WMA gates", "VA", "https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_WMA_Facilities/FeatureServer/0",
+      "TYPE,WMA", lambda r: (
+          ("closed", f"WMA gate ({_s(r.get('WMA')) or 'WMA'})", "WMA gate kept closed to vehicles (Virginia DWR)") if _s(r.get("TYPE")) == "Closed Gate" else
+          ("season", f"WMA gate ({_s(r.get('WMA')) or 'WMA'})", f"WMA seasonal gate, {SEASONS}") if _s(r.get("TYPE")) == "Seasonal Gate" else None),
+      where="TYPE IN ('Closed Gate','Seasonal Gate')", source="Virginia DWR", beside=True),
     E("Virginia State Parks gates", "VA", "https://services1.arcgis.com/PxUNqSbaWFvFgHnJ/arcgis/rest/services/Gates_AMGMT_phase2_VIEW/FeatureServer/42",
       "Status", lambda r: ("closed", "State park gate", "Gate normally closed (Virginia State Parks)")
       if _s(r.get("Status")) == "Normally Closed" else None, source="Virginia DCR"),
+    # Vermont's state forests and parks: the Agency's own classes of its roads. Only those it answers for: a town's road on the list is the
+    # town's to close (Notch Road, Stevensville Road). Its Notes hold people's names and lock codes: never asked for
+    E("Vermont ANR roads", "VT", "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFPR_WM_NOCACHE/MapServer/10",
+      "RoadName,RoadClass", lambda r: (
+          ("closed", _s(r.get("RoadName")) or "State land road", "State land road not generally open to public vehicles (Vermont ANR, Class C)")
+          if _s(r.get("RoadClass")) == "Class C" else
+          ("season", _s(r.get("RoadName")) or "State land road", f"State land road closed at certain times of the year (Vermont ANR, Class B), {SEASONS}")
+          if _s(r.get("RoadClass")) == "Class B" else None),
+      where="RoadClass IN ('Class B','Class C') AND Jurisdiction IN ('ANR','ANRshare') AND RouteType<>'Trail' AND Status='EX'", source="Vermont ANR"),
     E("WVDNR roads", "WV", "https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/WVDNR_Roads/FeatureServer/45",
       "RouteName_09,PublicMotorAccess_WVDNR", lambda r: (
           ("closed", _s(r.get("RouteName_09")) or "WMA road", "Not open to public motor vehicle use (WVDNR)")
