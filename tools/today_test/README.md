@@ -80,6 +80,13 @@ warned on 11 % of cooler ones. The calendar's usual was partly fitted on reading
 **The days ahead**, with the rain that really fell (a forecast will do worse): flow 18 % off after one day (21 % by "same as today"), 48 % after
 five (66 %). High days caught: 84 % at one day, 59 % at five.
 
+**By map** (`days_ahead.py`, 2026-12-31): each map's own gauges say whether the common nine numbers fit its creeks, by one rule for all; `data/today/days_ahead.json` holds what differs.
+Jackson: "same as today", because creeks fed by snow and springs hardly change from day to day; its card then says that the flow is taken as it is today. Tested on 2026 with the
+forecasts of the time (`weather/`: every second day, Apr 15 to Nov 30): Jackson's flow tomorrow 11 % -> 5 % off, in three days 29 -> 11 % (7 gauges). Vermont and Virginia keep the common numbers.
+
+**The weather's source** (same test, 94 gauges on the three maps): NBM, ECMWF, GFS or their average make tomorrow's flow no better than the present source (16.5 % off; 16.2 to 17.1), and even
+the rain that really fell only brings 15.0. So the page keeps it.
+
 ## Central Vermont and Jackson (2026-12-30)
 
 Each gauge hidden, 400 days: Central Vermont 10 off against 23 by the usual, better at 17 of 17 gauges; Jackson 7.3 against 8.8, better at 9 of 13, in winter no

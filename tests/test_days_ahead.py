@@ -15,11 +15,11 @@ assert own("jackson") == {"step": d.SAME} and own("central_vt") == own("lexingto
 for m, o in F.items():
     assert len(o["step"]) == 9 and np.isfinite(o["step"]).all() and o["kind"] in d.KINDS[1:], m
     assert all(a < b for a, b in zip(o["miss"], o["miss_common"])), m
-    assert own(m) == ({} if o.get("open") else {"step": o["step"]}), m
+    assert own(m) == ({"step": o["step"]} if o.get("confirmed") and not o.get("open") else {}), m
 assert t.own_step("/nowhere/x.json") == {}
 with tempfile.TemporaryDirectory() as q:
-    json.dump({"a": {"step": d.SAME, "open": 1}, "b": {"step": d.SAME}}, open(f"{q}/days_ahead.json", "w"))
-    assert t.own_step(f"{q}/a.json") == {} and t.own_step(f"{q}/b.json") == {"step": d.SAME} and t.own_step(f"{q}/c.json") == {}
+    json.dump({"a": {"step": d.SAME, "open": 1, "confirmed": "x"}, "b": {"step": d.SAME, "confirmed": "x"}, "d": {"step": d.SAME}}, open(f"{q}/days_ahead.json", "w"))
+    assert t.own_step(f"{q}/a.json") == {} and t.own_step(f"{q}/b.json") == {"step": d.SAME} and t.own_step(f"{q}/c.json") == {} and t.own_step(f"{q}/d.json") == {}
 src = open(f"{R}/scripts/todaylive.py", encoding="utf-8").read()
 assert "par=dict(PAR, **own_step(temp_file)," in src and '"days_ahead.json"))) if os.path.exists(p)]' in src, "written into the page's data, and made again when the file changes"
 # (rivers of the flow model's blind test in Jackson, unopened on Dec 31, 2026)
@@ -66,4 +66,10 @@ if shutil.which("osascript"):
         got = np.array(json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", code], capture_output=True, text=True, timeout=60, check=True).stdout))
         assert np.abs(got - d.ahead(step, x)).max() < 1e-9, step
     assert np.abs(d.ahead(d.SAME, x) - x[["r0"]].values).max() == 0
+    # ... and the card claims no forecast of the flow where there is none
+    n = next(q for q in js.split("\n") if q.startswith("  const nextNote ="))
+    say = lambda step: subprocess.run(["osascript", "-l", "JavaScript", "-e", f"const X = {{P: {{step: {json.dumps(step)}}}}};\n{n}\nnextNote()"], capture_output=True, text=True, timeout=60, check=True).stdout.strip()
+    assert say(STEP) == say(F["feather_yuba"]["step"]) == "From the forecast: rough."
+    assert say(d.SAME).startswith("The flow is taken as it is today") and say([1.0] + [0.0] * 8) == say(d.SAME)
+    assert '<div class="cdm">${nextNote()}</div>' in js
 print("ok")

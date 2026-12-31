@@ -884,10 +884,10 @@ def corps_gauges(temp_file, sites):
 
 def own_step(temp_file):
     """{"step": nine numbers} where a map's own gauges say that its creeks go on otherwise over the next days than PAR's sum has it, else {}:
-    data/today/days_ahead.json, made for all maps by one rule (tools/today_test/days_ahead.py). A map marked open there keeps PAR's."""
+    data/today/days_ahead.json, made for all maps by one rule (tools/today_test/days_ahead.py). A map keeps PAR's while it is marked open there, or not yet confirmed on 2026."""
     p = os.path.join(os.path.dirname(temp_file), "days_ahead.json")
     o = json.load(open(p, encoding="utf-8")).get(os.path.basename(temp_file)[:-len(".json")]) if os.path.exists(p) else None
-    return {} if not o or o.get("open") else {"step": o["step"]}
+    return {} if not o or o.get("open") or not o.get("confirmed") else {"step": o["step"]}
 
 
 def more_files(temp_file):

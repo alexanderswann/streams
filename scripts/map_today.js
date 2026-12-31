@@ -208,7 +208,7 @@
     L.memo.set(k, o);
     return o;
   }
-  // the days ahead: the flow's standing a day on (par.step), from the rain that is forecast
+  // the days ahead: the flow's standing a day on (par.step: the map's own numbers or the common ones), from the rain that is forecast
   function ahead(r, w, k, warm) {
     const b = X.P.step;
     for (let i = 1; i <= k; i++) {
@@ -842,6 +842,9 @@
       2: `<b>We don't know if springs feed this creek.</b> <span class="cdm">Water measured on it holds steady, but no rock known for springs is near.</span>`,
       3: `<b>We don't know if springs feed this creek.</b> <span class="cdm">Below a dam steady water proves nothing.</span>`}[s] || "") + (s >= 7 && s < 13 && pt ? ` <span class="cdm">Springs feed ${it}.</span>` : "") + doubt + cold;
   }
+  // what the days ahead rest on. Where a map's own gauges say "same as today" is nearer than any sum (par.step 1, 0, 0 ...: data/today/days_ahead.json)
+  // the flow isn't forecast at all, and the card says so
+  const nextNote = () => X.P.step[0] === 1 && !X.P.step.slice(1).some(Boolean) ? "The flow is taken as it is today: rain or melting snow can change it. The rest is from the weather forecast: rough." : "From the forecast: rough.";
   // tomorrow and the weekend (the next Saturday and Sunday within the forecast)
   function days() {
     const wd = k => new Date(plus(L.S.day, k) + "T12:00:00Z").getUTCDay(), o = [[1, "Tomorrow"]];
@@ -882,7 +885,7 @@
     // (the days ahead are worked out from the rain that is forecast: below a dam that says nothing)
     if (R.held && (R.src !== "usual" || R.unk) || R.unk) rows.push(["Next", `<span class="cdm">Not known${R.held ? ": the dam sets its water" : ""}.</span>`]);
     else if (R.w && R.src !== "usual") rows.push(["Next", days().map(([k, n]) => { const F = rate(id, k), rn = falls(F.w.r[F.j], F.w.sn[F.j], ""), c = cls(F); if (F.w.r[F.j] == null) return "";
-      return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)}%)${rn ? ` · ${rn}` : ""}${maybeHigh(F) ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
+      return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)}%)${rn ? ` · ${rn}` : ""}${maybeHigh(F) ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">${nextNote()}</div>`]);
     // (a gauge that stands here says today's flow: then only what is said for want of one goes)
     const warn = warnings(R, p), quiet_ = warn.wade ? "" : R.mine && quietAt(R.i, halfOf(R.day)) === 3 ? careLine(R.i, R, p) : quietBox(R.i, p, halfOf(R.day), V) || careLine(R.i, R, p), quiet = quiet_ || ((R.unk || far(R)) && !warn.wade ? `<div class="td-quiet">We can't say whether the water is high: look before you wade.</div>` : ""), small = R.src === "near" && R.sq < 5;
     // (no reading: no number at all; an ordinary creek keeps its usual score, and the card says whose it is)
