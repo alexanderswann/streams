@@ -8,7 +8,10 @@ project read neither until 2026-12-29.
   on_cards()  06_map.py: the low flow a card shows (low_cfs), corrected by what was measured, and the words for the place
               measured on the stretch (low_note). Off the gauged river lines the model read x2.4 high in the middle on the
               six maps where hidden places gain by the correction (gate()); a place measured by hand or gauged carries
-              along its own river line, and no figure stands apart from what was found on its own stretch (held()). The
+              along its own river line, and no figure stands apart from what was found on its own stretch (held()). One creek
+              is one line as it is drawn, also where 05b_flow.py found no NHDPlus line for a piece of it (its_line()), and
+              from a stretch to the next with the same drainage the figure doesn't jump (shares(), evened();
+              audit/scripts/flow_steps.py counts what is left). The
               gauges whose record ended before 1950 count there too, by 02b's whole records, a gauge on its own creek
               whose drainage ours doesn't follow (own_creek()), and USGS's published low-flow statistics where nothing
               else was measured (published()). Off the measured stretches of the maps whose hidden places gain by it
