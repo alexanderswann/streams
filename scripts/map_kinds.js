@@ -105,7 +105,8 @@ window.troutKinds = (function () {
     const Y = c => Math.max(0, ...r.ev.map(e => +((new RegExp(`^${c}(\\d{4})`)).exec(e) || [])[1] || 0)), n = nameOf(r) === NAME[r.k] ? NAME[r.k].toLowerCase() : nameOf(r), N = cap((isWild(r) ? "wild " : "") + n);
     const s = Math.max(Y("s"), Y("m")), z = Y("z");
     // (a find says yes only where the section holds the kind likely today too: else its word stands, with the find beside it)
-    const word = [{v: "maybe", l: "maybe", p: "maybe", u: "no", x: "unknown"}[r.w], WORD[r.w][0] + "."];
+    // (red only where a survey looked and found none: "unlikely" by the water alone is an estimate, and no survey never counts against a creek)
+    const word = [r.w === "x" ? "unknown" : r.w === "u" && z > s ? "no" : "maybe", WORD[r.w][0] + "."];
     if (s) return z > s ? [...word, `${N} in ${s}, none in ${z}`] : "vl".includes(r.w) ? ["yes", "Yes.", `${N} found, ${s}`] : [...word, `${N} found, ${s}`];
     const e = Y("d") ? `DNA in the water, ${Y("d")}` : z ? `none in a ${z} survey` : Y("c") ? `caught by an angler, ${Y("c")}` : Y("p") ? `seen by an angler, ${Y("p")}` : r.ev.some(x => /^lw/.test(x)) ? "on a list of wild streams"
       : r.ev.includes("j") ? "in the state's samples of 2001 to 2012" : r.ev.some(x => /^l[nt]/.test(x)) ? "named by the state" : Y("f") ? `last stocked in ${Y("f")}` : r.ev.includes("e") ? "which kind isn't known" : r.ev.includes("i") || r.ev.includes("o") ? "no survey here names them" : r.ev.some(x => /^a:/.test(x)) ? "no survey here" : r.w === "x" ? "too little to go on" : "by its water";

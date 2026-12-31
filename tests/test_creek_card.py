@@ -127,6 +127,9 @@ else:
         care: care.flatMap(t => ["Public land.", "Private land."].map(line => [t, fish({{line, orders: [{{t, k: "care", now: true}}]}})])),
         kind: ["Very likely.", "Not known.", "Possible.", "Unlikely.", "Yes."].flatMap(w => ["Wild Snake River cutthroat trout", "Wild Yellowstone cutthroat trout", "Wild brook trout", "Brown, rainbow or cutthroat trout"].flatMap(n =>
           {json.dumps(kinds_say)}.filter(e => e[0] === ":" || !/ or /.test(n)).map(e => [w, n + e, R.kind(w, n + e)]))),
+        one: [["u", ["a:x"]], ["u", ["i"]], ["u", ["z2021"]], ["u", ["s1998", "z2005"]], ["u", ["s2009", "z2005"]], ["u", ["f2020"]], ["u", ["p2022"]], ["x", []], ["p", ["z2021"]], ["l", []], ["v", ["s2019"]]].map(([w, ev]) => [w, ev, (() => {{
+          const about_ = {{kn: () => true}}, has = () => true, one = () => "n", natives = () => "", bigs = () => "", NAME = {{n: "Brown trout"}}, nameOf = r => NAME[r.k], isWild = () => false, rows = () => [{{k: "n", w, ev}}], RANK = "vlpux",
+            WORD = {{v: ["Very likely"], l: ["Likely"], p: ["Possible"], u: ["Unlikely"], x: ["Not known"]}}; {kjs} }} return told({{}}, "kn"); }})()]),
         stop: {json.dumps(stops)}.map(shut => fish({{shut, line: "Public land.", permits: [[per[0]]]}})), winter: fish({{line: "Public land.", orders: [{{t: "Winter range: closed to everyone from Dec 1 to May 1, except on the routes the forest names.", k: "in", now: true, to: "05-01"}}]}}),
         later: fish({{line: "Public land.", orders: [{{t: "Winter range: closed to everyone from Dec 1 to May 1.", k: "in", now: false}}]}}), range: fish({{line: "Public land.", orders: [{{t: "Winter range: travel is restricted from Dec 15 to Mar 30. Read the order before you go.", k: "care", now: true, to: "03-30"}}]}}),
         fr: ["Closed to fishing all year (Fern rule 7)", "No fishing here, Oct 1 to May 1", "Landowner permit required: an annual, no-cost permit"].map(fr => fish({{fr, line: "Public land."}})), listed: fish({{line: "Public land.", flags: "⚠ No Public Access"}}),
@@ -146,6 +149,8 @@ else:
         assert (a[1] == "Yes.") == ("f" in q and "x" not in q), (p, a)
         assert not re.match(r"No\b(?! survey)", a[1]) and ("x" not in q or q["x"] in t), (p, a)
         if not q and not p.get("sp"): assert a[1].startswith("No survey here") if not likely else a[1] == "Likely.", (p, a)
+    # one kind: red only where a survey looked and found none since it was last found, never on the water's word or an empty record
+    assert [a[0] for _, _, a in say["one"]] == ["maybe", "maybe", "no", "no", "maybe", "maybe", "maybe", "unknown", "maybe", "maybe", "yes"] and all(a[1] == "Unlikely." for w, _, a in say["one"] if w == "u"), say["one"]
     long = [x for x in say["kind"] if len(x[0]) + 1 + len(x[2]) > say["FULL"]]
     assert not long, f"{len(long)} of {len(say['kind'])} too long for two lines: {long}"
     for w, t, a in say["kind"]:          # (shorter where it has to be: the kind, the year and what the record is stay)
