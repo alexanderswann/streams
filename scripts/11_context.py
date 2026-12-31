@@ -1443,7 +1443,7 @@ def trout_attrs(s, ev_=None):
     all_ = h
     # a find carried along the creek does not speak past a survey of the same year or later that found none (finds.py)
     none = ~h.trout & h.kind.str.endswith(("survey", DOC_NONE))
-    past = finds.answered(s, h, ev_, none, h.trout & ~h.kind.str.contains("stocking") & h.kind.ne(NOT_EXACT))
+    past = finds.answered(s, h, ev_, none, h.trout & ~h.kind.str.contains("stocking") & ~h.kind.isin([NOT_EXACT, troutdata.ON_CREEK]))
     dna = h.trout & h.kind.isin(troutdata.DNA_KINDS)
     since = h[none].groupby("sid").year.max()
     if ev_ is trout_ev and dna.any() and len(dna_ev):       # (the counts by eye that saw no trout are kept with the DNA tests)
@@ -1457,11 +1457,11 @@ def trout_attrs(s, ev_=None):
     # the wild score's trout found: wild evidence only (a survey, a sighting), not a stocking list (the user,
     # 2026-12-02: "Stocked score only": stocking counts for the stocked score and the species list, not the wild
     # score, which takes stocked water for trout water no more). Stocking stays in trout_ev, spp_found and stock_*
-    # Nor a catch known by its water and town alone (NOT_EXACT), nor DNA where a survey that catches or counts fish found
+    # Nor a catch known by its water and town alone (NOT_EXACT) or a survey known by its creek alone (ON_CREEK), nor DNA where a survey that catches or counts fish found
     # none on the same water that year or later: both stand on the card (2026-12-29; Piru Creek 2018: rainbow trout DNA in
     # the water, no fish in the same study's nets: fish 11 -> 87), nor DNA in a stream over
     # 20 sq mi (finds.adrift)
-    wild_ = pos[~pos.kind.str.contains("stocking", case=False) & pos.kind.ne(NOT_EXACT) & ~doubt[pos.index]]
+    wild_ = pos[~pos.kind.str.contains("stocking", case=False) & ~pos.kind.isin([NOT_EXACT, troutdata.ON_CREEK]) & ~doubt[pos.index]]
     out["trout_found"] = out.sid.map(wild_.groupby("sid").year.max())
     fed_ = pos[pos.kind.str.contains(STOCKED_KIND)]
     out["trout_stocked"] = out.sid.map(fed_.groupby("sid").year.max())

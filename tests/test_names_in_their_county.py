@@ -96,7 +96,7 @@ t = pd.DataFrame([base | dict(water="Bear Creek", county=c, year=y) for c, y in 
 t = t.assign(**{c: pd.to_numeric(t[c].replace("", None), errors="coerce") for c in fishdocs.NUMBERS})
 fishdocs.read = lambda: t
 def got():
-    f = pd.concat([x[x.kind.eq("report table (placed by water name)")] for x in T._fish] or [pd.DataFrame(dict(kind=[]))])
+    f = pd.concat([x[x.kind.isin(["report table (placed by water name)", "CDFW survey"])] for x in T._fish] or [pd.DataFrame(dict(kind=[]))])
     return {(w, y): round(p.x - X) for w, y, p in zip(f.water, f.year, f.geometry)} if len(f) else {}
 T._fish.clear()
 off = []

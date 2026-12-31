@@ -150,3 +150,9 @@ usgs_nas_*,find,USGS introduced-fish database,record,
 gbif:Fishes of Vermont,find,Vermont Fish & Wildlife and DEC,fish record,
 gbif:Lewis Creek fish surveys 2016,find,Lewis Creek,fish survey,
 usfs_usu_cutthroat_genetics_1999_2003,find,US Forest Service and Utah State University,trout sample for genetics,
+idfg_fishing_planner_species_observed_jackson_box_full,find,IDFG,survey,
+va_dwr_staff_reports,find,VA DWR,boat electrofishing,
+va_dwr_waterbody_report_pdfs,no,,,"fish named in a state report, read by word search: neither the place nor the year of a catch"
+ftr_state_of_fishery_2006_2025,find,Friends of the Teton River and IDFG,survey,
+idfg_teton_river_reaches,no,,,"IDFG's estimates of the Teton River, which Friends of the Teton River's table and the reports have too, and the kinds a DNA project looked for"
+wgfd_shp_annual_report_2018_narratives,no,,,"a report of habitat projects: which trout live there, no survey"

@@ -6284,6 +6284,8 @@ def _finds(s, who, how, kind=None):
     return _ev(gpd.GeoDataFrame(s, geometry="geometry", crs=CRS), kinds, s.water, s.year.values, True, lab, brook=s.wild.values & (not catch)).assign(aimed=True)
 
 
+ON_CREEK = "agency survey, place on the creek not given"      # its creek is known and its place on it isn't (_creek_surveys): on the card with
+                                                             # its year and in the species line, in no score (11_context.py, as NOT_EXACT)
 # the stored records of trout (fish()) that are no find of trout in a survey, by their kind, in the words of trout_finds_left.csv; a survey
 # file's says its own (surveyfiles.why)
 NOT_FINDS = {
@@ -6296,6 +6298,7 @@ NOT_FINDS = {
     "UW stream species record": "a sample the University of Wyoming's later copy of the same dataset does not have",
     "TWRA brook trout restoration": "brook trout put there, not found there",
     "CDFW lake survey": "a lake's",
+    ON_CREEK: "a survey of the creek that gives no place on it: on the card with its year, not scored",
     "list of trout waters (document)": "a document's list of trout waters, no survey",
 }
 
@@ -6607,17 +6610,21 @@ def _usgs_shen_valley():
             best = g_.assign(L=g_.length).groupby("gnis_name").L.sum().idxmax()
             line = shapely.line_merge(shapely.union_all(g_[g_.gnis_name == best].geometry.intersection(poly.geometry.iat[0]).values))
             pt = line.interpolate(0.5, normalized=True) if line.geom_type == "LineString" else line.representative_point()
-            rows.append(dict(water=best, year=x.year, species=spp.get(x.SiteID, ""), geometry=pt))
+            rows.append(dict(water=best, year=x.year, species=spp.get(x.SiteID, ""), geometry=pt, line=line, huc12=x.huc12))
     if not rows:
         return [], []
     g = gpd.GeoDataFrame(pd.DataFrame(rows), geometry="geometry", crs=CRS)
     g = g[g.intersects(_area_u) & (g.year >= RECORDS_SINCE)]
+    # (one with trout is told on its creek, inside the watershed it names: _on_creeks)
+    on = g.species.map(names_trout).astype(bool)
+    ev = _on_creeks([_creek_row(f"{r.water}, {r.huc12}", r.line, r.water, int(r.year), [r.species], "USGS", "fish sample") for r in g[on].itertuples()])
+    g = g[~on]
     if len(g):
         _fish.append(gpd.GeoDataFrame(dict(kind="USGS fish survey (placed by creek name)", water=g.water.values,
                                            year=g.year.values, species=g.species.values, full=False,
                                            label=[f"USGS Shenandoah Valley fish sample {int(y)}" for y in g.year]),
                                       geometry=g.geometry.values, crs=CRS))
-    return [], []
+    return ev, []
 
 
 # Vermont Fish & Wildlife's historic e-fishing sites as USFWS's Lake Champlain office hosts them (VFWD_HistoricSites:
@@ -6801,6 +6808,22 @@ def _stream_kinds(w):
     return {_STREAMS.get(x, x) for x in re.findall(r"\b(river|riv|r|creek|ck|cr|branch|br|fork|fk|run|brook|bk|kill)\b", re.sub(r"\(.*?\)", " ", str(w)).lower())}
 
 
+_REGISTER = {}
+def _one_in_state(w, state):
+    """Whether a state has one stream of a name, by the federal register of names (gnisnames.py); False where that isn't read."""
+    if state not in _REGISTER:
+        try:
+            import gnisnames
+            from collections import Counter
+            g = gnisnames.register([state])
+            g = g[g.cls.eq("Stream") & ~g.name.map(gnisnames.historical)]
+            _REGISTER[state] = Counter((_wname(n), tuple(sorted(_stream_kinds(n)))) for n in g.name)
+        except (OSError, KeyError, ValueError, StopIteration, netfetch.NetworkDown) as e:
+            print(f"NOTE: {state}'s register of names not read ({type(e).__name__}): its creeks known by name alone stay on the species line")
+            _REGISTER[state] = {}
+    return _REGISTER[state].get((_wname(w), tuple(sorted(_stream_kinds(w)))), 0) == 1
+
+
 def _place_by_name(rows, known=None):
     """rows (surveyfiles.pdf_unplaced's table: water, state, county where the source gives one, year, species, lake) -> (placed
     GeoDataFrame, the rows with a geometry; the unplaced rows with a 'why').
@@ -6818,7 +6841,7 @@ def _place_by_name(rows, known=None):
         said = {x.strip().lower() for x in re.split(r"[/;,]", c)}
         ours = {x for x in said for s in re.split(r"[/,; ]+", st) if s and (x in _state_counties(s) or x in _former_counties(s))}     # ("Great Smoky Mountains NP" is no county)
         of.setdefault((st, _wname(w), _water_kind(w)), set()).update(ours)
-    pts, why = {}, {}
+    pts, why, its_line = {}, {}, {}
     for key in sorted(set(keys.itertuples(index=False, name=None))):
         st, cty, w = key
         k, want = _wname(w), _water_kind(w)
@@ -6859,13 +6882,17 @@ def _place_by_name(rows, known=None):
             big = line.loc[line.length.idxmax()].geometry
             big = max((x for x in big.geoms if x.length), key=lambda x: x.length) if hasattr(big, "geoms") else big
             pts[key] = big.interpolate(0.5, normalized=True)
+            if said or (len(states) == 1 and _one_in_state(w, states[0])):
+                its_line[key] = shapely.union_all(line.geometry.values)
         elif g.area.max() > 0:
             pts[key] = g.geometry.loc[g.area.idxmax()].representative_point()
         else:
             why[key] = NO_WATER_HERE
     at = pd.Series([pts.get(x) for x in keys.itertuples(index=False, name=None)], index=rows.index, dtype=object)
     ok = at.notna()
-    placed = gpd.GeoDataFrame(rows[ok].assign(water=keys.water[ok]).reset_index(drop=True), geometry=list(at[ok]), crs=CRS)
+    # (line: the creek itself, where the row's county or the register of names says that it is this one and no other of its name)
+    line_ = pd.Series([its_line.get(x) for x in keys[ok].itertuples(index=False, name=None)], index=rows.index[ok], dtype=object)
+    placed = gpd.GeoDataFrame(rows[ok].assign(water=keys.water[ok], line=line_).reset_index(drop=True), geometry=list(at[ok]), crs=CRS)
     bad = rows[~ok].assign(why=[why[x] for x in keys[~ok].itertuples(index=False, name=None)])
     return placed, bad
 
@@ -7283,6 +7310,9 @@ def _documents(unplaced, tables=()):
         rows["lake"] = (rows.water.str.contains(LAKE) & ~rows.water.str.contains(RUNNING)).astype(int)
         g, bad = _place_by_name(rows, whole)
         if len(g):
+            g, more = _documents_on_creeks(g, far.rename(columns={"count": "count_"}), words, named)
+            ev += more
+        if len(g):
             _fish.append(gpd.GeoDataFrame(dict(kind="report table (placed by water name)", water=g.water, year=g.year,
                                                species=g.species, full=False,
                                                label=[f"{w} {m} {y}" for w, m, y in zip(g.surveyor, g.method, g.year)]),
@@ -7290,6 +7320,39 @@ def _documents(unplaced, tables=()):
         if len(bad):
             unplaced.append(bad.rename(columns={"source_id": "source"}))
     return ev
+
+
+def _documents_on_creeks(g, far, words, named):
+    """(the rows of g left for the species line; the trout records) of the documents' surveys that name a creek and no place on it (g:
+    _place_by_name's, one row a survey; far: the documents' rows; words, named: _documents'). A survey is told as _on_creeks has it, by
+    its best method; a list of waters is the card's line (DOC_LIST), as one with a place is. Fish only seen, or their DNA, stay."""
+    import fishdocs
+    key = ["source_id", "surveyor", "state", "county", "water", "year"]
+    by = dict(list(far.groupby(key)))
+    rows, ev, left = [], [], np.ones(len(g), bool)
+    for n, r in enumerate(g.itertuples()):
+        f = by[tuple(getattr(r, k) for k in key)]
+        if getattr(r, "line", None) is None or r.lake or lake_name(r.water):
+            continue
+        lst, f = f[f.list & ~f.dna], f[~f.list & ~f.dna]
+        f = f[~f.method.map(fishdocs.is_sighting).astype(bool)]
+        f = f[~(f.sp.map(set).eq({"steelhead"}) & f.method.map(fishdocs.is_passing).astype(bool))]
+        stream = f"{r.water}, {r.county}, {r.state}"
+        if len(f):
+            best = f[f.method.map(fishdocs.rank).eq(f.method.map(fishdocs.rank).min())]
+            name = fishdocs.says(best.method.iat[0], ())[0]
+            tr = best[best.species.map(names_trout).astype(bool)]
+            tr = tr if len(tr) else f[f.species.map(names_trout).astype(bool)]
+            sp = [f"stocked {x}" if o == "stocked" and fishspecies.is_trout(x) and not re.search(_ORIGIN, x) else x for x, o in zip(f.species, f.wild_or_stocked)]
+            rows.append(_creek_row(stream, r.line, r.water, int(r.year), sp, r.surveyor, name, trout=words(tr)))
+            left[n] = False
+        lst = lst[lst.species.map(names_trout).astype(bool)]
+        if len(lst):
+            name, more = fishdocs.says(lst.method.iat[0], lst.species)
+            at = _on_creeks_points(r.line)
+            q = gpd.GeoDataFrame(dict(water=r.water), index=range(len(at)), geometry=at, crs=CRS)
+            ev.append(_ev(q, DOC_LIST, q.water, np.nan, True, f"{r.surveyor} {name}, {int(r.year)}: {words(lst)}" + "".join(f"; {k}" for k in more), lake=False))
+    return g[left], _on_creeks(rows) + ev
 
 
 # ---- samples that give each trout's number and the kinds of fish beside them (2026-12-29): MARIS, the states' surveys to 2014 with their
@@ -7415,6 +7478,114 @@ def _told_by_maris(gb):
     return gb.label.str.startswith("MARIS").to_numpy() & gb.kind.str.endswith("(square)").to_numpy() & np.array([k in _maris_squares for k in corner], bool)
 
 
+IDFG_STREAMS = "https://gisportal-idfg.idaho.gov/hosting/rest/services/Hydrography/Hydrography_Public/MapServer/1"
+_LLID = r"\bLLID (\d{13})\b"
+
+
+def _llid_lines(ids):
+    """{LLID (the Northwest's stream number): that stream's whole line}, by Idaho Fish and Game's stream layer."""
+    ids = sorted(set(ids))
+    if not ids or not has("id_trout"):
+        return {}
+    import hashlib
+    g = _try("id_llid_" + hashlib.sha1(",".join(ids).encode()).hexdigest()[:10], IDFG_STREAMS, whole=True, fields="LLID",
+             where="LLID IN ({})".format(",".join(f"'{i}'" for i in ids)))
+    return {} if not len(g) else {k: shapely.line_merge(shapely.union_all(v.geometry.values)) for k, v in g.groupby("LLID")}
+
+
+def _reach_of_line(line):
+    """How far apart the two farthest places of a line are, as record_hits measures (straight)."""
+    hull = np.unique(shapely.get_coordinates(line.convex_hull), axis=0)
+    return float(max(np.hypot(*(hull - q).T).max() for q in hull))
+
+
+def _on_creeks_points(line, short=False, named=True):
+    """The points that stand for a creek known by its name (its line): one where it is short, else as many as reach all of it by its
+    name; along a creek the map has no name for, one for each of its reaches."""
+    if not named:
+        at = _along(line, NO_NAME_EVERY_M)
+    elif short:
+        one = line if line.geom_type == "LineString" else max(line.geoms, key=lambda x: x.length)
+        at = [one.interpolate(0.5, normalized=True)]
+    else:
+        at = []
+        for q in _along(line, CATCH_NEAR_M / 2):
+            if all(q.distance(o) >= CATCH_NEAR_M / 2 for o in at):
+                at.append(q)
+    return [q for q in at if q.within(_area_u)]
+
+
+def _on_creeks(rows):
+    """The trout records of surveys that say which creek and not where on it; every row's fish go to _fish. rows: dicts of stream (one a
+    creek), line (its whole line, or the part of it the survey names: a county's), whole (_creek_row), water, year, species (names, for _fish), trout (the words
+    of its trout, "" for none), wild, only (_catch), who, how, named (whether the map has a name for it; False: read by the
+    reaches it lies along).
+    A survey speaks for its creek within 5 km (CATCH_NEAR_M; 11_context.py's record_hits). Where no two places of the line are farther
+    apart than that, it speaks for all of it wherever it was made: a find like any other. On a longer creek the card tells it with its
+    year, "place on this creek not given", and no score reads it (ON_CREEK). Until 2026-12-30 these stood at one point a creek, for the
+    species line alone: Badger Creek, with cutthroat and rainbow in a survey of 2022, said that no survey of it is on record."""
+    fish, ev, told = [], [], {}
+    for r in sorted(rows, key=lambda r: (r["who"], str(r["stream"]), -r["year"])):
+        line = shapely.line_merge(r["line"]) if r["line"].geom_type != "LineString" else r["line"]
+        # (a line cut at the map's edge may go on for miles)
+        short = _reach_of_line(line) <= CATCH_NEAR_M and (r["whole"] or line.distance(_area_u.boundary) > PLACE_JOIN_M)
+        at = _on_creeks_points(line, short, r["named"])
+        if not at:
+            continue
+        said = f"{r['who']} {r['how']}" + ("" if str(r["year"]) in r["how"] else f" {r['year']}")
+        g = gpd.GeoDataFrame(dict(water=r["water"], year=r["year"]), index=range(len(at)), geometry=at, crs=CRS)
+        fish.append(g.assign(kind=(r["kind"] or f"{r['who']} survey") if short else ON_CREEK, species=r["species"], full=False, label=said))
+        # (the latest year of each kind of trout: an older survey that adds none is not told)
+        new = {fishspecies.name(re.sub(r"\s*\([^)]*\)", "", x)) for x in r["trout"].split(", ") if x} - told.setdefault((r["who"], str(r["stream"])), set())
+        if not r["trout"] or not new or r["only"] and not short:       # (stocked trout somewhere on a long river: the species line's)
+            continue
+        told[r["who"], str(r["stream"])] |= new
+        if r["only"]:
+            e = _ev(g, f"stocking (fish in a {r['who']} survey)", g.water, r["year"], True, _stocked_words(r["who"], r["year"], r["trout"], r["how"]),
+                    lake=False, extent=[line] * len(g), somewhere=True)
+        else:
+            e = _ev(g, f"{r['who']} survey" if short else ON_CREEK, g.water, r["year"], True,
+                    f"{said}: {r['trout']}" + ("" if short else ", place on this creek not given"), lake=False, brook=r["wild"] and short)
+        ev.append(e.assign(aimed=True, near=float(CATCH_NEAR_M)))
+    if fish:
+        _fish.append(pd.concat(fish, ignore_index=True))
+    return ev
+
+
+def _creek_surveys(t, who, how, kind):
+    """The rows of a report table (t: water, year, species, lake, location_text) that say which stream they are of by its LLID, and not
+    where on it: Idaho Fish and Game's "Species Observed in Surveys", each species with the year a survey last saw it. (the trout
+    records, _on_creeks'; the rows left for _place_by_name: those with no LLID, a lake's, or one whose line isn't read)."""
+    ll = t.location_text.astype(str).str.extract(_LLID)[0] if "location_text" in t else pd.Series(np.nan, index=t.index)
+    ll = ll.where(~pd.to_numeric(t.lake, errors="coerce").fillna(0).astype(bool)) if "lake" in t else ll
+    lines = _llid_lines(ll.dropna())
+    mine, nl, rows = ll.isin(list(lines)), _named_lines(), []
+    for (i, y), g in t[mine].groupby([ll[mine], pd.to_numeric(t.year[mine], errors="coerce")]):
+        line, w = lines[i], str(g.water.iloc[0]).strip()
+        if y < RECORDS_SINCE or not line.intersects(_area_u):
+            continue
+        # (the map's own name of it: NHD's, where that lies along half the line or more)
+        on = nl.iloc[nl.sindex.query(line, predicate="dwithin", distance=60)] if len(nl) else nl
+        on = on.assign(m=shapely.length(shapely.intersection(on.geometry.values, line.buffer(60)))).groupby("gnis_name").m.sum() if len(on) else pd.Series(dtype=float)
+        nhd = on.idxmax() if len(on) and on.max() >= 0.5 * line.length else None
+        rows.append(_creek_row(i, line, nhd or ("Unnamed tributary" if re.match(r"(?i)un-?named", w) else w), int(y), g.species, who, how, named=nhd is not None, kind=kind, whole=True))
+    return _on_creeks([r for r in rows if r["species"]]), t[~mine]
+
+
+def _creek_row(stream, line, water, year, species, who, how, named=True, trout=None, kind=None, whole=False):
+    """One survey's row for _on_creeks; species: the names its source gives, trout: the words of its trout where the source has more to say,
+    kind: the name its stored fish go by where that isn't "<who> survey" (_survey_files' tables), whole: whether the line is known to its ends
+    (False: read from the map's own part of NHD)."""
+    sp = [x for v in species for x in map(fishspecies.with_origin, _fish_names(v)) if x]
+    _, only, wild = _catch(", ".join(sp))
+    tr = sorted(set(_trout_names(", ".join(sp)))) if names_trout(", ".join(sp)) else []
+    return dict(stream=stream, line=line, water=water, year=year, species=", ".join(sorted(set(sp))), who=who, how=how, named=named, kind=kind, whole=whole,
+                trout=(trout if trout is not None else ", ".join(_origin_first(x) for x in tr)) if tr else "", only=only, wild=wild)
+
+
+NO_NAME_EVERY_M = 400          # places along a creek NHD has no name for, so that each of its reaches lies by one
+
+
 def _survey_files():
     """Every agency survey of data/survey_sources.json and the report tables of data/survey_pdf (surveyfiles.py) whose
     extent meets the map: all species stored (fish()); a full community sample is also a trout record, found or none
@@ -7482,14 +7653,24 @@ def _survey_files():
         inmap = t_[t_.state.fillna("").astype(str).map(lambda s: bool(set(re.split(r"[/,; ]+", s)) & set(AREA_STATES)))]
         if not len(inmap):
             continue
+        is_ = surveyfiles.record_is(key)
+        if is_["is"] == "find":                # (rows that say which stream by its number, IDFG's planner)
+            of_, inmap = _creek_surveys(inmap, is_["who"] or who, is_["how"], f"{who} survey record")
+            ev += of_
         t2 = inmap.assign(water=inmap.water.astype(str).str.strip())
         t2 = t2[t2.water.ne("") & ~t2.water.str.lower().isin(["statewide", "basin", "various"])]
         t2 = t2.assign(county=t2.county.fillna("").astype(str).str.strip() if "county" in t2 else "")
         placed, bad = _place_by_name(t2.groupby(["water", "state", "county", t2.year.fillna(0), "lake"], as_index=False)
-                                     .agg(species=("species", lambda v: ", ".join(sorted({x for x in map(fishspecies.name, v) if x})))), t_)
+                                     .agg(species=("species", lambda v: ", ".join(sorted({x for x in map(fishspecies.name, v) if x}))),
+                                          said=("species", lambda v: ", ".join(sorted({x for x in map(fishspecies.with_origin, v) if x})))), t_)
         if len(placed):
             placed = placed.assign(year=placed.year.where(placed.year > 0), lake=placed.lake.fillna(0).astype(bool))
             g = placed[placed.species.ne("") & (placed.year.isna() | (placed.year >= RECORDS_SINCE))]
+            if is_["is"] == "find":             # (a survey of a creek the name leaves no doubt of: _on_creeks)
+                on = g.line.notna() & ~g.lake & g.year.notna()
+                ev += _on_creeks([_creek_row(f"{r.water}, {r.county}, {r.state}", r.line, r.water, int(r.year), [r.said], is_["who"] or who, is_["how"], kind=f"{who} survey record")
+                                  for r in g[on].itertuples()])
+                g = g[~on]
             if len(g):
                 _fish.append(gpd.GeoDataFrame(dict(
                     kind="report table (placed by water name)", water=g.water.values, year=g.year.values,
