@@ -22,6 +22,11 @@ for i, c in enumerate(W.RECORDS):
     s[c] = pd.Series([None] * 8, dtype=object)
     s.loc[i, c] = "x"
 assert W.lowers(s).tolist() == [False] * 7 + [True]                                          # each kind of record alone spares it
+# a find the card tells without its place on the creek spares it too; surveys that found none don't
+CATCH = "Brown trout caught 2024 (22.5 in), somewhere on this water in Vergennes; 2 such catches since 2012 (Vermont's Master Angler program)"
+NONE = "VT Fish & Wildlife fish sample 1993: no trout (6 other species)"
+said = pd.concat([s.iloc[[7]]] * 6, ignore_index=True).assign(trout_ev=[CATCH, NONE, f"{NONE} · {CATCH}", f"{NONE} · {NONE}", None, ""])
+assert W.lowers(said).tolist() == [False, True, False, True, True, True]
 assert not W.lowers(s.drop(columns="warm_list")).any() and not W.lowers(s.assign(warm_list=None)).any()       # no list: nothing changes
 
 # in the score: once, never twice, and not on a tailwater (the lines of scoring.score themselves)

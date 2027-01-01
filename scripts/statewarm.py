@@ -19,6 +19,15 @@ DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 LISTS = {"VT": ("Vermont", "vt_warm_waters.csv")}
 # any of these says trout are, were or are put there: the list doesn't lower that reach
 RECORDS = ("trout_found", "trout_water", "trout_stocked", "trout_survey", "brook_found", "stock_prog", "stock_until")
+# ... and so does a record the card tells in trout_ev whose place on the creek isn't known (an angler's catch known by its town, a survey known by
+# its creek alone, a biologist's account): no score reads those, but where one stands the card can't say "we have no record of trout here"
+# (2026-12-31: 35 of the 135 miles halved on Vermont's map, on Otter Creek and the Winooski and Lamoille Rivers)
+TOLD = "trout_ev"
+
+
+def told(text):
+    """Does the card's trout line (11_context.py's summary: records parted by " · ") name a find, beside surveys that found none?"""
+    return any(p.strip() and "no trout" not in p.lower() for p in text.split(" · ")) if isinstance(text, str) else False
 
 
 def listed(names, lon, lat, table):
@@ -63,4 +72,6 @@ def lowers(s):
     known = np.zeros(len(s), bool)
     for c in RECORDS:
         known |= s[c].notna().to_numpy() if c in s else False
+    if TOLD in s:
+        known |= s[TOLD].map(told).to_numpy(bool)
     return s["warm_list"].notna().to_numpy() & ~known
