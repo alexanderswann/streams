@@ -16,6 +16,7 @@ for m, o in F.items():
     assert len(o["step"]) == 9 and np.isfinite(o["step"]).all() and o["kind"] in d.KINDS[1:], m
     assert all(a < b for a, b in zip(o["miss"], o["miss_common"])), m
     assert own(m) == ({"step": o["step"]} if o.get("confirmed") and not o.get("open") else {}), m
+assert {m for m, o in F.items() if o.get("exception")} == {"jackson"} == set(d.EXCEPTION), "a limit missed is written down, never taken for met"
 assert t.own_step("/nowhere/x.json") == {}
 with tempfile.TemporaryDirectory() as q:
     json.dump({"a": {"step": d.SAME, "open": 1, "confirmed": "x"}, "b": {"step": d.SAME, "confirmed": "x"}, "d": {"step": d.SAME}}, open(f"{q}/days_ahead.json", "w"))

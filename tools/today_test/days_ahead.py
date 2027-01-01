@@ -11,8 +11,11 @@ more on average, surely so (95 % of 2,000 draws of whole weeks) and no larger th
 "own" need eight gauges. High water (the card's word), one, two and three days ahead: not more than one in a hundred fewer of its days
 foretold than with the common numbers, and no more false alarms for each right one. A map that misses only this is marked open and keeps the common numbers until somebody decides.
 A map's numbers go to its page only when they have held on 2026 as well, with forecast rain (CONFIRMED, by weather/steps.py): before a map gets its live score.
-Jackson, Apr 15 to Nov 30, 2026 (every second day, 7 gauges): tomorrow 11.1 % off -> 4.8 %, in three days 29.0 -> 10.8 %. High water: 580 instead of 526 of 620 days foretold, 50 false
-alarms instead of 45, a hair more for each right one (0.086 both); from Aug 17 on, not looked at before, 6 instead of 24. The new ones lie at the line: 3 to 19 % above the flow measured.
+Jackson, Apr 15 to Nov 30, 2026 (every second day, 7 gauges): tomorrow 11.1 % off -> 4.8 %, in three days 29.0 -> 10.8 %.
+JACKSON IS AN EXCEPTION, taken by the overview on Dec 31, 2026; the limit on false alarms is NOT met there. One to three days ahead together, false ones for each right one: 0.0862 against 0.0856
+(50 for 580, against 45 for 526), until Aug 15 0.082 against 0.043, from Aug 17 on, not looked at before, 0.143 against 0.600. Taken all the same because of 620 days over the line it misses 40 instead
+of 94 and the red word finds 494 instead of 448 of 530 (false 50, before 33), and all ten false ones for tomorrow stood at the line, the flow said 3 to 19 % above the one measured: a warning too many
+there costs less than a missed one. It rests on 7 gauges, and in the second half 15 of the 16 high days for tomorrow are one river's (Fish Creek at Wilson).
 Tried and left out: the melt in spring by the air's distance from its usual (no gain on eight maps).
 
 Gauges: days_ahead_sites.csv, creeks and rivers without a dam above that holds ten days of their flow, with daily rain (PRISM at the gauge). Jackson's three on rivers of the flow
@@ -27,6 +30,8 @@ FIRST, LAST, FEW, GAIN, NEAR = "2019-10-01", "2024-09-30", 8, 0.10, 1.03
 KINDS = ("common", "same", "rain", "own")
 SAME = [1, 0, 0, 0, 0, 0, 0, 0, 0]
 CONFIRMED = {"jackson": "Apr 15 to Nov 30, 2026"}          # the maps whose numbers held on days after 2024 too, with the rain as it was forecast (weather/run.py, steps.py)
+# a map that goes by its own numbers although it misses a limit: who took it, when, and by how much (in the data file too; see above)
+EXCEPTION = {"jackson": "the overview, Dec 31, 2026: misses the limit on false alarms (2026: 0.0862 for each right one, 0.0856 with the common numbers), finds 580 instead of 526 of 620 high-water days; 7 gauges"}
 lin = lambda t, v: np.interp(v, [a for a, _ in t], [b for _, b in t])
 
 
@@ -131,7 +136,7 @@ def main(raw, folder, write=False):
         print("                high water said of 100, false a right one, 1 and 3 days: " + ", ".join(f"{k} {v[0][0]:.1f} {v[0][1]:.2f}, {v[2][0]:.1f} {v[2][1]:.2f}" for k, v in o["water"].items()))
     if write:
         text = lambda d: "{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in d.items()) + "\n}\n"
-        open(f"{ROOT}/data/today/days_ahead.json", "w").write(text({m: dict(kind=o["pick"], step=o["step"], gauges=o["gauges"], miss=o["miss"][o["pick"]], miss_common=o["miss"]["common"], **(dict(open=1) if o["open"] else {}), **(dict(confirmed=CONFIRMED[m]) if m in CONFIRMED else {}))
+        open(f"{ROOT}/data/today/days_ahead.json", "w").write(text({m: dict(kind=o["pick"], step=o["step"], gauges=o["gauges"], miss=o["miss"][o["pick"]], miss_common=o["miss"]["common"], **(dict(open=1) if o["open"] else {}), **(dict(confirmed=CONFIRMED[m]) if m in CONFIRMED else {}), **(dict(exception=EXCEPTION[m]) if m in EXCEPTION else {}))
                                                                    for m, o in out.items() if o["pick"] != "common"}))
     return out
 
