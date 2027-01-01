@@ -790,7 +790,8 @@ def _cut_large(f, bounds):
     x0, y0, x1, y1 = bounds
     box = (x0 - 2 * TOUCH_M, y0 - 2 * TOUCH_M, x1 + 2 * TOUCH_M, y1 + 2 * TOUCH_M)
     rows = [(lb, n, p) for lb, n, g in zip(f._label[big], f._f[big], f.geometry[big]) for p in _pieces(g, box)]
-    cut = gpd.GeoDataFrame(dict(_label=[r[0] for r in rows], _f=[r[1] for r in rows]), geometry=[r[2] for r in rows],
+    cut = gpd.GeoDataFrame(dict(_label=[r[0] for r in rows], _f=np.array([r[1] for r in rows], dtype=int)),   # also where none is left
+                           geometry=[r[2] for r in rows],
                            crs=f.crs)
     return gpd.GeoDataFrame(pd.concat([f[~big], cut], ignore_index=True), geometry="geometry", crs=f.crs)
 

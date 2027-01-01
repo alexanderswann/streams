@@ -31,3 +31,13 @@ assert (new.n == old.n).all() and (new.what == old.what).all(), ((new.n != old.n
 p = stored._pieces(big[0], tuple(reaches.total_bounds))
 assert len(p) > 10 and max(shapely.get_num_coordinates(p)) <= stored.PIECE_PTS
 print("test_stored_along OK", len(p), "pieces")
+
+# a layer of two kinds whose large shapes all lie outside the map (2026-12-31: Vermont's national park lands, "not read
+# (IndexError: arrays used as indices must be of integer type)"): its small shapes are counted, by kind, as ever
+far = gpd.GeoDataFrame({"_layer": ["parks", "tracts", "tracts"], "name": ["far", "near", "far too"]}, crs=32611,
+                       geometry=[star(900000, 900000, 9000, 30000), star(10000, 10000, 800, 40), star(800000, 10000, 80, 40)])
+a = stored.along(reaches, far)
+assert (a.n > 0).sum() > 5 and set(a.by[a.n > 0]) == {"tracts 1"} and set(a.what[a.n > 0]) == {"near"}
+none = stored.along(reaches, far.iloc[[0, 2]])
+assert (none.n == 0).all() and (none.by == "").all()
+print("test_stored_along: large shapes outside the map OK")
