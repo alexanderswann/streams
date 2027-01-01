@@ -123,7 +123,7 @@ def led_in(shared, lines, km2, lake, places):
                 if canal is not None:
                     was = out.get(i, {})
                     out[i] = {**record(shared, C, canal), "by": {n} | was.get("by", set()), "own": own and was.get("own", True)}
-                i, past = start.get(key(lines[i][-1])), -SAME_M - 1
+                i, past = start.get(key(lines[i][-1])), past - line(i).length          # (the way from the place goes on across the stretches)
     return out
 
 

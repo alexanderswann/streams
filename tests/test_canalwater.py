@@ -34,6 +34,8 @@ assert sorted(run(y0 - 1.5 * d)) == [1, 2, 3]                         # into the
 assert sorted(run(y0 - 1.5 * d, places=[GAUGE, NEXT])) == [1, 2]      # the next measured place has the canal's water in it
 OFF = (3, x0 + d, y0 - 3.5 * d)                                       # ... also one mapped half a mile off its creek, which starts no search itself
 assert sorted(run(y0 - 1.5 * d, places=[GAUGE, OFF])) == [1, 2] and run(y0 - 3.7 * d, places=[OFF]) == {}
+assert run(y0 - 1.01 * d, places=[(0, x0, y0 - 0.99 * d)]) == {}      # 24 yards apart, the place at the end of one stretch, the mouth at the start of the next
+assert sorted(run(y0 - 1.06 * d, places=[(0, x0, y0 - 0.99 * d)])) == [1, 2, 3]   # 85 yards apart: below it
 assert run(y0 - 0.1 * d) == {}                                        # above the place: so has this one
 assert run(y0 - 0.7 * d, turned=True) == {}                           # a canal that takes water out
 assert run(y0 - 0.7 * d, places=[]) == {}
